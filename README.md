@@ -1,11 +1,11 @@
-# Prompt Machine SAAS v2.0.0 - Complete Package
+# Prompt Machine v2.1.0rc - Complete Package
 
 ## 🚀 Quick Installation
 
-1. **Extract the package:**
+1. **Clone the repository:**
    ```bash
-   unzip prompt-machine-v2.0.0-complete.zip
-   cd prompt-machine-v2
+   git clone git@github.com:Prompt-Machine/prompt-machine.git
+   cd prompt-machine
    ```
 
 2. **Run the installer:**
@@ -58,4 +58,4 @@ For issues or questions, contact: support@prompt-machine.ca
 
 ## 📄 License
 
-Copyright 2024 Prompt Machine. All rights reserved.
+Copyright 2025 Prompt Machine. All rights reserved.

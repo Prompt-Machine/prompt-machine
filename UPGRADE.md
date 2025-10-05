@@ -1,4 +1,4 @@
-# Prompt Machine SAAS v2.0.0 - Upgrade Guide
+# Prompt Machine v2.1.0rc - Upgrade Guide
 
 Complete guide for upgrading your production Prompt Machine installation.
 

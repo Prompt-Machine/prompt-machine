@@ -1,4 +1,4 @@
-# Prompt Machine SAAS v2.0.0 - Fresh Server Installation Guide
+# Prompt Machine v2.1.0rc - Fresh Server Installation Guide
 
 Complete step-by-step guide for deploying Prompt Machine on a fresh Ubuntu 22.04/24.04 server (AWS EC2).
 
@@ -296,11 +296,13 @@ git remote -v
 
 ### Step 8: Configure Nginx
 
+**⚠️ Important:** The nginx templates use HTTP-only configuration. SSL/HTTPS will be automatically added by certbot in Step 11.
+
 ```bash
 # Remove default site
 rm -f /etc/nginx/sites-enabled/default
 
-# Create app domain config
+# Create app domain config (HTTP-only, certbot adds HTTPS)
 cat > /etc/nginx/sites-available/prompt-machine-app.conf << 'EOF'
 server {
     listen 80;
@@ -327,7 +329,7 @@ server {
 }
 EOF
 
-# Create API domain config
+# Create API domain config (HTTP-only, certbot adds HTTPS)
 cat > /etc/nginx/sites-available/prompt-machine-api.conf << 'EOF'
 upstream prompt_machine_api {
     server 127.0.0.1:3001;
@@ -364,7 +366,7 @@ server {
 }
 EOF
 
-# Create wildcard tools config
+# Create wildcard tools config (HTTP-only)
 cat > /etc/nginx/sites-available/prompt-machine-tools.conf << 'EOF'
 server {
     listen 80;
@@ -442,20 +444,23 @@ sudo -u promptmachine pm2 logs prompt-machine-api --lines 50
 
 ### Step 11: Configure SSL with Let's Encrypt
 
+**Note:** Certbot will automatically modify your nginx configs to add HTTPS, SSL certificates, and HTTP→HTTPS redirects.
+
 ```bash
 # Install certbot
 apt install -y certbot python3-certbot-nginx
 
-# Get certificates (interactive)
-certbot --nginx -d app.yourdomain.com
-certbot --nginx -d api.yourdomain.com
+# Get certificates - certbot automatically updates nginx configs
+certbot --nginx -d app.yourdomain.com --non-interactive --agree-tos --email admin@yourdomain.com --redirect
+certbot --nginx -d api.yourdomain.com --non-interactive --agree-tos --email admin@yourdomain.com --redirect
 
-# For wildcard certificate (requires DNS validation)
+# For wildcard certificate (requires manual DNS validation)
+# Note: This is for *.tool.yourdomain.com subdomains
 certbot certonly --manual --preferred-challenges dns \
   -d "*.tool.yourdomain.com" -d "yourdomain.com"
 
 # Follow the prompts to add TXT records to your DNS
-# Then update nginx config to use the wildcard cert
+# Then manually update the tools nginx config to use the wildcard cert
 
 # Setup auto-renewal
 systemctl enable certbot.timer
