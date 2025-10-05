@@ -105,10 +105,10 @@ const limiter = rateLimit({
 
 app.use('/api/', limiter);
 
-// Stricter rate limit for auth endpoints
+// Stricter rate limit for auth endpoints (disabled in development)
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: 5,
+    max: process.env.NODE_ENV === 'production' ? 5 : 1000,
     message: 'Too many authentication attempts, please try again later.',
     skipSuccessfulRequests: true,
 });
