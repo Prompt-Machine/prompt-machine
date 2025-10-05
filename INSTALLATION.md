@@ -1,18 +1,37 @@
-# Prompt Machine v2.1.0rc - Fresh Server Installation Guide
+# Prompt Machine v2.1.0rc - Production Server Installation Guide
 
-Complete step-by-step guide for deploying Prompt Machine on a fresh Ubuntu 22.04/24.04 server (AWS EC2).
+Complete step-by-step guide for deploying Prompt Machine on a fresh Ubuntu 22.04/24.04 server (AWS EC2/Bare Metal).
+
+---
+
+## Table of Contents
+1. [Prerequisites](#prerequisites)
+2. [Initial Server Setup](#part-1-initial-server-setup)
+3. [GitHub SSH Configuration](#part-2-github-ssh-configuration)
+4. [Clone Repository](#part-3-clone-repository-to-staging)
+5. [Run Automated Installer](#part-4-run-automated-installer) ⭐ **Recommended**
+6. [Manual Installation](#part-5-manual-installation-alternative) (Alternative)
+7. [Post-Installation](#post-installation-setup)
 
 ---
 
 ## Prerequisites
 
-- Fresh Ubuntu 22.04 or 24.04 server on AWS EC2
-- SSH access as root or sudo user
-- Domain names configured:
-  - `app.yourdomain.com` (Frontend)
-  - `api.yourdomain.com` (Backend API)
-  - `*.tool.yourdomain.com` (Wildcard for deployed tools)
-- DNS A records pointing to your server IP
+### Server Requirements
+- Fresh Ubuntu 22.04 or 24.04 server (AWS EC2, DigitalOcean, bare metal, etc.)
+- Minimum 2GB RAM, 20GB disk space
+- Root or sudo access
+- Public IP address
+
+### Domain Requirements
+Configure these DNS A records **before** installation:
+- `app.yourdomain.com` → Your server IP
+- `api.yourdomain.com` → Your server IP  
+- `*.tool.yourdomain.com` → Your server IP (wildcard)
+
+### GitHub Access
+- GitHub account with access to `git@github.com:Prompt-Machine/prompt-machine.git`
+- SSH key added to GitHub (we'll set this up)
 
 ---
 
@@ -21,108 +40,172 @@ Complete step-by-step guide for deploying Prompt Machine on a fresh Ubuntu 22.04
 ### Step 1: Connect to Your Server
 
 ```bash
+# Connect as root or ubuntu user
+ssh root@your-server-ip
+# OR
 ssh ubuntu@your-server-ip
 ```
 
-Or if using root:
+### Step 2: Switch to Root (if needed)
+
 ```bash
-ssh root@your-server-ip
+# If you logged in as ubuntu user
+sudo -i
 ```
 
-### Step 2: Update System (First Time)
+**From this point forward, all commands assume you're running as root.**
+
+### Step 3: Update System
 
 ```bash
-sudo apt update && sudo apt upgrade -y
+apt update && apt upgrade -y
 ```
 
-### Step 3: Configure DNS (Before Installation)
+### Step 4: Verify DNS Configuration
 
-Make sure these DNS records are set up:
-- `app.yourdomain.com` → A record → Your server IP
-- `api.yourdomain.com` → A record → Your server IP
-- `*.tool.yourdomain.com` → Wildcard A record → Your server IP
-
-Verify DNS propagation:
 ```bash
-dig app.yourdomain.com
-dig api.yourdomain.com
+# Install dig if not available
+apt install -y dnsutils
+
+# Test DNS resolution
+dig app.yourdomain.com +short
+dig api.yourdomain.com +short
+
+# Should show your server IP
 ```
 
 ---
 
-## Part 2: GitHub Repository Setup
+## Part 2: GitHub SSH Configuration
 
-### Step 1: Install Git on Server
-
-```bash
-sudo apt install -y git
-```
-
-### Step 3: Configure Git
+### Step 1: Generate SSH Key (as root)
 
 ```bash
-git config --global user.name "Your Name"
-git config --global user.email "your-email@example.com"
+# Generate SSH key for root user
+ssh-keygen -t ed25519 -C "root@$(hostname)"
+
+# Press Enter to accept default location: /root/.ssh/id_ed25519
+# Press Enter twice for no passphrase (recommended for automation)
 ```
 
-### Step 3: Generate SSH Key for GitHub
+### Step 2: Display and Copy Public Key
 
 ```bash
-# Generate SSH key
-ssh-keygen -t ed25519 -C "your-email@example.com"
-
-# Press Enter to accept default location
-# Press Enter twice for no passphrase (or set one if you prefer)
-
-# Display your public key
-cat ~/.ssh/id_ed25519.pub
+cat /root/.ssh/id_ed25519.pub
 ```
 
-### Step 4: Add SSH Key to GitHub
+**Copy the entire output** (starts with `ssh-ed25519 ...`)
 
-1. Copy the public key output from above
-2. Go to https://github.com/settings/keys
-3. Click "New SSH key"
+### Step 3: Add SSH Key to GitHub
+
+1. Go to: https://github.com/settings/keys
+2. Click **"New SSH key"**
+3. Title: `Production Server - yourdomain.com`
 4. Paste your public key
-5. Click "Add SSH key"
+5. Click **"Add SSH key"**
 
-### Step 5: Test GitHub Connection
+### Step 4: Test GitHub Connection
 
 ```bash
 ssh -T git@github.com
-# Should see: "Hi username! You've successfully authenticated..."
+
+# Expected output:
+# Hi username! You've successfully authenticated, but GitHub does not provide shell access.
 ```
+
+If you see "Permission denied", verify:
+- SSH key was added to GitHub correctly
+- You're using the correct GitHub account
+- The repository is accessible to your account
 
 ---
 
-## Part 3: Clone Repository on Server
+## Part 3: Clone Repository to Staging
 
-### Step 1: Clone from GitHub
+### Step 1: Create Staging Directory
 
 ```bash
-# On your server
-cd ~
-git clone git@github.com:Prompt-Machine/prompt-machine.git
-cd prompt-machine
+# Create a staging area for deployment
+mkdir -p /tmp/prompt-machine-deploy
+cd /tmp/prompt-machine-deploy
+```
+
+**Why /tmp/?** The installer will copy files from here to `/opt/prompt-machine` with proper ownership and permissions.
+
+### Step 2: Clone Repository
+
+```bash
+git clone git@github.com:Prompt-Machine/prompt-machine.git .
+```
+
+**Note:** The `.` at the end clones into the current directory.
+
+### Step 3: Verify Clone Success
+
+```bash
+ls -la
+# Should see: api/, frontend/, scripts/, database/, etc.
+
+# Check version
+cat VERSION
+# Should show: 2.1.0-rc
 ```
 
 ---
 
-## Part 4: Install Prompt Machine
+## Part 4: Run Automated Installer
 
-### Step 2: Make Install Script Executable
+### Step 1: Make Installer Executable
 
 ```bash
 chmod +x scripts/install.sh
 ```
 
-### Step 3: Run Installation Script
+### Step 2: Run Installation Script
 
-**⚠️ IMPORTANT:** The current install.sh needs improvements documented in `scripts/INSTALL_IMPROVEMENTS.md`. 
+```bash
+sudo bash scripts/install.sh
+```
 
-For now, you'll need to apply the critical fixes first, OR use this manual installation process:
+The installer will:
+- ✅ Create `promptmachine` system user
+- ✅ Install Node.js, PM2, Nginx, PostgreSQL, Redis
+- ✅ Copy files to `/opt/prompt-machine`
+- ✅ Set proper ownership: `promptmachine:promptmachine`
+- ✅ Configure database and environment
+- ✅ Setup nginx with HTTP-only config (SSL added later)
+- ✅ Start application with PM2
+- ✅ Configure firewall (SSH, HTTP, HTTPS)
 
-#### Manual Installation Process (Recommended)
+### Step 3: Follow Interactive Prompts
+
+The installer will ask for:
+- **Domain names** (app, api, tools)
+- **Database configuration** (local or remote)
+- **Admin credentials** (email + password)
+- **SMTP settings** (optional - skip if not ready)
+- **Anthropic API key** (optional - skip if not ready)
+
+### Step 4: Verify Installation
+
+```bash
+# Check PM2 process
+sudo -u promptmachine pm2 list
+# Status should be: online
+
+# Check application logs
+sudo -u promptmachine pm2 logs prompt-machine-api --lines 30
+
+# Test API endpoint
+curl http://localhost:3001/api/health
+# Should return: {"status":"ok"}
+```
+
+---
+
+## Part 5: Manual Installation (Alternative)
+
+If the automated installer fails, use this manual process:
 
 ```bash
 # 1. Become root
@@ -533,6 +616,114 @@ ANTHROPIC_API_KEY=sk-ant-...
 Restart:
 ```bash
 sudo -u promptmachine pm2 restart prompt-machine-api
+```
+
+---
+
+## Post-Installation Setup
+
+### Configure GitHub Access for promptmachine User
+
+After installation, the application runs as the `promptmachine` user. For ongoing deployments and updates, this user needs GitHub access.
+
+#### Option 1: Share Root's SSH Key (Quick)
+
+```bash
+# Copy root's SSH key to promptmachine user
+mkdir -p /opt/prompt-machine/.ssh
+cp /root/.ssh/id_ed25519* /opt/prompt-machine/.ssh/
+chown -R promptmachine:promptmachine /opt/prompt-machine/.ssh
+chmod 700 /opt/prompt-machine/.ssh
+chmod 600 /opt/prompt-machine/.ssh/id_ed25519
+chmod 644 /opt/prompt-machine/.ssh/id_ed25519.pub
+
+# Test as promptmachine user
+sudo -u promptmachine ssh -T git@github.com
+# Should show: Hi username! You've successfully authenticated...
+```
+
+#### Option 2: Generate Separate SSH Key for promptmachine (More Secure)
+
+```bash
+# Generate new key for promptmachine user
+sudo -u promptmachine ssh-keygen -t ed25519 -C "promptmachine@$(hostname)" -f /opt/prompt-machine/.ssh/id_ed25519 -N ""
+
+# Display public key
+sudo -u promptmachine cat /opt/prompt-machine/.ssh/id_ed25519.pub
+
+# Add this key to GitHub:
+# 1. Go to https://github.com/settings/keys
+# 2. Click "New SSH key"
+# 3. Title: "Production App User - yourdomain.com"
+# 4. Paste the public key
+# 5. Click "Add SSH key"
+
+# Test connection
+sudo -u promptmachine ssh -T git@github.com
+```
+
+### Setup Git Configuration for promptmachine User
+
+```bash
+# Configure git for promptmachine user
+sudo -u promptmachine git config --global user.email "deploy@yourdomain.com"
+sudo -u promptmachine git config --global user.name "Prompt Machine Deploy"
+
+# Configure safe directory (fixes ownership warnings)
+sudo -u promptmachine git config --global --add safe.directory /opt/prompt-machine
+```
+
+### Enable Future Updates via Git Pull
+
+```bash
+# Now the promptmachine user can pull updates
+cd /opt/prompt-machine
+sudo -u promptmachine git pull origin main
+
+# Restart after updates
+sudo -u promptmachine pm2 restart prompt-machine-api
+```
+
+### Directory Structure Summary
+
+After installation, your server will have:
+
+```
+/tmp/prompt-machine-deploy/          # Staging directory (optional, can be deleted)
+├── api/
+├── frontend/
+├── scripts/
+└── ...
+
+/opt/prompt-machine/                  # Production directory
+├── api/                              # Backend API code
+├── frontend/                         # Frontend code
+├── database/                         # SQL schemas
+├── scripts/                          # Deployment scripts
+├── logs/                             # Application logs
+├── uploads/                          # User uploads
+├── .env                              # Environment variables
+├── .git/                             # Git repository
+└── node_modules/                     # Node dependencies
+
+/var/www/tools/                       # Deployed AI tools
+└── [subdomain]/                      # Each tool gets its own directory
+```
+
+### Ownership and Permissions
+
+All production files should be owned by `promptmachine:promptmachine`:
+
+```bash
+# Verify ownership
+ls -la /opt/prompt-machine
+
+# Fix if needed
+chown -R promptmachine:promptmachine /opt/prompt-machine
+chown -R promptmachine:promptmachine /var/www/tools
+
+# Secure .env file
+chmod 600 /opt/prompt-machine/.env
 ```
 
 ---
