@@ -202,7 +202,7 @@ function authorize(...roles) {
 }
 
 // Check resource ownership
-async function checkOwnership(resourceType) {
+function checkOwnership(resourceType) {
     return async (req, res, next) => {
         try {
             const resourceId = req.params.id;
