@@ -12,35 +12,46 @@ let transporter = null;
 
 // Initialize email transporter
 function initializeEmailTransport() {
-    const config = {
-        host: process.env.SMTP_HOST || 'smtp.gmail.com',
-        port: parseInt(process.env.SMTP_PORT) || 587,
-        secure: process.env.SMTP_SECURE === 'true',
-        auth: {
-            user: process.env.SMTP_USER,
-            pass: process.env.SMTP_PASS
-        }
-    };
-    
-    // Only create transporter if credentials are provided
-    if (config.auth.user && config.auth.pass) {
-        transporter = nodemailer.createTransporter(config);
-        
-        // Verify transporter configuration
-        transporter.verify((error, success) => {
-            if (error) {
-                logger.error('Email transporter verification failed:', error);
-            } else {
-                logger.info('Email transporter ready');
+    try {
+        const config = {
+            host: process.env.SMTP_HOST || 'smtp.gmail.com',
+            port: parseInt(process.env.SMTP_PORT) || 587,
+            secure: process.env.SMTP_SECURE === 'true',
+            auth: {
+                user: process.env.SMTP_USER,
+                pass: process.env.SMTP_PASS
             }
-        });
-    } else {
-        logger.warn('Email credentials not configured - emails will not be sent');
+        };
+        
+        // Only create transporter if credentials are provided
+        if (config.auth.user && config.auth.pass) {
+            transporter = nodemailer.createTransport(config);
+            
+            // Verify transporter configuration
+            transporter.verify((error, success) => {
+                if (error) {
+                    logger.error('Email transporter verification failed:', error);
+                } else {
+                    logger.info('Email transporter ready');
+                }
+            });
+        } else {
+            logger.warn('Email credentials not configured - emails will not be sent');
+        }
+    } catch (error) {
+        logger.error('Failed to initialize email transporter:', error);
+        logger.warn('Email functionality disabled - application will continue without email support');
+        transporter = null;
     }
 }
 
-// Initialize on module load
-initializeEmailTransport();
+// Initialize on module load (with error handling to prevent app crash)
+try {
+    initializeEmailTransport();
+} catch (error) {
+    logger.error('Email service initialization failed:', error);
+    logger.warn('Application starting without email support');
+}
 
 // Get email template from database
 async function getEmailTemplate(templateName) {

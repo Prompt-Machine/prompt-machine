@@ -539,7 +539,26 @@ sudo -u promptmachine pm2 restart prompt-machine-api
 
 ## Troubleshooting
 
-### Application won't start
+### Application won't start - "too many unstable restarts"
+This usually means dependencies weren't installed correctly:
+
+```bash
+# Clear PM2 process
+sudo -u promptmachine pm2 delete prompt-machine-api
+
+# Reinstall dependencies
+cd /opt/prompt-machine
+sudo -u promptmachine npm install --production
+
+# Restart application
+sudo -u promptmachine pm2 start ecosystem.config.cjs
+sudo -u promptmachine pm2 save
+
+# Check logs for errors
+sudo -u promptmachine pm2 logs prompt-machine-api --lines 50
+```
+
+### Application won't start (general)
 ```bash
 # Check logs
 sudo -u promptmachine pm2 logs prompt-machine-api

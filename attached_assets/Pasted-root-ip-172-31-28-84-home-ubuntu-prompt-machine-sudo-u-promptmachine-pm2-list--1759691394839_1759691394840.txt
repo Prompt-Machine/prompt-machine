@@ -1,0 +1,61 @@
+root@ip-172-31-28-84:/home/ubuntu/prompt-machine# sudo -u promptmachine pm2 list
+┌────┬───────────────────────┬─────────────┬─────────┬─────────┬──────────┬────────┬──────┬───────────┬──────────┬──────────┬──────────┬──────────┐
+│ id │ name                  │ namespace   │ version │ mode    │ pid      │ uptime │ ↺    │ status    │ cpu      │ mem      │ user     │ watching │
+├────┼───────────────────────┼─────────────┼─────────┼─────────┼──────────┼────────┼──────┼───────────┼──────────┼──────────┼──────────┼──────────┤
+│ 0  │ prompt-machine-api    │ default     │ 2.1.0-… │ fork    │ 0        │ 0      │ 15   │ errored   │ 0%       │ 0b       │ pro… │ disabled │
+└────┴───────────────────────┴─────────────┴─────────┴─────────┴──────────┴────────┴──────┴───────────┴──────────┴──────────┴──────────┴──────────┘
+root@ip-172-31-28-84:/home/ubuntu/prompt-machine# sudo -u promptmachine pm2 logs --lines 20
+[TAILING] Tailing last 20 lines for [all] processes (change the value with --lines option)
+/opt/prompt-machine/.pm2/pm2.log last 20 lines:
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:55: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] starting in -fork mode-
+PM2        | 2025-10-05T18:31:56: PM2 log: App [prompt-machine-api:0] online
+PM2        | 2025-10-05T18:31:57: PM2 log: App [prompt-machine-api:0] exited with code [1] via signal [SIGINT]
+PM2        | 2025-10-05T18:31:57: PM2 log: Script /opt/prompt-machine/api/src/index.js had too many unstable restarts (16). Stopped. "errored"
+
+/opt/prompt-machine/logs/pm2-error.log last 20 lines:
+0|prompt-m | 2025-10-05T18:31:56:     at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)
+0|prompt-m | 2025-10-05T18:31:56:     at Module._compile (node:internal/modules/cjs/loader:1521:14)
+0|prompt-m | 2025-10-05T18:31:56:     at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+0|prompt-m | 2025-10-05T18:31:56:     at Module.load (node:internal/modules/cjs/loader:1266:32)
+0|prompt-m | 2025-10-05T18:31:56:     at Module._load (node:internal/modules/cjs/loader:1091:12)
+0|prompt-m | 2025-10-05T18:31:56:     at Module.require (node:internal/modules/cjs/loader:1289:19)
+0|prompt-m | 2025-10-05T18:31:56:     at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)
+0|prompt-m | 2025-10-05T18:31:56:     at require (node:internal/modules/helpers:182:18)
+0|prompt-m | 2025-10-05T18:31:56:     at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)
+0|prompt-m | 2025-10-05T18:31:57: TypeError: nodemailer.createTransporter is not a function
+0|prompt-m | 2025-10-05T18:31:57:     at initializeEmailTransport (/opt/prompt-machine/api/src/services/emailService.js:27:34)
+0|prompt-m | 2025-10-05T18:31:57:     at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)
+0|prompt-m | 2025-10-05T18:31:57:     at Module._compile (node:internal/modules/cjs/loader:1521:14)
+0|prompt-m | 2025-10-05T18:31:57:     at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)
+0|prompt-m | 2025-10-05T18:31:57:     at Module.load (node:internal/modules/cjs/loader:1266:32)
+0|prompt-m | 2025-10-05T18:31:57:     at Module._load (node:internal/modules/cjs/loader:1091:12)
+0|prompt-m | 2025-10-05T18:31:57:     at Module.require (node:internal/modules/cjs/loader:1289:19)
+0|prompt-m | 2025-10-05T18:31:57:     at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)
+0|prompt-m | 2025-10-05T18:31:57:     at require (node:internal/modules/helpers:182:18)
+0|prompt-m | 2025-10-05T18:31:57:     at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)
+
+/opt/prompt-machine/logs/pm2-out.log last 20 lines:
+0|prompt-m | /prompt-machine/api/src/routes/auth.js:10:23)"}
+0|prompt-m | 2025-10-05T18:31:56: 2025-10-05 18:31:56 [error]: UNCAUGHT EXCEPTION! Shutting down... nodemailer.createTransporter is not a function {"stack":"TypeError: nodemailer.createTransporter is not a function\n    at initializeEmailTransport (/opt/prompt-machine/api/src/services/emailService.js:27:34)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)\n    at Module._compile (node:internal/modules/cjs/loader:1521:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)\n    at Module.load (node:internal/modules/cjs/loader:1266:32)\n    at Module._load (node:internal/modules/cjs/loader:1091:12)\n    at Module.require (node:internal/modules/cjs/loader:1289:19)\n    at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)\n    at require (node:internal/modules/helpers:182:18)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)"}
+0|prompt-m | 2025-10-05T18:31:56: 2025-10-05 18:31:56 [error]: UNCAUGHT EXCEPTION! Shutting down... nodemailer.createTransporter is not a function {"stack":"TypeError: nodemailer.createTransporter is not a function\n    at initializeEmailTransport (/opt/prompt-machine/api/src/services/emailService.js:27:34)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)\n    at Module._compile (node:internal/modules/cjs/loader:1521:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)\n    at Module.load (node:internal/modules/cjs/loader:1266:32)\n    at Module._load (node:internal/modules/cjs/loader:1091:12)\n    at Module.require (node:internal/modules/cjs/loader:1289:19)\n    at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)\n    at require (node:internal/modules/helpers:182:18)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)"}
+0|prompt-m | 2025-10-05T18:31:56: 2025-10-05 18:31:56 [error]: UNCAUGHT EXCEPTION! Shutting down... nodemailer.createTransporter is not a function {"stack":"TypeError: nodemailer.createTransporter is not a function\n    at initializeEmailTransport (/opt/prompt-machine/api/src/services/emailService.js:27:34)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)\n    at Module._compile (node:internal/modules/cjs/loader:1521:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)\n    at Module.load (node:internal/modules/cjs/loader:1266:32)\n    at Module._load (node:internal/modules/cjs/loader:1091:12)\n    at Module.require (node:internal/modules/cjs/loader:1289:19)\n    at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)\n    at require (node:internal/modules/helpers:182:18)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)"}
+0|prompt-m | 2025-10-05T18:31:57: 2025-10-05 18:31:57 [error]: UNCAUGHT EXCEPTION! Shutting down... nodemailer.createTransporter is not a function {"stack":"TypeError: nodemailer.createTransporter is not a function\n    at initializeEmailTransport (/opt/prompt-machine/api/src/services/emailService.js:27:34)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/services/emailService.js:43:1)\n    at Module._compile (node:internal/modules/cjs/loader:1521:14)\n    at Module._extensions..js (node:internal/modules/cjs/loader:1623:10)\n    at Module.load (node:internal/modules/cjs/loader:1266:32)\n    at Module._load (node:internal/modules/cjs/loader:1091:12)\n    at Module.require (node:internal/modules/cjs/loader:1289:19)\n    at Hook._require.Module.require (/usr/lib/node_modules/pm2/node_modules/require-in-the-middle/index.js:101:39)\n    at require (node:internal/modules/helpers:182:18)\n    at Object.<anonymous> (/opt/prompt-machine/api/src/routes/auth.js:10:23)"}
+
+^C
+root@ip-172-31-28-84:/home/ubuntu/prompt-machine#
