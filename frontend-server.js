@@ -17,7 +17,7 @@ app.use((req, res, next) => {
 });
 
 app.use('/api', createProxyMiddleware({
-    target: `http://localhost:${API_PORT}`,
+    target: `http://localhost:${API_PORT}/api`,
     changeOrigin: true,
     logLevel: 'error'
 }));
