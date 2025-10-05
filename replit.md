@@ -1,0 +1,158 @@
+# Prompt Machine SAAS v2.0.0
+
+## Overview
+Prompt Machine is a complete AI-powered tool creation platform (SAAS) that allows users to create, deploy, and monetize custom AI tools. This is a full-stack application with a Node.js/Express backend API, PostgreSQL database, and frontend with HTML/JavaScript.
+
+## Current State
+- **Status**: Fully configured and running in Replit environment
+- **Database**: PostgreSQL (remote) - connected and schema initialized
+- **Authentication**: JWT-based with admin user seeded
+- **Frontend**: Running on port 5000 (public)
+- **Backend API**: Running on port 3001 (localhost)
+- **Deployment**: Configured for VM deployment
+
+## Project Architecture
+
+### Backend (API)
+- **Framework**: Express.js with Node.js
+- **Location**: `api/src/`
+- **Main Entry**: `api/src/index.js`
+- **Port**: 3001 (localhost only)
+- **Features**:
+  - User authentication and authorization (JWT)
+  - AI tool management (CRUD operations)
+  - Subscription and billing management
+  - Payment processor integrations (Stripe, Square, PayPal - disabled in dev)
+  - Analytics and reporting
+  - Email notifications
+  - Webhook handlers
+
+### Frontend
+- **Technology**: Static HTML/CSS/JavaScript with Tailwind CSS
+- **Location**: `frontend/`
+- **Server**: Custom Express server with proxy to API
+- **Port**: 5000 (0.0.0.0 - public)
+- **Pages**:
+  - Login/Register: `frontend/login.html`
+  - User Dashboard: `frontend/user/dashboard.html`
+  - Admin Dashboard: `frontend/admin/dashboard.html`
+  - Tool Management: `frontend/user/my-tools.html`, `frontend/user/create-tool.html`
+  - Billing: `frontend/user/billing.html`
+
+### Database
+- **Type**: PostgreSQL 
+- **Connection**: Remote database (configured via DATABASE_URL)
+- **Schema**: `database/schema.sql` (already executed)
+- **Seed Data**: `database/seed.sql` (already executed)
+- **Tables**: 20+ tables including users, projects, subscriptions, payments, analytics, etc.
+
+## Environment Configuration
+
+### Required Secrets (Already Configured)
+- `JWT_SECRET` - For JWT token signing (✓ configured)
+- `SESSION_SECRET` - For session management (✓ exists)
+- `DATABASE_URL` - PostgreSQL connection string (✓ configured)
+
+### Optional Secrets (For Production Features)
+- `ANTHROPIC_API_KEY` - For AI tool execution
+- `STRIPE_SECRET_KEY` - For Stripe payments
+- `SQUARE_ACCESS_TOKEN` - For Square payments
+- `PAYPAL_CLIENT_SECRET` - For PayPal payments
+- `SMTP_PASSWORD` - For email notifications
+
+## Default Admin Credentials
+- **Email**: admin@prompt-machine.com
+- **Password**: Uhr4ryPWey
+- **⚠️ IMPORTANT**: Change these after first login in production!
+
+## Key Features
+1. **AI Tool Builder**: Create custom AI tools with dynamic form fields
+2. **Multi-tenant**: Support for individual users and B2B clients
+3. **Subscription Management**: Free, Pro, and Enterprise plans
+4. **Payment Processing**: Stripe, Square, and PayPal integration
+5. **Deployment System**: Deploy tools to custom subdomains
+6. **Analytics**: Track usage, views, and performance
+7. **Marketplace**: Public marketplace for sharing tools
+8. **API Access**: RESTful API for programmatic access
+
+## File Structure
+```
+.
+├── api/
+│   └── src/
+│       ├── config/          # Database, Redis, email config
+│       ├── middleware/      # Auth, validation, error handling
+│       ├── routes/          # API endpoints
+│       ├── services/        # AI, email, deployment services
+│       ├── templates/       # Email templates
+│       └── utils/           # Logger and utilities
+├── frontend/
+│   ├── admin/               # Admin panel pages
+│   ├── user/                # User dashboard pages
+│   └── login.html           # Login page
+├── database/
+│   ├── schema.sql           # Database schema
+│   └── seed.sql             # Initial data
+├── frontend-server.js       # Main server (frontend + API proxy)
+└── package.json             # Dependencies
+```
+
+## Development Notes
+
+### Running Locally
+The application starts automatically via the "Frontend" workflow which:
+1. Starts the backend API server on localhost:3001
+2. Starts the frontend server on 0.0.0.0:5000
+3. Proxies `/api` requests from frontend to backend
+
+### Database Connection
+- Uses the built-in Replit PostgreSQL database via `DATABASE_URL`
+- Supports both connection string and individual DB_* environment variables
+- Schema and seed data already loaded
+
+### API Endpoints
+All API endpoints are prefixed with `/api`:
+- `/api/auth/*` - Authentication (login, register, password reset)
+- `/api/users/*` - User management
+- `/api/tools/*` - AI tool CRUD operations
+- `/api/deployments/*` - Tool deployment management
+- `/api/subscriptions/*` - Subscription management
+- `/api/billing/*` - Payment and invoicing
+- `/api/analytics/*` - Usage analytics
+- `/api/marketplace/*` - Public tool marketplace
+- `/api/support/*` - Support ticket system
+- `/api/settings/*` - System settings (admin only)
+
+### Security Features
+- JWT authentication with secure tokens
+- Role-based authorization (user, admin, superadmin)
+- CORS protection (relaxed in development)
+- Rate limiting on auth endpoints
+- Input validation and sanitization
+- SQL injection protection via parameterized queries
+- Password hashing with bcrypt
+
+## Known Issues & Limitations
+- Email functionality disabled (no SMTP configured)
+- Payment processors disabled in development
+- Redis caching disabled (optional)
+- Using Tailwind CDN (not recommended for production)
+
+## Next Steps for Production
+1. Configure SMTP credentials for emails
+2. Add Anthropic API key for AI tool execution
+3. Set up payment processor credentials
+4. Change default admin password
+5. Enable SSL/HTTPS
+6. Configure custom domain
+7. Set up proper error monitoring (Sentry)
+8. Install Tailwind CSS properly (not via CDN)
+
+## Recent Changes
+- 2025-10-05: Initial Replit environment setup
+  - Configured database connection to support DATABASE_URL
+  - Created unified frontend server with API proxy
+  - Fixed middleware async/await issues
+  - Initialized database schema and seed data
+  - Configured deployment for VM target
+  - Updated CORS to allow all origins in development
