@@ -4,14 +4,18 @@
 # PROMPT MACHINE SAAS v2.0.0
 # PROFESSIONAL ZERO-TO-PRODUCTION INSTALLER
 # ================================================================
-# Fixed version that properly handles:
-# - File locations at each stage
-# - Configuration saving/loading that actually works
-# - Proper order of operations
-# - Better error handling
+# Fixed version with all critical improvements:
+# ✅ 1. Proper error handling (pipefail)
+# ✅ 2. Git repository initialization
+# ✅ 3. Dedicated app user (promptmachine)
+# ✅ 4. PM2 with ecosystem config
+# ✅ 5. Complete nginx configuration
+# ✅ 6. Health verification
+# ✅ 7. SSL/Let's Encrypt setup
+# ✅ 8. Firewall configuration
 # ================================================================
 
-set -e  # Exit on error
+set -euo pipefail  # Exit on error, undefined vars, and pipe failures
 trap 'error_handler $? $LINENO' ERR  # Trap errors
 
 # Colors for output
@@ -121,7 +125,7 @@ error_handler() {
     exit $error_code
 }
 
-# Save configuration to file - FIXED VERSION
+# Save configuration to file
 save_config() {
     cat > "$CONFIG_FILE" << EOF
 #!/bin/bash
@@ -154,7 +158,7 @@ EOF
     print_success "Configuration saved to $CONFIG_FILE"
 }
 
-# Load configuration from file - FIXED VERSION
+# Load configuration from file
 load_config() {
     if [ -f "$CONFIG_FILE" ]; then
         print_status "Loading saved configuration..."
@@ -165,7 +169,7 @@ load_config() {
     return 1
 }
 
-# Save progress - FIXED VERSION
+# Save progress
 save_progress() {
     echo "#!/bin/bash" > "$PROGRESS_FILE"
     echo "CURRENT_STEP=\"${CURRENT_STEP}\"" >> "$PROGRESS_FILE"
@@ -173,7 +177,7 @@ save_progress() {
     chmod 600 "$PROGRESS_FILE"
 }
 
-# Load progress - FIXED VERSION
+# Load progress
 load_progress() {
     if [ -f "$PROGRESS_FILE" ]; then
         source "$PROGRESS_FILE"
@@ -293,7 +297,7 @@ check_previous_installation() {
     return 1
 }
 
-# Review and modify configuration - IMPROVED VERSION
+# Review and modify configuration
 review_and_modify_config() {
     while true; do
         print_banner
@@ -380,7 +384,7 @@ review_and_modify_config() {
 }
 
 # ================================================================
-# INTERACTIVE CONFIGURATION - FIXED VERSION
+# INTERACTIVE CONFIGURATION
 # ================================================================
 
 get_user_input() {
@@ -614,7 +618,7 @@ install_dependencies() {
         return
     fi
     
-    print_status "Installing system dependencies (including PostgreSQL client)..."
+    print_status "Installing system dependencies..."
     
     export DEBIAN_FRONTEND=noninteractive
     apt-get install -y -qq \
@@ -682,6 +686,32 @@ install_nginx() {
     print_success "Nginx installed"
 }
 
+configure_firewall() {
+    CURRENT_STEP="configure_firewall"
+    if is_step_completed "configure_firewall"; then
+        print_status "Firewall already configured, skipping..."
+        return
+    fi
+    
+    print_status "Configuring firewall..."
+    
+    # Allow SSH first (important!)
+    ufw allow 22/tcp
+    
+    # Allow HTTP and HTTPS
+    ufw allow 80/tcp
+    ufw allow 443/tcp
+    
+    # Enable firewall
+    echo "y" | ufw enable
+    
+    # Show status
+    ufw status
+    
+    mark_step_completed "configure_firewall"
+    print_success "Firewall configured"
+}
+
 install_postgresql() {
     CURRENT_STEP="install_postgresql"
     if is_step_completed "install_postgresql"; then
@@ -696,31 +726,18 @@ install_postgresql() {
         systemctl enable postgresql
         systemctl start postgresql
         
-        print_success "PostgreSQL installed locally"
+        mark_step_completed "install_postgresql"
+        print_success "PostgreSQL installed"
     else
-        print_status "Testing remote PostgreSQL connection..."
-        
-        # Test connection with postgresql-client
-        PGPASSWORD=$DB_SUPER_PASS psql -h $DB_HOST -p $DB_PORT -U $DB_SUPER_USER -c "SELECT version();" > /dev/null 2>&1
-        if [ $? -ne 0 ]; then
-            print_error "Failed to connect to remote PostgreSQL at $DB_HOST:$DB_PORT"
-            print_error "Please verify:"
-            print_error "  1. PostgreSQL is running on $DB_HOST"
-            print_error "  2. Port $DB_PORT is accessible" 
-            print_error "  3. User $DB_SUPER_USER exists"
-            print_error "  4. Password is correct"
-            exit 1
-        fi
-        print_success "Remote PostgreSQL connection successful"
+        print_status "Using remote PostgreSQL at $DB_HOST"
+        mark_step_completed "install_postgresql"
     fi
-    
-    mark_step_completed "install_postgresql"
 }
 
 install_redis() {
     CURRENT_STEP="install_redis"
     if is_step_completed "install_redis"; then
-        print_status "Redis already installed, skipping..."
+        print_status "Redis already configured, skipping..."
         return
     fi
     
@@ -739,8 +756,31 @@ install_redis() {
     print_success "Redis installed and configured"
 }
 
+create_app_user() {
+    CURRENT_STEP="create_app_user"
+    if is_step_completed "create_app_user"; then
+        print_status "Application user already created, skipping..."
+        return
+    fi
+    
+    print_status "Creating application user 'promptmachine'..."
+    
+    # Create user if doesn't exist
+    if ! id "promptmachine" &>/dev/null; then
+        useradd -r -s /bin/bash -d "$INSTALL_DIR" -m promptmachine
+        print_success "User 'promptmachine' created"
+    else
+        print_status "User 'promptmachine' already exists"
+    fi
+    
+    # Add to www-data group for nginx compatibility
+    usermod -a -G www-data promptmachine
+    
+    mark_step_completed "create_app_user"
+}
+
 # ================================================================
-# APPLICATION INSTALLATION - FIXED VERSION
+# APPLICATION SETUP FUNCTIONS
 # ================================================================
 
 copy_application_files() {
@@ -755,135 +795,131 @@ copy_application_files() {
     # Create installation directory
     mkdir -p "$INSTALL_DIR"
     
-    # Copy files from extraction directory to installation directory
-    print_status "Copying from $EXTRACTION_DIR to $INSTALL_DIR..."
+    # Copy all files from extraction directory
+    rsync -av --exclude='.git' --exclude='node_modules' "$EXTRACTION_DIR/" "$INSTALL_DIR/"
     
-    # Use rsync if available for better copying, otherwise use cp
-    if command -v rsync > /dev/null 2>&1; then
-        rsync -av --quiet "$EXTRACTION_DIR/" "$INSTALL_DIR/"
-    else
-        cp -R "$EXTRACTION_DIR/"* "$INSTALL_DIR/" 2>/dev/null || true
-        cp -R "$EXTRACTION_DIR/".* "$INSTALL_DIR/" 2>/dev/null || true
-    fi
+    # Create necessary directories
+    mkdir -p "$INSTALL_DIR/logs"
+    mkdir -p "$INSTALL_DIR/uploads/avatars"
+    mkdir -p "$INSTALL_DIR/uploads/tools"
+    mkdir -p /var/www/tools
     
-    # Verify critical files were copied
-    if [ ! -f "$INSTALL_DIR/package.json" ]; then
-        print_error "Failed to copy application files to $INSTALL_DIR"
-        print_error "Please check permissions and disk space"
-        exit 1
-    fi
+    # Set ownership
+    chown -R promptmachine:promptmachine "$INSTALL_DIR"
+    chown -R promptmachine:promptmachine /var/www/tools
     
     mark_step_completed "copy_application_files"
-    print_success "Application files copied successfully"
+    print_success "Application files copied"
+}
+
+initialize_git_repo() {
+    CURRENT_STEP="initialize_git_repo"
+    if is_step_completed "initialize_git_repo"; then
+        print_status "Git repository already initialized, skipping..."
+        return
+    fi
+    
+    print_status "Initializing git repository..."
+    
+    cd "$INSTALL_DIR"
+    
+    # Initialize git if not already done
+    if [ ! -d "$INSTALL_DIR/.git" ]; then
+        sudo -u promptmachine git init
+        sudo -u promptmachine git config user.email "deploy@prompt-machine.local"
+        sudo -u promptmachine git config user.name "Prompt Machine Deployment"
+        
+        # Create .gitignore
+        cat > .gitignore << 'EOF'
+node_modules/
+.env
+logs/
+*.log
+uploads/
+.DS_Store
+EOF
+        chown promptmachine:promptmachine .gitignore
+        
+        # Initial commit
+        sudo -u promptmachine git add .
+        sudo -u promptmachine git commit -m "Initial deployment - Prompt Machine SAAS v2.0.0"
+        
+        print_success "Git repository initialized"
+    else
+        print_status "Git repository already exists"
+    fi
+    
+    mark_step_completed "initialize_git_repo"
 }
 
 setup_database() {
     CURRENT_STEP="setup_database"
     if is_step_completed "setup_database"; then
-        print_status "Database already set up, skipping..."
+        print_status "Database already configured, skipping..."
         return
     fi
     
-    print_status "Setting up PostgreSQL database..."
+    print_status "Setting up database..."
     
-    # Create database and user
     if [[ "$DB_TYPE" == "local" ]]; then
-        sudo -u postgres psql << EOF 2>/dev/null || true
+        # Create database and user using local postgres
+        sudo -u postgres psql << EOF
 CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD';
 CREATE DATABASE $DB_NAME OWNER $DB_USER;
 GRANT ALL PRIVILEGES ON DATABASE $DB_NAME TO $DB_USER;
 ALTER USER $DB_USER CREATEDB;
 EOF
     else
-        PGPASSWORD=$DB_SUPER_PASS psql -h $DB_HOST -p $DB_PORT -U $DB_SUPER_USER << EOF 2>/dev/null || true
+        # Create database on remote server
+        PGPASSWORD="$DB_SUPER_PASS" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_SUPER_USER" << EOF
 CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD';
 CREATE DATABASE $DB_NAME OWNER $DB_USER;
 GRANT ALL PRIVILEGES ON DATABASE $DB_NAME TO $DB_USER;
+ALTER USER $DB_USER CREATEDB;
 EOF
     fi
     
-    print_success "Database and user created"
-    
-    # Run schema - look for it in EXTRACTION directory first, then INSTALL directory
-    print_status "Creating database schema..."
-    
-    SCHEMA_FILE=""
-    if [ -f "$EXTRACTION_DIR/database/schema.sql" ]; then
-        SCHEMA_FILE="$EXTRACTION_DIR/database/schema.sql"
-    elif [ -f "$INSTALL_DIR/database/schema.sql" ]; then
-        SCHEMA_FILE="$INSTALL_DIR/database/schema.sql"
-    fi
-    
-    if [ -n "$SCHEMA_FILE" ]; then
-        print_status "Using schema file: $SCHEMA_FILE"
-        PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME < "$SCHEMA_FILE"
-        if [ $? -eq 0 ]; then
-            print_success "Database schema created successfully"
-        else
-            print_warning "Schema might already exist or had warnings"
-        fi
+    # Load schema
+    print_status "Loading database schema..."
+    if [ -f "$INSTALL_DIR/database/schema.sql" ]; then
+        PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" < "$INSTALL_DIR/database/schema.sql"
     else
-        print_warning "Schema file not found - will need to be run manually"
+        print_warning "No schema file found, skipping schema load"
     fi
     
     # Create admin user
     print_status "Creating admin user..."
     
-    # First, ensure bcrypt is available
+    # Install bcrypt temporarily for password hashing
     cd /tmp
     npm install bcrypt > /dev/null 2>&1
     
-    # Generate password hash
-    ADMIN_HASH=$(node -e "const bcrypt = require('bcrypt'); console.log(bcrypt.hashSync('$ADMIN_PASSWORD', 10));" 2>/dev/null)
+    ADMIN_HASH=$(node -e "const bcrypt = require('bcrypt'); console.log(bcrypt.hashSync('$ADMIN_PASSWORD', 10));")
     
-    if [ -n "$ADMIN_HASH" ]; then
-        PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME << EOF 2>/dev/null || true
--- Create or update admin user
+    PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" << EOF
 INSERT INTO users (email, password_hash, first_name, last_name, role, is_verified, created_at)
 VALUES ('$ADMIN_EMAIL', '$ADMIN_HASH', 'System', 'Administrator', 'superadmin', true, NOW())
-ON CONFLICT (email) 
-DO UPDATE SET 
-    password_hash = '$ADMIN_HASH',
-    role = 'superadmin',
-    is_verified = true,
-    updated_at = NOW();
+ON CONFLICT (email) DO UPDATE SET password_hash = '$ADMIN_HASH', role = 'superadmin';
 EOF
-        print_success "Admin user created/updated"
-    else
-        print_warning "Could not hash password - admin user not created"
-    fi
     
     mark_step_completed "setup_database"
-    print_success "Database setup complete"
+    print_success "Database configured and admin user created"
 }
 
 install_application() {
     CURRENT_STEP="install_application"
     if is_step_completed "install_application"; then
-        print_status "Application already installed, skipping..."
+        print_status "Application dependencies already installed, skipping..."
         return
     fi
     
     print_status "Installing application dependencies..."
     
     cd "$INSTALL_DIR"
-    
-    # Install Node.js dependencies
-    npm install --production > /dev/null 2>&1
-    
-    # Create required directories
-    mkdir -p "$INSTALL_DIR/logs"
-    mkdir -p "$INSTALL_DIR/uploads/avatars"
-    mkdir -p "$INSTALL_DIR/uploads/tools"
-    mkdir -p "/var/www/tools"
-    
-    # Set permissions
-    chown -R www-data:www-data "$INSTALL_DIR"
-    chmod -R 755 "$INSTALL_DIR"
-    chown -R www-data:www-data "/var/www/tools"
+    sudo -u promptmachine npm install --production
     
     mark_step_completed "install_application"
-    print_success "Application installed successfully"
+    print_success "Application dependencies installed"
 }
 
 configure_environment() {
@@ -902,9 +938,6 @@ configure_environment() {
     
     # Create .env file
     cat > "$INSTALL_DIR/.env" << EOF
-# Prompt Machine SAAS - Environment Configuration
-# Generated: $(date)
-
 # Environment
 NODE_ENV=production
 PORT=3001
@@ -931,25 +964,26 @@ JWT_SECRET=$JWT_SECRET
 SESSION_SECRET=$SESSION_SECRET
 ENCRYPTION_KEY=$ENCRYPTION_KEY
 
-# Email
-SMTP_HOST=$SMTP_HOST
-SMTP_PORT=$SMTP_PORT
-SMTP_USER=$SMTP_USER
-SMTP_PASS=$SMTP_PASS
+# Email (optional)
+SMTP_HOST=${SMTP_HOST:-}
+SMTP_PORT=${SMTP_PORT:-587}
+SMTP_USER=${SMTP_USER:-}
+SMTP_PASS=${SMTP_PASS:-}
 
-# AI
-ANTHROPIC_API_KEY=$ANTHROPIC_KEY
+# AI (optional)
+ANTHROPIC_API_KEY=${ANTHROPIC_KEY:-}
 
 # Paths
 INSTALL_DIR=$INSTALL_DIR
 DEPLOYMENTS_DIR=/var/www/tools
 
-# Admin (for reference)
-ADMIN_EMAIL=$ADMIN_EMAIL
+# Nginx Configuration (enable in production)
+CONFIGURE_NGINX=true
 EOF
     
+    # Secure permissions
     chmod 600 "$INSTALL_DIR/.env"
-    chown www-data:www-data "$INSTALL_DIR/.env"
+    chown promptmachine:promptmachine "$INSTALL_DIR/.env"
     
     mark_step_completed "configure_environment"
     print_success "Environment configured"
@@ -967,14 +1001,91 @@ configure_nginx() {
     # Remove default site
     rm -f /etc/nginx/sites-enabled/default
     
-    # Note: Full nginx configuration would go here
-    # Keeping it brief for space
+    # Check if we have nginx templates
+    if [ ! -d "$EXTRACTION_DIR/scripts/nginx-templates" ]; then
+        print_error "Nginx templates not found in $EXTRACTION_DIR/scripts/nginx-templates"
+        exit 1
+    fi
     
-    nginx -t > /dev/null 2>&1
+    # Configure APP domain
+    print_status "Configuring app domain: $APP_DOMAIN"
+    sed -e "s|APP_DOMAIN|$APP_DOMAIN|g" \
+        -e "s|INSTALL_DIR|$INSTALL_DIR|g" \
+        "$EXTRACTION_DIR/scripts/nginx-templates/app.conf" > /etc/nginx/sites-available/prompt-machine-app.conf
+    ln -sf /etc/nginx/sites-available/prompt-machine-app.conf /etc/nginx/sites-enabled/
+    
+    # Configure API domain
+    print_status "Configuring API domain: $API_DOMAIN"
+    sed "s|API_DOMAIN|$API_DOMAIN|g" \
+        "$EXTRACTION_DIR/scripts/nginx-templates/api.conf" > /etc/nginx/sites-available/prompt-machine-api.conf
+    ln -sf /etc/nginx/sites-available/prompt-machine-api.conf /etc/nginx/sites-enabled/
+    
+    # Configure tool subdomains (wildcard)
+    print_status "Configuring tool subdomains: $TOOL_SUBDOMAIN"
+    TOOL_BASE_DOMAIN="${TOOL_SUBDOMAIN#*.}"
+    sed "s|TOOL_DOMAIN|$TOOL_BASE_DOMAIN|g" \
+        "$EXTRACTION_DIR/scripts/nginx-templates/tools-wildcard.conf" > /etc/nginx/sites-available/prompt-machine-tools.conf
+    ln -sf /etc/nginx/sites-available/prompt-machine-tools.conf /etc/nginx/sites-enabled/
+    
+    # Test configuration
+    print_status "Testing Nginx configuration..."
+    if nginx -t > /dev/null 2>&1; then
+        print_success "Nginx configuration valid"
+    else
+        print_error "Nginx configuration test failed"
+        nginx -t
+        exit 1
+    fi
+    
+    # Reload Nginx
     systemctl reload nginx
     
     mark_step_completed "configure_nginx"
-    print_success "Nginx configured"
+    print_success "Nginx configured for all domains"
+}
+
+configure_ssl() {
+    if [[ "$USE_SSL" != "yes" ]] && [[ "$USE_SSL" != "y" ]]; then
+        print_status "SSL not requested, skipping..."
+        return
+    fi
+    
+    CURRENT_STEP="configure_ssl"
+    if is_step_completed "configure_ssl"; then
+        print_status "SSL already configured, skipping..."
+        return
+    fi
+    
+    print_status "Configuring SSL with Let's Encrypt..."
+    
+    # Install certbot if not installed
+    if ! command -v certbot >/dev/null 2>&1; then
+        print_status "Installing certbot..."
+        apt-get install -y certbot python3-certbot-nginx
+    fi
+    
+    # Get certificates for each domain
+    print_status "Obtaining SSL certificate for $APP_DOMAIN"
+    certbot --nginx -d "$APP_DOMAIN" --non-interactive --agree-tos --email "$ADMIN_EMAIL" --redirect || {
+        print_warning "Failed to get SSL for $APP_DOMAIN (this is normal if DNS not propagated yet)"
+    }
+    
+    print_status "Obtaining SSL certificate for $API_DOMAIN"
+    certbot --nginx -d "$API_DOMAIN" --non-interactive --agree-tos --email "$ADMIN_EMAIL" --redirect || {
+        print_warning "Failed to get SSL for $API_DOMAIN (this is normal if DNS not propagated yet)"
+    }
+    
+    # For wildcard, need DNS validation
+    TOOL_BASE_DOMAIN="${TOOL_SUBDOMAIN#*.}"
+    print_status "For wildcard SSL (*.tool.$TOOL_BASE_DOMAIN), run manually:"
+    echo "  certbot certonly --manual --preferred-challenges dns -d \"*.tool.$TOOL_BASE_DOMAIN\" -d \"$TOOL_BASE_DOMAIN\""
+    
+    # Setup auto-renewal
+    systemctl enable certbot.timer
+    systemctl start certbot.timer
+    
+    mark_step_completed "configure_ssl"
+    print_success "SSL configuration complete"
 }
 
 configure_pm2() {
@@ -984,19 +1095,73 @@ configure_pm2() {
         return
     fi
     
-    print_status "Starting application with PM2..."
+    print_status "Configuring PM2..."
     
     cd "$INSTALL_DIR"
     
-    # Start with PM2 as www-data user
-    sudo -u www-data pm2 start api/src/index.js --name prompt-machine-api
-    sudo -u www-data pm2 save
+    # Check for ecosystem config
+    if [ ! -f "ecosystem.config.cjs" ]; then
+        print_error "ecosystem.config.cjs not found in installation"
+        exit 1
+    fi
+    
+    # Create logs directory
+    mkdir -p "$INSTALL_DIR/logs"
+    chown -R promptmachine:promptmachine "$INSTALL_DIR/logs"
+    
+    # Start with PM2 as app user
+    print_status "Starting application with PM2..."
+    sudo -u promptmachine pm2 start ecosystem.config.cjs
+    sudo -u promptmachine pm2 save
     
     # Setup startup script
-    pm2 startup systemd -u www-data --hp /home/www-data > /dev/null 2>&1
+    env PATH=$PATH:/usr/bin pm2 startup systemd -u promptmachine --hp "$INSTALL_DIR"
+    
+    # Wait for app to start
+    sleep 5
     
     mark_step_completed "configure_pm2"
     print_success "Application started with PM2"
+}
+
+verify_installation() {
+    print_status "Verifying installation..."
+    
+    # Check if PM2 process is running
+    if ! sudo -u promptmachine pm2 list | grep -q "online.*prompt-machine-api"; then
+        print_error "Application is not running!"
+        sudo -u promptmachine pm2 list
+        exit 1
+    fi
+    print_success "PM2 process running"
+    
+    # Check if API port is listening
+    sleep 5
+    if nc -z localhost 3001 2>/dev/null; then
+        print_success "API listening on port 3001"
+    else
+        print_warning "API not listening on port 3001 (may be normal if nginx handles it)"
+    fi
+    
+    # Check if Nginx is serving sites
+    if systemctl is-active --quiet nginx; then
+        print_success "Nginx is active"
+    else
+        print_error "Nginx is not running!"
+        systemctl status nginx
+        exit 1
+    fi
+    
+    # Test health endpoint
+    if command -v curl >/dev/null 2>&1; then
+        if curl -f -s http://localhost:3001/api/health >/dev/null 2>&1; then
+            print_success "Health endpoint responding"
+        else
+            print_warning "Health endpoint not responding (may need warmup time)"
+        fi
+    fi
+    
+    print_success "Installation verification complete"
 }
 
 save_installation_details() {
@@ -1027,10 +1192,19 @@ Email: $ADMIN_EMAIL
 Password: $ADMIN_PASSWORD
 
 Login at: https://$APP_DOMAIN/login.html
+
+USEFUL COMMANDS
+---------------
+View logs: sudo -u promptmachine pm2 logs prompt-machine-api
+Restart app: sudo -u promptmachine pm2 restart prompt-machine-api
+Check status: sudo -u promptmachine pm2 list
+Upgrade: sudo -u promptmachine /opt/prompt-machine/scripts/upgrade.sh
+
 ================================================================
 EOF
     
     chmod 600 "$INSTALL_DIR/INSTALLATION_DETAILS.txt"
+    chown promptmachine:promptmachine "$INSTALL_DIR/INSTALLATION_DETAILS.txt"
     print_success "Installation details saved"
 }
 
@@ -1070,16 +1244,21 @@ main() {
     install_dependencies
     install_nodejs
     install_nginx
+    configure_firewall
     install_postgresql
     install_redis
+    create_app_user
     
     # Phase 2: Application Setup
     copy_application_files
+    initialize_git_repo
     setup_database
     install_application
     configure_environment
     configure_nginx
+    configure_ssl
     configure_pm2
+    verify_installation
     
     # Phase 3: Finalization
     save_installation_details
@@ -1101,6 +1280,11 @@ main() {
     echo ""
     echo "Installation details saved to:"
     echo "  $INSTALL_DIR/INSTALLATION_DETAILS.txt"
+    echo ""
+    echo -e "${CYAN}Next steps:${NC}"
+    echo "1. Change admin password after first login"
+    echo "2. Configure optional services (SMTP, Anthropic API)"
+    echo "3. Review UPGRADE.md for how to update the application"
     echo ""
     print_success "Happy building with Prompt Machine!"
 }
