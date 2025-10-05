@@ -1,0 +1,36 @@
+[SUCCESS] Database configured and admin user created
+[INFO] Installing application dependencies...
+npm warn config production Use `--omit=dev` instead.
+npm warn deprecated multer@1.4.5-lts.2: Multer 1.x is impacted by a number of vulnerabilities, which have been patched in 2.x. You should upgrade to the latest 2.x version.
+npm warn deprecated paypal-rest-sdk@1.8.1: Package no longer supported. The author suggests using the @paypal/paypal-server-sdk package instead: https://www.npmjs.com/package/@paypal/paypal-server-sdk. Contact Support at https://www.npmjs.com/support for more info.
+npm warn deprecated node-domexception@1.0.0: Use your platform's native DOMException instead
+npm warn deprecated @paypal/checkout-server-sdk@1.0.3: Package no longer supported. The author suggests using the @paypal/paypal-server-sdk package instead: https://www.npmjs.com/package/@paypal/paypal-server-sdk. Contact Support at https://www.npmjs.com/support for more info.
+
+added 312 packages, and audited 313 packages in 4s
+
+45 packages are looking for funding
+  run `npm fund` for details
+
+3 high severity vulnerabilities
+
+To address all issues (including breaking changes), run:
+  npm audit fix --force
+
+Run `npm audit` for details.
+npm notice
+npm notice New major version of npm available! 10.8.2 -> 11.6.1
+npm notice Changelog: https://github.com/npm/cli/releases/tag/v11.6.1
+npm notice To update run: npm install -g npm@11.6.1
+npm notice
+[SUCCESS] Application dependencies installed
+[INFO] Configuring environment...
+[SUCCESS] Environment configured
+[INFO] Configuring Nginx sites...
+[INFO] Configuring app domain: app.prompt-machine.com
+[INFO] Configuring API domain: api.prompt-machine.com
+[INFO] Configuring tool subdomains: *.tool.prompt-machine.com
+[INFO] Testing Nginx configuration...
+[ERROR] Nginx configuration test failed
+2025/10/05 18:04:32 [emerg] 5633#5633: cannot load certificate "/etc/letsencrypt/live/api.prompt-machine.com/fullchain.pem": BIO_new_file() failed (SSL: error:80000002:system library::No such file or directory:calling fopen(/etc/letsencrypt/live/api.prompt-machine.com/fullchain.pem, r) error:10000080:BIO routines::no such file)
+nginx: configuration file /etc/nginx/nginx.conf test failed
+ubuntu@ip-172-31-16-166:~/prompt-machine$
