@@ -220,19 +220,27 @@ pull_changes() {
     sudo -u "$APP_USER" bash -c "
         cd $APP_DIR
         
-        # Stash any local changes (like .env)
+        # Create secure temp file for .env backup (prevents symlink attacks)
+        SECURE_BACKUP=\"\"
+        if [[ -f .env ]]; then
+            SECURE_BACKUP=\$(mktemp -p ~ .env.upgrade.XXXXXXXXXX)
+            chmod 600 \"\$SECURE_BACKUP\"
+            cp .env \"\$SECURE_BACKUP\"
+        fi
+        
+        # Stash any local changes (excluding .env which we already backed up)
         if ! git diff --quiet; then
-            echo 'Local changes detected, stashing them...'
-            git stash push -m 'Auto-stash before upgrade $(date)'
+            echo 'Local changes detected, stashing them (excluding .env)...'
+            git stash push -m 'Auto-stash before upgrade $(date)' -- ':!.env'
         fi
         
         # Pull latest changes
         git pull origin main
         
-        # Restore .env if it was stashed
-        if git stash list | grep -q 'Auto-stash'; then
-            # Only restore .env file from stash
-            git checkout stash -- .env 2>/dev/null || true
+        # Restore .env from secure backup and cleanup
+        if [[ -n \"\$SECURE_BACKUP\" ]] && [[ -f \"\$SECURE_BACKUP\" ]]; then
+            mv \"\$SECURE_BACKUP\" .env
+            echo '.env configuration preserved from backup'
         fi
     "
     
