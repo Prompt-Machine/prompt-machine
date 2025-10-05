@@ -149,7 +149,26 @@ All API endpoints are prefixed with `/api`:
 8. Install Tailwind CSS properly (not via CDN)
 
 ## Recent Changes
-- 2025-10-05: Initial Replit environment setup
+
+### 2025-10-05: Production Deployment Fixes (v2.1.0rc)
+- **Critical Bug Fixed**: nodemailer.createTransporter → nodemailer.createTransport typo
+  - Added error handling to prevent app crashes when SMTP not configured
+  - Application now starts successfully without email credentials
+- **Documentation Overhaul**: Complete INSTALLATION.md rewrite
+  - Added GitHub SSH key setup for root user
+  - Documented staging directory at /tmp/prompt-machine-deploy
+  - Documented production directory at /opt/prompt-machine
+  - Added post-installation GitHub access for promptmachine user
+  - Clarified directory ownership and permissions (promptmachine:promptmachine)
+  - Added troubleshooting for "too many unstable restarts" error
+- **Security Improvements**:
+  - Removed demo credentials from login page
+  - Updated copyright to 2025
+- **Version Update**: All references updated from v2.0.0 to v2.1.0rc
+- **Nginx Configuration**: Converted to HTTP-only (SSL added by certbot automatically)
+- **Install Script**: Verified promptmachine user creation and proper ownership setup
+
+### 2025-10-05: Initial Replit environment setup
   - Configured database connection to support DATABASE_URL
   - Created unified frontend server with API proxy
   - Fixed middleware async/await issues
