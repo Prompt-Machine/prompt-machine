@@ -1,4 +1,4 @@
-# Prompt Machine v2.1.0rc - Upgrade Guide
+# Prompt Machine v2.1.0-rc - Upgrade Guide
 
 Complete guide for upgrading your production Prompt Machine installation.
 

@@ -1,4 +1,4 @@
-# Prompt Machine v2.1.0rc
+# Prompt Machine v2.1.0-rc
 
 ## Overview
 Prompt Machine is a complete AI-powered tool creation platform (SAAS) that allows users to create, deploy, and monetize custom AI tools. This is a full-stack application with a Node.js/Express backend API, PostgreSQL database, and frontend with HTML/JavaScript.
@@ -150,7 +150,7 @@ All API endpoints are prefixed with `/api`:
 
 ## Recent Changes
 
-### 2025-10-05: Production Deployment Fixes (v2.1.0rc)
+### 2025-10-05: Production Deployment Fixes (v2.1.0-rc)
 - **Critical Bug Fixed**: nodemailer.createTransporter → nodemailer.createTransport typo
   - Added error handling to prevent app crashes when SMTP not configured
   - Application now starts successfully without email credentials
@@ -164,7 +164,7 @@ All API endpoints are prefixed with `/api`:
 - **Security Improvements**:
   - Removed demo credentials from login page
   - Updated copyright to 2025
-- **Version Update**: All references updated from v2.0.0 to v2.1.0rc
+- **Version Update**: All references updated from v2.0.0 to v2.1.0-rc
 - **Nginx Configuration**: Converted to HTTP-only (SSL added by certbot automatically)
 - **Install Script**: Verified promptmachine user creation and proper ownership setup
 

@@ -1,4 +1,4 @@
-# Prompt Machine v2.1.0rc - Production Server Installation Guide
+# Prompt Machine v2.1.0-rc - Production Server Installation Guide
 
 Complete step-by-step guide for deploying Prompt Machine on a fresh Ubuntu 22.04/24.04 server (AWS EC2/Bare Metal).
 

@@ -1,6 +1,6 @@
 #!/bin/bash
 
-# Prompt Machine v2.1.0rc - Ubuntu Server Upgrade Script
+# Prompt Machine v2.1.0-rc - Ubuntu Server Upgrade Script
 # This script safely upgrades the Prompt Machine application on Ubuntu servers
 # Usage: ./upgrade.sh [--force] [--skip-backup]
 
