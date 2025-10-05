@@ -38,6 +38,10 @@ const { logger } = require('./utils/logger');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
+// Trust proxy - REQUIRED when behind nginx/reverse proxy
+// This enables Express to correctly identify client IPs from X-Forwarded-For headers
+app.set('trust proxy', true);
+
 // Security middleware
 app.use(helmet({
     contentSecurityPolicy: {
@@ -61,13 +65,18 @@ const corsOptions = {
             const allowedOrigins = [
                 process.env.APP_URL || 'https://app.prompt-machine.ca',
                 'https://prompt-machine.ca',
+                'https://app.prompt-machine.com',
+                'https://prompt-machine.com',
                 'http://localhost:3000',
                 'http://localhost:3001'
             ];
             
             if (!origin) return callback(null, true);
             
-            if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith('.tool.prompt-machine.ca')) {
+            // Allow configured domains and tool subdomains for both .ca and .com
+            if (allowedOrigins.indexOf(origin) !== -1 || 
+                origin.endsWith('.tool.prompt-machine.ca') || 
+                origin.endsWith('.tool.prompt-machine.com')) {
                 callback(null, true);
             } else {
                 callback(new Error('Not allowed by CORS'));

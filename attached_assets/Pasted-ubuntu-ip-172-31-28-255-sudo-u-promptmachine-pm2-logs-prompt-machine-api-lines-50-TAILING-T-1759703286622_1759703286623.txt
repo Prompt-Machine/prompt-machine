@@ -1,0 +1,18 @@
+ubuntu@ip-172-31-28-255:~$ sudo -u promptmachine pm2 logs prompt-machine-api --lines 50
+[TAILING] Tailing last 50 lines for [prompt-machine-api] process (change the value with --lines option)
+/opt/prompt-machine/logs/pm2-error.log last 50 lines:
+0|prompt-m | 2025-10-05T20:10:42: ValidationError: The 'X-Forwarded-For' header is set but the Express 'trust proxy' setting is false (default). This could indicate a misconfiguration which would prevent express-rate-limit from accurately identifying users. See https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/ for more information.
+0|prompt-m | 2025-10-05T20:10:42:     at Object.xForwardedForHeader (/opt/prompt-machine/node_modules/express-rate-limit/dist/index.cjs:185:13)
+0|prompt-m | 2025-10-05T20:10:42:     at wrappedValidations.<computed> [as xForwardedForHeader] (/opt/prompt-machine/node_modules/express-rate-limit/dist/index.cjs:397:22)
+0|prompt-m | 2025-10-05T20:10:42:     at Object.keyGenerator (/opt/prompt-machine/node_modules/express-rate-limit/dist/index.cjs:658:20)
+0|prompt-m | 2025-10-05T20:10:42:     at /opt/prompt-machine/node_modules/express-rate-limit/dist/index.cjs:710:32
+0|prompt-m | 2025-10-05T20:10:42:     at process.processTicksAndRejections (node:internal/process/task_queues:95:5)
+0|prompt-m | 2025-10-05T20:10:42:     at async /opt/prompt-machine/node_modules/express-rate-limit/dist/index.cjs:691:5 {
+0|prompt-m | 2025-10-05T20:10:42:   code: 'ERR_ERL_UNEXPECTED_X_FORWARDED_FOR',
+0|prompt-m | 2025-10-05T20:10:42:   help: 'https://express-rate-limit.github.io/ERR_ERL_UNEXPECTED_X_FORWARDED_FOR/'
+0|prompt-m | 2025-10-05T20:10:42: }
+
+/opt/prompt-machine/logs/pm2-out.log last 50 lines:
+0|prompt-m | nect ECONNREFUSED 127.0.0.1:6379 {"errno":-111,"code":"ECONNREFUSED","syscall":"connect","address":"127.0.0.1","port":6379,"stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}
+0|prompt-m | 2025-10-05T21:07:03: 2025-10-05 21:07:03 [error]: Redis client error: connect ECONNREFUSED 127.0.0.1:6379 {"errno":-111,"code":"ECONNREFUSED","syscall":"connect","address":"127.0.0.1","port":6379,"stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}
+0|prompt-m | 2025-10-05T21:07:03: 2025-10-05 21:07:03 [error]: Redis client error: connect ECONNREFUSED 127.0.0.1:6379 {"errno":-111,"code":"ECONNREFUSED","syscall":"connect","address":"127.0.0.1","port":6379,"stack":"Error: connect ECONNREFUSED 127.0.0.1:6379\n    at TCPConnectWrap.afterConnect [as oncomplete] (node:net:1611:16)"}
