@@ -52,13 +52,7 @@ dig api.yourdomain.com
 
 ## Part 2: GitHub Repository Setup
 
-### Step 1: Create GitHub Repository
-
-1. Go to https://github.com/new
-2. Create a new **private** repository: `prompt-machine-saas`
-3. Do **NOT** initialize with README (we'll push existing code)
-
-### Step 2: Install Git on Server
+### Step 1: Install Git on Server
 
 ```bash
 sudo apt install -y git
@@ -71,7 +65,7 @@ git config --global user.name "Your Name"
 git config --global user.email "your-email@example.com"
 ```
 
-### Step 4: Generate SSH Key for GitHub
+### Step 3: Generate SSH Key for GitHub
 
 ```bash
 # Generate SSH key
@@ -84,7 +78,7 @@ ssh-keygen -t ed25519 -C "your-email@example.com"
 cat ~/.ssh/id_ed25519.pub
 ```
 
-### Step 5: Add SSH Key to GitHub
+### Step 4: Add SSH Key to GitHub
 
 1. Copy the public key output from above
 2. Go to https://github.com/settings/keys
@@ -92,7 +86,7 @@ cat ~/.ssh/id_ed25519.pub
 4. Paste your public key
 5. Click "Add SSH key"
 
-### Step 6: Test GitHub Connection
+### Step 5: Test GitHub Connection
 
 ```bash
 ssh -T git@github.com
@@ -101,58 +95,20 @@ ssh -T git@github.com
 
 ---
 
-## Part 3: Prepare Installation Package
+## Part 3: Clone Repository on Server
 
-### Option A: Clone from Your Development/Replit
-
-On your **development machine** (where you have the code):
+### Step 1: Clone from GitHub
 
 ```bash
-# Navigate to your project
-cd /path/to/prompt-machine
-
-# Initialize git if not already done
-git init
-git add .
-git commit -m "Initial commit - Prompt Machine SAAS v2.0.0"
-
-# Add your GitHub remote
-git remote add origin git@github.com:yourusername/prompt-machine-saas.git
-
-# Push to GitHub
-git branch -M main
-git push -u origin main
-```
-
-### Option B: Create Deployment Package
-
-If you prefer to upload files directly:
-
-```bash
-# On your development machine, create a zip
-cd /path/to/prompt-machine
-zip -r prompt-machine-deploy.zip . -x "node_modules/*" ".git/*" "logs/*"
-
-# Upload to server
-scp prompt-machine-deploy.zip ubuntu@your-server-ip:~/
-
-# On server, extract
+# On your server
 cd ~
-unzip prompt-machine-deploy.zip -d prompt-machine-source
+git clone git@github.com:Prompt-Machine/prompt-machine.git
+cd prompt-machine
 ```
 
 ---
 
 ## Part 4: Install Prompt Machine
-
-### Step 1: Clone Repository on Server
-
-```bash
-# On your server
-cd ~
-git clone git@github.com:yourusername/prompt-machine-saas.git
-cd prompt-machine-saas
-```
 
 ### Step 2: Make Install Script Executable
 
@@ -209,7 +165,7 @@ usermod -a -G www-data promptmachine
 
 # 10. Copy application files
 mkdir -p /opt/prompt-machine
-cp -R ~/prompt-machine-saas/* /opt/prompt-machine/
+cp -R ~/prompt-machine/* /opt/prompt-machine/
 chown -R promptmachine:promptmachine /opt/prompt-machine
 
 # 11. Create required directories
@@ -328,26 +284,14 @@ sudo -u promptmachine npm install --production
 
 ```bash
 cd /opt/prompt-machine
-git init
+
+# Configure git (already cloned from GitHub)
 git config user.email "deploy@prompt-machine.local"
 git config user.name "Prompt Machine Deployment"
 
-# Create .gitignore
-cat > .gitignore << 'EOF'
-node_modules/
-.env
-logs/
-*.log
-uploads/
-.DS_Store
-EOF
-
-git add .
-git commit -m "Initial deployment - Prompt Machine SAAS v2.0.0"
-
-# Link to your GitHub repo
-git remote add origin git@github.com:yourusername/prompt-machine-saas.git
-git branch -M main
+# Verify remote
+git remote -v
+# Should show: origin  git@github.com:Prompt-Machine/prompt-machine.git
 ```
 
 ### Step 8: Configure Nginx

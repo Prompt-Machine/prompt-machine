@@ -165,7 +165,7 @@ git add .
 # Commit changes
 git commit -m "Description of changes"
 
-# Push to GitHub
+# Push to GitHub (Prompt-Machine/prompt-machine repo)
 git push origin main
 ```
 
