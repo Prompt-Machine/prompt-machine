@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Login - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .floating {
+            animation: float 6s ease-in-out infinite;
+        }
+        @keyframes float {
+            0% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+            100% { transform: translateY(0px); }
+        }
+    </style>
+</head>
+<body class="gradient-bg min-h-screen flex items-center justify-center p-4">
+    
+    <!-- Background decoration -->
+    <div class="absolute inset-0 overflow-hidden">
+        <div class="absolute -top-10 -right-10 w-40 h-40 bg-white rounded-full opacity-10 floating"></div>
+        <div class="absolute -bottom-10 -left-10 w-60 h-60 bg-white rounded-full opacity-10 floating" style="animation-delay: 3s;"></div>
+    </div>
+    
+    <!-- Login Container -->
+    <div class="relative z-10 w-full max-w-md">
+        <!-- Logo -->
+        <div class="text-center mb-8">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-white rounded-full shadow-lg mb-4">
+                <i class="fas fa-rocket text-3xl text-purple-600"></i>
+            </div>
+            <h1 class="text-3xl font-bold text-white">Prompt Machine</h1>
+            <p class="text-purple-100 mt-2">AI Tool Creation Platform</p>
+        </div>
+        
+        <!-- Login Form -->
+        <div class="bg-white rounded-2xl shadow-xl p-8">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6 text-center">Welcome Back</h2>
+            
+            <!-- Error Alert -->
+            <div id="errorAlert" class="hidden bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg mb-4">
+                <p class="text-sm" id="errorMessage"></p>
+            </div>
+            
+            <!-- Success Alert -->
+            <div id="successAlert" class="hidden bg-green-50 border border-green-200 text-green-700 px-4 py-3 rounded-lg mb-4">
+                <p class="text-sm" id="successMessage"></p>
+            </div>
+            
+            <form id="loginForm" class="space-y-6">
+                <!-- Email Input -->
+                <div>
+                    <label for="email" class="block text-sm font-medium text-gray-700 mb-2">
+                        Email Address
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-envelope text-gray-400"></i>
+                        </div>
+                        <input 
+                            type="email" 
+                            id="email" 
+                            name="email" 
+                            required
+                            class="w-full pl-10 pr-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="admin@prompt-machine.com"
+                        >
+                    </div>
+                </div>
+                
+                <!-- Password Input -->
+                <div>
+                    <label for="password" class="block text-sm font-medium text-gray-700 mb-2">
+                        Password
+                    </label>
+                    <div class="relative">
+                        <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                            <i class="fas fa-lock text-gray-400"></i>
+                        </div>
+                        <input 
+                            type="password" 
+                            id="password" 
+                            name="password" 
+                            required
+                            class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="Enter your password"
+                        >
+                        <button 
+                            type="button" 
+                            onclick="togglePassword()"
+                            class="absolute inset-y-0 right-0 pr-3 flex items-center"
+                        >
+                            <i id="passwordToggle" class="fas fa-eye text-gray-400 hover:text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Remember Me & Forgot Password -->
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <input 
+                            type="checkbox" 
+                            id="remember" 
+                            name="remember"
+                            class="h-4 w-4 text-purple-600 focus:ring-purple-500 border-gray-300 rounded"
+                        >
+                        <label for="remember" class="ml-2 block text-sm text-gray-700">
+                            Remember me
+                        </label>
+                    </div>
+                    <a href="/forgot-password.html" class="text-sm text-purple-600 hover:text-purple-700">
+                        Forgot password?
+                    </a>
+                </div>
+                
+                <!-- Submit Button -->
+                <button 
+                    type="submit" 
+                    id="submitBtn"
+                    class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-4 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg"
+                >
+                    Sign In
+                </button>
+                
+                <!-- 2FA Input (hidden by default) -->
+                <div id="tfaSection" class="hidden">
+                    <div class="border-t pt-4">
+                        <label for="tfaCode" class="block text-sm font-medium text-gray-700 mb-2">
+                            Two-Factor Authentication Code
+                        </label>
+                        <input 
+                            type="text" 
+                            id="tfaCode" 
+                            name="tfaCode"
+                            maxlength="6"
+                            pattern="[0-9]{6}"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 focus:border-transparent text-center text-2xl tracking-widest"
+                            placeholder="000000"
+                        >
+                        <p class="text-xs text-gray-500 mt-2">Enter the 6-digit code from your authenticator app</p>
+                    </div>
+                </div>
+            </form>
+            
+            <!-- Divider -->
+            <div class="mt-6 pt-6 border-t border-gray-200">
+                <p class="text-center text-sm text-gray-600">
+                    Don't have an account? 
+                    <a href="/register.html" class="text-purple-600 hover:text-purple-700 font-medium">
+                        Sign up
+                    </a>
+                </p>
+            </div>
+            
+            <!-- Demo Credentials -->
+            <div class="mt-4 p-4 bg-blue-50 rounded-lg">
+                <p class="text-xs text-blue-700 font-medium mb-1">Demo Credentials:</p>
+                <p class="text-xs text-blue-600">Email: admin@prompt-machine.com</p>
+                <p class="text-xs text-blue-600">Password: Uhr4ryPWey</p>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <p class="text-center text-white text-sm mt-8">
+            © 2024 Prompt Machine. All rights reserved.
+        </p>
+    </div>
+    
+    <!-- JavaScript -->
+    <script>
+        const API_URL = 'https://api.prompt-machine.ca';
+        let loginData = null;
+        
+        // Check if already logged in
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('authToken');
+            if (token) {
+                // Verify token is still valid
+                verifyToken(token);
+            }
+        });
+        
+        // Verify existing token
+        async function verifyToken(token) {
+            try {
+                const response = await fetch(`${API_URL}/api/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    localStorage.setItem('user', JSON.stringify(data.user));
+                    redirectToDashboard(data.user.role);
+                }
+            } catch (error) {
+                console.error('Token verification failed:', error);
+                localStorage.removeItem('authToken');
+                localStorage.removeItem('user');
+            }
+        }
+        
+        // Handle form submission
+        document.getElementById('loginForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+            const remember = document.getElementById('remember').checked;
+            const tfaCode = document.getElementById('tfaCode').value;
+            
+            // Disable submit button
+            const submitBtn = document.getElementById('submitBtn');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Signing in...';
+            
+            // Hide alerts
+            hideAlert('errorAlert');
+            hideAlert('successAlert');
+            
+            try {
+                const body = { email, password, remember_me: remember };
+                
+                // Add 2FA code if present
+                if (tfaCode) {
+                    body.tfa_code = tfaCode;
+                }
+                
+                const response = await fetch(`${API_URL}/api/auth/login`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(body)
+                });
+                
+                const data = await response.json();
+                
+                if (response.ok) {
+                    // Check if 2FA is required
+                    if (data.require_2fa && !tfaCode) {
+                        loginData = data;
+                        document.getElementById('tfaSection').classList.remove('hidden');
+                        showAlert('successAlert', 'Please enter your 2FA code');
+                        submitBtn.textContent = 'Verify & Sign In';
+                    } else {
+                        // Login successful
+                        localStorage.setItem('authToken', data.token);
+                        localStorage.setItem('refreshToken', data.refreshToken);
+                        localStorage.setItem('user', JSON.stringify(data.user));
+                        
+                        showAlert('successAlert', 'Login successful! Redirecting...');
+                        
+                        // Redirect based on role
+                        setTimeout(() => {
+                            redirectToDashboard(data.user.role);
+                        }, 1000);
+                    }
+                } else {
+                    // Handle errors
+                    if (data.email_verification_required) {
+                        showAlert('errorAlert', 'Please verify your email before logging in. Check your inbox.');
+                    } else {
+                        showAlert('errorAlert', data.message || 'Login failed. Please try again.');
+                    }
+                }
+            } catch (error) {
+                console.error('Login error:', error);
+                showAlert('errorAlert', 'Connection error. Please check your internet and try again.');
+            } finally {
+                // Re-enable submit button
+                submitBtn.disabled = false;
+                if (!document.getElementById('tfaSection').classList.contains('hidden')) {
+                    submitBtn.innerHTML = 'Verify & Sign In';
+                } else {
+                    submitBtn.innerHTML = 'Sign In';
+                }
+            }
+        });
+        
+        // Redirect to appropriate dashboard
+        function redirectToDashboard(role) {
+            if (role === 'admin' || role === 'superadmin') {
+                window.location.href = '/admin/dashboard.html';
+            } else {
+                window.location.href = '/user/dashboard.html';
+            }
+        }
+        
+        // Toggle password visibility
+        function togglePassword() {
+            const passwordInput = document.getElementById('password');
+            const toggleIcon = document.getElementById('passwordToggle');
+            
+            if (passwordInput.type === 'password') {
+                passwordInput.type = 'text';
+                toggleIcon.classList.remove('fa-eye');
+                toggleIcon.classList.add('fa-eye-slash');
+            } else {
+                passwordInput.type = 'password';
+                toggleIcon.classList.remove('fa-eye-slash');
+                toggleIcon.classList.add('fa-eye');
+            }
+        }
+        
+        // Show alert
+        function showAlert(alertId, message) {
+            const alert = document.getElementById(alertId);
+            const messageElement = document.getElementById(alertId.replace('Alert', 'Message'));
+            
+            messageElement.textContent = message;
+            alert.classList.remove('hidden');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                hideAlert(alertId);
+            }, 5000);
+        }
+        
+        // Hide alert
+        function hideAlert(alertId) {
+            document.getElementById(alertId).classList.add('hidden');
+        }
+        
+        // Handle Enter key in 2FA input
+        document.getElementById('tfaCode').addEventListener('keypress', function(e) {
+            if (e.key === 'Enter') {
+                document.getElementById('loginForm').dispatchEvent(new Event('submit'));
+            }
+        });
+        
+        // Auto-focus email field
+        document.getElementById('email').focus();
+    </script>
+</body>
+</html>

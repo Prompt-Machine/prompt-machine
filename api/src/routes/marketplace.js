@@ -1,0 +1,119 @@
+// Marketplace Routes
+// Handles public tool marketplace
+
+const express = require('express');
+const { db, query } = require('../config/database');
+const { authenticate, optionalAuth } = require('../middleware/auth');
+const { logger } = require('../utils/logger');
+
+const router = express.Router();
+
+// GET /api/marketplace (public)
+router.get('/', optionalAuth, async (req, res) => {
+    try {
+        const {
+            page = 1,
+            limit = 20,
+            category,
+            search,
+            sort = 'created_at'
+        } = req.query;
+        
+        const offset = (page - 1) * limit;
+        
+        let marketplaceQuery = `
+            SELECT 
+                ml.*,
+                p.name,
+                p.description as tool_description,
+                u.first_name || ' ' || u.last_name as creator_name
+            FROM marketplace_listings ml
+            JOIN projects p ON p.id = ml.project_id
+            JOIN users u ON u.id = ml.user_id
+            WHERE ml.is_approved = true
+        `;
+        
+        const conditions = [];
+        const queryParams = [];
+        let paramCount = 1;
+        
+        if (category) {
+            conditions.push(`ml.category = $${paramCount}`);
+            queryParams.push(category);
+            paramCount++;
+        }
+        
+        if (search) {
+            conditions.push(`(ml.title ILIKE $${paramCount} OR ml.description ILIKE $${paramCount})`);
+            queryParams.push(`%${search}%`);
+            paramCount++;
+        }
+        
+        if (conditions.length > 0) {
+            marketplaceQuery += ' AND ' + conditions.join(' AND ');
+        }
+        
+        marketplaceQuery += ` ORDER BY ml.${sort} DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+        queryParams.push(limit, offset);
+        
+        const result = await query(marketplaceQuery, queryParams);
+        
+        res.json({
+            success: true,
+            listings: result.rows
+        });
+        
+    } catch (error) {
+        logger.error('Get marketplace error:', error);
+        res.status(500).json({
+            error: 'Failed to load marketplace',
+            message: 'Could not retrieve marketplace listings'
+        });
+    }
+});
+
+// GET /api/marketplace/:id (public)
+router.get('/:id', optionalAuth, async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        const listing = await query(`
+            SELECT 
+                ml.*,
+                p.*,
+                u.first_name || ' ' || u.last_name as creator_name,
+                u.avatar_url as creator_avatar
+            FROM marketplace_listings ml
+            JOIN projects p ON p.id = ml.project_id
+            JOIN users u ON u.id = ml.user_id
+            WHERE ml.id = $1 AND ml.is_approved = true
+        `, [id]);
+        
+        if (listing.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Listing not found',
+                message: 'The requested listing does not exist'
+            });
+        }
+        
+        // Increment view count
+        await query(
+            'UPDATE marketplace_listings SET view_count = view_count + 1 WHERE id = $1',
+            [id]
+        );
+        
+        res.json({
+            success: true,
+            listing: listing.rows[0]
+        });
+        
+    } catch (error) {
+        logger.error('Get listing error:', error);
+        res.status(500).json({
+            error: 'Failed to load listing',
+            message: 'Could not retrieve marketplace listing'
+        });
+    }
+});
+
+module.exports = router;

@@ -1,0 +1,467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>{{TOOL_NAME}} - Powered by Prompt Machine</title>
+    <meta name="description" content="{{TOOL_DESCRIPTION}}">
+    
+    <!-- Open Graph -->
+    <meta property="og:title" content="{{TOOL_NAME}}">
+    <meta property="og:description" content="{{TOOL_DESCRIPTION}}">
+    <meta property="og:type" content="website">
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <!-- Custom Styles -->
+    <style>
+        :root {
+            --primary-color: {{PRIMARY_COLOR}};
+            --secondary-color: {{SECONDARY_COLOR}};
+        }
+        
+        .gradient-bg {
+            background: linear-gradient(135deg, var(--primary-color) 0%, var(--secondary-color) 100%);
+        }
+        
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        
+        .result-animation {
+            animation: slideIn 0.5s ease;
+        }
+        
+        @keyframes slideIn {
+            from { 
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .typewriter {
+            animation: typing 0.1s steps(1) forwards;
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Header -->
+    <header class="gradient-bg text-white py-12">
+        <div class="max-w-4xl mx-auto px-4 text-center">
+            <h1 class="text-4xl font-bold mb-4">{{TOOL_NAME}}</h1>
+            <p class="text-xl opacity-90">{{TOOL_DESCRIPTION}}</p>
+            {{#if TOOL_CATEGORY}}
+            <span class="inline-block mt-4 px-3 py-1 bg-white bg-opacity-20 rounded-full text-sm">
+                <i class="fas fa-tag mr-2"></i>{{TOOL_CATEGORY}}
+            </span>
+            {{/if}}
+        </div>
+    </header>
+    
+    <!-- Main Content -->
+    <main class="max-w-4xl mx-auto px-4 py-8">
+        <!-- Tool Form -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-8">
+            <form id="toolForm" class="space-y-6">
+                {{#each FORM_FIELDS}}
+                <div class="form-field">
+                    <label for="{{field_name}}" class="block text-sm font-medium text-gray-700 mb-2">
+                        {{field_label}}
+                        {{#if field_required}}
+                        <span class="text-red-500">*</span>
+                        {{/if}}
+                    </label>
+                    
+                    {{#if (eq field_type "textarea")}}
+                    <textarea
+                        id="{{field_name}}"
+                        name="{{field_name}}"
+                        rows="4"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="{{field_placeholder}}"
+                        {{#if field_required}}required{{/if}}
+                    ></textarea>
+                    {{else if (eq field_type "select")}}
+                    <select
+                        id="{{field_name}}"
+                        name="{{field_name}}"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        {{#if field_required}}required{{/if}}
+                    >
+                        <option value="">{{field_placeholder}}</option>
+                        {{#each field_options}}
+                        <option value="{{this}}">{{this}}</option>
+                        {{/each}}
+                    </select>
+                    {{else if (eq field_type "number")}}
+                    <input
+                        type="number"
+                        id="{{field_name}}"
+                        name="{{field_name}}"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="{{field_placeholder}}"
+                        {{#if field_min}}min="{{field_min}}"{{/if}}
+                        {{#if field_max}}max="{{field_max}}"{{/if}}
+                        {{#if field_required}}required{{/if}}
+                    >
+                    {{else}}
+                    <input
+                        type="{{field_type}}"
+                        id="{{field_name}}"
+                        name="{{field_name}}"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="{{field_placeholder}}"
+                        {{#if field_required}}required{{/if}}
+                    >
+                    {{/if}}
+                    
+                    {{#if field_help}}
+                    <p class="mt-1 text-xs text-gray-500">{{field_help}}</p>
+                    {{/if}}
+                </div>
+                {{/each}}
+                
+                <!-- Advanced Options (if any) -->
+                {{#if ADVANCED_OPTIONS}}
+                <div class="border-t pt-4">
+                    <button type="button" onclick="toggleAdvanced()" class="text-sm text-purple-600 hover:text-purple-700">
+                        <i class="fas fa-cog mr-2"></i>Advanced Options
+                        <i id="advancedIcon" class="fas fa-chevron-down ml-1"></i>
+                    </button>
+                    <div id="advancedOptions" class="hidden mt-4 space-y-4">
+                        {{#each ADVANCED_OPTIONS}}
+                        <!-- Advanced option fields -->
+                        {{/each}}
+                    </div>
+                </div>
+                {{/if}}
+                
+                <!-- Submit Button -->
+                <div class="flex justify-end space-x-3">
+                    <button type="button" onclick="resetForm()" class="px-6 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                        <i class="fas fa-redo mr-2"></i>Reset
+                    </button>
+                    <button type="submit" id="submitBtn" class="px-6 py-3 gradient-bg text-white rounded-lg hover:opacity-90 transform hover:scale-105 transition">
+                        <i class="fas fa-magic mr-2"></i>Generate Result
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Result Section -->
+        <div id="resultSection" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-6 result-animation">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-2xl font-bold text-gray-900">Result</h2>
+                    <div class="space-x-2">
+                        <button onclick="copyResult()" class="px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                            <i class="fas fa-copy mr-2"></i>Copy
+                        </button>
+                        <button onclick="downloadResult()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-download mr-2"></i>Download
+                        </button>
+                    </div>
+                </div>
+                
+                <div id="resultContent" class="prose max-w-none">
+                    <!-- Result will be displayed here -->
+                </div>
+                
+                <div class="mt-6 pt-6 border-t">
+                    <button onclick="generateAgain()" class="w-full px-4 py-2 bg-gray-100 text-gray-700 rounded-lg hover:bg-gray-200">
+                        <i class="fas fa-sync-alt mr-2"></i>Generate Again
+                    </button>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden">
+            <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+                <i class="fas fa-spinner loading-spinner text-4xl text-purple-600 mb-4"></i>
+                <p class="text-lg text-gray-700">AI is working its magic...</p>
+                <p class="text-sm text-gray-500 mt-2">This usually takes 5-10 seconds</p>
+            </div>
+        </div>
+        
+        <!-- Error State -->
+        <div id="errorState" class="hidden">
+            <div class="bg-red-50 border border-red-200 rounded-lg p-6">
+                <div class="flex items-start">
+                    <i class="fas fa-exclamation-triangle text-red-500 mt-1 mr-3"></i>
+                    <div>
+                        <h3 class="text-lg font-semibold text-red-800 mb-2">Something went wrong</h3>
+                        <p id="errorMessage" class="text-red-700">An error occurred while processing your request.</p>
+                        <button onclick="tryAgain()" class="mt-4 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                            <i class="fas fa-redo mr-2"></i>Try Again
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Usage Info -->
+        <div class="mt-8 bg-gray-100 rounded-lg p-4 text-center text-sm text-gray-600">
+            <p>
+                <i class="fas fa-info-circle mr-2"></i>
+                {{#if USAGE_COUNT}}
+                This tool has been used {{USAGE_COUNT}} times
+                {{else}}
+                Be the first to use this tool!
+                {{/if}}
+            </p>
+        </div>
+    </main>
+    
+    <!-- Footer -->
+    <footer class="mt-12 border-t bg-white">
+        <div class="max-w-4xl mx-auto px-4 py-8">
+            <div class="flex justify-between items-center">
+                <div>
+                    <p class="text-gray-600">
+                        Created by <strong>{{CREATOR_NAME}}</strong>
+                    </p>
+                    <p class="text-sm text-gray-500 mt-1">
+                        Powered by <a href="https://prompt-machine.ca" class="text-purple-600 hover:text-purple-700">Prompt Machine</a>
+                    </p>
+                </div>
+                <div class="flex space-x-4">
+                    {{#if SHOW_SHARE}}
+                    <button onclick="shareOnTwitter()" class="text-gray-400 hover:text-blue-500">
+                        <i class="fab fa-twitter text-xl"></i>
+                    </button>
+                    <button onclick="shareOnLinkedIn()" class="text-gray-400 hover:text-blue-700">
+                        <i class="fab fa-linkedin text-xl"></i>
+                    </button>
+                    {{/if}}
+                    <button onclick="reportIssue()" class="text-gray-400 hover:text-red-500">
+                        <i class="fas fa-flag text-xl"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+    </footer>
+    
+    <!-- JavaScript -->
+    <script>
+        // Tool Configuration
+        const toolConfig = {
+            id: '{{TOOL_ID}}',
+            name: '{{TOOL_NAME}}',
+            apiEndpoint: 'https://api.prompt-machine.ca/api/tools/{{TOOL_ID}}/execute',
+            tracking: {{ENABLE_TRACKING}}
+        };
+        
+        // Form submission
+        document.getElementById('toolForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            // Collect form data
+            const formData = new FormData(e.target);
+            const data = {};
+            for (let [key, value] of formData.entries()) {
+                data[key] = value;
+            }
+            
+            // Show loading state
+            showLoading();
+            
+            try {
+                // Call API
+                const response = await fetch(toolConfig.apiEndpoint, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        inputs: data,
+                        session_id: getSessionId()
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to generate result');
+                
+                const result = await response.json();
+                displayResult(result.output);
+                
+                // Track usage
+                if (toolConfig.tracking) {
+                    trackUsage('execution_success');
+                }
+                
+            } catch (error) {
+                console.error('Error:', error);
+                showError(error.message);
+                
+                if (toolConfig.tracking) {
+                    trackUsage('execution_error');
+                }
+            }
+        });
+        
+        // Show loading state
+        function showLoading() {
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('errorState').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('submitBtn').disabled = true;
+        }
+        
+        // Display result
+        function displayResult(content) {
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('resultContent').innerHTML = formatContent(content);
+            document.getElementById('resultSection').classList.remove('hidden');
+            document.getElementById('submitBtn').disabled = false;
+            
+            // Scroll to result
+            document.getElementById('resultSection').scrollIntoView({ behavior: 'smooth' });
+        }
+        
+        // Format content with markdown support
+        function formatContent(content) {
+            // Simple markdown formatting
+            return content
+                .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
+                .replace(/\*(.*?)\*/g, '<em>$1</em>')
+                .replace(/\n\n/g, '</p><p>')
+                .replace(/\n/g, '<br>')
+                .replace(/^/, '<p>')
+                .replace(/$/, '</p>');
+        }
+        
+        // Show error
+        function showError(message) {
+            document.getElementById('loadingState').classList.add('hidden');
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorState').classList.remove('hidden');
+            document.getElementById('submitBtn').disabled = false;
+        }
+        
+        // Copy result
+        function copyResult() {
+            const content = document.getElementById('resultContent').innerText;
+            navigator.clipboard.writeText(content).then(() => {
+                showNotification('Result copied to clipboard!');
+            });
+        }
+        
+        // Download result
+        function downloadResult() {
+            const content = document.getElementById('resultContent').innerText;
+            const blob = new Blob([content], { type: 'text/plain' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${toolConfig.name.replace(/\s+/g, '-').toLowerCase()}-result.txt`;
+            a.click();
+            window.URL.revokeObjectURL(url);
+        }
+        
+        // Reset form
+        function resetForm() {
+            document.getElementById('toolForm').reset();
+            document.getElementById('resultSection').classList.add('hidden');
+            document.getElementById('errorState').classList.add('hidden');
+        }
+        
+        // Generate again
+        function generateAgain() {
+            document.getElementById('toolForm').dispatchEvent(new Event('submit'));
+        }
+        
+        // Try again after error
+        function tryAgain() {
+            document.getElementById('errorState').classList.add('hidden');
+            document.getElementById('toolForm').dispatchEvent(new Event('submit'));
+        }
+        
+        // Toggle advanced options
+        function toggleAdvanced() {
+            const options = document.getElementById('advancedOptions');
+            const icon = document.getElementById('advancedIcon');
+            
+            options.classList.toggle('hidden');
+            icon.classList.toggle('fa-chevron-down');
+            icon.classList.toggle('fa-chevron-up');
+        }
+        
+        // Share on Twitter
+        function shareOnTwitter() {
+            const text = `Check out ${toolConfig.name} - ${window.location.href}`;
+            window.open(`https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}`, '_blank');
+        }
+        
+        // Share on LinkedIn
+        function shareOnLinkedIn() {
+            const url = window.location.href;
+            window.open(`https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(url)}`, '_blank');
+        }
+        
+        // Report issue
+        function reportIssue() {
+            window.open('https://prompt-machine.ca/report?tool=' + toolConfig.id, '_blank');
+        }
+        
+        // Get session ID
+        function getSessionId() {
+            let sessionId = sessionStorage.getItem('session_id');
+            if (!sessionId) {
+                sessionId = 'session_' + Math.random().toString(36).substr(2, 9);
+                sessionStorage.setItem('session_id', sessionId);
+            }
+            return sessionId;
+        }
+        
+        // Track usage
+        async function trackUsage(event) {
+            try {
+                await fetch('https://api.prompt-machine.ca/api/analytics/track', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tool_id: toolConfig.id,
+                        event_type: event,
+                        session_id: getSessionId(),
+                        timestamp: new Date().toISOString()
+                    })
+                });
+            } catch (error) {
+                console.error('Tracking error:', error);
+            }
+        }
+        
+        // Show notification
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 right-4 px-6 py-3 bg-green-500 text-white rounded-lg shadow-lg z-50';
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Track page view
+        if (toolConfig.tracking) {
+            trackUsage('page_view');
+        }
+    </script>
+</body>
+</html>

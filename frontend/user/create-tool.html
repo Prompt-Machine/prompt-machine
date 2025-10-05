@@ -1,0 +1,574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Create AI Tool - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+        .step-indicator.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .step-indicator.completed {
+            background: #10b981;
+            color: white;
+        }
+        .field-card {
+            transition: all 0.3s ease;
+        }
+        .field-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/user/dashboard.html" class="flex items-center">
+                        <i class="fas fa-rocket text-2xl text-purple-600 mr-2"></i>
+                        <span class="text-xl font-bold text-gray-800">Prompt Machine</span>
+                    </a>
+                </div>
+                <div class="flex items-center">
+                    <button onclick="saveDraft()" class="mr-4 text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-save mr-2"></i>Save Draft
+                    </button>
+                    <button onclick="window.location.href='/user/dashboard.html'" class="text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-times mr-2"></i>Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <!-- Progress Steps -->
+        <div class="mb-8">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <div id="step1" class="step-indicator active w-10 h-10 rounded-full flex items-center justify-center font-semibold">
+                        1
+                    </div>
+                    <div class="w-24 h-1 bg-gray-300 mx-2"></div>
+                    <div id="step2" class="step-indicator w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center font-semibold">
+                        2
+                    </div>
+                    <div class="w-24 h-1 bg-gray-300 mx-2"></div>
+                    <div id="step3" class="step-indicator w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center font-semibold">
+                        3
+                    </div>
+                    <div class="w-24 h-1 bg-gray-300 mx-2"></div>
+                    <div id="step4" class="step-indicator w-10 h-10 rounded-full bg-gray-300 flex items-center justify-center font-semibold">
+                        4
+                    </div>
+                </div>
+            </div>
+            <div class="flex justify-between mt-2 text-xs text-gray-600">
+                <span>Basic Info</span>
+                <span class="ml-8">AI Assistant</span>
+                <span class="ml-4">Form Fields</span>
+                <span>Review & Deploy</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Basic Information -->
+        <div id="step1-content" class="bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-info-circle text-purple-600 mr-2"></i>
+                Basic Tool Information
+            </h2>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Tool Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="toolName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="e.g., Story Writer, Business Planner">
+                    <p class="mt-1 text-xs text-gray-500">Choose a clear, descriptive name for your tool</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        URL Slug <span class="text-red-500">*</span>
+                    </label>
+                    <div class="flex">
+                        <span class="inline-flex items-center px-3 rounded-l-lg border border-r-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                            https://
+                        </span>
+                        <input type="text" id="toolSlug" class="flex-1 px-4 py-2 border border-gray-300 focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="my-tool">
+                        <span class="inline-flex items-center px-3 rounded-r-lg border border-l-0 border-gray-300 bg-gray-50 text-gray-500 text-sm">
+                            .tool.prompt-machine.ca
+                        </span>
+                    </div>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Description
+                    </label>
+                    <textarea id="toolDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Describe what your tool does..."></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Category
+                    </label>
+                    <select id="toolCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">Select a category</option>
+                        <option value="Creative Writing">Creative Writing</option>
+                        <option value="Business">Business</option>
+                        <option value="Marketing">Marketing</option>
+                        <option value="Education">Education</option>
+                        <option value="Productivity">Productivity</option>
+                        <option value="Analysis">Analysis</option>
+                        <option value="Entertainment">Entertainment</option>
+                        <option value="Health">Health</option>
+                        <option value="Technical">Technical</option>
+                    </select>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Tags
+                    </label>
+                    <input type="text" id="toolTags" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Enter tags separated by commas">
+                    <p class="mt-1 text-xs text-gray-500">Tags help users find your tool in the marketplace</p>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-end">
+                <button onclick="nextStep()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition">
+                    Next: AI Assistant <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 2: AI Configuration -->
+        <div id="step2-content" class="hidden bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-robot text-purple-600 mr-2"></i>
+                Configure Your AI Assistant
+            </h2>
+            
+            <!-- AI Chat Interface -->
+            <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                <div class="mb-4">
+                    <p class="text-sm text-gray-600 mb-2">Tell me about your tool and I'll help you create the perfect AI configuration:</p>
+                    <div id="aiChat" class="space-y-4 max-h-64 overflow-y-auto mb-4">
+                        <div class="bg-purple-100 rounded-lg p-3">
+                            <p class="text-sm"><strong>AI Assistant:</strong> Hello! I'm here to help you create an amazing AI tool. What kind of tool would you like to build today?</p>
+                        </div>
+                    </div>
+                    <div class="flex">
+                        <input type="text" id="aiInput" class="flex-1 px-4 py-2 border border-gray-300 rounded-l-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Describe your tool idea...">
+                        <button onclick="sendToAI()" class="bg-purple-600 text-white px-4 py-2 rounded-r-lg hover:bg-purple-700 transition">
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="space-y-6">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        System Prompt (AI Role) <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="systemPrompt" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="You are an expert..."></textarea>
+                    <p class="mt-1 text-xs text-gray-500">Define the AI's expertise and behavior</p>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Prompt Template <span class="text-red-500">*</span>
+                    </label>
+                    <textarea id="promptTemplate" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Based on {{field1}} and {{field2}}, generate..."></textarea>
+                    <p class="mt-1 text-xs text-gray-500">Use {{fieldname}} placeholders for user inputs</p>
+                </div>
+                
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 class="font-semibold text-blue-900 mb-2">
+                        <i class="fas fa-lightbulb mr-2"></i>AI Suggestions
+                    </h4>
+                    <div id="aiSuggestions" class="text-sm text-blue-800">
+                        <p>Based on your tool type, consider adding these elements to your prompt...</p>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-between">
+                <button onclick="previousStep()" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i> Previous
+                </button>
+                <button onclick="nextStep()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition">
+                    Next: Form Fields <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 3: Form Fields -->
+        <div id="step3-content" class="hidden bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-list text-purple-600 mr-2"></i>
+                Design Your Input Form
+            </h2>
+            
+            <div class="mb-6">
+                <button onclick="addField()" class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Add Field
+                </button>
+                <button onclick="suggestFields()" class="ml-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                    <i class="fas fa-magic mr-2"></i>AI Suggest Fields
+                </button>
+            </div>
+            
+            <div id="fieldsContainer" class="space-y-4 mb-8">
+                <!-- Fields will be added here dynamically -->
+            </div>
+            
+            <div class="mt-8 flex justify-between">
+                <button onclick="previousStep()" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i> Previous
+                </button>
+                <button onclick="nextStep()" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition">
+                    Next: Review <i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+
+        <!-- Step 4: Review & Deploy -->
+        <div id="step4-content" class="hidden bg-white rounded-lg shadow-lg p-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-check-circle text-purple-600 mr-2"></i>
+                Review & Deploy Your Tool
+            </h2>
+            
+            <div class="bg-gray-50 rounded-lg p-6 mb-6">
+                <h3 class="font-semibold text-gray-900 mb-4">Tool Preview</h3>
+                <div id="toolPreview" class="bg-white rounded-lg p-4 border">
+                    <!-- Preview will be generated here -->
+                </div>
+            </div>
+            
+            <div class="space-y-4">
+                <div class="flex items-center">
+                    <input type="checkbox" id="makePublic" class="mr-2">
+                    <label for="makePublic" class="text-sm text-gray-700">Make this tool public in the marketplace</label>
+                </div>
+                
+                <div class="flex items-center">
+                    <input type="checkbox" id="deployNow" class="mr-2" checked>
+                    <label for="deployNow" class="text-sm text-gray-700">Deploy immediately after creation</label>
+                </div>
+            </div>
+            
+            <div class="mt-8 flex justify-between">
+                <button onclick="previousStep()" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i> Previous
+                </button>
+                <button onclick="createTool()" class="bg-green-600 text-white px-8 py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                    <i class="fas fa-rocket mr-2"></i>Create & Deploy Tool
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        const API_URL = 'https://api.prompt-machine.ca';
+        let currentStep = 1;
+        let toolData = {
+            fields: []
+        };
+        
+        // Check authentication on load
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+            }
+        });
+        
+        // Navigation functions
+        function nextStep() {
+            if (validateStep(currentStep)) {
+                document.getElementById(`step${currentStep}-content`).classList.add('hidden');
+                document.getElementById(`step${currentStep}`).classList.remove('active');
+                document.getElementById(`step${currentStep}`).classList.add('completed');
+                
+                currentStep++;
+                
+                document.getElementById(`step${currentStep}-content`).classList.remove('hidden');
+                document.getElementById(`step${currentStep}`).classList.add('active');
+                
+                if (currentStep === 4) {
+                    generatePreview();
+                }
+            }
+        }
+        
+        function previousStep() {
+            document.getElementById(`step${currentStep}-content`).classList.add('hidden');
+            document.getElementById(`step${currentStep}`).classList.remove('active');
+            
+            currentStep--;
+            
+            document.getElementById(`step${currentStep}-content`).classList.remove('hidden');
+            document.getElementById(`step${currentStep}`).classList.add('active');
+            document.getElementById(`step${currentStep}`).classList.remove('completed');
+        }
+        
+        // Validation
+        function validateStep(step) {
+            switch(step) {
+                case 1:
+                    const name = document.getElementById('toolName').value;
+                    const slug = document.getElementById('toolSlug').value;
+                    if (!name || !slug) {
+                        alert('Please fill in required fields');
+                        return false;
+                    }
+                    toolData.name = name;
+                    toolData.slug = slug;
+                    toolData.description = document.getElementById('toolDescription').value;
+                    toolData.category = document.getElementById('toolCategory').value;
+                    toolData.tags = document.getElementById('toolTags').value.split(',').map(t => t.trim());
+                    break;
+                    
+                case 2:
+                    const systemPrompt = document.getElementById('systemPrompt').value;
+                    const promptTemplate = document.getElementById('promptTemplate').value;
+                    if (!systemPrompt || !promptTemplate) {
+                        alert('Please configure the AI prompts');
+                        return false;
+                    }
+                    toolData.prompt_system = systemPrompt;
+                    toolData.prompt_template = promptTemplate;
+                    break;
+                    
+                case 3:
+                    if (toolData.fields.length === 0) {
+                        alert('Please add at least one field');
+                        return false;
+                    }
+                    break;
+            }
+            return true;
+        }
+        
+        // AI Chat
+        function sendToAI() {
+            const input = document.getElementById('aiInput').value;
+            if (!input) return;
+            
+            // Add user message to chat
+            const chatDiv = document.getElementById('aiChat');
+            chatDiv.innerHTML += `
+                <div class="bg-gray-100 rounded-lg p-3">
+                    <p class="text-sm"><strong>You:</strong> ${input}</p>
+                </div>
+            `;
+            
+            // Simulate AI response (in production, this would call the API)
+            setTimeout(() => {
+                chatDiv.innerHTML += `
+                    <div class="bg-purple-100 rounded-lg p-3">
+                        <p class="text-sm"><strong>AI Assistant:</strong> Great idea! I'll help you create that. Here's what I suggest for your prompts...</p>
+                    </div>
+                `;
+                
+                // Auto-fill prompts based on input
+                if (input.toLowerCase().includes('story')) {
+                    document.getElementById('systemPrompt').value = 'You are an expert creative writer who helps users create engaging stories based on their inputs.';
+                    document.getElementById('promptTemplate').value = 'Write a {{genre}} story about {{topic}} that includes {{characters}}. The story should be {{length}} words long.';
+                }
+            }, 1000);
+            
+            document.getElementById('aiInput').value = '';
+        }
+        
+        // Field management
+        let fieldCount = 0;
+        
+        function addField() {
+            fieldCount++;
+            const fieldId = `field_${fieldCount}`;
+            
+            const fieldHtml = `
+                <div id="${fieldId}" class="field-card bg-gray-50 rounded-lg p-4 border">
+                    <div class="flex justify-between mb-4">
+                        <h4 class="font-semibold">Field ${fieldCount}</h4>
+                        <button onclick="removeField('${fieldId}')" class="text-red-500 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Field Name</label>
+                            <input type="text" id="${fieldId}_name" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="e.g., topic">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Field Type</label>
+                            <select id="${fieldId}_type" class="w-full px-3 py-2 border border-gray-300 rounded-lg">
+                                <option value="text">Text Input</option>
+                                <option value="textarea">Text Area</option>
+                                <option value="select">Dropdown</option>
+                                <option value="number">Number</option>
+                                <option value="date">Date</option>
+                            </select>
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Label</label>
+                            <input type="text" id="${fieldId}_label" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Display label">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Placeholder</label>
+                            <input type="text" id="${fieldId}_placeholder" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Placeholder text">
+                        </div>
+                    </div>
+                    <div class="mt-4">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="${fieldId}_required" class="mr-2">
+                            <span class="text-sm text-gray-700">Required field</span>
+                        </label>
+                    </div>
+                </div>
+            `;
+            
+            document.getElementById('fieldsContainer').innerHTML += fieldHtml;
+            
+            // Add to toolData
+            toolData.fields.push({
+                id: fieldId,
+                field_name: '',
+                field_type: 'text',
+                field_label: '',
+                field_placeholder: '',
+                field_required: false
+            });
+        }
+        
+        function removeField(fieldId) {
+            document.getElementById(fieldId).remove();
+            toolData.fields = toolData.fields.filter(f => f.id !== fieldId);
+        }
+        
+        function suggestFields() {
+            // Simulate AI field suggestions
+            alert('AI is analyzing your tool and will suggest optimal fields...');
+        }
+        
+        // Preview generation
+        function generatePreview() {
+            const preview = document.getElementById('toolPreview');
+            preview.innerHTML = `
+                <h3 class="text-xl font-bold mb-4">${toolData.name}</h3>
+                <p class="text-gray-600 mb-4">${toolData.description}</p>
+                <div class="space-y-3">
+                    ${toolData.fields.map(field => `
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">${field.field_label || 'Field'}</label>
+                            <input type="${field.field_type}" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="${field.field_placeholder || ''}">
+                        </div>
+                    `).join('')}
+                    <button class="bg-purple-600 text-white px-6 py-2 rounded-lg">Generate Result</button>
+                </div>
+            `;
+        }
+        
+        // Create tool
+        async function createTool() {
+            try {
+                // Collect field data
+                toolData.fields = toolData.fields.map(field => ({
+                    field_name: document.getElementById(`${field.id}_name`).value,
+                    field_type: document.getElementById(`${field.id}_type`).value,
+                    field_label: document.getElementById(`${field.id}_label`).value,
+                    field_placeholder: document.getElementById(`${field.id}_placeholder`).value,
+                    field_required: document.getElementById(`${field.id}_required`).checked
+                }));
+                
+                toolData.is_public = document.getElementById('makePublic').checked;
+                const deployNow = document.getElementById('deployNow').checked;
+                
+                const token = localStorage.getItem('authToken');
+                
+                // Create tool
+                const response = await fetch(`${API_URL}/api/tools`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(toolData)
+                });
+                
+                if (!response.ok) throw new Error('Failed to create tool');
+                
+                const result = await response.json();
+                
+                // Deploy if requested
+                if (deployNow) {
+                    const deployResponse = await fetch(`${API_URL}/api/deployments`, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            project_id: result.tool.id,
+                            subdomain: toolData.slug
+                        })
+                    });
+                    
+                    if (deployResponse.ok) {
+                        alert('Tool created and deployed successfully!');
+                    } else {
+                        alert('Tool created but deployment failed. You can deploy it later.');
+                    }
+                } else {
+                    alert('Tool created successfully!');
+                }
+                
+                window.location.href = '/user/my-tools.html';
+                
+            } catch (error) {
+                console.error('Create tool error:', error);
+                alert('Failed to create tool. Please try again.');
+            }
+        }
+        
+        // Save draft
+        function saveDraft() {
+            localStorage.setItem('toolDraft', JSON.stringify(toolData));
+            alert('Draft saved!');
+        }
+        
+        // Load draft on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            const draft = localStorage.getItem('toolDraft');
+            if (draft) {
+                const loadDraft = confirm('You have a saved draft. Would you like to continue working on it?');
+                if (loadDraft) {
+                    toolData = JSON.parse(draft);
+                    // Restore form fields from draft
+                }
+            }
+        });
+    </script>
+</body>
+</html>

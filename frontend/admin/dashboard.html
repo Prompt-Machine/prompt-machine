@@ -1,0 +1,541 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Admin Dashboard - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .sidebar-link:hover {
+            background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <!-- Main Container -->
+    <div class="flex h-screen">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 text-white">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-rocket mr-2"></i>
+                    Prompt Machine
+                </h1>
+                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-6 py-3 bg-purple-600 text-white">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Dashboard
+                </a>
+                <a href="/admin/users.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-users mr-3"></i>
+                    Users
+                </a>
+                <a href="/admin/tools.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tools mr-3"></i>
+                    Tools
+                </a>
+                <a href="/admin/deployments.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-rocket mr-3"></i>
+                    Deployments
+                </a>
+                <a href="/admin/billing.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-credit-card mr-3"></i>
+                    Billing
+                </a>
+                <a href="/admin/analytics.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-chart-bar mr-3"></i>
+                    Analytics
+                </a>
+                <a href="/admin/support.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-headset mr-3"></i>
+                    Support
+                </a>
+                <a href="/admin/settings.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-cog mr-3"></i>
+                    Settings
+                </a>
+            </nav>
+            
+            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
+                <div class="flex items-center">
+                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="text-sm font-medium" id="adminName">Admin User</p>
+                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Logout
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800">Dashboard Overview</h2>
+                        <p class="text-sm text-gray-500 mt-1">Welcome back! Here's what's happening today.</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button class="relative p-2 text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-bell"></i>
+                            <span class="absolute top-0 right-0 w-2 h-2 bg-red-500 rounded-full"></span>
+                        </button>
+                        <button onclick="refreshData()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Statistics Cards -->
+            <div class="p-8">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+                    <!-- Total Users -->
+                    <div class="stat-card rounded-lg p-6 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-80">Total Users</p>
+                                <p class="text-3xl font-bold mt-2" id="totalUsers">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span id="userGrowth">0%</span> this month
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-users text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Active Tools -->
+                    <div class="stat-card rounded-lg p-6 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-80">Active Tools</p>
+                                <p class="text-3xl font-bold mt-2" id="activeTools">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <span id="deployedTools">0</span> deployed
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-tools text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Monthly Revenue -->
+                    <div class="stat-card rounded-lg p-6 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-80">Monthly Revenue</p>
+                                <p class="text-3xl font-bold mt-2">$<span id="monthlyRevenue">0</span></p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span id="revenueGrowth">0%</span> vs last month
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-dollar-sign text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Active Subscriptions -->
+                    <div class="stat-card rounded-lg p-6 text-white">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-80">Active Subscriptions</p>
+                                <p class="text-3xl font-bold mt-2" id="activeSubscriptions">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    MRR: $<span id="mrr">0</span>
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-credit-card text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Charts -->
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-8">
+                    <!-- Revenue Chart -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">Revenue Overview</h3>
+                            <select id="revenuePeriod" onchange="updateRevenueChart()" class="text-sm border rounded px-2 py-1">
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d" selected>Last 30 Days</option>
+                                <option value="90d">Last 90 Days</option>
+                                <option value="1y">Last Year</option>
+                            </select>
+                        </div>
+                        <canvas id="revenueChart" height="150"></canvas>
+                    </div>
+                    
+                    <!-- User Growth Chart -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-center mb-4">
+                            <h3 class="text-lg font-semibold text-gray-800">User Growth</h3>
+                            <select id="userPeriod" onchange="updateUserChart()" class="text-sm border rounded px-2 py-1">
+                                <option value="7d">Last 7 Days</option>
+                                <option value="30d" selected>Last 30 Days</option>
+                                <option value="90d">Last 90 Days</option>
+                            </select>
+                        </div>
+                        <canvas id="userChart" height="150"></canvas>
+                    </div>
+                </div>
+                
+                <!-- Recent Activity -->
+                <div class="bg-white rounded-lg shadow">
+                    <div class="px-6 py-4 border-b">
+                        <h3 class="text-lg font-semibold text-gray-800">Recent Activity</h3>
+                    </div>
+                    <div class="p-6">
+                        <div class="space-y-4" id="activityList">
+                            <!-- Activity items will be loaded here -->
+                            <div class="flex items-center py-3 border-b">
+                                <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-4">
+                                    <i class="fas fa-user text-purple-600"></i>
+                                </div>
+                                <div class="flex-1">
+                                    <p class="text-sm font-medium text-gray-800">Loading activities...</p>
+                                    <p class="text-xs text-gray-500">Please wait</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- JavaScript -->
+    <script>
+        // Global variables
+        let revenueChart = null;
+        let userChart = null;
+        const API_URL = 'https://api.prompt-machine.ca';
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            loadDashboardData();
+            initializeCharts();
+        });
+        
+        // Check authentication
+        function checkAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+            
+            // Set user info
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            document.getElementById('adminName').textContent = `${user.first_name} ${user.last_name}`;
+            document.getElementById('adminEmail').textContent = user.email;
+        }
+        
+        // Load dashboard data
+        async function loadDashboardData() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(`${API_URL}/api/dashboard/stats`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load dashboard data');
+                
+                const data = await response.json();
+                updateStatistics(data.stats);
+                loadRecentActivity();
+                
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                showNotification('Failed to load dashboard data', 'error');
+            }
+        }
+        
+        // Update statistics
+        function updateStatistics(stats) {
+            document.getElementById('totalUsers').textContent = stats.users || 0;
+            document.getElementById('activeTools').textContent = stats.projects || 0;
+            document.getElementById('deployedTools').textContent = stats.deployments || 0;
+            document.getElementById('monthlyRevenue').textContent = (stats.revenue?.monthly || 0).toFixed(2);
+            document.getElementById('activeSubscriptions').textContent = stats.subscriptions?.active || 0;
+            document.getElementById('mrr').textContent = (stats.subscriptions?.mrr || 0).toFixed(2);
+            
+            // Calculate growth percentages
+            const userGrowth = stats.growth?.users || 0;
+            document.getElementById('userGrowth').textContent = `${userGrowth > 0 ? '+' : ''}${userGrowth}%`;
+            
+            const revenueGrowth = stats.growth?.revenue || 0;
+            document.getElementById('revenueGrowth').textContent = `${revenueGrowth > 0 ? '+' : ''}${revenueGrowth}%`;
+        }
+        
+        // Initialize charts
+        function initializeCharts() {
+            // Revenue Chart
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            revenueChart = new Chart(revenueCtx, {
+                type: 'line',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'Revenue',
+                        data: [],
+                        borderColor: 'rgb(124, 58, 237)',
+                        backgroundColor: 'rgba(124, 58, 237, 0.1)',
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                callback: function(value) {
+                                    return '$' + value;
+                                }
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // User Chart
+            const userCtx = document.getElementById('userChart').getContext('2d');
+            userChart = new Chart(userCtx, {
+                type: 'bar',
+                data: {
+                    labels: [],
+                    datasets: [{
+                        label: 'New Users',
+                        data: [],
+                        backgroundColor: 'rgba(124, 58, 237, 0.8)'
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true,
+                            ticks: {
+                                stepSize: 1
+                            }
+                        }
+                    }
+                }
+            });
+            
+            // Load chart data
+            updateRevenueChart();
+            updateUserChart();
+        }
+        
+        // Update revenue chart
+        async function updateRevenueChart() {
+            try {
+                const period = document.getElementById('revenuePeriod').value;
+                const token = localStorage.getItem('authToken');
+                
+                const response = await fetch(`${API_URL}/api/dashboard/charts/revenue?period=${period}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load revenue data');
+                
+                const data = await response.json();
+                
+                revenueChart.data.labels = data.chart_data.map(d => 
+                    new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                );
+                revenueChart.data.datasets[0].data = data.chart_data.map(d => d.revenue);
+                revenueChart.update();
+                
+            } catch (error) {
+                console.error('Error updating revenue chart:', error);
+            }
+        }
+        
+        // Update user chart
+        async function updateUserChart() {
+            try {
+                const period = document.getElementById('userPeriod').value;
+                const token = localStorage.getItem('authToken');
+                
+                const response = await fetch(`${API_URL}/api/dashboard/charts/users?period=${period}`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load user data');
+                
+                const data = await response.json();
+                
+                userChart.data.labels = data.chart_data.map(d => 
+                    new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                );
+                userChart.data.datasets[0].data = data.chart_data.map(d => d.new_users);
+                userChart.update();
+                
+            } catch (error) {
+                console.error('Error updating user chart:', error);
+            }
+        }
+        
+        // Load recent activity
+        async function loadRecentActivity() {
+            try {
+                const token = localStorage.getItem('authToken');
+                
+                const response = await fetch(`${API_URL}/api/dashboard/activity?limit=10`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load activity');
+                
+                const data = await response.json();
+                displayActivity(data.activity);
+                
+            } catch (error) {
+                console.error('Error loading activity:', error);
+            }
+        }
+        
+        // Display activity
+        function displayActivity(activities) {
+            const container = document.getElementById('activityList');
+            
+            if (activities.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">No recent activity</p>';
+                return;
+            }
+            
+            container.innerHTML = activities.map(activity => {
+                const icon = getActivityIcon(activity.event_type);
+                const time = new Date(activity.created_at).toLocaleString();
+                
+                return `
+                    <div class="flex items-center py-3 border-b last:border-0">
+                        <div class="w-10 h-10 bg-purple-100 rounded-full flex items-center justify-center mr-4">
+                            <i class="fas fa-${icon} text-purple-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-800">
+                                ${formatActivityMessage(activity)}
+                            </p>
+                            <p class="text-xs text-gray-500">${time}</p>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+        
+        // Get activity icon
+        function getActivityIcon(eventType) {
+            const icons = {
+                'user_registered': 'user-plus',
+                'user_login': 'sign-in-alt',
+                'tool_created': 'tools',
+                'tool_deployed': 'rocket',
+                'subscription_created': 'credit-card',
+                'tool_execution': 'play'
+            };
+            return icons[eventType] || 'circle';
+        }
+        
+        // Format activity message
+        function formatActivityMessage(activity) {
+            const messages = {
+                'user_registered': `New user registered: ${activity.user_email}`,
+                'user_login': `${activity.user_email} logged in`,
+                'tool_created': `New tool created: ${activity.project_name}`,
+                'tool_deployed': `Tool deployed: ${activity.project_name}`,
+                'subscription_created': `New subscription from ${activity.user_email}`,
+                'tool_execution': `Tool executed: ${activity.project_name}`
+            };
+            return messages[activity.event_type] || activity.event_type;
+        }
+        
+        // Refresh data
+        function refreshData() {
+            loadDashboardData();
+            updateRevenueChart();
+            updateUserChart();
+            showNotification('Dashboard refreshed', 'success');
+        }
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('user');
+            window.location.href = '/login.html';
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            // Create notification element
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+            } text-white`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Auto-refresh every 5 minutes
+        setInterval(loadDashboardData, 300000);
+    </script>
+</body>
+</html>

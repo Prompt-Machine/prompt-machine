@@ -1,0 +1,583 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Billing - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Stripe -->
+    <script src="https://js.stripe.com/v3/"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .plan-card {
+            transition: all 0.3s ease;
+        }
+        .plan-card:hover {
+            transform: translateY(-8px);
+        }
+        .recommended {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-lg">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-rocket text-purple-600 text-2xl mr-2"></i>
+                        <span class="text-xl font-bold text-gray-800">Prompt Machine</span>
+                    </div>
+                </div>
+                <div class="flex items-center">
+                    <a href="/user/dashboard.html" class="text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-arrow-left mr-2"></i>Back to Dashboard
+                    </a>
+                </div>
+            </div>
+        </div>
+    </nav>
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="px-4 py-6 sm:px-0">
+            <h1 class="text-3xl font-bold text-gray-900">Billing & Subscription</h1>
+            <p class="mt-2 text-gray-600">Manage your subscription and payment methods</p>
+        </div>
+        
+        <!-- Current Plan -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="bg-white shadow rounded-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Current Plan</h2>
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="flex items-center">
+                            <span class="text-2xl font-bold text-gray-900" id="currentPlanName">Free Plan</span>
+                            <span class="ml-3 px-3 py-1 text-xs bg-green-100 text-green-800 rounded-full">Active</span>
+                        </div>
+                        <p class="mt-2 text-gray-600">
+                            <span id="planDescription">Basic features for getting started</span>
+                        </p>
+                        <div class="mt-4 space-y-2 text-sm text-gray-600">
+                            <div><i class="fas fa-check text-green-500 mr-2"></i><span id="toolsLimit">3 AI Tools</span></div>
+                            <div><i class="fas fa-check text-green-500 mr-2"></i><span id="executionsLimit">100 Executions/month</span></div>
+                            <div><i class="fas fa-check text-green-500 mr-2"></i><span id="deploymentsLimit">1 Deployment</span></div>
+                        </div>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-3xl font-bold text-gray-900">$<span id="currentPrice">0</span></p>
+                        <p class="text-gray-500">/month</p>
+                        <div class="mt-4" id="renewalInfo">
+                            <!-- Renewal info will be added here -->
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Subscription Plans -->
+        <div class="px-4 py-6 sm:px-0">
+            <h2 class="text-2xl font-semibold text-gray-900 mb-6">Available Plans</h2>
+            
+            <!-- Billing Toggle -->
+            <div class="flex justify-center mb-8">
+                <div class="bg-gray-200 rounded-lg p-1 flex">
+                    <button id="monthlyToggle" onclick="toggleBilling('monthly')" class="px-4 py-2 bg-white text-gray-900 rounded-md">Monthly</button>
+                    <button id="yearlyToggle" onclick="toggleBilling('yearly')" class="px-4 py-2 text-gray-600 rounded-md">
+                        Yearly
+                        <span class="ml-1 text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Save 20%</span>
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Plans Grid -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Free Plan -->
+                <div class="plan-card bg-white rounded-lg shadow-lg hover:shadow-xl">
+                    <div class="p-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Free</h3>
+                        <p class="mt-2 text-gray-600">Perfect for trying out</p>
+                        <div class="mt-4">
+                            <span class="text-4xl font-bold">$0</span>
+                            <span class="text-gray-500">/month</span>
+                        </div>
+                        <ul class="mt-6 space-y-3 text-sm">
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>3 AI Tools</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>100 Executions/month</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>1 Deployment</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Community Support</span>
+                            </li>
+                            <li class="flex items-center text-gray-400">
+                                <i class="fas fa-times text-gray-300 mr-3"></i>
+                                <span>Custom Domains</span>
+                            </li>
+                            <li class="flex items-center text-gray-400">
+                                <i class="fas fa-times text-gray-300 mr-3"></i>
+                                <span>API Access</span>
+                            </li>
+                        </ul>
+                        <button class="mt-6 w-full py-2 bg-gray-100 text-gray-600 rounded-lg" disabled>
+                            Current Plan
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Pro Plan -->
+                <div class="plan-card bg-white rounded-lg shadow-lg hover:shadow-xl relative">
+                    <div class="absolute top-0 right-0 bg-purple-600 text-white text-xs px-3 py-1 rounded-bl-lg rounded-tr-lg">
+                        RECOMMENDED
+                    </div>
+                    <div class="p-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Pro</h3>
+                        <p class="mt-2 text-gray-600">For serious creators</p>
+                        <div class="mt-4">
+                            <span class="text-4xl font-bold">$<span class="monthly-price">29</span></span>
+                            <span class="text-gray-500">/<span class="billing-period">month</span></span>
+                        </div>
+                        <ul class="mt-6 space-y-3 text-sm">
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Unlimited AI Tools</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>10,000 Executions/month</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>10 Deployments</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Priority Support</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Custom Domains</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>API Access</span>
+                            </li>
+                        </ul>
+                        <button onclick="selectPlan('pro')" class="mt-6 w-full py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            Upgrade to Pro
+                        </button>
+                    </div>
+                </div>
+                
+                <!-- Enterprise Plan -->
+                <div class="plan-card bg-white rounded-lg shadow-lg hover:shadow-xl">
+                    <div class="p-6">
+                        <h3 class="text-xl font-semibold text-gray-900">Enterprise</h3>
+                        <p class="mt-2 text-gray-600">For organizations</p>
+                        <div class="mt-4">
+                            <span class="text-4xl font-bold">$<span class="monthly-price">99</span></span>
+                            <span class="text-gray-500">/<span class="billing-period">month</span></span>
+                        </div>
+                        <ul class="mt-6 space-y-3 text-sm">
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Unlimited Everything</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Unlimited Executions</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Unlimited Deployments</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>Dedicated Support</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>White Label Options</span>
+                            </li>
+                            <li class="flex items-center">
+                                <i class="fas fa-check text-green-500 mr-3"></i>
+                                <span>SLA Guarantee</span>
+                            </li>
+                        </ul>
+                        <button onclick="selectPlan('enterprise')" class="mt-6 w-full py-2 bg-gray-900 text-white rounded-lg hover:bg-gray-800">
+                            Contact Sales
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Payment Methods -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="bg-white shadow rounded-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h2 class="text-xl font-semibold text-gray-900">Payment Methods</h2>
+                    <button onclick="addPaymentMethod()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 text-sm">
+                        <i class="fas fa-plus mr-2"></i>Add Method
+                    </button>
+                </div>
+                
+                <div id="paymentMethods" class="space-y-3">
+                    <!-- Payment methods will be loaded here -->
+                    <div class="text-gray-500 text-center py-4">
+                        No payment methods added yet
+                    </div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Billing History -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="bg-white shadow rounded-lg p-6">
+                <h2 class="text-xl font-semibold text-gray-900 mb-4">Billing History</h2>
+                
+                <div class="overflow-x-auto">
+                    <table class="min-w-full">
+                        <thead>
+                            <tr class="border-b">
+                                <th class="text-left py-2 text-sm font-medium text-gray-700">Date</th>
+                                <th class="text-left py-2 text-sm font-medium text-gray-700">Description</th>
+                                <th class="text-left py-2 text-sm font-medium text-gray-700">Amount</th>
+                                <th class="text-left py-2 text-sm font-medium text-gray-700">Status</th>
+                                <th class="text-left py-2 text-sm font-medium text-gray-700">Invoice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billingHistory">
+                            <tr>
+                                <td colspan="5" class="text-center py-4 text-gray-500">
+                                    No billing history available
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Payment Modal -->
+    <div id="paymentModal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 overflow-y-auto h-full w-full z-50">
+        <div class="relative top-20 mx-auto p-5 border w-96 shadow-lg rounded-md bg-white">
+            <h3 class="text-lg font-medium text-gray-900 mb-4">Select Payment Method</h3>
+            
+            <div class="space-y-3">
+                <button onclick="payWithStripe()" class="w-full p-3 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <i class="fab fa-stripe text-purple-600 text-2xl mr-3"></i>
+                        <span>Pay with Stripe</span>
+                    </span>
+                    <i class="fas fa-chevron-right text-gray-400"></i>
+                </button>
+                
+                <button onclick="payWithSquare()" class="w-full p-3 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <i class="fas fa-square text-gray-800 text-2xl mr-3"></i>
+                        <span>Pay with Square</span>
+                    </span>
+                    <i class="fas fa-chevron-right text-gray-400"></i>
+                </button>
+                
+                <button onclick="payWithPayPal()" class="w-full p-3 border border-gray-300 rounded-lg hover:bg-gray-50 flex items-center justify-between">
+                    <span class="flex items-center">
+                        <i class="fab fa-paypal text-blue-600 text-2xl mr-3"></i>
+                        <span>Pay with PayPal</span>
+                    </span>
+                    <i class="fas fa-chevron-right text-gray-400"></i>
+                </button>
+            </div>
+            
+            <button onclick="closePaymentModal()" class="mt-4 w-full px-4 py-2 bg-gray-300 text-gray-800 rounded-lg hover:bg-gray-400">
+                Cancel
+            </button>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    <script>
+        const API_URL = 'https://api.prompt-machine.ca';
+        let selectedPlan = null;
+        let billingCycle = 'monthly';
+        let stripe = null;
+        
+        // Initialize
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            loadCurrentPlan();
+            loadPaymentMethods();
+            loadBillingHistory();
+            
+            // Initialize Stripe if key is available
+            if (typeof Stripe !== 'undefined') {
+                stripe = Stripe('pk_test_your_publishable_key');
+            }
+        });
+        
+        // Check authentication
+        function checkAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+            }
+        }
+        
+        // Load current plan
+        async function loadCurrentPlan() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(`${API_URL}/api/subscriptions/current`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load subscription');
+                
+                const data = await response.json();
+                
+                if (data.subscription) {
+                    updateCurrentPlanDisplay(data.subscription);
+                }
+                
+            } catch (error) {
+                console.error('Error loading plan:', error);
+            }
+        }
+        
+        // Update current plan display
+        function updateCurrentPlanDisplay(subscription) {
+            document.getElementById('currentPlanName').textContent = subscription.name;
+            document.getElementById('planDescription').textContent = subscription.description;
+            document.getElementById('currentPrice').textContent = subscription.price_monthly;
+            
+            if (subscription.current_period_end) {
+                document.getElementById('renewalInfo').innerHTML = `
+                    <p class="text-sm text-gray-500">
+                        ${subscription.status === 'cancelled' ? 'Expires' : 'Renews'} on 
+                        ${new Date(subscription.current_period_end).toLocaleDateString()}
+                    </p>
+                `;
+            }
+        }
+        
+        // Toggle billing period
+        function toggleBilling(period) {
+            billingCycle = period;
+            
+            if (period === 'monthly') {
+                document.getElementById('monthlyToggle').classList.add('bg-white', 'text-gray-900');
+                document.getElementById('monthlyToggle').classList.remove('text-gray-600');
+                document.getElementById('yearlyToggle').classList.remove('bg-white', 'text-gray-900');
+                document.getElementById('yearlyToggle').classList.add('text-gray-600');
+                
+                document.querySelectorAll('.monthly-price').forEach(el => {
+                    if (el.parentElement.textContent.includes('29')) el.textContent = '29';
+                    if (el.parentElement.textContent.includes('99')) el.textContent = '99';
+                });
+                document.querySelectorAll('.billing-period').forEach(el => el.textContent = 'month');
+            } else {
+                document.getElementById('yearlyToggle').classList.add('bg-white', 'text-gray-900');
+                document.getElementById('yearlyToggle').classList.remove('text-gray-600');
+                document.getElementById('monthlyToggle').classList.remove('bg-white', 'text-gray-900');
+                document.getElementById('monthlyToggle').classList.add('text-gray-600');
+                
+                document.querySelectorAll('.monthly-price').forEach(el => {
+                    if (el.parentElement.textContent.includes('29')) el.textContent = '278';
+                    if (el.parentElement.textContent.includes('99')) el.textContent = '950';
+                });
+                document.querySelectorAll('.billing-period').forEach(el => el.textContent = 'year');
+            }
+        }
+        
+        // Select plan
+        function selectPlan(plan) {
+            selectedPlan = plan;
+            
+            if (plan === 'enterprise') {
+                window.location.href = '/contact';
+                return;
+            }
+            
+            document.getElementById('paymentModal').classList.remove('hidden');
+        }
+        
+        // Close payment modal
+        function closePaymentModal() {
+            document.getElementById('paymentModal').classList.add('hidden');
+        }
+        
+        // Pay with Stripe
+        async function payWithStripe() {
+            try {
+                const token = localStorage.getItem('authToken');
+                
+                showNotification('Processing payment...', 'info');
+                
+                const response = await fetch(`${API_URL}/api/billing/subscribe`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        plan_id: selectedPlan,
+                        billing_cycle: billingCycle,
+                        processor: 'stripe'
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Payment failed');
+                
+                const data = await response.json();
+                showNotification('Subscription activated!', 'success');
+                
+                closePaymentModal();
+                loadCurrentPlan();
+                
+            } catch (error) {
+                console.error('Payment error:', error);
+                showNotification('Payment failed. Please try again.', 'error');
+            }
+        }
+        
+        // Load payment methods
+        async function loadPaymentMethods() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(`${API_URL}/api/billing/payment-methods`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load payment methods');
+                
+                const data = await response.json();
+                displayPaymentMethods(data.payment_methods);
+                
+            } catch (error) {
+                console.error('Error loading payment methods:', error);
+            }
+        }
+        
+        // Display payment methods
+        function displayPaymentMethods(methods) {
+            const container = document.getElementById('paymentMethods');
+            
+            if (methods.length === 0) {
+                container.innerHTML = '<div class="text-gray-500 text-center py-4">No payment methods added yet</div>';
+                return;
+            }
+            
+            container.innerHTML = methods.map(method => `
+                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                    <div class="flex items-center">
+                        <i class="fas fa-credit-card text-gray-400 mr-3"></i>
+                        <div>
+                            <p class="font-medium">${method.brand} •••• ${method.last_four}</p>
+                            <p class="text-sm text-gray-500">Expires ${method.exp_month}/${method.exp_year}</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center space-x-2">
+                        ${method.is_default ? 
+                            '<span class="px-2 py-1 text-xs bg-green-100 text-green-800 rounded">Default</span>' :
+                            '<button onclick="setDefaultMethod(\'' + method.id + '\')" class="text-sm text-purple-600 hover:text-purple-700">Set Default</button>'
+                        }
+                        <button onclick="removePaymentMethod('${method.id}')" class="text-red-600 hover:text-red-700">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Load billing history
+        async function loadBillingHistory() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(`${API_URL}/api/billing/invoices`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load invoices');
+                
+                const data = await response.json();
+                displayBillingHistory(data.invoices);
+                
+            } catch (error) {
+                console.error('Error loading billing history:', error);
+            }
+        }
+        
+        // Display billing history
+        function displayBillingHistory(invoices) {
+            const tbody = document.getElementById('billingHistory');
+            
+            if (invoices.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center py-4 text-gray-500">No billing history available</td></tr>';
+                return;
+            }
+            
+            tbody.innerHTML = invoices.map(invoice => `
+                <tr class="border-b">
+                    <td class="py-2 text-sm">${new Date(invoice.created_at).toLocaleDateString()}</td>
+                    <td class="py-2 text-sm">${invoice.plan_name || 'Subscription'}</td>
+                    <td class="py-2 text-sm">$${invoice.amount}</td>
+                    <td class="py-2 text-sm">
+                        <span class="px-2 py-1 text-xs ${
+                            invoice.status === 'succeeded' ? 'bg-green-100 text-green-800' :
+                            invoice.status === 'pending' ? 'bg-yellow-100 text-yellow-800' :
+                            'bg-red-100 text-red-800'
+                        } rounded">
+                            ${invoice.status}
+                        </span>
+                    </td>
+                    <td class="py-2 text-sm">
+                        <a href="#" class="text-purple-600 hover:text-purple-700">
+                            <i class="fas fa-download"></i>
+                        </a>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+            } text-white`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

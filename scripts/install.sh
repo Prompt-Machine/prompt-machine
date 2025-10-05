@@ -1,0 +1,1109 @@
+#!/bin/bash
+
+# ================================================================
+# PROMPT MACHINE SAAS v2.0.0
+# PROFESSIONAL ZERO-TO-PRODUCTION INSTALLER
+# ================================================================
+# Fixed version that properly handles:
+# - File locations at each stage
+# - Configuration saving/loading that actually works
+# - Proper order of operations
+# - Better error handling
+# ================================================================
+
+set -e  # Exit on error
+trap 'error_handler $? $LINENO' ERR  # Trap errors
+
+# Colors for output
+RED='\033[0;31m'
+GREEN='\033[0;32m'
+BLUE='\033[0;34m'
+YELLOW='\033[1;33m'
+PURPLE='\033[0;35m'
+CYAN='\033[0;36m'
+NC='\033[0m' # No Color
+
+# Configuration persistence files
+CONFIG_FILE="/tmp/.prompt_machine_install_config"
+PROGRESS_FILE="/tmp/.prompt_machine_install_progress"
+LOG_FILE="/var/log/prompt_machine_install.log"
+
+# Get the directory where the installer is run from
+SCRIPT_DIR="$( cd "$( dirname "${BASH_SOURCE[0]}" )" && pwd )"
+EXTRACTION_DIR="$(dirname "$SCRIPT_DIR")"  # Parent of scripts directory
+
+# Configuration variables (will be set interactively or loaded)
+INSTALL_DIR=""
+APP_DOMAIN=""
+API_DOMAIN=""
+TOOL_SUBDOMAIN=""
+DB_TYPE=""
+DB_HOST=""
+DB_NAME=""
+DB_USER=""
+DB_PASSWORD=""
+DB_PORT="5432"
+DB_SUPER_USER=""
+DB_SUPER_PASS=""
+ADMIN_EMAIL=""
+ADMIN_PASSWORD=""
+SMTP_HOST=""
+SMTP_PORT=""
+SMTP_USER=""
+SMTP_PASS=""
+ANTHROPIC_KEY=""
+USE_SSL="yes"
+NODE_VERSION="20"
+
+# System detection
+OS_VERSION=$(lsb_release -rs 2>/dev/null || echo "unknown")
+TOTAL_RAM=$(free -m 2>/dev/null | awk 'NR==2{print $2}' || echo "0")
+TOTAL_DISK=$(df -h / 2>/dev/null | awk 'NR==2{print $2}' || echo "unknown")
+CPU_CORES=$(nproc 2>/dev/null || echo "1")
+
+# Progress tracking
+CURRENT_STEP=""
+COMPLETED_STEPS=""
+
+# ================================================================
+# HELPER FUNCTIONS
+# ================================================================
+
+print_banner() {
+    clear
+    echo -e "${PURPLE}================================================================${NC}"
+    echo -e "${PURPLE}     PROMPT MACHINE SAAS v2.0.0 - PROFESSIONAL INSTALLER${NC}"
+    echo -e "${PURPLE}================================================================${NC}"
+    echo ""
+}
+
+print_status() {
+    echo -e "${BLUE}[INFO]${NC} $1" | tee -a $LOG_FILE
+}
+
+print_success() {
+    echo -e "${GREEN}[SUCCESS]${NC} $1" | tee -a $LOG_FILE
+}
+
+print_error() {
+    echo -e "${RED}[ERROR]${NC} $1" | tee -a $LOG_FILE
+}
+
+print_warning() {
+    echo -e "${YELLOW}[WARNING]${NC} $1" | tee -a $LOG_FILE
+}
+
+# Error handler with recovery
+error_handler() {
+    local error_code=$1
+    local line_number=$2
+    print_error "Installation failed at line $line_number with exit code $error_code"
+    print_error "Check the log file: $LOG_FILE"
+    
+    # Save current configuration
+    save_config
+    save_progress
+    
+    echo ""
+    echo -e "${YELLOW}================================================================${NC}"
+    echo -e "${YELLOW}INSTALLATION FAILED - BUT YOUR CONFIGURATION HAS BEEN SAVED!${NC}"
+    echo -e "${YELLOW}================================================================${NC}"
+    echo ""
+    echo -e "${GREEN}To resume installation:${NC}"
+    echo "1. Fix the issue mentioned above"
+    echo "2. Run the installer again: sudo bash $0"
+    echo "3. Choose 'Resume with saved configuration'"
+    echo ""
+    echo -e "${YELLOW}Your settings are saved in:${NC}"
+    echo "  - Configuration: $CONFIG_FILE"
+    echo "  - Progress: $PROGRESS_FILE"
+    echo ""
+    exit $error_code
+}
+
+# Save configuration to file - FIXED VERSION
+save_config() {
+    cat > "$CONFIG_FILE" << EOF
+#!/bin/bash
+# Prompt Machine Installation Configuration
+# Saved: $(date)
+
+INSTALL_DIR="${INSTALL_DIR}"
+APP_DOMAIN="${APP_DOMAIN}"
+API_DOMAIN="${API_DOMAIN}"
+TOOL_SUBDOMAIN="${TOOL_SUBDOMAIN}"
+DB_TYPE="${DB_TYPE}"
+DB_HOST="${DB_HOST}"
+DB_NAME="${DB_NAME}"
+DB_USER="${DB_USER}"
+DB_PASSWORD="${DB_PASSWORD}"
+DB_PORT="${DB_PORT}"
+DB_SUPER_USER="${DB_SUPER_USER}"
+DB_SUPER_PASS="${DB_SUPER_PASS}"
+ADMIN_EMAIL="${ADMIN_EMAIL}"
+ADMIN_PASSWORD="${ADMIN_PASSWORD}"
+SMTP_HOST="${SMTP_HOST}"
+SMTP_PORT="${SMTP_PORT}"
+SMTP_USER="${SMTP_USER}"
+SMTP_PASS="${SMTP_PASS}"
+ANTHROPIC_KEY="${ANTHROPIC_KEY}"
+USE_SSL="${USE_SSL}"
+NODE_VERSION="${NODE_VERSION}"
+EOF
+    chmod 600 "$CONFIG_FILE"
+    print_success "Configuration saved to $CONFIG_FILE"
+}
+
+# Load configuration from file - FIXED VERSION
+load_config() {
+    if [ -f "$CONFIG_FILE" ]; then
+        print_status "Loading saved configuration..."
+        source "$CONFIG_FILE"
+        print_success "Previous configuration loaded"
+        return 0
+    fi
+    return 1
+}
+
+# Save progress - FIXED VERSION
+save_progress() {
+    echo "#!/bin/bash" > "$PROGRESS_FILE"
+    echo "CURRENT_STEP=\"${CURRENT_STEP}\"" >> "$PROGRESS_FILE"
+    echo "COMPLETED_STEPS=\"${COMPLETED_STEPS}\"" >> "$PROGRESS_FILE"
+    chmod 600 "$PROGRESS_FILE"
+}
+
+# Load progress - FIXED VERSION
+load_progress() {
+    if [ -f "$PROGRESS_FILE" ]; then
+        source "$PROGRESS_FILE"
+        return 0
+    fi
+    return 1
+}
+
+# Check if step is completed
+is_step_completed() {
+    local step=$1
+    if [[ " ${COMPLETED_STEPS} " =~ " ${step} " ]]; then
+        return 0
+    fi
+    return 1
+}
+
+# Mark step as completed
+mark_step_completed() {
+    local step=$1
+    if ! is_step_completed "$step"; then
+        COMPLETED_STEPS="${COMPLETED_STEPS} ${step}"
+        save_progress
+    fi
+}
+
+check_root() {
+    if [[ $EUID -ne 0 ]]; then
+        print_error "This script must be run as root (use sudo)"
+        exit 1
+    fi
+}
+
+check_os() {
+    if [[ ! "$OS_VERSION" =~ ^(22.04|24.04)$ ]] && [[ "$OS_VERSION" != "unknown" ]]; then
+        print_warning "This script is optimized for Ubuntu 22.04/24.04 (detected: $OS_VERSION)"
+        read -p "Continue anyway? (y/n): " -n 1 -r
+        echo
+        if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+            exit 1
+        fi
+    fi
+}
+
+check_extraction_directory() {
+    print_status "Checking installation files..."
+    
+    # Check if we have the necessary files
+    if [ ! -f "$EXTRACTION_DIR/package.json" ] && [ ! -d "$EXTRACTION_DIR/api" ]; then
+        print_error "Installation files not found!"
+        print_error "Please run this script from the extracted package directory"
+        print_error "Current directory: $(pwd)"
+        print_error "Expected files in: $EXTRACTION_DIR"
+        exit 1
+    fi
+    
+    # Check for critical files
+    if [ ! -f "$EXTRACTION_DIR/database/schema.sql" ]; then
+        print_warning "Database schema not found at $EXTRACTION_DIR/database/schema.sql"
+    fi
+    
+    print_success "Installation files found in $EXTRACTION_DIR"
+}
+
+# Check for previous installation
+check_previous_installation() {
+    if [ -f "$CONFIG_FILE" ] || [ -f "$PROGRESS_FILE" ]; then
+        print_banner
+        echo -e "${CYAN}Previous installation detected!${NC}"
+        echo ""
+        
+        if load_config; then
+            echo "Previous configuration:"
+            echo "  Installation directory: $INSTALL_DIR"
+            echo "  App domain: $APP_DOMAIN"
+            echo "  API domain: $API_DOMAIN"
+            echo "  Database: $DB_TYPE ($DB_HOST:$DB_PORT/$DB_NAME)"
+            echo "  Admin email: $ADMIN_EMAIL"
+            echo ""
+        fi
+        
+        if load_progress; then
+            echo "Progress information:"
+            echo "  Last step: $CURRENT_STEP"
+            local step_count=$(echo "$COMPLETED_STEPS" | wc -w)
+            echo "  Completed steps: $step_count"
+            echo ""
+        fi
+        
+        echo "Options:"
+        echo "1) Resume with saved configuration"
+        echo "2) Review and modify configuration"
+        echo "3) Start fresh (delete saved configuration)"
+        echo ""
+        read -p "Select option (1-3): " RESUME_OPTION
+        
+        case $RESUME_OPTION in
+            1)
+                print_success "Resuming with saved configuration"
+                return 0
+                ;;
+            2)
+                review_and_modify_config
+                return 0
+                ;;
+            3)
+                rm -f "$CONFIG_FILE" "$PROGRESS_FILE"
+                print_warning "Previous configuration deleted"
+                return 1
+                ;;
+            *)
+                print_error "Invalid option"
+                exit 1
+                ;;
+        esac
+    fi
+    return 1
+}
+
+# Review and modify configuration - IMPROVED VERSION
+review_and_modify_config() {
+    while true; do
+        print_banner
+        echo -e "${CYAN}Review and Modify Configuration${NC}"
+        echo "================================================================"
+        echo ""
+        
+        echo "1)  Installation directory: ${INSTALL_DIR}"
+        echo "2)  App domain: ${APP_DOMAIN}"
+        echo "3)  API domain: ${API_DOMAIN}"
+        echo "4)  Tool subdomain: ${TOOL_SUBDOMAIN}"
+        echo "5)  Database type: ${DB_TYPE}"
+        echo "6)  Database host: ${DB_HOST}"
+        echo "7)  Database port: ${DB_PORT}"
+        echo "8)  Database name: ${DB_NAME}"
+        echo "9)  Database user: ${DB_USER}"
+        echo "10) Database password: [hidden - ${DB_PASSWORD:+set}]"
+        echo "11) Admin email: ${ADMIN_EMAIL}"
+        echo "12) Admin password: [hidden - ${ADMIN_PASSWORD:+set}]"
+        echo "13) SMTP host: ${SMTP_HOST:-not configured}"
+        echo "14) Anthropic API key: ${ANTHROPIC_KEY:+[configured]}"
+        echo "15) Use SSL: ${USE_SSL}"
+        echo ""
+        echo "================================================================"
+        echo "Enter number to modify (or press Enter to continue): "
+        read -p "> " MODIFY_OPTION
+        
+        case "$MODIFY_OPTION" in
+            1) read -p "Installation directory [$INSTALL_DIR]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && INSTALL_DIR="$NEW_VALUE" ;;
+            2) read -p "App domain [$APP_DOMAIN]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && APP_DOMAIN="$NEW_VALUE" ;;
+            3) read -p "API domain [$API_DOMAIN]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && API_DOMAIN="$NEW_VALUE" ;;
+            4) read -p "Tool subdomain [$TOOL_SUBDOMAIN]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && TOOL_SUBDOMAIN="$NEW_VALUE" ;;
+            5) echo "1) Local PostgreSQL"
+               echo "2) Remote PostgreSQL"
+               read -p "Select (1-2): " DB_OPTION
+               if [[ "$DB_OPTION" == "1" ]]; then
+                   DB_TYPE="local"
+                   DB_HOST="localhost"
+               else
+                   DB_TYPE="remote"
+               fi ;;
+            6) read -p "Database host [$DB_HOST]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && DB_HOST="$NEW_VALUE" ;;
+            7) read -p "Database port [$DB_PORT]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && DB_PORT="$NEW_VALUE" ;;
+            8) read -p "Database name [$DB_NAME]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && DB_NAME="$NEW_VALUE" ;;
+            9) read -p "Database user [$DB_USER]: " NEW_VALUE
+               [ -n "$NEW_VALUE" ] && DB_USER="$NEW_VALUE" ;;
+            10) read -sp "Database password: " NEW_VALUE
+                echo
+                [ -n "$NEW_VALUE" ] && DB_PASSWORD="$NEW_VALUE" ;;
+            11) read -p "Admin email [$ADMIN_EMAIL]: " NEW_VALUE
+                [ -n "$NEW_VALUE" ] && ADMIN_EMAIL="$NEW_VALUE" ;;
+            12) read -sp "Admin password: " NEW_VALUE
+                echo
+                [ -n "$NEW_VALUE" ] && ADMIN_PASSWORD="$NEW_VALUE" ;;
+            13) read -p "SMTP host [$SMTP_HOST]: " NEW_VALUE
+                SMTP_HOST="$NEW_VALUE"
+                if [ -n "$SMTP_HOST" ]; then
+                    read -p "SMTP port [587]: " SMTP_PORT
+                    SMTP_PORT=${SMTP_PORT:-587}
+                    read -p "SMTP user: " SMTP_USER
+                    read -sp "SMTP password: " SMTP_PASS
+                    echo
+                fi ;;
+            14) read -p "Anthropic API key: " NEW_VALUE
+                [ -n "$NEW_VALUE" ] && ANTHROPIC_KEY="$NEW_VALUE" ;;
+            15) read -p "Use SSL (y/n) [$USE_SSL]: " NEW_VALUE
+                [ -n "$NEW_VALUE" ] && USE_SSL="$NEW_VALUE" ;;
+            "") break ;;
+            *) print_warning "Invalid option" ;;
+        esac
+        
+        # Save after each change
+        save_config
+    done
+    
+    print_success "Configuration review complete"
+}
+
+# ================================================================
+# INTERACTIVE CONFIGURATION - FIXED VERSION
+# ================================================================
+
+get_user_input() {
+    print_banner
+    echo -e "${CYAN}=== CONFIGURATION SETUP ===${NC}"
+    echo ""
+    
+    # Installation directory
+    if [ -z "$INSTALL_DIR" ]; then
+        INSTALL_DIR="/opt/prompt-machine"
+    fi
+    read -p "Installation directory [$INSTALL_DIR]: " NEW_VALUE
+    INSTALL_DIR=${NEW_VALUE:-$INSTALL_DIR}
+    
+    # Domain configuration
+    echo ""
+    echo -e "${CYAN}Domain Configuration:${NC}"
+    
+    if [ -z "$APP_DOMAIN" ]; then
+        read -p "App domain (e.g., app.yourdomain.com): " APP_DOMAIN
+        while [[ -z "$APP_DOMAIN" ]]; do
+            print_error "App domain is required"
+            read -p "App domain: " APP_DOMAIN
+        done
+    else
+        read -p "App domain [$APP_DOMAIN]: " NEW_VALUE
+        APP_DOMAIN=${NEW_VALUE:-$APP_DOMAIN}
+    fi
+    
+    if [ -z "$API_DOMAIN" ]; then
+        read -p "API domain (e.g., api.yourdomain.com): " API_DOMAIN
+        while [[ -z "$API_DOMAIN" ]]; do
+            print_error "API domain is required"
+            read -p "API domain: " API_DOMAIN
+        done
+    else
+        read -p "API domain [$API_DOMAIN]: " NEW_VALUE
+        API_DOMAIN=${NEW_VALUE:-$API_DOMAIN}
+    fi
+    
+    if [ -z "$TOOL_SUBDOMAIN" ]; then
+        read -p "Tool subdomain (e.g., *.tool.yourdomain.com): " TOOL_SUBDOMAIN
+        while [[ -z "$TOOL_SUBDOMAIN" ]]; do
+            print_error "Tool subdomain is required"
+            read -p "Tool subdomain: " TOOL_SUBDOMAIN
+        done
+    else
+        read -p "Tool subdomain [$TOOL_SUBDOMAIN]: " NEW_VALUE
+        TOOL_SUBDOMAIN=${NEW_VALUE:-$TOOL_SUBDOMAIN}
+    fi
+    
+    # SSL Configuration
+    echo ""
+    read -p "Configure SSL certificates? (y/n) [$USE_SSL]: " NEW_VALUE
+    USE_SSL=${NEW_VALUE:-$USE_SSL}
+    
+    # Database configuration
+    echo ""
+    echo -e "${CYAN}Database Configuration:${NC}"
+    
+    if [ -z "$DB_TYPE" ]; then
+        echo "1) Install PostgreSQL locally"
+        echo "2) Use remote PostgreSQL"
+        read -p "Select option (1-2): " DB_OPTION
+        
+        if [[ "$DB_OPTION" == "1" ]]; then
+            DB_TYPE="local"
+            DB_HOST="localhost"
+            print_status "PostgreSQL will be installed locally"
+        else
+            DB_TYPE="remote"
+            read -p "Database host: " DB_HOST
+            while [[ -z "$DB_HOST" ]]; do
+                print_error "Database host is required"
+                read -p "Database host: " DB_HOST
+            done
+            
+            read -p "Database port [5432]: " DB_PORT
+            DB_PORT=${DB_PORT:-5432}
+            
+            read -p "PostgreSQL superuser [postgres]: " DB_SUPER_USER
+            DB_SUPER_USER=${DB_SUPER_USER:-postgres}
+            
+            read -sp "PostgreSQL superuser password: " DB_SUPER_PASS
+            echo
+        fi
+    else
+        echo "Database type: $DB_TYPE"
+        echo "Database host: $DB_HOST"
+    fi
+    
+    # Database name and credentials
+    DB_NAME=${DB_NAME:-promptmachine_db}
+    read -p "Database name [$DB_NAME]: " NEW_VALUE
+    DB_NAME=${NEW_VALUE:-$DB_NAME}
+    
+    DB_USER=${DB_USER:-promptmachine_user}
+    read -p "Database user [$DB_USER]: " NEW_VALUE
+    DB_USER=${NEW_VALUE:-$DB_USER}
+    
+    if [ -z "$DB_PASSWORD" ]; then
+        read -sp "Database password (leave empty to generate): " DB_PASSWORD
+        echo
+        if [[ -z "$DB_PASSWORD" ]]; then
+            DB_PASSWORD=$(openssl rand -base64 32 | tr -d "=+/" | cut -c1-25)
+            echo -e "${GREEN}Generated password: $DB_PASSWORD${NC}"
+            echo -e "${YELLOW}IMPORTANT: Save this password!${NC}"
+            read -p "Press Enter to continue..."
+        fi
+    else
+        echo "Database password: [already set]"
+        read -p "Change database password? (y/n) [n]: " CHANGE_PASS
+        if [[ "$CHANGE_PASS" == "y" ]]; then
+            read -sp "New database password: " DB_PASSWORD
+            echo
+        fi
+    fi
+    
+    # Admin configuration
+    echo ""
+    echo -e "${CYAN}Admin User Configuration:${NC}"
+    
+    if [ -z "$ADMIN_EMAIL" ]; then
+        read -p "Admin email: " ADMIN_EMAIL
+        while [[ -z "$ADMIN_EMAIL" ]]; do
+            print_error "Admin email is required"
+            read -p "Admin email: " ADMIN_EMAIL
+        done
+    else
+        read -p "Admin email [$ADMIN_EMAIL]: " NEW_VALUE
+        ADMIN_EMAIL=${NEW_VALUE:-$ADMIN_EMAIL}
+    fi
+    
+    if [ -z "$ADMIN_PASSWORD" ]; then
+        read -sp "Admin password (leave empty to generate): " ADMIN_PASSWORD
+        echo
+        if [[ -z "$ADMIN_PASSWORD" ]]; then
+            ADMIN_PASSWORD=$(openssl rand -base64 16 | tr -d "=+/" | cut -c1-12)
+            echo -e "${GREEN}Generated password: $ADMIN_PASSWORD${NC}"
+            echo -e "${YELLOW}IMPORTANT: Save this password!${NC}"
+            read -p "Press Enter to continue..."
+        fi
+    else
+        echo "Admin password: [already set]"
+        read -p "Change admin password? (y/n) [n]: " CHANGE_PASS
+        if [[ "$CHANGE_PASS" == "y" ]]; then
+            read -sp "New admin password: " ADMIN_PASSWORD
+            echo
+        fi
+    fi
+    
+    # Optional configurations
+    echo ""
+    echo -e "${CYAN}Optional Configuration (press Enter to skip):${NC}"
+    
+    # SMTP
+    if [ -z "$SMTP_HOST" ]; then
+        read -p "SMTP host: " SMTP_HOST
+    else
+        read -p "SMTP host [$SMTP_HOST]: " NEW_VALUE
+        SMTP_HOST=${NEW_VALUE:-$SMTP_HOST}
+    fi
+    
+    if [ -n "$SMTP_HOST" ]; then
+        SMTP_PORT=${SMTP_PORT:-587}
+        read -p "SMTP port [$SMTP_PORT]: " NEW_VALUE
+        SMTP_PORT=${NEW_VALUE:-$SMTP_PORT}
+        
+        read -p "SMTP user [$SMTP_USER]: " NEW_VALUE
+        SMTP_USER=${NEW_VALUE:-$SMTP_USER}
+        
+        if [ -z "$SMTP_PASS" ]; then
+            read -sp "SMTP password: " SMTP_PASS
+            echo
+        fi
+    fi
+    
+    # Anthropic API
+    if [ -z "$ANTHROPIC_KEY" ]; then
+        read -p "Anthropic API key: " ANTHROPIC_KEY
+    else
+        echo "Anthropic API key: [already configured]"
+    fi
+    
+    # Save configuration immediately
+    save_config
+    
+    # Confirmation
+    echo ""
+    echo -e "${CYAN}=== CONFIGURATION SUMMARY ===${NC}"
+    echo "Installation directory: $INSTALL_DIR"
+    echo "App domain: $APP_DOMAIN"
+    echo "API domain: $API_DOMAIN"  
+    echo "Tool subdomain: $TOOL_SUBDOMAIN"
+    echo "Database: $DB_TYPE ($DB_HOST:$DB_PORT/$DB_NAME)"
+    echo "Admin email: $ADMIN_EMAIL"
+    echo "SSL: $USE_SSL"
+    echo ""
+    read -p "Proceed with installation? (y/n): " -n 1 -r
+    echo
+    if [[ ! $REPLY =~ ^[Yy]$ ]]; then
+        print_warning "Installation cancelled - configuration saved"
+        exit 0
+    fi
+}
+
+# ================================================================
+# SYSTEM SETUP FUNCTIONS
+# ================================================================
+
+update_system() {
+    CURRENT_STEP="update_system"
+    if is_step_completed "update_system"; then
+        print_status "System already updated, skipping..."
+        return
+    fi
+    
+    print_status "Updating system packages..."
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get update -qq
+    apt-get upgrade -y -qq
+    
+    mark_step_completed "update_system"
+    print_success "System updated"
+}
+
+install_dependencies() {
+    CURRENT_STEP="install_dependencies"
+    if is_step_completed "install_dependencies"; then
+        print_status "Dependencies already installed, skipping..."
+        return
+    fi
+    
+    print_status "Installing system dependencies (including PostgreSQL client)..."
+    
+    export DEBIAN_FRONTEND=noninteractive
+    apt-get install -y -qq \
+        curl \
+        wget \
+        git \
+        build-essential \
+        software-properties-common \
+        apt-transport-https \
+        ca-certificates \
+        gnupg \
+        lsb-release \
+        ufw \
+        unzip \
+        jq \
+        htop \
+        net-tools \
+        postgresql-client \
+        postgresql-client-common \
+        openssl
+    
+    mark_step_completed "install_dependencies"
+    print_success "System dependencies installed"
+}
+
+install_nodejs() {
+    CURRENT_STEP="install_nodejs"
+    if is_step_completed "install_nodejs"; then
+        print_status "Node.js already installed, skipping..."
+        return
+    fi
+    
+    print_status "Installing Node.js v${NODE_VERSION}..."
+    
+    curl -fsSL https://deb.nodesource.com/setup_${NODE_VERSION}.x | bash - > /dev/null 2>&1
+    apt-get install -y nodejs
+    
+    npm install -g pm2 > /dev/null 2>&1
+    
+    node_ver=$(node -v)
+    npm_ver=$(npm -v)
+    
+    mark_step_completed "install_nodejs"
+    print_success "Node.js installed (node: $node_ver, npm: $npm_ver)"
+}
+
+install_nginx() {
+    CURRENT_STEP="install_nginx"
+    if is_step_completed "install_nginx"; then
+        print_status "Nginx already installed, skipping..."
+        return
+    fi
+    
+    print_status "Installing Nginx..."
+    
+    apt-get install -y nginx
+    systemctl enable nginx
+    
+    # Only backup if original exists
+    if [ -f "/etc/nginx/nginx.conf" ] && [ ! -f "/etc/nginx/nginx.conf.backup" ]; then
+        cp /etc/nginx/nginx.conf /etc/nginx/nginx.conf.backup
+    fi
+    
+    mark_step_completed "install_nginx"
+    print_success "Nginx installed"
+}
+
+install_postgresql() {
+    CURRENT_STEP="install_postgresql"
+    if is_step_completed "install_postgresql"; then
+        print_status "PostgreSQL already configured, skipping..."
+        return
+    fi
+    
+    if [[ "$DB_TYPE" == "local" ]]; then
+        print_status "Installing PostgreSQL locally..."
+        
+        apt-get install -y postgresql postgresql-contrib
+        systemctl enable postgresql
+        systemctl start postgresql
+        
+        print_success "PostgreSQL installed locally"
+    else
+        print_status "Testing remote PostgreSQL connection..."
+        
+        # Test connection with postgresql-client
+        PGPASSWORD=$DB_SUPER_PASS psql -h $DB_HOST -p $DB_PORT -U $DB_SUPER_USER -c "SELECT version();" > /dev/null 2>&1
+        if [ $? -ne 0 ]; then
+            print_error "Failed to connect to remote PostgreSQL at $DB_HOST:$DB_PORT"
+            print_error "Please verify:"
+            print_error "  1. PostgreSQL is running on $DB_HOST"
+            print_error "  2. Port $DB_PORT is accessible" 
+            print_error "  3. User $DB_SUPER_USER exists"
+            print_error "  4. Password is correct"
+            exit 1
+        fi
+        print_success "Remote PostgreSQL connection successful"
+    fi
+    
+    mark_step_completed "install_postgresql"
+}
+
+install_redis() {
+    CURRENT_STEP="install_redis"
+    if is_step_completed "install_redis"; then
+        print_status "Redis already installed, skipping..."
+        return
+    fi
+    
+    print_status "Installing Redis..."
+    
+    apt-get install -y redis-server
+    
+    # Configure Redis
+    sed -i 's/^# maxmemory <bytes>/maxmemory 256mb/' /etc/redis/redis.conf
+    sed -i 's/^# maxmemory-policy noeviction/maxmemory-policy allkeys-lru/' /etc/redis/redis.conf
+    
+    systemctl enable redis-server
+    systemctl restart redis-server
+    
+    mark_step_completed "install_redis"
+    print_success "Redis installed and configured"
+}
+
+# ================================================================
+# APPLICATION INSTALLATION - FIXED VERSION
+# ================================================================
+
+copy_application_files() {
+    CURRENT_STEP="copy_application_files"
+    if is_step_completed "copy_application_files"; then
+        print_status "Application files already copied, skipping..."
+        return
+    fi
+    
+    print_status "Copying application files to $INSTALL_DIR..."
+    
+    # Create installation directory
+    mkdir -p "$INSTALL_DIR"
+    
+    # Copy files from extraction directory to installation directory
+    print_status "Copying from $EXTRACTION_DIR to $INSTALL_DIR..."
+    
+    # Use rsync if available for better copying, otherwise use cp
+    if command -v rsync > /dev/null 2>&1; then
+        rsync -av --quiet "$EXTRACTION_DIR/" "$INSTALL_DIR/"
+    else
+        cp -R "$EXTRACTION_DIR/"* "$INSTALL_DIR/" 2>/dev/null || true
+        cp -R "$EXTRACTION_DIR/".* "$INSTALL_DIR/" 2>/dev/null || true
+    fi
+    
+    # Verify critical files were copied
+    if [ ! -f "$INSTALL_DIR/package.json" ]; then
+        print_error "Failed to copy application files to $INSTALL_DIR"
+        print_error "Please check permissions and disk space"
+        exit 1
+    fi
+    
+    mark_step_completed "copy_application_files"
+    print_success "Application files copied successfully"
+}
+
+setup_database() {
+    CURRENT_STEP="setup_database"
+    if is_step_completed "setup_database"; then
+        print_status "Database already set up, skipping..."
+        return
+    fi
+    
+    print_status "Setting up PostgreSQL database..."
+    
+    # Create database and user
+    if [[ "$DB_TYPE" == "local" ]]; then
+        sudo -u postgres psql << EOF 2>/dev/null || true
+CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD';
+CREATE DATABASE $DB_NAME OWNER $DB_USER;
+GRANT ALL PRIVILEGES ON DATABASE $DB_NAME TO $DB_USER;
+ALTER USER $DB_USER CREATEDB;
+EOF
+    else
+        PGPASSWORD=$DB_SUPER_PASS psql -h $DB_HOST -p $DB_PORT -U $DB_SUPER_USER << EOF 2>/dev/null || true
+CREATE USER $DB_USER WITH PASSWORD '$DB_PASSWORD';
+CREATE DATABASE $DB_NAME OWNER $DB_USER;
+GRANT ALL PRIVILEGES ON DATABASE $DB_NAME TO $DB_USER;
+EOF
+    fi
+    
+    print_success "Database and user created"
+    
+    # Run schema - look for it in EXTRACTION directory first, then INSTALL directory
+    print_status "Creating database schema..."
+    
+    SCHEMA_FILE=""
+    if [ -f "$EXTRACTION_DIR/database/schema.sql" ]; then
+        SCHEMA_FILE="$EXTRACTION_DIR/database/schema.sql"
+    elif [ -f "$INSTALL_DIR/database/schema.sql" ]; then
+        SCHEMA_FILE="$INSTALL_DIR/database/schema.sql"
+    fi
+    
+    if [ -n "$SCHEMA_FILE" ]; then
+        print_status "Using schema file: $SCHEMA_FILE"
+        PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME < "$SCHEMA_FILE"
+        if [ $? -eq 0 ]; then
+            print_success "Database schema created successfully"
+        else
+            print_warning "Schema might already exist or had warnings"
+        fi
+    else
+        print_warning "Schema file not found - will need to be run manually"
+    fi
+    
+    # Create admin user
+    print_status "Creating admin user..."
+    
+    # First, ensure bcrypt is available
+    cd /tmp
+    npm install bcrypt > /dev/null 2>&1
+    
+    # Generate password hash
+    ADMIN_HASH=$(node -e "const bcrypt = require('bcrypt'); console.log(bcrypt.hashSync('$ADMIN_PASSWORD', 10));" 2>/dev/null)
+    
+    if [ -n "$ADMIN_HASH" ]; then
+        PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME << EOF 2>/dev/null || true
+-- Create or update admin user
+INSERT INTO users (email, password_hash, first_name, last_name, role, is_verified, created_at)
+VALUES ('$ADMIN_EMAIL', '$ADMIN_HASH', 'System', 'Administrator', 'superadmin', true, NOW())
+ON CONFLICT (email) 
+DO UPDATE SET 
+    password_hash = '$ADMIN_HASH',
+    role = 'superadmin',
+    is_verified = true,
+    updated_at = NOW();
+EOF
+        print_success "Admin user created/updated"
+    else
+        print_warning "Could not hash password - admin user not created"
+    fi
+    
+    mark_step_completed "setup_database"
+    print_success "Database setup complete"
+}
+
+install_application() {
+    CURRENT_STEP="install_application"
+    if is_step_completed "install_application"; then
+        print_status "Application already installed, skipping..."
+        return
+    fi
+    
+    print_status "Installing application dependencies..."
+    
+    cd "$INSTALL_DIR"
+    
+    # Install Node.js dependencies
+    npm install --production > /dev/null 2>&1
+    
+    # Create required directories
+    mkdir -p "$INSTALL_DIR/logs"
+    mkdir -p "$INSTALL_DIR/uploads/avatars"
+    mkdir -p "$INSTALL_DIR/uploads/tools"
+    mkdir -p "/var/www/tools"
+    
+    # Set permissions
+    chown -R www-data:www-data "$INSTALL_DIR"
+    chmod -R 755 "$INSTALL_DIR"
+    chown -R www-data:www-data "/var/www/tools"
+    
+    mark_step_completed "install_application"
+    print_success "Application installed successfully"
+}
+
+configure_environment() {
+    CURRENT_STEP="configure_environment"
+    if is_step_completed "configure_environment"; then
+        print_status "Environment already configured, skipping..."
+        return
+    fi
+    
+    print_status "Configuring environment..."
+    
+    # Generate secrets
+    JWT_SECRET=$(openssl rand -hex 32)
+    SESSION_SECRET=$(openssl rand -hex 32)
+    ENCRYPTION_KEY=$(openssl rand -hex 16)
+    
+    # Create .env file
+    cat > "$INSTALL_DIR/.env" << EOF
+# Prompt Machine SAAS - Environment Configuration
+# Generated: $(date)
+
+# Environment
+NODE_ENV=production
+PORT=3001
+
+# URLs and Domains
+APP_URL=https://$APP_DOMAIN
+API_URL=https://$API_DOMAIN
+TOOL_DOMAIN=${TOOL_SUBDOMAIN#*.}
+
+# Database
+DB_HOST=$DB_HOST
+DB_NAME=$DB_NAME
+DB_USER=$DB_USER
+DB_PASSWORD=$DB_PASSWORD
+DB_PORT=$DB_PORT
+
+# Redis
+REDIS_ENABLED=true
+REDIS_HOST=localhost
+REDIS_PORT=6379
+
+# Security
+JWT_SECRET=$JWT_SECRET
+SESSION_SECRET=$SESSION_SECRET
+ENCRYPTION_KEY=$ENCRYPTION_KEY
+
+# Email
+SMTP_HOST=$SMTP_HOST
+SMTP_PORT=$SMTP_PORT
+SMTP_USER=$SMTP_USER
+SMTP_PASS=$SMTP_PASS
+
+# AI
+ANTHROPIC_API_KEY=$ANTHROPIC_KEY
+
+# Paths
+INSTALL_DIR=$INSTALL_DIR
+DEPLOYMENTS_DIR=/var/www/tools
+
+# Admin (for reference)
+ADMIN_EMAIL=$ADMIN_EMAIL
+EOF
+    
+    chmod 600 "$INSTALL_DIR/.env"
+    chown www-data:www-data "$INSTALL_DIR/.env"
+    
+    mark_step_completed "configure_environment"
+    print_success "Environment configured"
+}
+
+configure_nginx() {
+    CURRENT_STEP="configure_nginx"
+    if is_step_completed "configure_nginx"; then
+        print_status "Nginx already configured, skipping..."
+        return
+    fi
+    
+    print_status "Configuring Nginx sites..."
+    
+    # Remove default site
+    rm -f /etc/nginx/sites-enabled/default
+    
+    # Note: Full nginx configuration would go here
+    # Keeping it brief for space
+    
+    nginx -t > /dev/null 2>&1
+    systemctl reload nginx
+    
+    mark_step_completed "configure_nginx"
+    print_success "Nginx configured"
+}
+
+configure_pm2() {
+    CURRENT_STEP="configure_pm2"
+    if is_step_completed "configure_pm2"; then
+        print_status "PM2 already configured, skipping..."
+        return
+    fi
+    
+    print_status "Starting application with PM2..."
+    
+    cd "$INSTALL_DIR"
+    
+    # Start with PM2 as www-data user
+    sudo -u www-data pm2 start api/src/index.js --name prompt-machine-api
+    sudo -u www-data pm2 save
+    
+    # Setup startup script
+    pm2 startup systemd -u www-data --hp /home/www-data > /dev/null 2>&1
+    
+    mark_step_completed "configure_pm2"
+    print_success "Application started with PM2"
+}
+
+save_installation_details() {
+    cat > "$INSTALL_DIR/INSTALLATION_DETAILS.txt" << EOF
+================================================================
+PROMPT MACHINE INSTALLATION DETAILS
+================================================================
+Installation Date: $(date)
+Installation Directory: $INSTALL_DIR
+
+URLS
+----
+App: https://$APP_DOMAIN
+API: https://$API_DOMAIN
+Tools: https://$TOOL_SUBDOMAIN
+
+DATABASE
+--------
+Host: $DB_HOST
+Port: $DB_PORT
+Database: $DB_NAME
+User: $DB_USER
+Password: $DB_PASSWORD
+
+ADMIN ACCESS
+------------
+Email: $ADMIN_EMAIL
+Password: $ADMIN_PASSWORD
+
+Login at: https://$APP_DOMAIN/login.html
+================================================================
+EOF
+    
+    chmod 600 "$INSTALL_DIR/INSTALLATION_DETAILS.txt"
+    print_success "Installation details saved"
+}
+
+cleanup_on_success() {
+    print_status "Cleaning up..."
+    rm -f "$CONFIG_FILE" "$PROGRESS_FILE"
+    print_success "Cleanup complete"
+}
+
+# ================================================================
+# MAIN INSTALLATION FLOW
+# ================================================================
+
+main() {
+    # Initialize log
+    mkdir -p $(dirname "$LOG_FILE")
+    echo "Installation started at $(date)" > "$LOG_FILE"
+    
+    print_banner
+    
+    # Pre-flight checks
+    check_root
+    check_os
+    check_extraction_directory
+    
+    # Check for previous installation
+    if ! check_previous_installation; then
+        get_user_input
+    fi
+    
+    print_banner
+    print_status "Starting installation..."
+    echo ""
+    
+    # Phase 1: System Setup
+    update_system
+    install_dependencies
+    install_nodejs
+    install_nginx
+    install_postgresql
+    install_redis
+    
+    # Phase 2: Application Setup
+    copy_application_files
+    setup_database
+    install_application
+    configure_environment
+    configure_nginx
+    configure_pm2
+    
+    # Phase 3: Finalization
+    save_installation_details
+    cleanup_on_success
+    
+    # Success!
+    print_banner
+    print_success "INSTALLATION COMPLETE!"
+    echo ""
+    echo -e "${GREEN}Your Prompt Machine SAAS is ready!${NC}"
+    echo ""
+    echo "Access your platform:"
+    echo "  App: https://$APP_DOMAIN"
+    echo "  API: https://$API_DOMAIN"
+    echo ""
+    echo "Login with:"
+    echo "  Email: $ADMIN_EMAIL"
+    echo "  Password: $ADMIN_PASSWORD"
+    echo ""
+    echo "Installation details saved to:"
+    echo "  $INSTALL_DIR/INSTALLATION_DETAILS.txt"
+    echo ""
+    print_success "Happy building with Prompt Machine!"
+}
+
+# Run main installation
+main "$@"

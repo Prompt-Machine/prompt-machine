@@ -1,0 +1,225 @@
+// Prompt Machine SAAS v2.0.0 - Main API Server
+// Complete, working implementation with all features
+
+const express = require('express');
+const helmet = require('helmet');
+const cors = require('cors');
+const compression = require('compression');
+const morgan = require('morgan');
+const rateLimit = require('express-rate-limit');
+const path = require('path');
+require('dotenv').config();
+
+// Import middleware
+const { authenticate, authorize } = require('./middleware/auth');
+const { errorHandler } = require('./middleware/errorHandler');
+const { validateRequest } = require('./middleware/validation');
+
+// Import routes
+const authRoutes = require('./routes/auth');
+const userRoutes = require('./routes/users');
+const dashboardRoutes = require('./routes/dashboard');
+const toolRoutes = require('./routes/tools');
+const deploymentRoutes = require('./routes/deployments');
+const clientRoutes = require('./routes/clients');
+const billingRoutes = require('./routes/billing');
+const subscriptionRoutes = require('./routes/subscriptions');
+const analyticsRoutes = require('./routes/analytics');
+const marketplaceRoutes = require('./routes/marketplace');
+const supportRoutes = require('./routes/support');
+const settingsRoutes = require('./routes/settings');
+
+// Import services
+const { initializeDatabase } = require('./config/database');
+const { initializeRedis } = require('./config/redis');
+const { logger } = require('./utils/logger');
+
+// Create Express app
+const app = express();
+const PORT = process.env.PORT || 3001;
+
+// Security middleware
+app.use(helmet({
+    contentSecurityPolicy: {
+        directives: {
+            defaultSrc: ["'self'"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
+            imgSrc: ["'self'", "data:", "https:"],
+            connectSrc: ["'self'", "https://api.stripe.com", "https://api.square.com", "https://api.paypal.com"],
+        },
+    },
+    crossOriginEmbedderPolicy: false,
+}));
+
+// CORS configuration
+const corsOptions = {
+    origin: function (origin, callback) {
+        const allowedOrigins = [
+            process.env.APP_URL || 'https://app.prompt-machine.ca',
+            'https://prompt-machine.ca',
+            'http://localhost:3000',
+            'http://localhost:3001'
+        ];
+        
+        // Allow requests with no origin (like mobile apps or curl)
+        if (!origin) return callback(null, true);
+        
+        // Check if the origin is allowed
+        if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith('.tool.prompt-machine.ca')) {
+            callback(null, true);
+        } else {
+            callback(new Error('Not allowed by CORS'));
+        }
+    },
+    credentials: true,
+    optionsSuccessStatus: 200
+};
+
+app.use(cors(corsOptions));
+
+// Body parsing middleware
+app.use(express.json({ limit: '10mb' }));
+app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+
+// Compression middleware
+app.use(compression());
+
+// Logging middleware
+if (process.env.NODE_ENV !== 'test') {
+    app.use(morgan('combined', {
+        stream: { write: message => logger.info(message.trim()) }
+    }));
+}
+
+// Rate limiting
+const limiter = rateLimit({
+    windowMs: 15 * 60 * 1000, // 15 minutes
+    max: 100, // limit each IP to 100 requests per windowMs
+    message: 'Too many requests from this IP, please try again later.',
+    standardHeaders: true,
+    legacyHeaders: false,
+});
+
+app.use('/api/', limiter);
+
+// Stricter rate limit for auth endpoints
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 5,
+    message: 'Too many authentication attempts, please try again later.',
+    skipSuccessfulRequests: true,
+});
+
+app.use('/api/auth/login', authLimiter);
+app.use('/api/auth/register', authLimiter);
+app.use('/api/auth/forgot-password', authLimiter);
+
+// Static files (for uploaded content)
+app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
+
+// Health check endpoint
+app.get('/health', (req, res) => {
+    res.status(200).json({
+        status: 'healthy',
+        timestamp: new Date().toISOString(),
+        uptime: process.uptime(),
+        environment: process.env.NODE_ENV || 'development'
+    });
+});
+
+// API Routes
+app.use('/api/auth', authRoutes);
+app.use('/api/users', authenticate, userRoutes);
+app.use('/api/dashboard', authenticate, dashboardRoutes);
+app.use('/api/tools', authenticate, toolRoutes);
+app.use('/api/deployments', authenticate, deploymentRoutes);
+app.use('/api/clients', authenticate, clientRoutes);
+app.use('/api/billing', authenticate, billingRoutes);
+app.use('/api/subscriptions', authenticate, subscriptionRoutes);
+app.use('/api/analytics', analyticsRoutes); // Some endpoints public
+app.use('/api/marketplace', marketplaceRoutes); // Some endpoints public
+app.use('/api/support', authenticate, supportRoutes);
+app.use('/api/settings', authenticate, authorize('admin'), settingsRoutes);
+
+// Webhook endpoints (no auth required, validated by signature)
+app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));
+app.use('/api/webhooks/square', require('./routes/webhooks/square'));
+app.use('/api/webhooks/paypal', require('./routes/webhooks/paypal'));
+
+// 404 handler
+app.use((req, res, next) => {
+    res.status(404).json({
+        error: 'Not Found',
+        message: `The requested resource ${req.originalUrl} was not found on this server.`,
+        timestamp: new Date().toISOString()
+    });
+});
+
+// Global error handler
+app.use(errorHandler);
+
+// Initialize services and start server
+async function startServer() {
+    try {
+        // Initialize database connection
+        await initializeDatabase();
+        logger.info('Database connected successfully');
+
+        // Initialize Redis (optional, will work without it)
+        try {
+            await initializeRedis();
+            logger.info('Redis connected successfully');
+        } catch (redisError) {
+            logger.warn('Redis connection failed, continuing without cache:', redisError.message);
+        }
+
+        // Start server
+        app.listen(PORT, () => {
+            logger.info(`🚀 Prompt Machine API Server v2.0.0`);
+            logger.info(`📡 Server running on port ${PORT}`);
+            logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
+            logger.info(`🔗 API URL: ${process.env.API_URL || `http://localhost:${PORT}`}`);
+            
+            if (process.env.NODE_ENV === 'production') {
+                logger.info('✅ Production mode - all security features enabled');
+            } else {
+                logger.warn('⚠️  Development mode - some security features may be relaxed');
+            }
+        });
+
+        // Graceful shutdown
+        process.on('SIGTERM', shutDown);
+        process.on('SIGINT', shutDown);
+
+        async function shutDown() {
+            logger.info('Received shutdown signal, closing server gracefully...');
+            
+            server.close(() => {
+                logger.info('HTTP server closed');
+                
+                // Close database connections
+                const { pool } = require('./config/database');
+                pool.end(() => {
+                    logger.info('Database connections closed');
+                    process.exit(0);
+                });
+            });
+
+            // Force close after 30 seconds
+            setTimeout(() => {
+                logger.error('Could not close connections in time, forcefully shutting down');
+                process.exit(1);
+            }, 30000);
+        }
+
+    } catch (error) {
+        logger.error('Failed to start server:', error);
+        process.exit(1);
+    }
+}
+
+// Start the server
+startServer();
+
+module.exports = app;

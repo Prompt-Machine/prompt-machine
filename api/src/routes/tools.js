@@ -1,0 +1,696 @@
+// Tools Routes
+// Handles AI tool creation, editing, and management
+
+const express = require('express');
+const { v4: uuidv4 } = require('uuid');
+const { db, query, transaction } = require('../config/database');
+const { authenticate, authorize, checkOwnership } = require('../middleware/auth');
+const { validateRequest, schemas, validateUUID } = require('../middleware/validation');
+const { invalidateCache } = require('../config/redis');
+const { generateToolFromAI } = require('../services/aiService');
+const { logger } = require('../utils/logger');
+
+const router = express.Router();
+
+// GET /api/tools
+router.get('/', async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const userRole = req.user.role;
+        const isAdmin = ['admin', 'superadmin'].includes(userRole);
+        const { 
+            page = 1, 
+            limit = 20, 
+            search, 
+            category, 
+            status,
+            sort = 'created_at',
+            order = 'desc' 
+        } = req.query;
+        
+        const offset = (page - 1) * limit;
+        
+        let toolsQuery = `
+            SELECT 
+                p.*,
+                u.email as owner_email,
+                u.first_name || ' ' || u.last_name as owner_name,
+                COUNT(DISTINCT pf.id) as field_count,
+                COUNT(DISTINCT d.id) as deployment_count,
+                d.subdomain as active_subdomain,
+                d.custom_domain
+            FROM projects p
+            JOIN users u ON u.id = p.user_id
+            LEFT JOIN project_fields pf ON pf.project_id = p.id
+            LEFT JOIN deployments d ON d.project_id = p.id AND d.status = 'active'
+        `;
+        
+        const conditions = [];
+        const queryParams = [];
+        let paramCount = 1;
+        
+        // Filter by user (if not admin)
+        if (!isAdmin) {
+            conditions.push(`p.user_id = $${paramCount}`);
+            queryParams.push(userId);
+            paramCount++;
+        }
+        
+        // Search filter
+        if (search) {
+            conditions.push(`(p.name ILIKE $${paramCount} OR p.description ILIKE $${paramCount})`);
+            queryParams.push(`%${search}%`);
+            paramCount++;
+        }
+        
+        // Category filter
+        if (category) {
+            conditions.push(`p.category = $${paramCount}`);
+            queryParams.push(category);
+            paramCount++;
+        }
+        
+        // Status filter
+        if (status === 'published') {
+            conditions.push('p.is_published = true');
+        } else if (status === 'draft') {
+            conditions.push('p.is_published = false');
+        } else if (status === 'deployed') {
+            conditions.push('d.status = \'active\'');
+        }
+        
+        // Add WHERE clause
+        if (conditions.length > 0) {
+            toolsQuery += ' WHERE ' + conditions.join(' AND ');
+        }
+        
+        // Add GROUP BY
+        toolsQuery += ` 
+            GROUP BY p.id, u.email, u.first_name, u.last_name, d.subdomain, d.custom_domain
+            ORDER BY p.${sort} ${order.toUpperCase()}
+            LIMIT $${paramCount} OFFSET $${paramCount + 1}
+        `;
+        
+        queryParams.push(limit, offset);
+        
+        const result = await query(toolsQuery, queryParams);
+        
+        // Get total count for pagination
+        let countQuery = 'SELECT COUNT(DISTINCT p.id) FROM projects p';
+        if (!isAdmin) {
+            countQuery += ' WHERE p.user_id = $1';
+        }
+        const countResult = await query(countQuery, isAdmin ? [] : [userId]);
+        const totalCount = parseInt(countResult.rows[0].count);
+        
+        res.json({
+            success: true,
+            tools: result.rows,
+            pagination: {
+                page: parseInt(page),
+                limit: parseInt(limit),
+                total: totalCount,
+                pages: Math.ceil(totalCount / limit)
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Get tools error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve tools',
+            message: 'Could not load tools list'
+        });
+    }
+});
+
+// GET /api/tools/:id
+router.get('/:id', validateUUID('id'), checkOwnership('project'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        // Get tool details
+        const tool = await db.findProjectById(id);
+        
+        if (!tool) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The requested tool does not exist'
+            });
+        }
+        
+        // Get tool fields
+        const fieldsResult = await query(`
+            SELECT pf.*, 
+                   array_agg(
+                       json_build_object(
+                           'id', pc.id,
+                           'value', pc.choice_value,
+                           'label', pc.choice_label,
+                           'weight', pc.choice_weight,
+                           'sort_order', pc.sort_order
+                       ) ORDER BY pc.sort_order
+                   ) FILTER (WHERE pc.id IS NOT NULL) as choices
+            FROM project_fields pf
+            LEFT JOIN project_choices pc ON pc.field_id = pf.id
+            WHERE pf.project_id = $1
+            GROUP BY pf.id
+            ORDER BY pf.sort_order
+        `, [id]);
+        
+        // Get deployments
+        const deploymentsResult = await query(
+            'SELECT * FROM deployments WHERE project_id = $1 ORDER BY created_at DESC',
+            [id]
+        );
+        
+        // Get analytics summary
+        const analyticsResult = await query(`
+            SELECT 
+                COUNT(*) as total_events,
+                COUNT(DISTINCT session_id) as unique_sessions,
+                COUNT(CASE WHEN event_type = 'tool_execution' THEN 1 END) as executions
+            FROM analytics_events
+            WHERE project_id = $1
+        `, [id]);
+        
+        res.json({
+            success: true,
+            tool: {
+                ...tool,
+                fields: fieldsResult.rows,
+                deployments: deploymentsResult.rows,
+                analytics: analyticsResult.rows[0]
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Get tool error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve tool',
+            message: 'Could not load tool details'
+        });
+    }
+});
+
+// POST /api/tools
+router.post('/', validateRequest(schemas.projectCreate), invalidateCache(['tools:*', 'dashboard:*']), async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const {
+            name,
+            slug,
+            description,
+            prompt_system,
+            prompt_template,
+            category,
+            tags,
+            is_public,
+            settings,
+            client_id,
+            fields = []
+        } = req.body;
+        
+        // Check if slug is unique for user
+        const existingTool = await query(
+            'SELECT id FROM projects WHERE user_id = $1 AND slug = $2',
+            [userId, slug]
+        );
+        
+        if (existingTool.rows.length > 0) {
+            return res.status(409).json({
+                error: 'Duplicate slug',
+                message: 'A tool with this slug already exists'
+            });
+        }
+        
+        // Check user's tool limit
+        const subscription = await db.findActiveSubscription(userId);
+        const toolLimit = subscription?.limits?.tools || 3; // Free tier default
+        
+        if (toolLimit !== -1) { // -1 means unlimited
+            const toolCount = await query(
+                'SELECT COUNT(*) FROM projects WHERE user_id = $1',
+                [userId]
+            );
+            
+            if (parseInt(toolCount.rows[0].count) >= toolLimit) {
+                return res.status(403).json({
+                    error: 'Tool limit reached',
+                    message: `Your plan allows only ${toolLimit} tools. Please upgrade to create more.`
+                });
+            }
+        }
+        
+        // Create tool with transaction
+        const result = await transaction(async (client) => {
+            // Create project
+            const projectResult = await client.query(`
+                INSERT INTO projects (
+                    user_id, client_id, name, slug, description,
+                    prompt_system, prompt_template, settings, metadata,
+                    category, tags, is_public
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                RETURNING *
+            `, [userId, client_id, name, slug, description, prompt_system, 
+                prompt_template, settings || {}, {}, category, tags || [], is_public || false]);
+            
+            const project = projectResult.rows[0];
+            
+            // Create fields if provided
+            for (let i = 0; i < fields.length; i++) {
+                const field = fields[i];
+                
+                const fieldResult = await client.query(`
+                    INSERT INTO project_fields (
+                        project_id, field_type, field_name, field_label,
+                        field_placeholder, field_description, field_required,
+                        field_validation, field_options, field_default_value,
+                        field_weight, is_premium, sort_order
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+                    RETURNING *
+                `, [project.id, field.field_type, field.field_name, field.field_label,
+                    field.field_placeholder, field.field_description, field.field_required || false,
+                    field.field_validation || {}, field.field_options || [], field.field_default_value,
+                    field.field_weight || 1.0, field.is_premium || false, i]);
+                
+                // Create choices for select/radio/checkbox fields
+                if (['select', 'radio', 'checkbox'].includes(field.field_type) && field.choices) {
+                    for (let j = 0; j < field.choices.length; j++) {
+                        const choice = field.choices[j];
+                        await client.query(`
+                            INSERT INTO project_choices (
+                                field_id, choice_value, choice_label, choice_weight, sort_order
+                            ) VALUES ($1, $2, $3, $4, $5)
+                        `, [fieldResult.rows[0].id, choice.value, choice.label, 
+                            choice.weight || 1.0, j]);
+                    }
+                }
+            }
+            
+            return project;
+        });
+        
+        // Track event
+        await db.trackEvent({
+            user_id: userId,
+            project_id: result.id,
+            event_type: 'tool_created',
+            event_category: 'tools',
+            event_action: 'create',
+            metadata: { tool_name: name }
+        });
+        
+        // Create notification
+        await query(`
+            INSERT INTO notifications (user_id, type, title, message, data)
+            VALUES ($1, $2, $3, $4, $5)
+        `, [userId, 'tool_created', 'Tool Created Successfully', 
+            `Your tool "${name}" has been created successfully.`, 
+            { tool_id: result.id, tool_name: name }]);
+        
+        logger.info(`Tool created: ${name} by user ${req.user.email}`);
+        
+        res.status(201).json({
+            success: true,
+            message: 'Tool created successfully',
+            tool: result
+        });
+        
+    } catch (error) {
+        logger.error('Create tool error:', error);
+        res.status(500).json({
+            error: 'Failed to create tool',
+            message: 'Could not create the tool'
+        });
+    }
+});
+
+// PUT /api/tools/:id
+router.put('/:id', validateUUID('id'), checkOwnership('project'), validateRequest(schemas.projectUpdate), 
+    invalidateCache(['tools:*', 'dashboard:*']), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const updates = req.body;
+        
+        // Update tool
+        const result = await query(`
+            UPDATE projects
+            SET ${Object.keys(updates).map((key, i) => `${key} = $${i + 2}`).join(', ')},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            RETURNING *
+        `, [id, ...Object.values(updates)]);
+        
+        if (result.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The requested tool does not exist'
+            });
+        }
+        
+        // Track event
+        await db.trackEvent({
+            user_id: req.user.id,
+            project_id: id,
+            event_type: 'tool_updated',
+            event_category: 'tools',
+            event_action: 'update',
+            metadata: { changes: Object.keys(updates) }
+        });
+        
+        logger.info(`Tool updated: ${id} by user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'Tool updated successfully',
+            tool: result.rows[0]
+        });
+        
+    } catch (error) {
+        logger.error('Update tool error:', error);
+        res.status(500).json({
+            error: 'Failed to update tool',
+            message: 'Could not update the tool'
+        });
+    }
+});
+
+// DELETE /api/tools/:id
+router.delete('/:id', validateUUID('id'), checkOwnership('project'), 
+    invalidateCache(['tools:*', 'dashboard:*']), async (req, res) => {
+    try {
+        const { id } = req.params;
+        
+        // Check if tool has active deployments
+        const deploymentCheck = await query(
+            'SELECT COUNT(*) FROM deployments WHERE project_id = $1 AND status = $2',
+            [id, 'active']
+        );
+        
+        if (parseInt(deploymentCheck.rows[0].count) > 0) {
+            return res.status(400).json({
+                error: 'Cannot delete',
+                message: 'Tool has active deployments. Please deactivate them first.'
+            });
+        }
+        
+        // Delete tool (cascades to fields, choices, deployments)
+        await query('DELETE FROM projects WHERE id = $1', [id]);
+        
+        // Track event
+        await db.trackEvent({
+            user_id: req.user.id,
+            event_type: 'tool_deleted',
+            event_category: 'tools',
+            event_action: 'delete',
+            metadata: { tool_id: id }
+        });
+        
+        logger.info(`Tool deleted: ${id} by user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'Tool deleted successfully'
+        });
+        
+    } catch (error) {
+        logger.error('Delete tool error:', error);
+        res.status(500).json({
+            error: 'Failed to delete tool',
+            message: 'Could not delete the tool'
+        });
+    }
+});
+
+// POST /api/tools/:id/fields
+router.post('/:id/fields', validateUUID('id'), checkOwnership('project'), 
+    validateRequest(schemas.fieldCreate), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const fieldData = req.body;
+        
+        // Get current field count for sort order
+        const fieldCount = await query(
+            'SELECT COUNT(*) FROM project_fields WHERE project_id = $1',
+            [id]
+        );
+        
+        const sortOrder = fieldData.sort_order ?? parseInt(fieldCount.rows[0].count);
+        
+        // Create field
+        const result = await transaction(async (client) => {
+            const fieldResult = await client.query(`
+                INSERT INTO project_fields (
+                    project_id, field_type, field_name, field_label,
+                    field_placeholder, field_description, field_required,
+                    field_validation, field_options, field_default_value,
+                    field_weight, is_premium, sort_order
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+                RETURNING *
+            `, [id, fieldData.field_type, fieldData.field_name, fieldData.field_label,
+                fieldData.field_placeholder, fieldData.field_description, 
+                fieldData.field_required || false, fieldData.field_validation || {},
+                fieldData.field_options || [], fieldData.field_default_value,
+                fieldData.field_weight || 1.0, fieldData.is_premium || false, sortOrder]);
+            
+            const field = fieldResult.rows[0];
+            
+            // Create choices if provided
+            if (fieldData.choices && ['select', 'radio', 'checkbox'].includes(fieldData.field_type)) {
+                const choices = [];
+                for (let i = 0; i < fieldData.choices.length; i++) {
+                    const choice = fieldData.choices[i];
+                    const choiceResult = await client.query(`
+                        INSERT INTO project_choices (
+                            field_id, choice_value, choice_label, choice_weight, sort_order
+                        ) VALUES ($1, $2, $3, $4, $5)
+                        RETURNING *
+                    `, [field.id, choice.value, choice.label, choice.weight || 1.0, i]);
+                    choices.push(choiceResult.rows[0]);
+                }
+                field.choices = choices;
+            }
+            
+            return field;
+        });
+        
+        logger.info(`Field added to tool ${id} by user ${req.user.email}`);
+        
+        res.status(201).json({
+            success: true,
+            message: 'Field added successfully',
+            field: result
+        });
+        
+    } catch (error) {
+        logger.error('Add field error:', error);
+        res.status(500).json({
+            error: 'Failed to add field',
+            message: 'Could not add field to tool'
+        });
+    }
+});
+
+// PUT /api/tools/:id/fields/:fieldId
+router.put('/:id/fields/:fieldId', validateUUID('id'), validateUUID('fieldId'), 
+    checkOwnership('project'), async (req, res) => {
+    try {
+        const { id, fieldId } = req.params;
+        const updates = req.body;
+        
+        // Verify field belongs to project
+        const fieldCheck = await query(
+            'SELECT * FROM project_fields WHERE id = $1 AND project_id = $2',
+            [fieldId, id]
+        );
+        
+        if (fieldCheck.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Field not found',
+                message: 'The requested field does not exist'
+            });
+        }
+        
+        // Update field
+        const result = await query(`
+            UPDATE project_fields
+            SET ${Object.keys(updates).map((key, i) => `${key} = $${i + 2}`).join(', ')},
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $1
+            RETURNING *
+        `, [fieldId, ...Object.values(updates)]);
+        
+        logger.info(`Field ${fieldId} updated in tool ${id} by user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'Field updated successfully',
+            field: result.rows[0]
+        });
+        
+    } catch (error) {
+        logger.error('Update field error:', error);
+        res.status(500).json({
+            error: 'Failed to update field',
+            message: 'Could not update the field'
+        });
+    }
+});
+
+// DELETE /api/tools/:id/fields/:fieldId
+router.delete('/:id/fields/:fieldId', validateUUID('id'), validateUUID('fieldId'), 
+    checkOwnership('project'), async (req, res) => {
+    try {
+        const { id, fieldId } = req.params;
+        
+        // Verify field belongs to project
+        const fieldCheck = await query(
+            'SELECT * FROM project_fields WHERE id = $1 AND project_id = $2',
+            [fieldId, id]
+        );
+        
+        if (fieldCheck.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Field not found',
+                message: 'The requested field does not exist'
+            });
+        }
+        
+        // Delete field (cascades to choices)
+        await query('DELETE FROM project_fields WHERE id = $1', [fieldId]);
+        
+        logger.info(`Field ${fieldId} deleted from tool ${id} by user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'Field deleted successfully'
+        });
+        
+    } catch (error) {
+        logger.error('Delete field error:', error);
+        res.status(500).json({
+            error: 'Failed to delete field',
+            message: 'Could not delete the field'
+        });
+    }
+});
+
+// POST /api/tools/:id/duplicate
+router.post('/:id/duplicate', validateUUID('id'), checkOwnership('project'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { name, slug } = req.body;
+        
+        // Get original tool
+        const originalTool = await db.findProjectById(id);
+        
+        if (!originalTool) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The requested tool does not exist'
+            });
+        }
+        
+        // Create duplicate
+        const newTool = await transaction(async (client) => {
+            // Duplicate project
+            const projectResult = await client.query(`
+                INSERT INTO projects (
+                    user_id, client_id, name, slug, description,
+                    prompt_system, prompt_template, settings, metadata,
+                    category, tags, is_public
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
+                RETURNING *
+            `, [req.user.id, originalTool.client_id, name || `${originalTool.name} (Copy)`, 
+                slug || `${originalTool.slug}-copy-${Date.now()}`, originalTool.description,
+                originalTool.prompt_system, originalTool.prompt_template, 
+                originalTool.settings, originalTool.metadata, originalTool.category, 
+                originalTool.tags, false]);
+            
+            const project = projectResult.rows[0];
+            
+            // Duplicate fields
+            const fieldsResult = await client.query(
+                'SELECT * FROM project_fields WHERE project_id = $1 ORDER BY sort_order',
+                [id]
+            );
+            
+            for (const field of fieldsResult.rows) {
+                const newFieldResult = await client.query(`
+                    INSERT INTO project_fields (
+                        project_id, field_type, field_name, field_label,
+                        field_placeholder, field_description, field_required,
+                        field_validation, field_options, field_default_value,
+                        field_weight, is_premium, sort_order
+                    ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+                    RETURNING *
+                `, [project.id, field.field_type, field.field_name, field.field_label,
+                    field.field_placeholder, field.field_description, field.field_required,
+                    field.field_validation, field.field_options, field.field_default_value,
+                    field.field_weight, field.is_premium, field.sort_order]);
+                
+                // Duplicate choices
+                const choicesResult = await client.query(
+                    'SELECT * FROM project_choices WHERE field_id = $1 ORDER BY sort_order',
+                    [field.id]
+                );
+                
+                for (const choice of choicesResult.rows) {
+                    await client.query(`
+                        INSERT INTO project_choices (
+                            field_id, choice_value, choice_label, choice_weight, sort_order
+                        ) VALUES ($1, $2, $3, $4, $5)
+                    `, [newFieldResult.rows[0].id, choice.choice_value, choice.choice_label,
+                        choice.choice_weight, choice.sort_order]);
+                }
+            }
+            
+            return project;
+        });
+        
+        logger.info(`Tool ${id} duplicated as ${newTool.id} by user ${req.user.email}`);
+        
+        res.status(201).json({
+            success: true,
+            message: 'Tool duplicated successfully',
+            tool: newTool
+        });
+        
+    } catch (error) {
+        logger.error('Duplicate tool error:', error);
+        res.status(500).json({
+            error: 'Failed to duplicate tool',
+            message: 'Could not duplicate the tool'
+        });
+    }
+});
+
+// POST /api/tools/generate
+router.post('/generate', async (req, res) => {
+    try {
+        const { description, type, audience, features } = req.body;
+        
+        // Use AI to generate tool configuration
+        const generatedTool = await generateToolFromAI({
+            description,
+            type,
+            audience,
+            features
+        });
+        
+        res.json({
+            success: true,
+            message: 'Tool configuration generated',
+            tool: generatedTool
+        });
+        
+    } catch (error) {
+        logger.error('Generate tool error:', error);
+        res.status(500).json({
+            error: 'Failed to generate tool',
+            message: 'Could not generate tool configuration'
+        });
+    }
+});
+
+module.exports = router;

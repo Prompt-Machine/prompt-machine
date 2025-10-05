@@ -1,0 +1,392 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .tool-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <div class="flex-shrink-0 flex items-center">
+                        <i class="fas fa-rocket text-2xl text-purple-600 mr-2"></i>
+                        <span class="text-xl font-bold text-gray-800">Prompt Machine</span>
+                    </div>
+                    <div class="hidden sm:ml-8 sm:flex sm:space-x-8">
+                        <a href="/user/dashboard.html" class="border-purple-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Dashboard
+                        </a>
+                        <a href="/user/my-tools.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            My Tools
+                        </a>
+                        <a href="/user/create-tool.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Create Tool
+                        </a>
+                        <a href="/marketplace/" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Marketplace
+                        </a>
+                        <a href="/user/billing.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
+                            Billing
+                        </a>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-bell"></i>
+                    </button>
+                    <div class="relative">
+                        <button onclick="toggleDropdown()" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500">
+                            <img class="h-8 w-8 rounded-full" src="/assets/avatar.png" alt="User">
+                            <span class="ml-2 text-gray-700" id="userName">Loading...</span>
+                            <i class="fas fa-chevron-down ml-2 text-gray-400"></i>
+                        </button>
+                        <div id="dropdown" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50">
+                            <div class="py-1">
+                                <a href="/user/profile.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-user mr-2"></i> Profile
+                                </a>
+                                <a href="/user/settings.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-cog mr-2"></i> Settings
+                                </a>
+                                <hr class="my-1">
+                                <button onclick="logout()" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
+                                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Welcome Section -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-xl p-8 text-white">
+                <h1 class="text-3xl font-bold mb-2">Welcome back, <span id="userFirstName">User</span>! 👋</h1>
+                <p class="text-purple-100 mb-6">Ready to create amazing AI tools today?</p>
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="window.location.href='/user/create-tool.html'" class="bg-white text-purple-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition">
+                        <i class="fas fa-plus mr-2"></i> Create New Tool
+                    </button>
+                    <button onclick="window.location.href='/marketplace/'" class="bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-800 transition">
+                        <i class="fas fa-store mr-2"></i> Browse Marketplace
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Total Tools -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Tools</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2" id="totalTools">0</p>
+                        </div>
+                        <div class="p-3 bg-purple-100 rounded-lg">
+                            <i class="fas fa-tools text-purple-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Active Deployments -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Active Deployments</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2" id="activeDeployments">0</p>
+                        </div>
+                        <div class="p-3 bg-green-100 rounded-lg">
+                            <i class="fas fa-rocket text-green-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Total Executions -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Total Executions</p>
+                            <p class="text-3xl font-bold text-gray-900 mt-2" id="totalExecutions">0</p>
+                        </div>
+                        <div class="p-3 bg-blue-100 rounded-lg">
+                            <i class="fas fa-play text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Subscription -->
+                <div class="bg-white rounded-lg shadow p-6">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <p class="text-sm font-medium text-gray-600">Current Plan</p>
+                            <p class="text-2xl font-bold text-gray-900 mt-2" id="currentPlan">Free</p>
+                        </div>
+                        <div class="p-3 bg-yellow-100 rounded-lg">
+                            <i class="fas fa-crown text-yellow-600 text-xl"></i>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Tools -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="mb-6 flex justify-between items-center">
+                <h2 class="text-2xl font-bold text-gray-900">Your Recent Tools</h2>
+                <a href="/user/my-tools.html" class="text-purple-600 hover:text-purple-700">
+                    View all <i class="fas fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+            
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="recentTools">
+                <!-- Tool cards will be loaded here -->
+                <div class="bg-white rounded-lg shadow p-6 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-3xl mb-4"></i>
+                    <p>Loading tools...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="px-4 py-6 sm:px-0">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <button onclick="startAISession()" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
+                    <i class="fas fa-robot text-purple-600 text-2xl mb-3"></i>
+                    <h3 class="font-semibold text-gray-900 mb-1">AI Assistant</h3>
+                    <p class="text-sm text-gray-600">Get help creating your next tool with AI</p>
+                </button>
+                
+                <button onclick="window.location.href='/docs/'" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
+                    <i class="fas fa-book text-blue-600 text-2xl mb-3"></i>
+                    <h3 class="font-semibold text-gray-900 mb-1">Documentation</h3>
+                    <p class="text-sm text-gray-600">Learn how to use all features</p>
+                </button>
+                
+                <button onclick="window.location.href='/support/'" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
+                    <i class="fas fa-headset text-green-600 text-2xl mb-3"></i>
+                    <h3 class="font-semibold text-gray-900 mb-1">Get Support</h3>
+                    <p class="text-sm text-gray-600">Need help? Contact our support team</p>
+                </button>
+            </div>
+        </div>
+    </main>
+
+    <!-- JavaScript -->
+    <script>
+        const API_URL = 'https://api.prompt-machine.ca';
+        let user = null;
+        
+        // Initialize dashboard
+        document.addEventListener('DOMContentLoaded', function() {
+            checkAuth();
+            loadDashboard();
+            loadRecentTools();
+        });
+        
+        // Check authentication
+        function checkAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+            
+            user = JSON.parse(localStorage.getItem('user') || '{}');
+            document.getElementById('userName').textContent = `${user.first_name} ${user.last_name}`;
+            document.getElementById('userFirstName').textContent = user.first_name;
+        }
+        
+        // Load dashboard data
+        async function loadDashboard() {
+            try {
+                const token = localStorage.getItem('authToken');
+                
+                // Get user profile with stats
+                const response = await fetch(`${API_URL}/api/users/profile`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load dashboard');
+                
+                const data = await response.json();
+                
+                // Update statistics
+                document.getElementById('totalTools').textContent = data.stats.total_projects || 0;
+                document.getElementById('activeDeployments').textContent = data.stats.active_deployments || 0;
+                document.getElementById('totalExecutions').textContent = data.stats.total_usage || 0;
+                document.getElementById('currentPlan').textContent = data.subscription?.plan || 'Free';
+                
+                // Store subscription info
+                localStorage.setItem('subscription', JSON.stringify(data.subscription));
+                
+            } catch (error) {
+                console.error('Dashboard error:', error);
+                showNotification('Failed to load dashboard data', 'error');
+            }
+        }
+        
+        // Load recent tools
+        async function loadRecentTools() {
+            try {
+                const token = localStorage.getItem('authToken');
+                
+                const response = await fetch(`${API_URL}/api/tools?limit=6`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load tools');
+                
+                const data = await response.json();
+                displayTools(data.tools);
+                
+            } catch (error) {
+                console.error('Tools error:', error);
+                document.getElementById('recentTools').innerHTML = `
+                    <div class="col-span-3 text-center py-8">
+                        <p class="text-gray-500">Failed to load tools</p>
+                    </div>
+                `;
+            }
+        }
+        
+        // Display tools
+        function displayTools(tools) {
+            const container = document.getElementById('recentTools');
+            
+            if (tools.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-3 text-center py-12 bg-white rounded-lg shadow">
+                        <i class="fas fa-tools text-5xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500 mb-4">You haven't created any tools yet</p>
+                        <button onclick="window.location.href='/user/create-tool.html'" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                            Create Your First Tool
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+            
+            container.innerHTML = tools.slice(0, 6).map(tool => `
+                <div class="tool-card bg-white rounded-lg shadow p-6 transition-all cursor-pointer hover:shadow-lg" onclick="viewTool('${tool.id}')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-purple-100 rounded-lg">
+                            <i class="fas fa-${getToolIcon(tool.category)} text-purple-600 text-xl"></i>
+                        </div>
+                        ${tool.is_published ? 
+                            '<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Published</span>' :
+                            '<span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">Draft</span>'
+                        }
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">${tool.name}</h3>
+                    <p class="text-sm text-gray-600 mb-4 line-clamp-2">${tool.description || 'No description'}</p>
+                    <div class="flex justify-between items-center text-xs text-gray-500">
+                        <span><i class="fas fa-chart-bar mr-1"></i> ${tool.usage_count || 0} uses</span>
+                        ${tool.active_subdomain ? 
+                            `<span class="text-green-600"><i class="fas fa-circle mr-1"></i> Live</span>` :
+                            `<span class="text-gray-400"><i class="fas fa-circle mr-1"></i> Not deployed</span>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        // Get tool icon based on category
+        function getToolIcon(category) {
+            const icons = {
+                'Creative Writing': 'pen-fancy',
+                'Business': 'briefcase',
+                'Marketing': 'bullhorn',
+                'Education': 'graduation-cap',
+                'Productivity': 'tasks',
+                'Analysis': 'chart-line',
+                'Entertainment': 'gamepad',
+                'Health': 'heartbeat',
+                'Technical': 'code'
+            };
+            return icons[category] || 'tools';
+        }
+        
+        // View tool details
+        function viewTool(toolId) {
+            window.location.href = `/user/tool.html?id=${toolId}`;
+        }
+        
+        // Start AI session
+        function startAISession() {
+            window.location.href = '/user/create-tool.html?ai=true';
+        }
+        
+        // Toggle dropdown
+        function toggleDropdown() {
+            document.getElementById('dropdown').classList.toggle('hidden');
+        }
+        
+        // Close dropdown when clicking outside
+        document.addEventListener('click', function(event) {
+            const dropdown = document.getElementById('dropdown');
+            if (!event.target.closest('.relative') && !dropdown.classList.contains('hidden')) {
+                dropdown.classList.add('hidden');
+            }
+        });
+        
+        // Logout
+        function logout() {
+            localStorage.removeItem('authToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            localStorage.removeItem('subscription');
+            window.location.href = '/login.html';
+        }
+        
+        // Show notification
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+            } text-white`;
+            notification.textContent = message;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        // Refresh data every 5 minutes
+        setInterval(loadDashboard, 300000);
+    </script>
+</body>
+</html>
