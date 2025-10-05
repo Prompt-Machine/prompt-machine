@@ -192,7 +192,9 @@
                                 <option value="1y">Last Year</option>
                             </select>
                         </div>
-                        <canvas id="revenueChart" height="150"></canvas>
+                        <div style="height: 250px; max-height: 250px;">
+                            <canvas id="revenueChart"></canvas>
+                        </div>
                     </div>
                     
                     <!-- User Growth Chart -->
@@ -205,7 +207,9 @@
                                 <option value="90d">Last 90 Days</option>
                             </select>
                         </div>
-                        <canvas id="userChart" height="150"></canvas>
+                        <div style="height: 250px; max-height: 250px;">
+                            <canvas id="userChart"></canvas>
+                        </div>
                     </div>
                 </div>
                 
@@ -346,7 +350,9 @@
                     datasets: [{
                         label: 'New Users',
                         data: [],
-                        backgroundColor: 'rgba(124, 58, 237, 0.8)'
+                        backgroundColor: 'rgba(124, 58, 237, 0.8)',
+                        barThickness: 'flex',
+                        maxBarThickness: 50
                     }]
                 },
                 options: {
@@ -362,7 +368,8 @@
                             beginAtZero: true,
                             ticks: {
                                 stepSize: 1
-                            }
+                            },
+                            max: 100
                         }
                     }
                 }
@@ -389,14 +396,25 @@
                 
                 const data = await response.json();
                 
-                revenueChart.data.labels = data.chart_data.map(d => 
-                    new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                );
-                revenueChart.data.datasets[0].data = data.chart_data.map(d => d.revenue);
+                // Validate data before updating
+                if (data.chart_data && Array.isArray(data.chart_data) && data.chart_data.length > 0) {
+                    revenueChart.data.labels = data.chart_data.map(d => 
+                        new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                    );
+                    revenueChart.data.datasets[0].data = data.chart_data.map(d => d.revenue || 0);
+                } else {
+                    // Set default empty state
+                    revenueChart.data.labels = ['No Data'];
+                    revenueChart.data.datasets[0].data = [0];
+                }
+                
                 revenueChart.update();
                 
             } catch (error) {
                 console.error('Error updating revenue chart:', error);
+                revenueChart.data.labels = ['Error'];
+                revenueChart.data.datasets[0].data = [0];
+                revenueChart.update();
             }
         }
         
@@ -416,14 +434,25 @@
                 
                 const data = await response.json();
                 
-                userChart.data.labels = data.chart_data.map(d => 
-                    new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
-                );
-                userChart.data.datasets[0].data = data.chart_data.map(d => d.new_users);
+                // Validate data before updating
+                if (data.chart_data && Array.isArray(data.chart_data) && data.chart_data.length > 0) {
+                    userChart.data.labels = data.chart_data.map(d => 
+                        new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })
+                    );
+                    userChart.data.datasets[0].data = data.chart_data.map(d => d.new_users || 0);
+                } else {
+                    // Set default empty state
+                    userChart.data.labels = ['No Data'];
+                    userChart.data.datasets[0].data = [0];
+                }
+                
                 userChart.update();
                 
             } catch (error) {
                 console.error('Error updating user chart:', error);
+                userChart.data.labels = ['Error'];
+                userChart.data.datasets[0].data = [0];
+                userChart.update();
             }
         }
         
