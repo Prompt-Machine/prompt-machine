@@ -55,21 +55,23 @@ app.use(helmet({
 // CORS configuration
 const corsOptions = {
     origin: function (origin, callback) {
-        const allowedOrigins = [
-            process.env.APP_URL || 'https://app.prompt-machine.ca',
-            'https://prompt-machine.ca',
-            'http://localhost:3000',
-            'http://localhost:3001'
-        ];
-        
-        // Allow requests with no origin (like mobile apps or curl)
-        if (!origin) return callback(null, true);
-        
-        // Check if the origin is allowed
-        if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith('.tool.prompt-machine.ca')) {
+        if (process.env.NODE_ENV === 'development') {
             callback(null, true);
         } else {
-            callback(new Error('Not allowed by CORS'));
+            const allowedOrigins = [
+                process.env.APP_URL || 'https://app.prompt-machine.ca',
+                'https://prompt-machine.ca',
+                'http://localhost:3000',
+                'http://localhost:3001'
+            ];
+            
+            if (!origin) return callback(null, true);
+            
+            if (allowedOrigins.indexOf(origin) !== -1 || origin.endsWith('.tool.prompt-machine.ca')) {
+                callback(null, true);
+            } else {
+                callback(new Error('Not allowed by CORS'));
+            }
         }
     },
     credentials: true,
@@ -174,10 +176,10 @@ async function startServer() {
             logger.warn('Redis connection failed, continuing without cache:', redisError.message);
         }
 
-        // Start server
-        app.listen(PORT, () => {
+        // Start server on localhost (backend)
+        const server = app.listen(PORT, 'localhost', () => {
             logger.info(`🚀 Prompt Machine API Server v2.0.0`);
-            logger.info(`📡 Server running on port ${PORT}`);
+            logger.info(`📡 Server running on localhost:${PORT}`);
             logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
             logger.info(`🔗 API URL: ${process.env.API_URL || `http://localhost:${PORT}`}`);
             

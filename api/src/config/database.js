@@ -5,17 +5,30 @@ const { Pool } = require('pg');
 const { logger } = require('../utils/logger');
 
 // Database configuration from environment variables
-const dbConfig = {
-    host: process.env.DB_HOST || 'sql.prompt-machine.com',
-    database: process.env.DB_NAME || 'promptmachine_dbbeta',
-    user: process.env.DB_USER || 'promptmachine_userbeta',
-    password: process.env.DB_PASSWORD || '94oE1q7K',
-    port: process.env.DB_PORT || 5432,
-    max: 20, // Maximum number of clients in the pool
-    idleTimeoutMillis: 30000, // How long a client is allowed to remain idle
-    connectionTimeoutMillis: 2000, // How long to wait for a connection
-    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
-};
+// Support both DATABASE_URL (Replit) and individual DB_* variables
+let dbConfig;
+
+if (process.env.DATABASE_URL) {
+    dbConfig = {
+        connectionString: process.env.DATABASE_URL,
+        max: 20,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+        ssl: process.env.DATABASE_URL.includes('sslmode=disable') ? false : { rejectUnauthorized: false }
+    };
+} else {
+    dbConfig = {
+        host: process.env.DB_HOST || 'localhost',
+        database: process.env.DB_NAME || 'promptmachine',
+        user: process.env.DB_USER || 'postgres',
+        password: process.env.DB_PASSWORD || 'password',
+        port: process.env.DB_PORT || 5432,
+        max: 20,
+        idleTimeoutMillis: 30000,
+        connectionTimeoutMillis: 5000,
+        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+    };
+}
 
 // Create connection pool
 const pool = new Pool(dbConfig);
