@@ -28,8 +28,8 @@ router.get('/', optionalAuth, async (req, res) => {
                 p.description as tool_description,
                 u.first_name || ' ' || u.last_name as creator_name
             FROM marketplace_listings ml
-            JOIN projects p ON p.id = ml.project_id
-            JOIN users u ON u.id = ml.user_id
+            LEFT JOIN projects p ON p.id = ml.project_id
+            LEFT JOIN users u ON u.id = ml.user_id
             WHERE ml.is_approved = true
         `;
         
@@ -60,12 +60,18 @@ router.get('/', optionalAuth, async (req, res) => {
         
         res.json({
             success: true,
-            listings: result.rows
+            listings: result.rows || [],
+            total: result.rows?.length || 0,
+            page: parseInt(page),
+            limit: parseInt(limit)
         });
         
     } catch (error) {
         logger.error('Get marketplace error:', error);
+        logger.error('Error details:', error.message, error.stack);
+        
         res.status(500).json({
+            success: false,
             error: 'Failed to load marketplace',
             message: 'Could not retrieve marketplace listings'
         });

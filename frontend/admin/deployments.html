@@ -1,0 +1,336 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Deployments - Prompt Machine Admin</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .sidebar-link:hover {
+            background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+        }
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 text-white">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-rocket mr-2"></i>
+                    Prompt Machine
+                </h1>
+                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Dashboard
+                </a>
+                <a href="/admin/users.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-users mr-3"></i>
+                    Users
+                </a>
+                <a href="/admin/tools.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tools mr-3"></i>
+                    Tools
+                </a>
+                <a href="/admin/deployments.html" class="sidebar-link flex items-center px-6 py-3 bg-purple-600 text-white">
+                    <i class="fas fa-rocket mr-3"></i>
+                    Deployments
+                </a>
+                <a href="/admin/billing.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-credit-card mr-3"></i>
+                    Billing
+                </a>
+                <a href="/admin/analytics.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-chart-bar mr-3"></i>
+                    Analytics
+                </a>
+                <a href="/admin/support.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-headset mr-3"></i>
+                    Support
+                </a>
+                <a href="/admin/settings.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-cog mr-3"></i>
+                    Settings
+                </a>
+            </nav>
+            
+            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
+                <div class="flex items-center">
+                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="text-sm font-medium" id="adminName">Admin User</p>
+                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Logout
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800">Deployments</h2>
+                        <p class="text-sm text-gray-500 mt-1">Monitor all tool deployments across subdomains</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="refreshDeployments()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <div class="p-8">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Total Deployments</p>
+                                <p class="text-3xl font-bold mt-2" id="totalDeployments">0</p>
+                            </div>
+                            <div class="p-3 bg-purple-100 rounded-lg">
+                                <i class="fas fa-rocket text-purple-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Active</p>
+                                <p class="text-3xl font-bold mt-2" id="activeDeployments">0</p>
+                            </div>
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-check-circle text-green-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Inactive</p>
+                                <p class="text-3xl font-bold mt-2" id="inactiveDeployments">0</p>
+                            </div>
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-pause-circle text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Total Requests</p>
+                                <p class="text-3xl font-bold mt-2" id="totalRequests">0</p>
+                            </div>
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-chart-line text-blue-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Filter -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                        <div>
+                            <input type="text" id="searchDeployments" placeholder="Search by subdomain or tool name..." 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                        <select id="domainFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Domains</option>
+                            <option value=".com">.com</option>
+                            <option value=".ca">.ca</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Deployments Table -->
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tool Name</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Subdomain</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Requests</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Deployed</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="deploymentsTableBody" class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                                    <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                    <p class="mt-2">Loading deployments...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        let deployments = [];
+        
+        async function loadDeployments() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/deployments', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load deployments');
+                
+                const data = await response.json();
+                deployments = data.deployments || [];
+                
+                updateStats();
+                renderDeployments();
+            } catch (error) {
+                console.error('Error loading deployments:', error);
+                document.getElementById('deploymentsTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-red-500">
+                            <i class="fas fa-exclamation-circle text-2xl"></i>
+                            <p class="mt-2">Error loading deployments</p>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('totalDeployments').textContent = deployments.length;
+            document.getElementById('activeDeployments').textContent = deployments.filter(d => d.is_active).length;
+            document.getElementById('inactiveDeployments').textContent = deployments.filter(d => !d.is_active).length;
+            document.getElementById('totalRequests').textContent = deployments.reduce((sum, d) => sum + (d.request_count || 0), 0);
+        }
+        
+        function renderDeployments() {
+            const tbody = document.getElementById('deploymentsTableBody');
+            
+            if (deployments.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-rocket text-4xl"></i>
+                            <p class="mt-2">No deployments found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = deployments.map(deployment => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm font-medium text-gray-900">${deployment.project_name || 'Unknown Tool'}</div>
+                        <div class="text-sm text-gray-500">${deployment.project_id}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <a href="https://${deployment.subdomain}.tool.prompt-machine.com" target="_blank" class="text-sm text-purple-600 hover:text-purple-900">
+                            ${deployment.subdomain}.tool.prompt-machine.com
+                            <i class="fas fa-external-link-alt ml-1 text-xs"></i>
+                        </a>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${deployment.user_email || 'Unknown'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        ${deployment.is_active ? 
+                            '<span class="flex items-center text-sm text-green-600"><span class="w-2 h-2 bg-green-600 rounded-full pulse-dot mr-2"></span>Active</span>' :
+                            '<span class="flex items-center text-sm text-gray-400"><span class="w-2 h-2 bg-gray-400 rounded-full mr-2"></span>Inactive</span>'
+                        }
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${deployment.request_count || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(deployment.deployed_at || deployment.created_at).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="viewDeployment('${deployment.id}')" class="text-purple-600 hover:text-purple-900 mr-3">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        ${deployment.is_active ?
+                            `<button onclick="deactivateDeployment('${deployment.id}')" class="text-yellow-600 hover:text-yellow-900">
+                                <i class="fas fa-pause"></i>
+                            </button>` :
+                            `<button onclick="activateDeployment('${deployment.id}')" class="text-green-600 hover:text-green-900">
+                                <i class="fas fa-play"></i>
+                            </button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function refreshDeployments() {
+            loadDeployments();
+        }
+        
+        function viewDeployment(id) {
+            alert(`View deployment: ${id} (Feature in development)`);
+        }
+        
+        function deactivateDeployment(id) {
+            if (confirm('Deactivate this deployment?')) {
+                alert(`Deactivate deployment: ${id} (Feature in development)`);
+            }
+        }
+        
+        function activateDeployment(id) {
+            if (confirm('Activate this deployment?')) {
+                alert(`Activate deployment: ${id} (Feature in development)`);
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+        
+        loadDeployments();
+    </script>
+</body>
+</html>

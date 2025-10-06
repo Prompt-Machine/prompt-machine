@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Management - Prompt Machine Admin</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .sidebar-link:hover {
+            background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 text-white">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-rocket mr-2"></i>
+                    Prompt Machine
+                </h1>
+                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Dashboard
+                </a>
+                <a href="/admin/users.html" class="sidebar-link flex items-center px-6 py-3 bg-purple-600 text-white">
+                    <i class="fas fa-users mr-3"></i>
+                    Users
+                </a>
+                <a href="/admin/tools.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tools mr-3"></i>
+                    Tools
+                </a>
+                <a href="/admin/deployments.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-rocket mr-3"></i>
+                    Deployments
+                </a>
+                <a href="/admin/billing.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-credit-card mr-3"></i>
+                    Billing
+                </a>
+                <a href="/admin/analytics.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-chart-bar mr-3"></i>
+                    Analytics
+                </a>
+                <a href="/admin/support.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-headset mr-3"></i>
+                    Support
+                </a>
+                <a href="/admin/settings.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-cog mr-3"></i>
+                    Settings
+                </a>
+            </nav>
+            
+            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
+                <div class="flex items-center">
+                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="text-sm font-medium" id="adminName">Admin User</p>
+                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Logout
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800">User Management</h2>
+                        <p class="text-sm text-gray-500 mt-1">Manage all users and their accounts</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="refreshUsers()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <div class="p-8">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Total Users</p>
+                                <p class="text-3xl font-bold mt-2" id="totalUsers">0</p>
+                            </div>
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-users text-blue-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Active Users</p>
+                                <p class="text-3xl font-bold mt-2" id="activeUsers">0</p>
+                            </div>
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-user-check text-green-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Pro Users</p>
+                                <p class="text-3xl font-bold mt-2" id="proUsers">0</p>
+                            </div>
+                            <div class="p-3 bg-purple-100 rounded-lg">
+                                <i class="fas fa-crown text-purple-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">New This Month</p>
+                                <p class="text-3xl font-bold mt-2" id="newUsers">0</p>
+                            </div>
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-user-plus text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Search and Filter -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2">
+                            <input type="text" id="searchUsers" placeholder="Search users by name or email..." 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <select id="roleFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Roles</option>
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                        <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Users Table -->
+                <div class="bg-white rounded-lg shadow overflow-hidden">
+                    <table class="min-w-full divide-y divide-gray-200">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                                    <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                    <p class="mt-2">Loading users...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                
+                <!-- Pagination -->
+                <div class="mt-6 flex justify-between items-center">
+                    <div class="text-sm text-gray-600">
+                        Showing <span id="showingStart">0</span> to <span id="showingEnd">0</span> of <span id="showingTotal">0</span> users
+                    </div>
+                    <div class="flex space-x-2" id="pagination">
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        let currentPage = 1;
+        let users = [];
+        
+        async function loadUsers() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/users', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load users');
+                
+                const data = await response.json();
+                users = data.users || [];
+                
+                updateStats();
+                renderUsers();
+            } catch (error) {
+                console.error('Error loading users:', error);
+                document.getElementById('usersTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-red-500">
+                            <i class="fas fa-exclamation-circle text-2xl"></i>
+                            <p class="mt-2">Error loading users</p>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('totalUsers').textContent = users.length;
+            document.getElementById('activeUsers').textContent = users.filter(u => u.status === 'active').length;
+            document.getElementById('proUsers').textContent = users.filter(u => u.subscription_plan === 'pro' || u.subscription_plan === 'enterprise').length;
+            
+            const thisMonth = new Date();
+            thisMonth.setDate(1);
+            document.getElementById('newUsers').textContent = users.filter(u => new Date(u.created_at) >= thisMonth).length;
+        }
+        
+        function renderUsers() {
+            const tbody = document.getElementById('usersTableBody');
+            
+            if (users.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-users text-4xl"></i>
+                            <p class="mt-2">No users found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = users.map(user => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10">
+                                <img class="h-10 w-10 rounded-full" src="${user.avatar_url || '/assets/avatar.png'}" alt="">
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900">${user.first_name || ''} ${user.last_name || ''}</div>
+                                <div class="text-sm text-gray-500">${user.id}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.email}</div>
+                        ${user.email_verified ? '<span class="text-xs text-green-600"><i class="fas fa-check-circle"></i> Verified</span>' : '<span class="text-xs text-gray-400"><i class="fas fa-clock"></i> Pending</span>'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getRoleBadge(user.role)}">
+                            ${user.role}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 inline-flex text-xs leading-5 font-semibold rounded-full ${getStatusBadge(user.status)}">
+                            ${user.status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${user.subscription_plan || 'free'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(user.created_at).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
+                        <button onclick="viewUser('${user.id}')" class="text-purple-600 hover:text-purple-900 mr-3">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button onclick="editUser('${user.id}')" class="text-blue-600 hover:text-blue-900 mr-3">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        ${user.status === 'active' ? 
+                            `<button onclick="suspendUser('${user.id}')" class="text-red-600 hover:text-red-900">
+                                <i class="fas fa-ban"></i>
+                            </button>` :
+                            `<button onclick="activateUser('${user.id}')" class="text-green-600 hover:text-green-900">
+                                <i class="fas fa-check"></i>
+                            </button>`
+                        }
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function getRoleBadge(role) {
+            switch(role) {
+                case 'superadmin': return 'bg-red-100 text-red-800';
+                case 'admin': return 'bg-purple-100 text-purple-800';
+                default: return 'bg-blue-100 text-blue-800';
+            }
+        }
+        
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'active': return 'bg-green-100 text-green-800';
+                case 'suspended': return 'bg-red-100 text-red-800';
+                default: return 'bg-yellow-100 text-yellow-800';
+            }
+        }
+        
+        function refreshUsers() {
+            loadUsers();
+        }
+        
+        function viewUser(id) {
+            alert(`View user: ${id} (Feature in development)`);
+        }
+        
+        function editUser(id) {
+            alert(`Edit user: ${id} (Feature in development)`);
+        }
+        
+        function suspendUser(id) {
+            if (confirm('Are you sure you want to suspend this user?')) {
+                alert(`Suspend user: ${id} (Feature in development)`);
+            }
+        }
+        
+        function activateUser(id) {
+            if (confirm('Activate this user?')) {
+                alert(`Activate user: ${id} (Feature in development)`);
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+        
+        document.getElementById('searchUsers').addEventListener('input', (e) => {
+            const search = e.target.value.toLowerCase();
+            const filtered = users.filter(u => 
+                u.email.toLowerCase().includes(search) ||
+                (u.first_name && u.first_name.toLowerCase().includes(search)) ||
+                (u.last_name && u.last_name.toLowerCase().includes(search))
+            );
+            renderUsers();
+        });
+        
+        loadUsers();
+    </script>
+</body>
+</html>

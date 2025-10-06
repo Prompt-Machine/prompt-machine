@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tools Management - Prompt Machine Admin</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .sidebar-link:hover {
+            background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+    <div class="flex h-screen">
+        
+        <!-- Sidebar -->
+        <aside class="w-64 bg-gray-900 text-white">
+            <div class="p-6">
+                <h1 class="text-2xl font-bold flex items-center">
+                    <i class="fas fa-rocket mr-2"></i>
+                    Prompt Machine
+                </h1>
+                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
+            </div>
+            
+            <nav class="mt-6">
+                <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-tachometer-alt mr-3"></i>
+                    Dashboard
+                </a>
+                <a href="/admin/users.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-users mr-3"></i>
+                    Users
+                </a>
+                <a href="/admin/tools.html" class="sidebar-link flex items-center px-6 py-3 bg-purple-600 text-white">
+                    <i class="fas fa-tools mr-3"></i>
+                    Tools
+                </a>
+                <a href="/admin/deployments.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-rocket mr-3"></i>
+                    Deployments
+                </a>
+                <a href="/admin/billing.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-credit-card mr-3"></i>
+                    Billing
+                </a>
+                <a href="/admin/analytics.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-chart-bar mr-3"></i>
+                    Analytics
+                </a>
+                <a href="/admin/support.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-headset mr-3"></i>
+                    Support
+                </a>
+                <a href="/admin/settings.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
+                    <i class="fas fa-cog mr-3"></i>
+                    Settings
+                </a>
+            </nav>
+            
+            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
+                <div class="flex items-center">
+                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
+                    <div class="ml-3">
+                        <p class="text-sm font-medium" id="adminName">Admin User</p>
+                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
+                    </div>
+                </div>
+                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
+                    <i class="fas fa-sign-out-alt mr-2"></i>
+                    Logout
+                </button>
+            </div>
+        </aside>
+        
+        <!-- Main Content -->
+        <main class="flex-1 overflow-y-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800">All Tools</h2>
+                        <p class="text-sm text-gray-500 mt-1">Overview of all AI tools across the platform</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="refreshTools()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Refresh
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <div class="p-8">
+                <!-- Stats Cards -->
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Total Tools</p>
+                                <p class="text-3xl font-bold mt-2" id="totalTools">0</p>
+                            </div>
+                            <div class="p-3 bg-purple-100 rounded-lg">
+                                <i class="fas fa-tools text-purple-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Deployed</p>
+                                <p class="text-3xl font-bold mt-2" id="deployedTools">0</p>
+                            </div>
+                            <div class="p-3 bg-green-100 rounded-lg">
+                                <i class="fas fa-rocket text-green-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">In Marketplace</p>
+                                <p class="text-3xl font-bold mt-2" id="marketplaceTools">0</p>
+                            </div>
+                            <div class="p-3 bg-blue-100 rounded-lg">
+                                <i class="fas fa-store text-blue-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm text-gray-500">Total Executions</p>
+                                <p class="text-3xl font-bold mt-2" id="totalExecutions">0</p>
+                            </div>
+                            <div class="p-3 bg-yellow-100 rounded-lg">
+                                <i class="fas fa-play-circle text-yellow-600 text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                
+                <!-- Search and Filter -->
+                <div class="bg-white rounded-lg shadow p-6 mb-6">
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                        <div class="md:col-span-2">
+                            <input type="text" id="searchTools" placeholder="Search tools by name..." 
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <select id="statusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="draft">Draft</option>
+                            <option value="archived">Archived</option>
+                        </select>
+                        <select id="categoryFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Categories</option>
+                            <option value="content">Content Creation</option>
+                            <option value="analysis">Analysis</option>
+                            <option value="coding">Coding</option>
+                            <option value="other">Other</option>
+                        </select>
+                    </div>
+                </div>
+                
+                <!-- Tools Grid -->
+                <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <div class="col-span-full text-center py-12 text-gray-500">
+                        <i class="fas fa-spinner fa-spin text-3xl"></i>
+                        <p class="mt-4">Loading tools...</p>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <script>
+        let tools = [];
+        
+        async function loadTools() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/tools', {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load tools');
+                
+                const data = await response.json();
+                tools = data.tools || data.projects || [];
+                
+                updateStats();
+                renderTools();
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                document.getElementById('toolsGrid').innerHTML = `
+                    <div class="col-span-full text-center py-12 text-red-500">
+                        <i class="fas fa-exclamation-circle text-3xl"></i>
+                        <p class="mt-4">Error loading tools</p>
+                    </div>
+                `;
+            }
+        }
+        
+        function updateStats() {
+            document.getElementById('totalTools').textContent = tools.length;
+            document.getElementById('deployedTools').textContent = tools.filter(t => t.is_deployed).length;
+            document.getElementById('marketplaceTools').textContent = tools.filter(t => t.is_public).length;
+            document.getElementById('totalExecutions').textContent = tools.reduce((sum, t) => sum + (t.execution_count || 0), 0);
+        }
+        
+        function renderTools() {
+            const grid = document.getElementById('toolsGrid');
+            
+            if (tools.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-gray-500">
+                        <i class="fas fa-tools text-5xl"></i>
+                        <p class="mt-4 text-lg">No tools found</p>
+                    </div>
+                `;
+                return;
+            }
+            
+            grid.innerHTML = tools.map(tool => `
+                <div class="bg-white rounded-lg shadow hover:shadow-lg transition-shadow p-6">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">${tool.name}</h3>
+                        <span class="px-2 py-1 text-xs font-semibold rounded ${getStatusColor(tool.status)}">
+                            ${tool.status || 'active'}
+                        </span>
+                    </div>
+                    
+                    <p class="text-sm text-gray-600 mb-4 line-clamp-2">${tool.description || 'No description'}</p>
+                    
+                    <div class="flex items-center justify-between text-sm text-gray-500 mb-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-user mr-2"></i>
+                            ${tool.user_email || 'Unknown'}
+                        </div>
+                        ${tool.is_deployed ? 
+                            '<span class="text-green-600"><i class="fas fa-check-circle"></i> Deployed</span>' :
+                            '<span class="text-gray-400"><i class="fas fa-circle"></i> Not deployed</span>'
+                        }
+                    </div>
+                    
+                    <div class="flex items-center justify-between text-xs text-gray-400 mb-4">
+                        <span><i class="fas fa-play-circle mr-1"></i> ${tool.execution_count || 0} runs</span>
+                        <span><i class="fas fa-clock mr-1"></i> ${new Date(tool.created_at).toLocaleDateString()}</span>
+                    </div>
+                    
+                    <div class="flex space-x-2">
+                        <button onclick="viewTool('${tool.id}')" class="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700">
+                            <i class="fas fa-eye mr-1"></i> View
+                        </button>
+                        <button onclick="deleteTool('${tool.id}')" class="px-3 py-2 bg-red-100 text-red-600 text-sm rounded hover:bg-red-200">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+        
+        function getStatusColor(status) {
+            switch(status) {
+                case 'active': return 'bg-green-100 text-green-800';
+                case 'draft': return 'bg-yellow-100 text-yellow-800';
+                case 'archived': return 'bg-gray-100 text-gray-800';
+                default: return 'bg-blue-100 text-blue-800';
+            }
+        }
+        
+        function refreshTools() {
+            loadTools();
+        }
+        
+        function viewTool(id) {
+            window.location.href = `/user/tool-details.html?id=${id}`;
+        }
+        
+        function deleteTool(id) {
+            if (confirm('Are you sure you want to delete this tool? This action cannot be undone.')) {
+                alert(`Delete tool: ${id} (Feature in development)`);
+            }
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+        
+        document.getElementById('searchTools').addEventListener('input', () => {
+            renderTools();
+        });
+        
+        loadTools();
+    </script>
+</body>
+</html>
