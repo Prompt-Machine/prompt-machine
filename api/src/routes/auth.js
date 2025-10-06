@@ -1,44 +1,68 @@
 // Authentication Routes
 // Complete implementation with registration, login, password reset, email verification
 
-const express = require('express');
-const bcrypt = require('bcryptjs');
-const crypto = require('crypto');
-const { body, validationResult } = require('express-validator');
-const { db, query } = require('../config/database');
-const { generateToken, generateRefreshToken, verifyToken, authenticate } = require('../middleware/auth');
-const { sendEmail } = require('../services/emailService');
-const { logger } = require('../utils/logger');
+const express = require("express");
+const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const { body, validationResult } = require("express-validator");
+const { db, query } = require("../config/database");
+const {
+    generateToken,
+    generateRefreshToken,
+    verifyToken,
+    authenticate,
+} = require("../middleware/auth");
+const { sendEmail } = require("../services/emailService");
+const { logger } = require("../utils/logger");
 
 const router = express.Router();
 
 // Input validation rules
 const validationRules = {
     register: [
-        body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-        body('password')
+        body("email")
+            .isEmail()
+            .normalizeEmail()
+            .withMessage("Valid email required"),
+        body("password")
             .isLength({ min: 8 })
-            .withMessage('Password must be at least 8 characters')
+            .withMessage("Password must be at least 8 characters")
             .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-            .withMessage('Password must contain uppercase, lowercase, and number'),
-        body('first_name').trim().isLength({ min: 1 }).withMessage('First name required'),
-        body('last_name').trim().isLength({ min: 1 }).withMessage('Last name required')
+            .withMessage(
+                "Password must contain uppercase, lowercase, and number",
+            ),
+        body("first_name")
+            .trim()
+            .isLength({ min: 1 })
+            .withMessage("First name required"),
+        body("last_name")
+            .trim()
+            .isLength({ min: 1 })
+            .withMessage("Last name required"),
     ],
     login: [
-        body('email').isEmail().normalizeEmail().withMessage('Valid email required'),
-        body('password').notEmpty().withMessage('Password required')
+        body("email")
+            .isEmail()
+            .normalizeEmail()
+            .withMessage("Valid email required"),
+        body("password").notEmpty().withMessage("Password required"),
     ],
     forgotPassword: [
-        body('email').isEmail().normalizeEmail().withMessage('Valid email required')
+        body("email")
+            .isEmail()
+            .normalizeEmail()
+            .withMessage("Valid email required"),
     ],
     resetPassword: [
-        body('token').notEmpty().withMessage('Reset token required'),
-        body('password')
+        body("token").notEmpty().withMessage("Reset token required"),
+        body("password")
             .isLength({ min: 8 })
-            .withMessage('Password must be at least 8 characters')
+            .withMessage("Password must be at least 8 characters")
             .matches(/^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/)
-            .withMessage('Password must contain uppercase, lowercase, and number')
-    ]
+            .withMessage(
+                "Password must contain uppercase, lowercase, and number",
+            ),
+    ],
 };
 
 // Helper to handle validation errors
@@ -46,499 +70,534 @@ function handleValidation(req, res, next) {
     const errors = validationResult(req);
     if (!errors.isEmpty()) {
         return res.status(400).json({
-            error: 'Validation failed',
-            errors: errors.array()
+            error: "Validation failed",
+            errors: errors.array(),
         });
     }
     next();
 }
 
 // POST /api/auth/register
-router.post('/register', validationRules.register, handleValidation, async (req, res) => {
-    try {
-        const { email, password, first_name, last_name, company, phone } = req.body;
-        
-        // Check if registration is enabled
-        const registrationEnabled = await db.getSetting('registration_enabled');
-        if (registrationEnabled === false) {
-            return res.status(403).json({
-                error: 'Registration disabled',
-                message: 'New registrations are currently disabled'
-            });
-        }
-        
-        // Check if user already exists
-        const existingUser = await db.findUserByEmail(email);
-        if (existingUser) {
-            return res.status(409).json({
-                error: 'User exists',
-                message: 'An account with this email already exists'
-            });
-        }
-        
-        // Hash password
-        const salt = await bcrypt.genSalt(parseInt(process.env.BCRYPT_ROUNDS) || 10);
-        const password_hash = await bcrypt.hash(password, salt);
-        
-        // Generate email verification token
-        const email_verification_token = crypto.randomBytes(32).toString('hex');
-        
-        // Create user
-        const user = await db.createUser({
-            email: email.toLowerCase(),
-            password_hash,
-            first_name,
-            last_name,
-            company,
-            phone,
-            email_verification_token,
-            status: 'pending'
-        });
-        
-        // Send verification email
-        const verificationUrl = `${process.env.APP_URL}/verify-email/${email_verification_token}`;
-        
-        await sendEmail({
-            to: user.email,
-            subject: 'Welcome to Prompt Machine - Verify Your Email',
-            template: 'welcome',
-            data: {
-                firstName: user.first_name,
-                verificationUrl,
-                siteUrl: process.env.APP_URL
-            }
-        });
-        
-        // Generate tokens
-        const token = generateToken(user);
-        const refreshToken = generateRefreshToken(user);
-        
-        // Log registration
-        logger.info(`New user registered: ${user.email}`);
-        
-        // Track analytics event
-        await db.trackEvent({
-            user_id: user.id,
-            event_type: 'user_registered',
-            event_category: 'auth',
-            event_action: 'register',
-            metadata: { source: 'web' }
-        });
-        
-        res.status(201).json({
-            success: true,
-            message: 'Registration successful. Please check your email to verify your account.',
-            user: {
-                id: user.id,
-                email: user.email,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                role: user.role,
-                status: user.status
-            },
-            token,
-            refreshToken
-        });
-        
-    } catch (error) {
-        logger.error('Registration error:', error);
-        res.status(500).json({
-            error: 'Registration failed',
-            message: 'Could not create user account'
-        });
-    }
-});
+router.post(
+    "/register",
+    validationRules.register,
+    handleValidation,
+    async (req, res) => {
+        try {
+            const { email, password, first_name, last_name, company, phone } =
+                req.body;
 
-// POST /api/auth/login
-router.post('/login', validationRules.login, handleValidation, async (req, res) => {
-    try {
-        const { email, password, remember_me } = req.body;
-        
-        // Find user
-        const user = await db.findUserByEmail(email);
-        
-        if (!user) {
-            return res.status(401).json({
-                error: 'Invalid credentials',
-                message: 'Email or password is incorrect'
+            // Check if registration is enabled
+            const registrationEnabled = await db.getSetting(
+                "registration_enabled",
+            );
+            if (registrationEnabled === false) {
+                return res.status(403).json({
+                    error: "Registration disabled",
+                    message: "New registrations are currently disabled",
+                });
+            }
+
+            // Check if user already exists
+            const existingUser = await db.findUserByEmail(email);
+            if (existingUser) {
+                return res.status(409).json({
+                    error: "User exists",
+                    message: "An account with this email already exists",
+                });
+            }
+
+            // Hash password
+            const salt = await bcrypt.genSalt(
+                parseInt(process.env.BCRYPT_ROUNDS) || 10,
+            );
+            const password_hash = await bcrypt.hash(password, salt);
+
+            // Generate email verification token
+            const email_verification_token = crypto
+                .randomBytes(32)
+                .toString("hex");
+
+            // Create user
+            const user = await db.createUser({
+                email: email.toLowerCase(),
+                password_hash,
+                first_name,
+                last_name,
+                company,
+                phone,
+                email_verification_token,
+                status: "pending",
             });
-        }
-        
-        // Check password
-        const validPassword = await bcrypt.compare(password, user.password_hash);
-        
-        if (!validPassword) {
-            // Track failed login attempt
+
+            // Send verification email
+            const verificationUrl = `${process.env.APP_URL}/verify-email/${email_verification_token}`;
+
+            await sendEmail({
+                to: user.email,
+                subject: "Welcome to Prompt Machine - Verify Your Email",
+                template: "welcome",
+                data: {
+                    firstName: user.first_name,
+                    verificationUrl,
+                    siteUrl: process.env.APP_URL,
+                },
+            });
+
+            // Generate tokens
+            const token = generateToken(user);
+            const refreshToken = generateRefreshToken(user);
+
+            // Log registration
+            logger.info(`New user registered: ${user.email}`);
+
+            // Track analytics event
             await db.trackEvent({
                 user_id: user.id,
-                event_type: 'login_failed',
-                event_category: 'auth',
-                event_action: 'login',
-                metadata: { reason: 'invalid_password' }
+                event_type: "user_registered",
+                event_category: "auth",
+                event_action: "register",
+                metadata: { source: "web" },
             });
-            
-            return res.status(401).json({
-                error: 'Invalid credentials',
-                message: 'Email or password is incorrect'
+
+            res.status(201).json({
+                success: true,
+                message:
+                    "Registration successful. Please check your email to verify your account.",
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    first_name: user.first_name,
+                    last_name: user.last_name,
+                    role: user.role,
+                    status: user.status,
+                },
+                token,
+                refreshToken,
             });
-        }
-        
-        // Check account status
-        if (user.status === 'suspended') {
-            return res.status(403).json({
-                error: 'Account suspended',
-                message: 'Your account has been suspended. Please contact support.'
-            });
-        }
-        
-        if (user.status === 'inactive') {
-            return res.status(403).json({
-                error: 'Account inactive',
-                message: 'Your account is inactive. Please contact support.'
-            });
-        }
-        
-        // Check email verification
-        const emailVerificationRequired = await db.getSetting('email_verification_required');
-        if (emailVerificationRequired && !user.email_verified) {
-            return res.status(403).json({
-                error: 'Email not verified',
-                message: 'Please verify your email address before logging in.',
-                email_verification_required: true
+        } catch (error) {
+            logger.error("Registration error:", error);
+            res.status(500).json({
+                error: "Registration failed",
+                message: "Could not create user account",
             });
         }
-        
-        // Update last login
-        await db.updateUser(user.id, { 
-            last_login: new Date(),
-            status: user.status === 'pending' ? 'active' : user.status
-        });
-        
-        // Generate tokens
-        const token = generateToken(user);
-        const refreshToken = generateRefreshToken(user);
-        
-        // Get user's subscription
-        const subscription = await db.findActiveSubscription(user.id);
-        
-        // Track login event
-        await db.trackEvent({
-            user_id: user.id,
-            event_type: 'user_login',
-            event_category: 'auth',
-            event_action: 'login',
-            metadata: { 
-                remember_me: remember_me || false,
-                has_2fa: user.two_factor_enabled
+    },
+);
+
+// POST /api/auth/login
+router.post(
+    "/login",
+    validationRules.login,
+    handleValidation,
+    async (req, res) => {
+        try {
+            const { email, password, remember_me } = req.body;
+
+            // Find user
+            const user = await db.findUserByEmail(email);
+
+            if (!user) {
+                return res.status(401).json({
+                    error: "Invalid credentials",
+                    message: "Email or password is incorrect",
+                });
             }
-        });
-        
-        logger.info(`User logged in: ${user.email}`);
-        
-        res.json({
-            success: true,
-            message: 'Login successful',
-            user: {
-                id: user.id,
-                email: user.email,
-                first_name: user.first_name,
-                last_name: user.last_name,
-                role: user.role,
-                status: user.status === 'pending' ? 'active' : user.status,
-                email_verified: user.email_verified,
-                two_factor_enabled: user.two_factor_enabled,
-                avatar_url: user.avatar_url,
-                company: user.company
-            },
-            subscription: subscription ? {
-                plan: subscription.name,
-                status: subscription.status,
-                expires_at: subscription.current_period_end
-            } : null,
-            token,
-            refreshToken,
-            require_2fa: user.two_factor_enabled
-        });
-        
-    } catch (error) {
-        logger.error('Login error:', error);
-        res.status(500).json({
-            error: 'Login failed',
-            message: 'An error occurred during login'
-        });
-    }
-});
+
+            // Check password
+            const validPassword = await bcrypt.compare(
+                password,
+                user.password_hash,
+            );
+
+            if (!validPassword) {
+                // Track failed login attempt
+                await db.trackEvent({
+                    user_id: user.id,
+                    event_type: "login_failed",
+                    event_category: "auth",
+                    event_action: "login",
+                    metadata: { reason: "invalid_password" },
+                });
+
+                return res.status(401).json({
+                    error: "Invalid credentials",
+                    message: "Email or password is incorrect",
+                });
+            }
+
+            // Check account status
+            if (user.status === "suspended") {
+                return res.status(403).json({
+                    error: "Account suspended",
+                    message:
+                        "Your account has been suspended. Please contact support.",
+                });
+            }
+
+            if (user.status === "inactive") {
+                return res.status(403).json({
+                    error: "Account inactive",
+                    message:
+                        "Your account is inactive. Please contact support.",
+                });
+            }
+
+            // Check email verification
+            const emailVerificationRequired = await db.getSetting(
+                "email_verification_required",
+            );
+            if (emailVerificationRequired && !user.email_verified) {
+                return res.status(403).json({
+                    error: "Email not verified",
+                    message:
+                        "Please verify your email address before logging in.",
+                    email_verification_required: true,
+                });
+            }
+
+            // Update last login
+            await db.updateUser(user.id, {
+                last_login: new Date(),
+                status: user.status === "pending" ? "active" : user.status,
+            });
+
+            // Generate tokens
+            const token = generateToken(user);
+            const refreshToken = generateRefreshToken(user);
+
+            // Get user's subscription
+            const subscription = await db.findActiveSubscription(user.id);
+
+            // Track login event
+            await db.trackEvent({
+                user_id: user.id,
+                event_type: "user_login",
+                event_category: "auth",
+                event_action: "login",
+                metadata: {
+                    remember_me: remember_me || false,
+                    has_2fa: user.two_factor_enabled,
+                },
+            });
+
+            logger.info(`User logged in: ${user.email}`);
+
+            res.json({
+                success: true,
+                message: "Login successful",
+                user: {
+                    id: user.id,
+                    email: user.email,
+                    first_name: user.first_name,
+                    last_name: user.last_name,
+                    role: user.role,
+                    status: user.status === "pending" ? "active" : user.status,
+                    email_verified: user.email_verified,
+                    two_factor_enabled: user.two_factor_enabled,
+                    avatar_url: user.avatar_url,
+                    company: user.company,
+                },
+                subscription: subscription
+                    ? {
+                          plan: subscription.name,
+                          status: subscription.status,
+                          expires_at: subscription.current_period_end,
+                      }
+                    : null,
+                token,
+                refreshToken,
+                require_2fa: user.two_factor_enabled,
+            });
+        } catch (error) {
+            logger.error("Login error:", error);
+            res.status(500).json({
+                error: "Login failed",
+                message: "An error occurred during login",
+            });
+        }
+    },
+);
 
 // POST /api/auth/logout
-router.post('/logout', authenticate, async (req, res) => {
+router.post("/logout", authenticate, async (req, res) => {
     try {
         // Track logout event
         await db.trackEvent({
             user_id: req.user.id,
-            event_type: 'user_logout',
-            event_category: 'auth',
-            event_action: 'logout'
+            event_type: "user_logout",
+            event_category: "auth",
+            event_action: "logout",
         });
-        
+
         logger.info(`User logged out: ${req.user.email}`);
-        
+
         res.json({
             success: true,
-            message: 'Logged out successfully'
+            message: "Logged out successfully",
         });
-        
     } catch (error) {
-        logger.error('Logout error:', error);
+        logger.error("Logout error:", error);
         res.status(500).json({
-            error: 'Logout failed',
-            message: 'An error occurred during logout'
+            error: "Logout failed",
+            message: "An error occurred during logout",
         });
     }
 });
 
 // POST /api/auth/refresh
-router.post('/refresh', async (req, res) => {
+router.post("/refresh", async (req, res) => {
     try {
         const { refreshToken } = req.body;
-        
+
         if (!refreshToken) {
             return res.status(400).json({
-                error: 'Token required',
-                message: 'Refresh token is required'
+                error: "Token required",
+                message: "Refresh token is required",
             });
         }
-        
+
         // Verify refresh token
         const decoded = verifyToken(refreshToken);
-        
-        if (decoded.type !== 'refresh') {
+
+        if (decoded.type !== "refresh") {
             return res.status(401).json({
-                error: 'Invalid token',
-                message: 'Invalid refresh token'
+                error: "Invalid token",
+                message: "Invalid refresh token",
             });
         }
-        
+
         // Get user
         const user = await db.findUserById(decoded.id);
-        
-        if (!user || user.status !== 'active') {
+
+        if (!user || user.status !== "active") {
             return res.status(401).json({
-                error: 'User not found',
-                message: 'User not found or inactive'
+                error: "User not found",
+                message: "User not found or inactive",
             });
         }
-        
+
         // Generate new tokens
         const newToken = generateToken(user);
         const newRefreshToken = generateRefreshToken(user);
-        
+
         res.json({
             success: true,
             token: newToken,
-            refreshToken: newRefreshToken
+            refreshToken: newRefreshToken,
         });
-        
     } catch (error) {
-        logger.error('Token refresh error:', error);
+        logger.error("Token refresh error:", error);
         res.status(401).json({
-            error: 'Token refresh failed',
-            message: 'Could not refresh token'
+            error: "Token refresh failed",
+            message: "Could not refresh token",
         });
     }
 });
 
 // POST /api/auth/forgot-password
-router.post('/forgot-password', validationRules.forgotPassword, handleValidation, async (req, res) => {
-    try {
-        const { email } = req.body;
-        
-        // Find user
-        const user = await db.findUserByEmail(email);
-        
-        // Always return success to prevent email enumeration
-        if (!user) {
-            return res.json({
+router.post(
+    "/forgot-password",
+    validationRules.forgotPassword,
+    handleValidation,
+    async (req, res) => {
+        try {
+            const { email } = req.body;
+
+            // Find user
+            const user = await db.findUserByEmail(email);
+
+            // Always return success to prevent email enumeration
+            if (!user) {
+                return res.json({
+                    success: true,
+                    message:
+                        "If an account exists with that email, a password reset link has been sent.",
+                });
+            }
+
+            // Generate reset token
+            const resetToken = crypto.randomBytes(32).toString("hex");
+            const resetExpires = new Date(Date.now() + 3600000); // 1 hour
+
+            // Save reset token
+            await db.updateUser(user.id, {
+                password_reset_token: resetToken,
+                password_reset_expires: resetExpires,
+            });
+
+            // Send reset email
+            const resetUrl = `${process.env.APP_URL}/reset-password/${resetToken}`;
+
+            await sendEmail({
+                to: user.email,
+                subject: "Reset Your Prompt Machine Password",
+                template: "password_reset",
+                data: {
+                    firstName: user.first_name,
+                    resetUrl,
+                    siteUrl: process.env.APP_URL,
+                },
+            });
+
+            // Track event
+            await db.trackEvent({
+                user_id: user.id,
+                event_type: "password_reset_requested",
+                event_category: "auth",
+                event_action: "forgot_password",
+            });
+
+            logger.info(`Password reset requested for: ${user.email}`);
+
+            res.json({
                 success: true,
-                message: 'If an account exists with that email, a password reset link has been sent.'
+                message:
+                    "If an account exists with that email, a password reset link has been sent.",
+            });
+        } catch (error) {
+            logger.error("Forgot password error:", error);
+            res.status(500).json({
+                error: "Request failed",
+                message: "Could not process password reset request",
             });
         }
-        
-        // Generate reset token
-        const resetToken = crypto.randomBytes(32).toString('hex');
-        const resetExpires = new Date(Date.now() + 3600000); // 1 hour
-        
-        // Save reset token
-        await db.updateUser(user.id, {
-            password_reset_token: resetToken,
-            password_reset_expires: resetExpires
-        });
-        
-        // Send reset email
-        const resetUrl = `${process.env.APP_URL}/reset-password/${resetToken}`;
-        
-        await sendEmail({
-            to: user.email,
-            subject: 'Reset Your Prompt Machine Password',
-            template: 'password_reset',
-            data: {
-                firstName: user.first_name,
-                resetUrl,
-                siteUrl: process.env.APP_URL
-            }
-        });
-        
-        // Track event
-        await db.trackEvent({
-            user_id: user.id,
-            event_type: 'password_reset_requested',
-            event_category: 'auth',
-            event_action: 'forgot_password'
-        });
-        
-        logger.info(`Password reset requested for: ${user.email}`);
-        
-        res.json({
-            success: true,
-            message: 'If an account exists with that email, a password reset link has been sent.'
-        });
-        
-    } catch (error) {
-        logger.error('Forgot password error:', error);
-        res.status(500).json({
-            error: 'Request failed',
-            message: 'Could not process password reset request'
-        });
-    }
-});
+    },
+);
 
 // POST /api/auth/reset-password
-router.post('/reset-password', validationRules.resetPassword, handleValidation, async (req, res) => {
-    try {
-        const { token, password } = req.body;
-        
-        // Find user by reset token
-        const result = await query(
-            'SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > NOW()',
-            [token]
-        );
-        
-        if (result.rows.length === 0) {
-            return res.status(400).json({
-                error: 'Invalid token',
-                message: 'Password reset token is invalid or has expired'
+router.post(
+    "/reset-password",
+    validationRules.resetPassword,
+    handleValidation,
+    async (req, res) => {
+        try {
+            const { token, password } = req.body;
+
+            // Find user by reset token
+            const result = await query(
+                "SELECT * FROM users WHERE password_reset_token = $1 AND password_reset_expires > NOW()",
+                [token],
+            );
+
+            if (result.rows.length === 0) {
+                return res.status(400).json({
+                    error: "Invalid token",
+                    message: "Password reset token is invalid or has expired",
+                });
+            }
+
+            const user = result.rows[0];
+
+            // Hash new password
+            const salt = await bcrypt.genSalt(
+                parseInt(process.env.BCRYPT_ROUNDS) || 10,
+            );
+            const password_hash = await bcrypt.hash(password, salt);
+
+            // Update password and clear reset token
+            await db.updateUser(user.id, {
+                password_hash,
+                password_reset_token: null,
+                password_reset_expires: null,
+            });
+
+            // Send confirmation email
+            await sendEmail({
+                to: user.email,
+                subject: "Your Password Has Been Reset",
+                html: `<p>Hi ${user.first_name},</p><p>Your password has been successfully reset. If you didn't make this change, please contact support immediately.</p>`,
+                text: `Hi ${user.first_name}, Your password has been successfully reset. If you didn't make this change, please contact support immediately.`,
+            });
+
+            // Track event
+            await db.trackEvent({
+                user_id: user.id,
+                event_type: "password_reset_completed",
+                event_category: "auth",
+                event_action: "reset_password",
+            });
+
+            logger.info(`Password reset completed for: ${user.email}`);
+
+            res.json({
+                success: true,
+                message: "Password has been reset successfully",
+            });
+        } catch (error) {
+            logger.error("Reset password error:", error);
+            res.status(500).json({
+                error: "Reset failed",
+                message: "Could not reset password",
             });
         }
-        
-        const user = result.rows[0];
-        
-        // Hash new password
-        const salt = await bcrypt.genSalt(parseInt(process.env.BCRYPT_ROUNDS) || 10);
-        const password_hash = await bcrypt.hash(password, salt);
-        
-        // Update password and clear reset token
-        await db.updateUser(user.id, {
-            password_hash,
-            password_reset_token: null,
-            password_reset_expires: null
-        });
-        
-        // Send confirmation email
-        await sendEmail({
-            to: user.email,
-            subject: 'Your Password Has Been Reset',
-            html: `<p>Hi ${user.first_name},</p><p>Your password has been successfully reset. If you didn't make this change, please contact support immediately.</p>`,
-            text: `Hi ${user.first_name}, Your password has been successfully reset. If you didn't make this change, please contact support immediately.`
-        });
-        
-        // Track event
-        await db.trackEvent({
-            user_id: user.id,
-            event_type: 'password_reset_completed',
-            event_category: 'auth',
-            event_action: 'reset_password'
-        });
-        
-        logger.info(`Password reset completed for: ${user.email}`);
-        
-        res.json({
-            success: true,
-            message: 'Password has been reset successfully'
-        });
-        
-    } catch (error) {
-        logger.error('Reset password error:', error);
-        res.status(500).json({
-            error: 'Reset failed',
-            message: 'Could not reset password'
-        });
-    }
-});
+    },
+);
 
 // GET /api/auth/verify-email/:token
-router.get('/verify-email/:token', async (req, res) => {
+router.get("/verify-email/:token", async (req, res) => {
     try {
         const { token } = req.params;
-        
+
         // Find user by verification token
         const result = await query(
-            'SELECT * FROM users WHERE email_verification_token = $1',
-            [token]
+            "SELECT * FROM users WHERE email_verification_token = $1",
+            [token],
         );
-        
+
         if (result.rows.length === 0) {
             return res.status(400).json({
-                error: 'Invalid token',
-                message: 'Email verification token is invalid'
+                error: "Invalid token",
+                message: "Email verification token is invalid",
             });
         }
-        
+
         const user = result.rows[0];
-        
+
         // Update user
         await db.updateUser(user.id, {
             email_verified: true,
             email_verification_token: null,
-            status: user.status === 'pending' ? 'active' : user.status
+            status: user.status === "pending" ? "active" : user.status,
         });
-        
+
         // Send welcome email
         await sendEmail({
             to: user.email,
-            subject: 'Email Verified - Welcome to Prompt Machine!',
+            subject: "Email Verified - Welcome to Prompt Machine!",
             html: `<p>Hi ${user.first_name},</p><p>Your email has been verified successfully. You can now log in and start creating AI tools!</p>`,
-            text: `Hi ${user.first_name}, Your email has been verified successfully. You can now log in and start creating AI tools!`
+            text: `Hi ${user.first_name}, Your email has been verified successfully. You can now log in and start creating AI tools!`,
         });
-        
+
         // Track event
         await db.trackEvent({
             user_id: user.id,
-            event_type: 'email_verified',
-            event_category: 'auth',
-            event_action: 'verify_email'
+            event_type: "email_verified",
+            event_category: "auth",
+            event_action: "verify_email",
         });
-        
+
         logger.info(`Email verified for: ${user.email}`);
-        
+
         res.json({
             success: true,
-            message: 'Email verified successfully'
+            message: "Email verified successfully",
         });
-        
     } catch (error) {
-        logger.error('Email verification error:', error);
+        logger.error("Email verification error:", error);
         res.status(500).json({
-            error: 'Verification failed',
-            message: 'Could not verify email'
+            error: "Verification failed",
+            message: "Could not verify email",
         });
     }
 });
 
 // GET /api/auth/me
-router.get('/me', authenticate, async (req, res) => {
+router.get("/me", authenticate, async (req, res) => {
     try {
         const user = await db.findUserById(req.user.id);
         const subscription = await db.findActiveSubscription(req.user.id);
-        
+
         res.json({
             user: {
                 id: user.id,
@@ -555,69 +614,69 @@ router.get('/me', authenticate, async (req, res) => {
                 timezone: user.timezone,
                 language: user.language,
                 created_at: user.created_at,
-                last_login: user.last_login
+                last_login: user.last_login,
             },
-            subscription: subscription ? {
-                plan: subscription.name,
-                status: subscription.status,
-                billing_cycle: subscription.billing_cycle,
-                current_period_start: subscription.current_period_start,
-                current_period_end: subscription.current_period_end,
-                cancel_at: subscription.cancel_at
-            } : null
+            subscription: subscription
+                ? {
+                      plan: subscription.name,
+                      status: subscription.status,
+                      billing_cycle: subscription.billing_cycle,
+                      current_period_start: subscription.current_period_start,
+                      current_period_end: subscription.current_period_end,
+                      cancel_at: subscription.cancel_at,
+                  }
+                : null,
         });
-        
     } catch (error) {
-        logger.error('Get user error:', error);
+        logger.error("Get user error:", error);
         res.status(500).json({
-            error: 'Failed to get user',
-            message: 'Could not retrieve user information'
+            error: "Failed to get user",
+            message: "Could not retrieve user information",
         });
     }
 });
 
 // POST /api/auth/resend-verification
-router.post('/resend-verification', authenticate, async (req, res) => {
+router.post("/resend-verification", authenticate, async (req, res) => {
     try {
         const user = await db.findUserById(req.user.id);
-        
+
         if (user.email_verified) {
             return res.json({
                 success: true,
-                message: 'Email is already verified'
+                message: "Email is already verified",
             });
         }
-        
+
         // Generate new verification token
-        const email_verification_token = crypto.randomBytes(32).toString('hex');
-        
+        const email_verification_token = crypto.randomBytes(32).toString("hex");
+
         // Update user
         await db.updateUser(user.id, { email_verification_token });
-        
+
         // Send verification email
         const verificationUrl = `${process.env.APP_URL}/verify-email/${email_verification_token}`;
-        
+
         await sendEmail({
             to: user.email,
-            subject: 'Verify Your Email - Prompt Machine',
-            template: 'email_verification',
+            subject: "Verify Your Email - Prompt Machine",
+            template: "email_verification",
             data: {
                 firstName: user.first_name,
                 verificationUrl,
-                siteUrl: process.env.APP_URL
-            }
+                siteUrl: process.env.APP_URL,
+            },
         });
-        
+
         res.json({
             success: true,
-            message: 'Verification email sent'
+            message: "Verification email sent",
         });
-        
     } catch (error) {
-        logger.error('Resend verification error:', error);
+        logger.error("Resend verification error:", error);
         res.status(500).json({
-            error: 'Failed to resend',
-            message: 'Could not send verification email'
+            error: "Failed to resend",
+            message: "Could not send verification email",
         });
     }
 });
