@@ -282,6 +282,85 @@ run_migrations() {
     fi
 }
 
+# Update nginx configurations
+update_nginx_configs() {
+    log "Checking nginx configuration updates..."
+    
+    # Check if nginx templates changed (using original commit to catch all pulled changes)
+    local commit_range="${1:-HEAD~1}..HEAD"
+    if sudo -u "$APP_USER" bash -c "cd $APP_DIR && git diff --name-only $commit_range 2>/dev/null" | grep -E "scripts/nginx-templates/"; then
+        log "Nginx template changes detected"
+        
+        # Update app.conf
+        if [[ -f "$APP_DIR/scripts/nginx-templates/app.conf" ]]; then
+            local app_domain=$(grep "server_name" /etc/nginx/sites-available/prompt-machine-app 2>/dev/null | grep -v "#" | awk '{print $2}' | sed 's/;//' | head -1)
+            
+            if [[ -n "$app_domain" ]]; then
+                log "Updating nginx app configuration for $app_domain..."
+                
+                # Backup existing config
+                sudo cp /etc/nginx/sites-available/prompt-machine-app /etc/nginx/sites-available/prompt-machine-app.bak
+                
+                # Update config with current values
+                sudo sed "s/APP_DOMAIN/$app_domain/g; s|INSTALL_DIR|$APP_DIR|g" \
+                    "$APP_DIR/scripts/nginx-templates/app.conf" > /tmp/prompt-machine-app.conf
+                
+                sudo mv /tmp/prompt-machine-app.conf /etc/nginx/sites-available/prompt-machine-app
+                
+                log "App nginx configuration updated"
+            else
+                warn "Could not determine app domain, skipping app nginx config update"
+            fi
+        fi
+        
+        # Update api.conf
+        if [[ -f "$APP_DIR/scripts/nginx-templates/api.conf" ]]; then
+            local api_domain=$(grep "server_name" /etc/nginx/sites-available/prompt-machine-api 2>/dev/null | grep -v "#" | awk '{print $2}' | sed 's/;//' | head -1)
+            
+            if [[ -n "$api_domain" ]]; then
+                log "Updating nginx api configuration for $api_domain..."
+                
+                # Backup existing config
+                sudo cp /etc/nginx/sites-available/prompt-machine-api /etc/nginx/sites-available/prompt-machine-api.bak
+                
+                # Update config with current values
+                sudo sed "s/API_DOMAIN/$api_domain/g" \
+                    "$APP_DIR/scripts/nginx-templates/api.conf" > /tmp/prompt-machine-api.conf
+                
+                sudo mv /tmp/prompt-machine-api.conf /etc/nginx/sites-available/prompt-machine-api
+                
+                log "API nginx configuration updated"
+            else
+                warn "Could not determine API domain, skipping API nginx config update"
+            fi
+        fi
+        
+        # Test nginx configuration
+        log "Testing nginx configuration..."
+        if sudo nginx -t 2>&1 | tee -a "$LOG_FILE"; then
+            log "Nginx configuration test passed"
+            
+            # Reload nginx
+            log "Reloading nginx..."
+            sudo systemctl reload nginx
+            log "Nginx reloaded successfully"
+        else
+            error "Nginx configuration test failed! Restoring backups..."
+            
+            # Restore backups
+            [[ -f /etc/nginx/sites-available/prompt-machine-app.bak ]] && \
+                sudo cp /etc/nginx/sites-available/prompt-machine-app.bak /etc/nginx/sites-available/prompt-machine-app
+            [[ -f /etc/nginx/sites-available/prompt-machine-api.bak ]] && \
+                sudo cp /etc/nginx/sites-available/prompt-machine-api.bak /etc/nginx/sites-available/prompt-machine-api
+            
+            warn "Nginx configurations restored from backup"
+            return 1
+        fi
+    else
+        log "No nginx configuration changes detected"
+    fi
+}
+
 # Update PM2 configuration
 update_pm2_config() {
     log "Updating PM2 configuration..."
@@ -454,6 +533,7 @@ main() {
     pull_changes
     install_dependencies
     run_migrations
+    update_nginx_configs "$original_commit"
     update_pm2_config
     start_application
     verify_deployment

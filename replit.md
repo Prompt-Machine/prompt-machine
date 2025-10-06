@@ -150,6 +150,26 @@ All API endpoints are prefixed with `/api`:
 
 ## Recent Changes
 
+### 2025-10-06: Production Nginx & Proxy Fixes (v2.1.0-rc)
+- **Critical Express Proxy Fix**: Added `app.set('trust proxy', true)` to api/src/index.js
+  - Required for Express to work behind nginx reverse proxy
+  - Fixes "ERR_ERL_UNEXPECTED_X_FORWARDED_FOR" validation errors
+  - Enables proper client IP identification from X-Forwarded-For headers
+- **CORS Multi-Domain Support**: Extended CORS configuration
+  - Added support for both .com and .ca domains
+  - Allows app.prompt-machine.com, app.prompt-machine.ca
+  - Supports tool subdomains: *.tool.prompt-machine.com, *.tool.prompt-machine.ca
+- **Nginx App Configuration Fix**: Added missing API proxy to app.conf
+  - Routes /api/* requests to backend (localhost:3001)
+  - Fixes 403/404 errors when frontend calls API endpoints
+  - Includes proper proxy headers and timeouts
+- **Upgrade Script Enhancement**: scripts/upgrade.sh now handles nginx updates
+  - Automatically detects nginx template changes across all pulled commits
+  - Backs up existing configs before updating
+  - Tests nginx configuration with `nginx -t` before reload
+  - Rolls back on failure
+  - **Protocol**: Simply run `/opt/prompt-machine/scripts/upgrade.sh` for all bug fixes
+
 ### 2025-10-05: Production Deployment Fixes (v2.1.0-rc)
 - **Critical Bug Fixed**: nodemailer.createTransporter → nodemailer.createTransport typo
   - Added error handling to prevent app crashes when SMTP not configured
