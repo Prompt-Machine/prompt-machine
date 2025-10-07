@@ -1168,6 +1168,9 @@ configure_frontend() {
     
     print_status "Configuring frontend API settings..."
     
+    # Construct API_URL from API_DOMAIN
+    local FRONTEND_API_URL="https://${API_DOMAIN}"
+    
     # Create frontend-config.js with the correct API_URL
     cat > "$INSTALL_DIR/frontend/frontend-config.js" << EOF
 // Frontend Configuration File
@@ -1176,7 +1179,7 @@ configure_frontend() {
 // Generated: $(date)
 
 // API Configuration
-const API_URL = '${API_URL}'; // Production API URL
+const API_URL = '${FRONTEND_API_URL}'; // Production API URL
 
 // Smart API URL builder function
 function getApiUrl(endpoint) {
@@ -1199,7 +1202,7 @@ EOF
     chmod 644 "$INSTALL_DIR/frontend/frontend-config.js"
     chown promptmachine:promptmachine "$INSTALL_DIR/frontend/frontend-config.js"
     
-    print_success "Frontend configuration created with API_URL: ${API_URL}"
+    print_success "Frontend configuration created with API_URL: ${FRONTEND_API_URL}"
     mark_step_completed "configure_frontend"
 }
 

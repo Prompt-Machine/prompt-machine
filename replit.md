@@ -160,11 +160,13 @@ All API endpoints are prefixed with `/api`:
   - Dynamically configurable API_URL for different environments
   - Generated/updated by install and upgrade scripts
 - **Updated Deployment Scripts**:
-  - install.sh: Added `configure_frontend()` function
-  - upgrade.sh: Added `update_frontend_config()` function
+  - install.sh: Added `configure_frontend()` function with API_DOMAIN variable fix
+  - upgrade.sh: Added `update_frontend_config()` function (reads from .env)
 - **Fixed Nginx Configuration**: Corrected proxy paths and static file serving
   - app.conf: Fixed fallback to login.html for proper frontend serving
   - Removed double `/api/` proxy path issue
+- **Install Script Bug Fix**: Fixed "API_URL: unbound variable" error in install.sh
+  - Now properly constructs FRONTEND_API_URL from API_DOMAIN variable
 
 ### 2025-10-06: System Completion - All Frontend Pages (v2.1.0-rc)
 - **Status**: System 100% Complete - Production Ready
