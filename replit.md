@@ -1,4 +1,4 @@
-# Prompt Machine v2.1.0-rc
+# Prompt Machine v3.0.0rc
 
 ## Overview
 Prompt Machine is a complete AI-powered tool creation platform (SAAS) that allows users to create, deploy, and monetize custom AI tools. This is a full-stack application with a Node.js/Express backend API, PostgreSQL database, and frontend with HTML/JavaScript.

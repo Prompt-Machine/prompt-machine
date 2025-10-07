@@ -1,4 +1,4 @@
--- Prompt Machine SAAS v2.0.0 - Complete Database Schema
+-- Prompt Machine SAAS v3.0.0rc - Complete Database Schema
 -- PostgreSQL 14+
 
 -- Drop existing schema if exists (with cascade to remove all dependent objects)

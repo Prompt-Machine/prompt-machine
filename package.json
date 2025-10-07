@@ -1,6 +1,6 @@
 {
   "name": "prompt-machine-saas-v2",
-  "version": "2.1.0-rc",
+  "version": "3.0.0rc",
   "description": "AI-powered tool creation platform - Complete SAAS solution",
   "main": "api/src/index.js",
   "scripts": {

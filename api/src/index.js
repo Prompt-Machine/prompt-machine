@@ -1,4 +1,4 @@
-// Prompt Machine SAAS v2.0.0 - Main API Server
+// Prompt Machine SAAS v3.0.0rc - Main API Server
 // Complete, working implementation with all features
 
 const express = require('express');
@@ -187,7 +187,7 @@ async function startServer() {
 
         // Start server on localhost (backend)
         const server = app.listen(PORT, 'localhost', () => {
-            logger.info(`🚀 Prompt Machine API Server v2.0.0`);
+            logger.info(`🚀 Prompt Machine API Server v3.0.0rc`);
             logger.info(`📡 Server running on localhost:${PORT}`);
             logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
             logger.info(`🔗 API URL: ${process.env.API_URL || `http://localhost:${PORT}`}`);

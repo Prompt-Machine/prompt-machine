@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ================================================================
-# PROMPT MACHINE v2.1.0-rc
+# PROMPT MACHINE v3.0.0rc
 # PROFESSIONAL ZERO-TO-PRODUCTION INSTALLER
 # ================================================================
 # Fixed version with all critical improvements:
@@ -76,7 +76,7 @@ COMPLETED_STEPS=""
 print_banner() {
     clear
     echo -e "${PURPLE}================================================================${NC}"
-    echo -e "${PURPLE}     PROMPT MACHINE v2.1.0-rc - PROFESSIONAL INSTALLER${NC}"
+    echo -e "${PURPLE}     PROMPT MACHINE v3.0.0rc - PROFESSIONAL INSTALLER${NC}"
     echo -e "${PURPLE}================================================================${NC}"
     echo ""
 }
@@ -842,7 +842,7 @@ EOF
         
         # Initial commit
         sudo -u promptmachine git add .
-        sudo -u promptmachine git commit -m "Initial deployment - Prompt Machine v2.1.0-rc"
+        sudo -u promptmachine git commit -m "Initial deployment - Prompt Machine v3.0.0rc"
         
         print_success "Git repository initialized"
     else

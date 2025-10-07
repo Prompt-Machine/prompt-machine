@@ -1,4 +1,4 @@
-# Prompt Machine v2.1.0-rc - Complete Package
+# Prompt Machine v3.0.0rc - Complete Package
 
 ## 🚀 Quick Installation
 

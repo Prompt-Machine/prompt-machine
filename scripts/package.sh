@@ -1,7 +1,7 @@
 #!/bin/bash
 
 # ================================================================
-# Prompt Machine SAAS v2.0.0 - Package Builder
+# Prompt Machine SAAS v3.0.0rc - Package Builder
 # ================================================================
 # This script packages the complete system into a deployable ZIP
 # ================================================================
@@ -18,11 +18,11 @@ NC='\033[0m' # No Color
 # Configuration
 PROJECT_DIR="/home/claude/prompt-machine-v2"
 OUTPUT_DIR="/mnt/user-data/outputs"
-PACKAGE_NAME="prompt-machine-v2.0.0-complete"
+PACKAGE_NAME="prompt-machine-v3.0.0rc-complete"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
 
 echo -e "${BLUE}================================================${NC}"
-echo -e "${BLUE}Prompt Machine SAAS v2.0.0 - Package Builder${NC}"
+echo -e "${BLUE}Prompt Machine SAAS v3.0.0rc - Package Builder${NC}"
 echo -e "${BLUE}================================================${NC}"
 echo ""
 
@@ -83,13 +83,13 @@ mkdir -p uploads/tools
 # Create README for deployment
 print_status "Creating deployment documentation..."
 cat > README.md << 'EOF'
-# Prompt Machine SAAS v2.0.0 - Complete Package
+# Prompt Machine SAAS v3.0.0rc - Complete Package
 
 ## 🚀 Quick Installation
 
 1. **Extract the package:**
    ```bash
-   unzip prompt-machine-v2.0.0-complete.zip
+   unzip prompt-machine-v3.0.0rc-complete.zip
    cd prompt-machine-v2
    ```
 
@@ -143,7 +143,7 @@ For issues or questions, contact: support@prompt-machine.ca
 
 ## 📄 License
 
-Copyright 2024 Prompt Machine. All rights reserved.
+Copyright 2025 Prompt Machine. All rights reserved.
 EOF
 
 # Create deployment checklist
@@ -192,13 +192,13 @@ cat > DEPLOYMENT_CHECKLIST.md << 'EOF'
 EOF
 
 # Create version file
-echo "2.0.0" > VERSION
+echo "3.0.0rc" > VERSION
 
 # Create package info
 cat > package-info.json << EOF
 {
   "name": "prompt-machine-saas",
-  "version": "2.0.0",
+  "version": "3.0.0rc",
   "build": "${TIMESTAMP}",
   "date": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
   "files": $(find . -type f | wc -l),
@@ -225,7 +225,7 @@ PACKAGE_SIZE=$(du -h "$OUTPUT_DIR/${PACKAGE_NAME}.zip" | cut -f1)
 # Create package summary
 cat > "$OUTPUT_DIR/${PACKAGE_NAME}-summary.txt" << EOF
 ================================================
-Prompt Machine SAAS v2.0.0 - Package Summary
+Prompt Machine SAAS v3.0.0rc - Package Summary
 ================================================
 
 Package: ${PACKAGE_NAME}.zip

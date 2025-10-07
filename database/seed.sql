@@ -1,4 +1,4 @@
--- Prompt Machine SAAS v2.0.0 - Seed Data
+-- Prompt Machine SAAS v3.0.0rc - Seed Data
 -- Initial data for system setup
 
 -- Insert default admin user (password: Uhr4ryPWey)
