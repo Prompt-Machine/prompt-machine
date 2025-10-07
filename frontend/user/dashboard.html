@@ -24,63 +24,6 @@
     </style>
 </head>
 <body class="bg-gray-50">
-    <!-- Navigation -->
-    <nav class="bg-white shadow-sm border-b">
-        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
-            <div class="flex justify-between h-16">
-                <div class="flex items-center">
-                    <div class="flex-shrink-0 flex items-center">
-                        <i class="fas fa-rocket text-2xl text-purple-600 mr-2"></i>
-                        <span class="text-xl font-bold text-gray-800">Prompt Machine</span>
-                    </div>
-                    <div class="hidden sm:ml-8 sm:flex sm:space-x-8">
-                        <a href="/user/dashboard.html" class="border-purple-500 text-gray-900 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            Dashboard
-                        </a>
-                        <a href="/user/my-tools.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            My Tools
-                        </a>
-                        <a href="/user/create-tool.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            Create Tool
-                        </a>
-                        <a href="/marketplace/" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            Marketplace
-                        </a>
-                        <a href="/user/billing.html" class="border-transparent text-gray-500 hover:border-gray-300 hover:text-gray-700 inline-flex items-center px-1 pt-1 border-b-2 text-sm font-medium">
-                            Billing
-                        </a>
-                    </div>
-                </div>
-                <div class="flex items-center space-x-4">
-                    <button class="text-gray-400 hover:text-gray-600">
-                        <i class="fas fa-bell"></i>
-                    </button>
-                    <div class="relative">
-                        <button onclick="toggleDropdown()" class="flex items-center text-sm rounded-full focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-purple-500">
-                            <img class="h-8 w-8 rounded-full" src="/assets/avatar.png" alt="User">
-                            <span class="ml-2 text-gray-700" id="userName">Loading...</span>
-                            <i class="fas fa-chevron-down ml-2 text-gray-400"></i>
-                        </button>
-                        <div id="dropdown" class="hidden origin-top-right absolute right-0 mt-2 w-48 rounded-md shadow-lg bg-white ring-1 ring-black ring-opacity-5 z-50">
-                            <div class="py-1">
-                                <a href="/user/profile.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-user mr-2"></i> Profile
-                                </a>
-                                <a href="/user/settings.html" class="block px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-cog mr-2"></i> Settings
-                                </a>
-                                <hr class="my-1">
-                                <button onclick="logout()" class="block w-full text-left px-4 py-2 text-sm text-gray-700 hover:bg-gray-100">
-                                    <i class="fas fa-sign-out-alt mr-2"></i> Logout
-                                </button>
-                            </div>
-                        </div>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </nav>
-
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <!-- Welcome Section -->
@@ -389,6 +332,21 @@
         
         // Auto-refresh disabled to prevent browser flashing issues
         // setInterval(loadDashboard, 300000);
+    </script>
+    
+    <!-- Sidebar Component -->
+    <script src="/components/sidebar.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const userRole = user.role || 'user';
+        const currentPage = 'user-dashboard';
+        
+        // Insert sidebar
+        const sidebarHTML = createSidebar(userRole, currentPage);
+        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+        
+        // Wrap existing page content
+        wrapPageContent(userRole);
     </script>
 </body>
 </html>

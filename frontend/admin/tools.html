@@ -15,70 +15,8 @@
     </style>
 </head>
 <body class="bg-gray-100">
-    <div class="flex h-screen">
-        
-        <!-- Sidebar -->
-        <aside class="w-64 bg-gray-900 text-white">
-            <div class="p-6">
-                <h1 class="text-2xl font-bold flex items-center">
-                    <i class="fas fa-rocket mr-2"></i>
-                    Prompt Machine
-                </h1>
-                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
-            </div>
-            
-            <nav class="mt-6">
-                <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-tachometer-alt mr-3"></i>
-                    Dashboard
-                </a>
-                <a href="/admin/users.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-users mr-3"></i>
-                    Users
-                </a>
-                <a href="/admin/tools.html" class="sidebar-link flex items-center px-6 py-3 bg-purple-600 text-white">
-                    <i class="fas fa-tools mr-3"></i>
-                    Tools
-                </a>
-                <a href="/admin/deployments.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-rocket mr-3"></i>
-                    Deployments
-                </a>
-                <a href="/admin/billing.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-credit-card mr-3"></i>
-                    Billing
-                </a>
-                <a href="/admin/analytics.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-chart-bar mr-3"></i>
-                    Analytics
-                </a>
-                <a href="/admin/support.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-headset mr-3"></i>
-                    Support
-                </a>
-                <a href="/admin/settings.html" class="sidebar-link flex items-center px-6 py-3 hover:bg-gray-800">
-                    <i class="fas fa-cog mr-3"></i>
-                    Settings
-                </a>
-            </nav>
-            
-            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
-                <div class="flex items-center">
-                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
-                    <div class="ml-3">
-                        <p class="text-sm font-medium" id="adminName">Admin User</p>
-                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
-                    </div>
-                </div>
-                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
-                    <i class="fas fa-sign-out-alt mr-2"></i>
-                    Logout
-                </button>
-            </div>
-        </aside>
-        
         <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto">
+        <main class="max-w-7xl mx-auto">
             <!-- Header -->
             <header class="bg-white shadow-sm border-b">
                 <div class="px-8 py-4 flex justify-between items-center">
@@ -370,6 +308,21 @@
             await loadExpertise();
             await loadTools();
         })();
+    </script>
+    
+    <!-- Sidebar Component -->
+    <script src="/components/sidebar.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const userRole = user.role || 'admin';
+        const currentPage = 'admin-tools';
+        
+        // Insert sidebar
+        const sidebarHTML = createSidebar(userRole, currentPage);
+        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+        
+        // Wrap existing page content
+        wrapPageContent(userRole);
     </script>
 </body>
 </html>

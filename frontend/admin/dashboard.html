@@ -40,106 +40,8 @@
     </style>
 </head>
 <body class="bg-gray-100">
-    <!-- Main Container -->
-    <div class="flex h-screen">
-        
-        <!-- Sidebar -->
-        <aside class="w-64 bg-gray-900 text-white">
-            <div class="p-6">
-                <h1 class="text-2xl font-bold flex items-center">
-                    <i class="fas fa-rocket mr-2"></i>
-                    Prompt Machine
-                </h1>
-                <p class="text-sm text-gray-400 mt-1">Admin Panel</p>
-            </div>
-            
-            <nav class="mt-6">
-                <!-- My Workspace Dropdown -->
-                <div class="mb-2">
-                    <button onclick="toggleDropdown('workspace')" class="dropdown-toggle w-full flex items-center px-6 py-3 hover:bg-gray-800 text-left">
-                        <i class="fas fa-briefcase mr-3"></i>
-                        <span class="flex-1">My Workspace</span>
-                    </button>
-                    <div id="workspace-dropdown" class="dropdown-menu bg-gray-800">
-                        <a href="/user/dashboard.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-tachometer-alt mr-3 text-sm"></i>
-                            Dashboard
-                        </a>
-                        <a href="/user/my-tools.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-tools mr-3 text-sm"></i>
-                            My Tools
-                        </a>
-                        <a href="/user/create-tool.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-plus-circle mr-3 text-sm"></i>
-                            Create Tool
-                        </a>
-                        <a href="/user/billing.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-credit-card mr-3 text-sm"></i>
-                            Billing
-                        </a>
-                        <a href="/user/settings.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-cog mr-3 text-sm"></i>
-                            Settings
-                        </a>
-                    </div>
-                </div>
-                
-                <!-- Administration Dropdown -->
-                <div class="mb-2">
-                    <button onclick="toggleDropdown('admin')" class="dropdown-toggle active w-full flex items-center px-6 py-3 bg-purple-600 text-white text-left">
-                        <i class="fas fa-crown mr-3"></i>
-                        <span class="flex-1">Administration</span>
-                    </button>
-                    <div id="admin-dropdown" class="dropdown-menu active bg-gray-800">
-                        <a href="/admin/dashboard.html" class="sidebar-link flex items-center px-10 py-2 bg-purple-700 text-white">
-                            <i class="fas fa-tachometer-alt mr-3 text-sm"></i>
-                            Admin Dashboard
-                        </a>
-                        <a href="/admin/users.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-users mr-3 text-sm"></i>
-                            Manage Users
-                        </a>
-                        <a href="/admin/tools.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-tools mr-3 text-sm"></i>
-                            Manage Tools
-                        </a>
-                        <a href="/admin/deployments.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-rocket mr-3 text-sm"></i>
-                            Deployments
-                        </a>
-                        <a href="/admin/analytics.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-chart-bar mr-3 text-sm"></i>
-                            Analytics
-                        </a>
-                        <a href="/admin/support.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-headset mr-3 text-sm"></i>
-                            Support
-                        </a>
-                        <a href="/admin/settings.html" class="sidebar-link flex items-center px-10 py-2 hover:bg-gray-700">
-                            <i class="fas fa-cog mr-3 text-sm"></i>
-                            System Settings
-                        </a>
-                    </div>
-                </div>
-            </nav>
-            
-            <div class="absolute bottom-0 w-64 p-6 border-t border-gray-800">
-                <div class="flex items-center">
-                    <img src="/assets/avatar.png" alt="Admin" class="w-10 h-10 rounded-full">
-                    <div class="ml-3">
-                        <p class="text-sm font-medium" id="adminName">Admin User</p>
-                        <p class="text-xs text-gray-400" id="adminEmail">admin@prompt-machine.com</p>
-                    </div>
-                </div>
-                <button onclick="logout()" class="mt-4 w-full text-left text-sm text-red-400 hover:text-red-300">
-                    <i class="fas fa-sign-out-alt mr-2"></i>
-                    Logout
-                </button>
-            </div>
-        </aside>
-        
         <!-- Main Content -->
-        <main class="flex-1 overflow-y-auto">
+        <main class="max-w-7xl mx-auto">
             <!-- Header -->
             <header class="bg-white shadow-sm border-b">
                 <div class="px-8 py-4 flex justify-between items-center">
@@ -628,6 +530,21 @@
         
         // Auto-refresh disabled to prevent browser flashing issues
         // setInterval(loadDashboardData, 300000);
+    </script>
+    
+    <!-- Sidebar Component -->
+    <script src="/components/sidebar.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const userRole = user.role || 'admin';
+        const currentPage = 'admin-dashboard';
+        
+        // Insert sidebar
+        const sidebarHTML = createSidebar(userRole, currentPage);
+        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+        
+        // Wrap existing page content
+        wrapPageContent(userRole);
     </script>
 </body>
 </html>
