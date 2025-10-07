@@ -9,6 +9,7 @@ const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
 const crypto = require('crypto');
+const cookieParser = require('cookie-parser');
 require('dotenv').config();
 
 // Import middleware
@@ -147,6 +148,9 @@ app.use(express.urlencoded({
 
 // Compression middleware
 app.use(compression());
+
+// Cookie parser middleware (required for CSRF)
+app.use(cookieParser());
 
 // CSRF Protection middleware
 app.use(csrfProtection());
