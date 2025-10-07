@@ -1,0 +1,19 @@
+0|prompt-m | 2025-10-07T06:17:59: Warning: connect.session() MemoryStore is not
+0|prompt-m | 2025-10-07T06:17:59: designed for a production environment, as it will leak
+0|prompt-m | 2025-10-07T06:17:59: memory, and will not scale past a single process.
+
+/opt/prompt-machine/logs/pm2-out.log last 15 lines:
+0|prompt-m | odules/nodemailer/lib/smtp-connection/index.js:195:44)\n    at TLSSocket.emit (node:events:524:28)\n    at addChunk (node:internal/streams/readable:561:12)\n    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)\n    at Readable.push (node:internal/streams/readable:392:5)"}
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Trust proxy configured: 1 hop(s)
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Database connected at Tue Oct 07 2025 06:17:59 GMT+0000 (Coordinated Universal Time)
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Database tables verified
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Database connected successfully
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Redis client connected
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Redis client ready
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: Redis connected successfully
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: 🚀 Prompt Machine API Server v3.0.0rc
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: 📡 Server running on localhost:3001
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: 🌍 Environment: production
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: 🔗 API URL: https://api.prompt-machine.com
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [info]: ✅ Production mode - all security features enabled
+0|prompt-m | 2025-10-07T06:17:59: 2025-10-07 06:17:59 [error]: Email transporter verification failed: Invalid login: 535 5.7.8 Error: authentication failed: Authentication failed dad68_7f544a44c0055 {"code":"EAUTH","response":"535 5.7.8 Error: authentication failed: Authentication failed dad68_7f544a44c0055","responseCode":535,"command":"AUTH PLAIN","stack":"Error: Invalid login: 535 5.7.8 Error: authentication failed: Authentication failed dad68_7f544a44c0055\n    at SMTPConnection._formatError (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:809:19)\n    at SMTPConnection._actionAUTHComplete (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:1588:34)\n    at SMTPConnection.<anonymous> (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:556:26)\n    at SMTPConnection._processResponse (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:993:20)\n    at SMTPConnection._onData (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:774:14)\n    at SMTPConnection._onSocketData (/opt/prompt-machine/node_modules/nodemailer/lib/smtp-connection/index.js:195:44)\n    at TLSSocket.emit (node:events:524:28)\n    at addChunk (node:internal/streams/readable:561:12)\n    at readableAddChunkPushByteMode (node:internal/streams/readable:512:3)\n    at Readable.push (node:internal/streams/readable:392:5)"}
