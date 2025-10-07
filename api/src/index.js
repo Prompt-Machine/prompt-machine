@@ -239,7 +239,7 @@ app.use('/api/tools', authenticate, toolRoutes);
 app.use('/api/deployments', authenticate, deploymentRoutes);
 app.use('/api/clients', authenticate, clientRoutes);
 app.use('/api/billing', authenticate, billingRoutes);
-app.use('/api/subscriptions', authenticate, subscriptionRoutes);
+app.use('/api/subscriptions', subscriptionRoutes); // Some endpoints require auth
 app.use('/api/analytics', analyticsRoutes); // Some endpoints public
 app.use('/api/marketplace', marketplaceRoutes); // Some endpoints public
 app.use('/api/support', authenticate, supportRoutes);

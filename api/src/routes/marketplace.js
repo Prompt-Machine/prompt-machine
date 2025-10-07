@@ -8,6 +8,54 @@ const { logger } = require('../utils/logger');
 
 const router = express.Router();
 
+// GET /api/marketplace/featured (public)
+router.get('/featured', optionalAuth, async (req, res) => {
+    try {
+        // Get top 8 featured tools by rating, usage count, and feature flag
+        const featuredQuery = `
+            SELECT 
+                ml.*,
+                p.name,
+                p.description as tool_description,
+                p.usage_count,
+                p.rating,
+                u.first_name || ' ' || u.last_name as creator_name,
+                u.avatar_url as creator_avatar,
+                COUNT(DISTINCT d.id) as deployment_count
+            FROM marketplace_listings ml
+            LEFT JOIN projects p ON p.id = ml.project_id
+            LEFT JOIN users u ON u.id = ml.user_id
+            LEFT JOIN deployments d ON d.project_id = p.id AND d.status = 'active'
+            WHERE ml.is_approved = true
+            AND (ml.is_featured = true OR p.rating >= 4.0 OR p.usage_count >= 100)
+            GROUP BY ml.id, p.id, u.id
+            ORDER BY 
+                ml.is_featured DESC NULLS LAST,
+                p.rating DESC NULLS LAST,
+                p.usage_count DESC NULLS LAST,
+                ml.created_at DESC
+            LIMIT 8
+        `;
+        
+        const result = await query(featuredQuery);
+        
+        res.json({
+            success: true,
+            featured: result.rows || [],
+            total: result.rows?.length || 0
+        });
+        
+    } catch (error) {
+        logger.error('Get featured marketplace error:', error);
+        
+        res.status(500).json({
+            success: false,
+            error: 'Failed to load featured tools',
+            message: 'Could not retrieve featured marketplace listings'
+        });
+    }
+});
+
 // GET /api/marketplace (public)
 router.get('/', optionalAuth, async (req, res) => {
     try {
