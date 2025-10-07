@@ -237,23 +237,14 @@
         </main>
     </div>
     
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+    
     <!-- JavaScript -->
     <script>
         // Global variables
         let revenueChart = null;
         let userChart = null;
-        const API_URL = '';
-        
-        // Smart API URL builder function
-        function getApiUrl(endpoint) {
-            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
-                // Production: Direct API domain (no /api prefix)
-                return `${API_URL}${endpoint}`;
-            } else {
-                // Development: Same domain with /api prefix
-                return `${API_URL}/api${endpoint}`;
-            }
-        }
         
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', function() {
