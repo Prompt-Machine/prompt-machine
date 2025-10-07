@@ -38,9 +38,36 @@ const { logger } = require('./utils/logger');
 const app = express();
 const PORT = process.env.PORT || 3001;
 
-// Trust proxy - REQUIRED when behind nginx/reverse proxy
-// This enables Express to correctly identify client IPs from X-Forwarded-For headers
-app.set('trust proxy', true);
+// Trust proxy configuration
+// This setting is critical for security to prevent IP spoofing
+// We need to be very specific about when to trust proxy headers
+const getTrustProxySetting = () => {
+    // Allow environment variable override for specific deployments
+    if (process.env.TRUST_PROXY_HOPS !== undefined) {
+        const hops = parseInt(process.env.TRUST_PROXY_HOPS);
+        return hops === 0 ? false : hops;
+    }
+    
+    // Production: trust 1 proxy (nginx reverse proxy)
+    if (process.env.NODE_ENV === 'production') {
+        return 1;
+    }
+    
+    // Development on Replit: trust 1 proxy (Replit's proxy)
+    // Detect Replit environment by checking for REPL_ID or REPLIT_DB_URL
+    if (process.env.REPL_ID || process.env.REPLIT_DB_URL) {
+        return 1;
+    }
+    
+    // Local development with no proxy: don't trust any proxy headers
+    return false;
+};
+
+const trustProxySetting = getTrustProxySetting();
+app.set('trust proxy', trustProxySetting);
+
+// Log the trust proxy configuration for debugging
+logger.info(`Trust proxy configured: ${trustProxySetting === false ? 'disabled (direct connection)' : `${trustProxySetting} hop(s)`}`);
 
 // Security middleware
 app.use(helmet({
@@ -103,23 +130,88 @@ if (process.env.NODE_ENV !== 'test') {
     }));
 }
 
-// Rate limiting
+// Custom IP key generator for rate limiting
+// This ensures proper IP extraction and prevents spoofing
+const getClientIp = (req) => {
+    // Security check: If connection is from localhost directly (not through proxy),
+    // ignore any X-Forwarded-For headers to prevent spoofing
+    const directConnection = req.socket.remoteAddress;
+    const isLocalConnection = directConnection === '127.0.0.1' || 
+                             directConnection === '::1' || 
+                             directConnection === '::ffff:127.0.0.1';
+    
+    // If it's a direct localhost connection and has X-Forwarded-For,
+    // it's likely a spoofing attempt (localhost shouldn't proxy)
+    if (isLocalConnection && req.headers['x-forwarded-for']) {
+        // Log potential spoofing attempt
+        logger.warn(`Potential IP spoofing attempt from localhost with X-Forwarded-For: ${req.headers['x-forwarded-for']}`);
+        // Use the actual connection IP, ignoring spoofed headers
+        return '127.0.0.1';
+    }
+    
+    // For non-localhost connections, use Express's req.ip which respects trust proxy
+    let ip = req.ip || req.socket.remoteAddress;
+    
+    // Normalize IPv6 addresses
+    if (ip === '::1' || ip === '::ffff:127.0.0.1') {
+        ip = '127.0.0.1'; // Normalize localhost
+    }
+    
+    // Handle IPv4-mapped IPv6 addresses (::ffff:192.168.1.1)
+    if (ip && ip.startsWith('::ffff:')) {
+        ip = ip.substring(7);
+    }
+    
+    // Validate IP format to prevent injection attacks
+    const ipv4Regex = /^(\d{1,3}\.){3}\d{1,3}$/;
+    const ipv6Regex = /^([0-9a-fA-F]{0,4}:){2,7}[0-9a-fA-F]{0,4}$/;
+    
+    if (!ipv4Regex.test(ip) && !ipv6Regex.test(ip)) {
+        // Log suspicious IP format
+        logger.warn(`Suspicious IP format detected: ${ip}, using fallback`);
+        // Use a safe fallback that still allows rate limiting to work
+        ip = req.socket.remoteAddress || 'unknown';
+    }
+    
+    // Log IP extraction for debugging in development
+    if (process.env.NODE_ENV === 'development' && process.env.DEBUG_RATE_LIMIT) {
+        logger.debug(`Rate limit IP extraction: ${ip} from ${req.headers['x-forwarded-for'] || 'direct connection'}`);
+    }
+    
+    return ip;
+};
+
+// Rate limiting with secure IP detection
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
     max: 100, // limit each IP to 100 requests per windowMs
     message: 'Too many requests from this IP, please try again later.',
     standardHeaders: true,
     legacyHeaders: false,
+    // Custom key generator to properly extract IP
+    keyGenerator: (req) => {
+        return getClientIp(req);
+    },
+    // Skip failed requests from counting against the limit
+    skipFailedRequests: false,
+    // Skip successful requests from counting (disabled by default)
+    skipSuccessfulRequests: false,
 });
 
 app.use('/api/', limiter);
 
-// Stricter rate limit for auth endpoints (disabled in development)
+// Stricter rate limit for auth endpoints
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: process.env.NODE_ENV === 'production' ? 5 : 1000,
+    max: process.env.NODE_ENV === 'production' ? 5 : 100, // More reasonable dev limit
     message: 'Too many authentication attempts, please try again later.',
     skipSuccessfulRequests: true,
+    standardHeaders: true,
+    legacyHeaders: false,
+    // Use the same secure IP extraction
+    keyGenerator: (req) => {
+        return getClientIp(req);
+    },
 });
 
 app.use('/api/auth/login', authLimiter);
