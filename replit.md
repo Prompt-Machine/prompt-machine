@@ -149,6 +149,23 @@ All API endpoints are prefixed with `/api`:
 
 ## Recent Changes
 
+### 2025-10-07: Critical API URL Configuration Fix (v3.0.0rc)
+- **Fixed Critical Bug**: Frontend pages incorrectly adding `/api` prefix to API domain
+  - Changed from: `https://api.prompt-machine.com/api/auth/login` (incorrect)
+  - Changed to: `https://api.prompt-machine.com/auth/login` (correct)
+- **Smart API URL Builder**: Added `getApiUrl()` function to all 19 frontend HTML files
+  - Production mode: Uses API_URL directly without `/api` prefix
+  - Development mode: Adds `/api` prefix for nginx proxy
+- **Frontend Configuration System**: Created centralized frontend-config.js
+  - Dynamically configurable API_URL for different environments
+  - Generated/updated by install and upgrade scripts
+- **Updated Deployment Scripts**:
+  - install.sh: Added `configure_frontend()` function
+  - upgrade.sh: Added `update_frontend_config()` function
+- **Fixed Nginx Configuration**: Corrected proxy paths and static file serving
+  - app.conf: Fixed fallback to login.html for proper frontend serving
+  - Removed double `/api/` proxy path issue
+
 ### 2025-10-06: System Completion - All Frontend Pages (v2.1.0-rc)
 - **Status**: System 100% Complete - Production Ready
 - **Frontend Completion**: Created all 19 missing pages
