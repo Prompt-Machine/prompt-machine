@@ -9,6 +9,7 @@ const { validateRequest, schemas, validateUUID } = require('../middleware/valida
 const { invalidateCache } = require('../config/redis');
 const { generateToolFromAI } = require('../services/aiService');
 const { logger } = require('../utils/logger');
+const { validateExpertiseLimit } = require('../utils/planLimits');
 const { 
     validateSortField, 
     validateOrderDirection,
@@ -20,19 +21,23 @@ const {
 const router = express.Router();
 
 // GET /api/tools
-router.get('/', async (req, res) => {
+router.get('/', authenticate, async (req, res) => {
     try {
         const userId = req.user.id;
         const userRole = req.user.role;
         const isAdmin = ['admin', 'superadmin'].includes(userRole);
+        const userClients = req.user.user_clients || [];
+        const userClientIds = userClients.map(c => c.client_id);
         const { 
             page = 1, 
             limit = 20, 
             search, 
             category, 
+            expertise_id,
             status,
             sort = 'created_at',
-            order = 'desc' 
+            order = 'desc',
+            client_id 
         } = req.query;
         
         const offset = (page - 1) * limit;
@@ -42,25 +47,73 @@ router.get('/', async (req, res) => {
                 p.*,
                 u.email as owner_email,
                 u.first_name || ' ' || u.last_name as owner_name,
+                c.name as client_name,
+                c.slug as client_slug,
                 COUNT(DISTINCT pf.id) as field_count,
                 COUNT(DISTINCT d.id) as deployment_count,
                 d.subdomain as active_subdomain,
-                d.custom_domain
+                d.custom_domain,
+                COALESCE(
+                    json_agg(
+                        DISTINCT jsonb_build_object(
+                            'id', e.id,
+                            'name', e.name,
+                            'slug', e.slug,
+                            'icon', e.icon
+                        ) ORDER BY jsonb_build_object(
+                            'id', e.id,
+                            'name', e.name,
+                            'slug', e.slug,
+                            'icon', e.icon
+                        )
+                    ) FILTER (WHERE e.id IS NOT NULL),
+                    '[]'::json
+                ) as expertise
             FROM projects p
             JOIN users u ON u.id = p.user_id
+            LEFT JOIN clients c ON c.id = p.client_id
             LEFT JOIN project_fields pf ON pf.project_id = p.id
             LEFT JOIN deployments d ON d.project_id = p.id AND d.status = 'active'
+            LEFT JOIN project_expertise pe ON pe.project_id = p.id
+            LEFT JOIN ai_expertise e ON e.id = pe.expertise_id
         `;
         
         const conditions = [];
         const queryParams = [];
         let paramCount = 1;
         
-        // Filter by user (if not admin)
-        if (!isAdmin) {
-            conditions.push(`p.user_id = $${paramCount}`);
-            queryParams.push(userId);
-            paramCount++;
+        // Client-based filtering logic
+        if (isAdmin) {
+            // Admin: if client_id provided, filter by that client; otherwise show all
+            if (client_id) {
+                conditions.push(`p.client_id = $${paramCount}`);
+                queryParams.push(client_id);
+                paramCount++;
+            }
+        } else {
+            // Regular users: ALWAYS filter by their client(s)
+            if (userClientIds.length > 0) {
+                const clientPlaceholders = userClientIds.map((_, idx) => 
+                    `$${paramCount + idx}`
+                ).join(', ');
+                conditions.push(`p.client_id IN (${clientPlaceholders})`);
+                userClientIds.forEach(clientId => {
+                    queryParams.push(clientId);
+                    paramCount++;
+                });
+            } else {
+                // User has no clients, return empty result
+                return res.json({
+                    success: true,
+                    tools: [],
+                    pagination: {
+                        page: parseInt(page),
+                        limit: parseInt(limit),
+                        total: 0,
+                        pages: 0
+                    }
+                });
+            }
         }
         
         // Search filter
@@ -70,10 +123,17 @@ router.get('/', async (req, res) => {
             paramCount++;
         }
         
-        // Category filter
+        // Category filter (legacy)
         if (category) {
             conditions.push(`p.category = $${paramCount}`);
             queryParams.push(category);
+            paramCount++;
+        }
+        
+        // Expertise filter
+        if (expertise_id) {
+            conditions.push(`pe.expertise_id = $${paramCount}`);
+            queryParams.push(expertise_id);
             paramCount++;
         }
         
@@ -96,7 +156,7 @@ router.get('/', async (req, res) => {
         const safeOrderDirection = validateOrderDirection(order);
         
         toolsQuery += ` 
-            GROUP BY p.id, u.email, u.first_name, u.last_name, d.subdomain, d.custom_domain
+            GROUP BY p.id, u.email, u.first_name, u.last_name, c.name, c.slug, d.id, d.subdomain, d.custom_domain
             ORDER BY p.${safeSortField} ${safeOrderDirection}
             LIMIT $${paramCount} OFFSET $${paramCount + 1}
         `;
@@ -107,10 +167,20 @@ router.get('/', async (req, res) => {
         
         // Get total count for pagination
         let countQuery = 'SELECT COUNT(DISTINCT p.id) FROM projects p';
-        if (!isAdmin) {
-            countQuery += ' WHERE p.user_id = $1';
+        let countParams = [];
+        
+        if (isAdmin && client_id) {
+            countQuery += ' WHERE p.client_id = $1';
+            countParams = [client_id];
+        } else if (!isAdmin && userClientIds.length > 0) {
+            const clientPlaceholders = userClientIds.map((_, idx) => 
+                `$${idx + 1}`
+            ).join(', ');
+            countQuery += ` WHERE p.client_id IN (${clientPlaceholders})`;
+            countParams = userClientIds;
         }
-        const countResult = await query(countQuery, isAdmin ? [] : [userId]);
+        
+        const countResult = await query(countQuery, countParams);
         const totalCount = parseInt(countResult.rows[0].count);
         
         res.json({
@@ -183,13 +253,30 @@ router.get('/:id', validateUUID('id'), checkOwnership('project'), async (req, re
             WHERE project_id = $1
         `, [id]);
         
+        // Get expertise
+        const expertiseResult = await query(`
+            SELECT 
+                e.id,
+                e.name,
+                e.slug,
+                e.description,
+                e.icon,
+                e.is_default,
+                pe.sort_order
+            FROM project_expertise pe
+            JOIN ai_expertise e ON e.id = pe.expertise_id
+            WHERE pe.project_id = $1
+            ORDER BY pe.sort_order
+        `, [id]);
+        
         res.json({
             success: true,
             tool: {
                 ...tool,
                 fields: fieldsResult.rows,
                 deployments: deploymentsResult.rows,
-                analytics: analyticsResult.rows[0]
+                analytics: analyticsResult.rows[0],
+                expertise: expertiseResult.rows
             }
         });
         
@@ -203,16 +290,21 @@ router.get('/:id', validateUUID('id'), checkOwnership('project'), async (req, re
 });
 
 // POST /api/tools
-router.post('/', validateRequest(schemas.projectCreate), invalidateCache(['tools:*', 'dashboard:*']), async (req, res) => {
+router.post('/', authenticate, validateRequest(schemas.projectCreate), invalidateCache(['tools:*', 'dashboard:*']), async (req, res) => {
     try {
         const userId = req.user.id;
-        const {
+        const userClients = req.user.user_clients || [];
+        const userClientIds = userClients.map(c => c.client_id);
+        const defaultClientId = req.user.default_client_id;
+        
+        let {
             name,
             slug,
             description,
             prompt_system,
             prompt_template,
             category,
+            expertise_ids = [],
             tags,
             is_public,
             settings,
@@ -220,16 +312,39 @@ router.post('/', validateRequest(schemas.projectCreate), invalidateCache(['tools
             fields = []
         } = req.body;
         
-        // Check if slug is unique for user
+        // Get client_id from request body or use user's default client
+        if (!client_id) {
+            if (!defaultClientId) {
+                return res.status(400).json({
+                    error: 'Client required',
+                    message: 'You must belong to a client to create tools. Please contact support.'
+                });
+            }
+            client_id = defaultClientId;
+        }
+        
+        // Validate client membership (except for superadmin)
+        const userRole = req.user.role;
+        if (userRole !== 'superadmin') {
+            const userBelongsToClient = req.user.user_clients?.some(c => c.client_id === client_id);
+            if (!userBelongsToClient) {
+                return res.status(403).json({
+                    error: 'Access denied',
+                    message: 'You do not belong to this client'
+                });
+            }
+        }
+        
+        // Check if slug is unique for client
         const existingTool = await query(
-            'SELECT id FROM projects WHERE user_id = $1 AND slug = $2',
-            [userId, slug]
+            'SELECT id FROM projects WHERE client_id = $1 AND slug = $2',
+            [client_id, slug]
         );
         
         if (existingTool.rows.length > 0) {
             return res.status(409).json({
                 error: 'Duplicate slug',
-                message: 'A tool with this slug already exists'
+                message: 'A tool with this slug already exists for this client'
             });
         }
         
@@ -247,6 +362,17 @@ router.post('/', validateRequest(schemas.projectCreate), invalidateCache(['tools
                 return res.status(403).json({
                     error: 'Tool limit reached',
                     message: `Your plan allows only ${toolLimit} tools. Please upgrade to create more.`
+                });
+            }
+        }
+        
+        // Validate expertise count against plan limits based on CLIENT plan, not user
+        if (expertise_ids && expertise_ids.length > 0) {
+            const expertiseValidation = await validateExpertiseLimit(client_id, expertise_ids.length);
+            if (!expertiseValidation.valid) {
+                return res.status(403).json({
+                    error: 'Plan limit exceeded',
+                    message: expertiseValidation.message
                 });
             }
         }
@@ -294,6 +420,16 @@ router.post('/', validateRequest(schemas.projectCreate), invalidateCache(['tools
                         `, [fieldResult.rows[0].id, choice.value, choice.label, 
                             choice.weight || 1.0, j]);
                     }
+                }
+            }
+            
+            // Create project expertise associations
+            if (expertise_ids && expertise_ids.length > 0) {
+                for (let i = 0; i < expertise_ids.length; i++) {
+                    await client.query(`
+                        INSERT INTO project_expertise (project_id, expertise_id, sort_order)
+                        VALUES ($1, $2, $3)
+                    `, [project.id, expertise_ids[i], i]);
                 }
             }
             

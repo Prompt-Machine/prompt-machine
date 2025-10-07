@@ -100,6 +100,25 @@ async function authenticate(req, res, next) {
             });
         }
         
+        // Get user's client memberships
+        const { query } = require('../config/database');
+        const clientsResult = await query(`
+            SELECT 
+                ctm.client_id,
+                ctm.role as team_role,
+                c.name as client_name,
+                c.slug as client_slug,
+                c.owner_id
+            FROM client_team_members ctm
+            JOIN clients c ON c.id = ctm.client_id
+            WHERE ctm.user_id = $1
+            ORDER BY ctm.created_at ASC
+        `, [user.id]);
+        
+        const userClients = clientsResult.rows;
+        const defaultClientId = userClients.length > 0 ? userClients[0].client_id : null;
+        const isClientOwner = userClients.some(c => c.owner_id === user.id);
+        
         // Attach user to request
         req.user = {
             id: user.id,
@@ -107,7 +126,10 @@ async function authenticate(req, res, next) {
             role: user.role,
             first_name: user.first_name,
             last_name: user.last_name,
-            status: user.status
+            status: user.status,
+            user_clients: userClients,
+            default_client_id: defaultClientId,
+            is_client_owner: isClientOwner
         };
         
         // Log authentication

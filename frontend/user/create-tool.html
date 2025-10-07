@@ -126,20 +126,19 @@
                 
                 <div>
                     <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Category
+                        What is your AI's expertise? 
+                        <span class="text-gray-500 text-xs" id="expertiseLimit">(Select up to 1)</span>
                     </label>
-                    <select id="toolCategory" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                        <option value="">Select a category</option>
-                        <option value="Creative Writing">Creative Writing</option>
-                        <option value="Business">Business</option>
-                        <option value="Marketing">Marketing</option>
-                        <option value="Education">Education</option>
-                        <option value="Productivity">Productivity</option>
-                        <option value="Analysis">Analysis</option>
-                        <option value="Entertainment">Entertainment</option>
-                        <option value="Health">Health</option>
-                        <option value="Technical">Technical</option>
+                    
+                    <!-- Selected Expertise Tags -->
+                    <div id="selectedExpertise" class="flex flex-wrap gap-2 mb-3 min-h-[40px]"></div>
+                    
+                    <!-- Expertise Dropdown -->
+                    <select id="expertiseSelect" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">Select an expertise...</option>
+                        <option value="__create_new__" class="font-semibold text-purple-600">+ Create New Expertise</option>
                     </select>
+                    <p class="mt-1 text-xs text-gray-500">Choose the AI's area(s) of expertise</p>
                 </div>
                 
                 <div>
@@ -287,6 +286,35 @@
         </div>
     </main>
 
+    <!-- Custom Expertise Modal -->
+    <div id="customExpertiseModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 max-w-md w-full mx-4">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">Create Custom Expertise</h3>
+            
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Expertise Name <span class="text-red-500">*</span></label>
+                    <input type="text" id="customExpertiseName" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="e.g., Legal Advisor">
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea id="customExpertiseDescription" rows="3" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="Describe the AI's expertise..."></textarea>
+                </div>
+                
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Icon (Font Awesome class)</label>
+                    <input type="text" id="customExpertiseIcon" class="w-full px-3 py-2 border border-gray-300 rounded-lg" placeholder="e.g., fa-gavel" value="fa-star">
+                </div>
+            </div>
+            
+            <div class="mt-6 flex justify-end gap-3">
+                <button onclick="closeCustomExpertiseModal()" class="px-4 py-2 text-gray-700 bg-gray-200 rounded-lg hover:bg-gray-300">Cancel</button>
+                <button onclick="createCustomExpertise()" class="px-4 py-2 text-white bg-purple-600 rounded-lg hover:bg-purple-700">Create Expertise</button>
+            </div>
+        </div>
+    </div>
+
     <!-- Frontend Configuration -->
     <script src="/frontend-config.js"></script>
     
@@ -294,16 +322,222 @@
     <script>
         let currentStep = 1;
         let toolData = {
-            fields: []
+            fields: [],
+            expertise_ids: []
         };
         
-        // Check authentication on load
-        document.addEventListener('DOMContentLoaded', function() {
+        let availableExpertise = [];
+        let selectedExpertise = [];
+        let userPlanLimits = { max_expertise_per_tool: 1, can_create_custom_expertise: false };
+        
+        // Check authentication and load data on page load
+        document.addEventListener('DOMContentLoaded', async function() {
             const token = localStorage.getItem('authToken');
             if (!token) {
                 window.location.href = '/login.html';
+                return;
             }
+            
+            // Load user plan limits
+            await loadUserPlanLimits();
+            
+            // Load available expertise
+            await loadExpertise();
+            
+            // Setup expertise select event listener
+            document.getElementById('expertiseSelect').addEventListener('change', handleExpertiseSelect);
         });
+        
+        // Load user plan limits
+        async function loadUserPlanLimits() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(getApiUrl('/auth/me'), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.user && data.user.subscription && data.user.subscription.plan) {
+                        userPlanLimits = data.user.subscription.plan.limits || userPlanLimits;
+                    }
+                    
+                    // Update UI with limits
+                    const maxExpertise = userPlanLimits.max_expertise_per_tool || 1;
+                    document.getElementById('expertiseLimit').textContent = `(Select up to ${maxExpertise})`;
+                }
+            } catch (error) {
+                console.error('Error loading plan limits:', error);
+            }
+        }
+        
+        // Load expertise from API
+        async function loadExpertise() {
+            try {
+                const response = await fetch(getApiUrl('/expertise'));
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    availableExpertise = data.expertise || [];
+                    
+                    // Populate dropdown
+                    const select = document.getElementById('expertiseSelect');
+                    const createNewOption = select.querySelector('[value="__create_new__"]');
+                    
+                    // Remove old options (except the first and create new)
+                    while (select.options.length > 2) {
+                        select.remove(1);
+                    }
+                    
+                    // Add expertise options
+                    availableExpertise.forEach(exp => {
+                        const option = document.createElement('option');
+                        option.value = exp.id;
+                        option.textContent = exp.name;
+                        option.dataset.expertise = JSON.stringify(exp);
+                        select.insertBefore(option, createNewOption);
+                    });
+                    
+                    // Disable create new if not allowed
+                    if (!userPlanLimits.can_create_custom_expertise) {
+                        createNewOption.disabled = true;
+                        createNewOption.classList.add('text-gray-400');
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading expertise:', error);
+            }
+        }
+        
+        // Handle expertise selection
+        function handleExpertiseSelect(event) {
+            const selectedValue = event.target.value;
+            
+            if (!selectedValue) return;
+            
+            if (selectedValue === '__create_new__') {
+                if (!userPlanLimits.can_create_custom_expertise) {
+                    alert('Your plan does not allow creating custom expertise. Please upgrade to Pro or Enterprise.');
+                    event.target.value = '';
+                    return;
+                }
+                openCustomExpertiseModal();
+                event.target.value = '';
+                return;
+            }
+            
+            // Check if already selected
+            if (selectedExpertise.some(exp => exp.id === selectedValue)) {
+                alert('This expertise is already selected.');
+                event.target.value = '';
+                return;
+            }
+            
+            // Check plan limits
+            const maxExpertise = userPlanLimits.max_expertise_per_tool || 1;
+            if (selectedExpertise.length >= maxExpertise) {
+                alert(`Your plan allows up to ${maxExpertise} expertise per tool. Please upgrade to add more.`);
+                event.target.value = '';
+                return;
+            }
+            
+            // Get selected option data
+            const option = event.target.options[event.target.selectedIndex];
+            const expertiseData = JSON.parse(option.dataset.expertise);
+            
+            // Add to selected
+            selectedExpertise.push(expertiseData);
+            toolData.expertise_ids.push(expertiseData.id);
+            
+            // Update UI
+            renderSelectedExpertise();
+            
+            // Reset select
+            event.target.value = '';
+        }
+        
+        // Render selected expertise tags
+        function renderSelectedExpertise() {
+            const container = document.getElementById('selectedExpertise');
+            container.innerHTML = selectedExpertise.map(exp => `
+                <div class="inline-flex items-center gap-2 bg-purple-100 text-purple-800 px-3 py-1 rounded-full">
+                    <i class="${exp.icon} text-sm"></i>
+                    <span class="text-sm font-medium">${exp.name}</span>
+                    <button onclick="removeExpertise('${exp.id}')" class="hover:bg-purple-200 rounded-full p-1">
+                        <i class="fas fa-times text-xs"></i>
+                    </button>
+                </div>
+            `).join('');
+        }
+        
+        // Remove expertise
+        function removeExpertise(expertiseId) {
+            selectedExpertise = selectedExpertise.filter(exp => exp.id !== expertiseId);
+            toolData.expertise_ids = toolData.expertise_ids.filter(id => id !== expertiseId);
+            renderSelectedExpertise();
+        }
+        
+        // Open custom expertise modal
+        function openCustomExpertiseModal() {
+            document.getElementById('customExpertiseModal').classList.remove('hidden');
+        }
+        
+        // Close custom expertise modal
+        function closeCustomExpertiseModal() {
+            document.getElementById('customExpertiseModal').classList.add('hidden');
+            document.getElementById('customExpertiseName').value = '';
+            document.getElementById('customExpertiseDescription').value = '';
+            document.getElementById('customExpertiseIcon').value = 'fa-star';
+        }
+        
+        // Create custom expertise
+        async function createCustomExpertise() {
+            const name = document.getElementById('customExpertiseName').value.trim();
+            const description = document.getElementById('customExpertiseDescription').value.trim();
+            const icon = document.getElementById('customExpertiseIcon').value.trim();
+            
+            if (!name) {
+                alert('Please enter an expertise name.');
+                return;
+            }
+            
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(getApiUrl('/expertise'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name,
+                        slug: name.toLowerCase().replace(/[^a-z0-9]+/g, '-'),
+                        description,
+                        icon
+                    })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    alert('Custom expertise created successfully!');
+                    
+                    // Add to available expertise
+                    availableExpertise.push(data.expertise);
+                    
+                    // Reload expertise list
+                    await loadExpertise();
+                    
+                    // Close modal
+                    closeCustomExpertiseModal();
+                } else {
+                    const error = await response.json();
+                    alert(error.message || 'Failed to create custom expertise.');
+                }
+            } catch (error) {
+                console.error('Error creating custom expertise:', error);
+                alert('Failed to create custom expertise. Please try again.');
+            }
+        }
         
         // Navigation functions
         function nextStep() {
@@ -347,7 +581,6 @@
                     toolData.name = name;
                     toolData.slug = slug;
                     toolData.description = document.getElementById('toolDescription').value;
-                    toolData.category = document.getElementById('toolCategory').value;
                     toolData.tags = document.getElementById('toolTags').value.split(',').map(t => t.trim());
                     break;
                     

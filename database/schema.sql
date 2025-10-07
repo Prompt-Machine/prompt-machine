@@ -163,6 +163,30 @@ CREATE TABLE project_choices (
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 
+-- AI Expertise types (replaces simple category field)
+CREATE TABLE ai_expertise (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) UNIQUE NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    icon VARCHAR(50),
+    is_default BOOLEAN DEFAULT FALSE,
+    is_active BOOLEAN DEFAULT TRUE,
+    created_by UUID REFERENCES users(id),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Many-to-many relationship between projects and expertise
+CREATE TABLE project_expertise (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    project_id UUID REFERENCES projects(id) ON DELETE CASCADE,
+    expertise_id UUID REFERENCES ai_expertise(id) ON DELETE CASCADE,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(project_id, expertise_id)
+);
+
 -- Deployments
 CREATE TABLE deployments (
     id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
@@ -448,6 +472,10 @@ CREATE INDEX idx_users_status ON users(status);
 CREATE INDEX idx_projects_user_id ON projects(user_id);
 CREATE INDEX idx_projects_slug ON projects(slug);
 CREATE INDEX idx_projects_published ON projects(is_published);
+CREATE INDEX idx_ai_expertise_slug ON ai_expertise(slug);
+CREATE INDEX idx_ai_expertise_is_active ON ai_expertise(is_active);
+CREATE INDEX idx_project_expertise_project_id ON project_expertise(project_id);
+CREATE INDEX idx_project_expertise_expertise_id ON project_expertise(expertise_id);
 CREATE INDEX idx_deployments_subdomain ON deployments(subdomain);
 CREATE INDEX idx_deployments_status ON deployments(status);
 CREATE INDEX idx_subscriptions_user_id ON subscriptions(user_id);
@@ -478,6 +506,8 @@ CREATE TRIGGER update_clients_updated_at BEFORE UPDATE ON clients
 CREATE TRIGGER update_projects_updated_at BEFORE UPDATE ON projects
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_project_fields_updated_at BEFORE UPDATE ON project_fields
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_ai_expertise_updated_at BEFORE UPDATE ON ai_expertise
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 CREATE TRIGGER update_deployments_updated_at BEFORE UPDATE ON deployments
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();

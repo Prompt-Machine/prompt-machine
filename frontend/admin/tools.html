@@ -161,12 +161,9 @@
                             <option value="draft">Draft</option>
                             <option value="archived">Archived</option>
                         </select>
-                        <select id="categoryFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                            <option value="">All Categories</option>
-                            <option value="content">Content Creation</option>
-                            <option value="analysis">Analysis</option>
-                            <option value="coding">Coding</option>
-                            <option value="other">Other</option>
+                        <select id="expertiseFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">All Expertise</option>
+                            <!-- Populated dynamically from API -->
                         </select>
                     </div>
                 </div>
@@ -187,6 +184,29 @@
     
     <script>
         let tools = [];
+        let allExpertise = [];
+        
+        // Load expertise list for filter
+        async function loadExpertise() {
+            try {
+                const response = await fetch(getApiUrl('/expertise'));
+                if (response.ok) {
+                    const data = await response.json();
+                    allExpertise = data.expertise || [];
+                    
+                    // Populate filter dropdown
+                    const filter = document.getElementById('expertiseFilter');
+                    allExpertise.forEach(exp => {
+                        const option = document.createElement('option');
+                        option.value = exp.id;
+                        option.textContent = exp.name;
+                        filter.appendChild(option);
+                    });
+                }
+            } catch (error) {
+                console.error('Error loading expertise:', error);
+            }
+        }
         
         async function loadTools() {
             try {
@@ -246,6 +266,17 @@
                     
                     <p class="text-sm text-gray-600 mb-4 line-clamp-2">${tool.description || 'No description'}</p>
                     
+                    ${tool.expertise && tool.expertise.length > 0 ? `
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            ${tool.expertise.map(exp => `
+                                <span class="inline-flex items-center gap-1 px-2 py-1 bg-purple-100 text-purple-700 text-xs rounded-full">
+                                    <i class="${exp.icon || 'fa-star'} text-xs"></i>
+                                    ${exp.name}
+                                </span>
+                            `).join('')}
+                        </div>
+                    ` : ''}
+                    
                     <div class="flex items-center justify-between text-sm text-gray-500 mb-4">
                         <div class="flex items-center">
                             <i class="fas fa-user mr-2"></i>
@@ -287,6 +318,34 @@
             loadTools();
         }
         
+        function applyFilters() {
+            const searchTerm = document.getElementById('searchTools').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const expertiseFilter = document.getElementById('expertiseFilter').value;
+            
+            const filtered = tools.filter(tool => {
+                // Search filter
+                const matchesSearch = !searchTerm || 
+                    tool.name.toLowerCase().includes(searchTerm) || 
+                    (tool.description && tool.description.toLowerCase().includes(searchTerm));
+                
+                // Status filter
+                const matchesStatus = !statusFilter || tool.status === statusFilter;
+                
+                // Expertise filter
+                const matchesExpertise = !expertiseFilter || 
+                    (tool.expertise && tool.expertise.some(exp => exp.id === expertiseFilter));
+                
+                return matchesSearch && matchesStatus && matchesExpertise;
+            });
+            
+            // Temporarily replace tools for rendering
+            const originalTools = tools;
+            tools = filtered;
+            renderTools();
+            tools = originalTools;
+        }
+        
         function viewTool(id) {
             window.location.href = `/user/tool-details.html?id=${id}`;
         }
@@ -302,11 +361,15 @@
             window.location.href = '/login.html';
         }
         
-        document.getElementById('searchTools').addEventListener('input', () => {
-            renderTools();
-        });
+        document.getElementById('searchTools').addEventListener('input', applyFilters);
+        document.getElementById('statusFilter').addEventListener('change', applyFilters);
+        document.getElementById('expertiseFilter').addEventListener('change', applyFilters);
         
-        loadTools();
+        // Load data on page load
+        (async function() {
+            await loadExpertise();
+            await loadTools();
+        })();
     </script>
 </body>
 </html>

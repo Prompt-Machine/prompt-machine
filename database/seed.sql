@@ -23,6 +23,42 @@ INSERT INTO users (
     true
 );
 
+-- Create default client for admin user
+INSERT INTO clients (
+    id,
+    owner_id,
+    name,
+    slug,
+    description,
+    status
+) VALUES (
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'System Client',
+    'system-client',
+    'Default client for system administrator',
+    'active'
+);
+
+-- Add admin to their own client as owner
+INSERT INTO client_team_members (
+    client_id,
+    user_id,
+    role,
+    joined_at
+) VALUES (
+    '00000000-0000-0000-0000-000000000002'::uuid,
+    '00000000-0000-0000-0000-000000000001'::uuid,
+    'owner',
+    CURRENT_TIMESTAMP
+);
+
+-- Migrate existing admin projects to the system client
+UPDATE projects 
+SET client_id = '00000000-0000-0000-0000-000000000002'::uuid 
+WHERE user_id = '00000000-0000-0000-0000-000000000001'::uuid 
+AND client_id IS NULL;
+
 -- Insert default subscription plans
 INSERT INTO subscription_plans (
     name,
@@ -45,7 +81,7 @@ INSERT INTO subscription_plans (
     0.00,
     'USD',
     '["3 AI tools", "100 executions/month", "Basic analytics", "Community support", "Public marketplace access"]',
-    '{"tools": 3, "executions": 100, "team_members": 1, "storage": "100MB"}',
+    '{"tools": 3, "executions": 100, "team_members": 1, "storage": "100MB", "max_expertise_per_tool": 1, "can_create_custom_expertise": false}',
     0,
     1,
     true
@@ -58,7 +94,7 @@ INSERT INTO subscription_plans (
     299.90,
     'USD',
     '["Unlimited AI tools", "10,000 executions/month", "Advanced analytics", "Priority support", "Custom domains", "Team collaboration", "API access", "Remove branding"]',
-    '{"tools": -1, "executions": 10000, "team_members": 5, "storage": "10GB"}',
+    '{"tools": -1, "executions": 10000, "team_members": 5, "storage": "10GB", "max_expertise_per_tool": 3, "can_create_custom_expertise": true}',
     14,
     2,
     true
@@ -71,11 +107,22 @@ INSERT INTO subscription_plans (
     999.90,
     'USD',
     '["Unlimited everything", "Dedicated support", "Custom integrations", "White-label options", "SLA guarantee", "Advanced security", "Audit logs", "Custom AI models"]',
-    '{"tools": -1, "executions": -1, "team_members": -1, "storage": "100GB"}',
+    '{"tools": -1, "executions": -1, "team_members": -1, "storage": "100GB", "max_expertise_per_tool": 3, "can_create_custom_expertise": true}',
     30,
     3,
     true
 );
+
+-- Insert default AI expertise types
+INSERT INTO ai_expertise (name, slug, description, icon, is_default) VALUES
+('Marketing Expert', 'marketing', 'AI specialized in marketing strategies and content', 'fa-bullhorn', true),
+('Sales Professional', 'sales', 'AI expert in sales techniques and customer relations', 'fa-handshake', true),
+('Technical Writer', 'technical-writer', 'AI specialized in technical documentation', 'fa-file-code', true),
+('Data Analyst', 'data-analyst', 'AI expert in data analysis and insights', 'fa-chart-bar', true),
+('Customer Support', 'customer-support', 'AI specialized in customer service', 'fa-headset', true),
+('Legal Advisor', 'legal', 'AI expert in legal documentation and compliance', 'fa-gavel', true),
+('Financial Analyst', 'finance', 'AI specialized in financial analysis', 'fa-dollar-sign', true),
+('HR Professional', 'hr', 'AI expert in human resources management', 'fa-users', true);
 
 -- Insert system settings
 INSERT INTO system_settings (key, value, type, category, description, is_public) VALUES
