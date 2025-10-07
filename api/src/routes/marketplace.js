@@ -1,10 +1,17 @@
 // Marketplace Routes
-// Handles public tool marketplace
+// Handles public tool marketplace with enhanced security
 
 const express = require('express');
 const { db, query } = require('../config/database');
 const { authenticate, optionalAuth } = require('../middleware/auth');
 const { logger } = require('../utils/logger');
+const { validateRequest, schemas } = require('../middleware/validation');
+const { 
+    validateSortField, 
+    validateOrderDirection,
+    validatePagination,
+    sanitizeInput
+} = require('../utils/security');
 
 const router = express.Router();
 
@@ -101,7 +108,9 @@ router.get('/', optionalAuth, async (req, res) => {
             marketplaceQuery += ' AND ' + conditions.join(' AND ');
         }
         
-        marketplaceQuery += ` ORDER BY ml.${sort} DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
+        // Use secure ORDER BY
+        const safeSortField = validateSortField('marketplace', sort);
+        marketplaceQuery += ` ORDER BY ml.${safeSortField} DESC LIMIT $${paramCount} OFFSET $${paramCount + 1}`;
         queryParams.push(limit, offset);
         
         const result = await query(marketplaceQuery, queryParams);

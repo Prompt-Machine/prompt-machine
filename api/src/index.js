@@ -8,12 +8,15 @@ const compression = require('compression');
 const morgan = require('morgan');
 const rateLimit = require('express-rate-limit');
 const path = require('path');
+const crypto = require('crypto');
 require('dotenv').config();
 
 // Import middleware
 const { authenticate, authorize } = require('./middleware/auth');
 const { errorHandler } = require('./middleware/errorHandler');
 const { validateRequest } = require('./middleware/validation');
+const { csrfProtection, csrfTokenMiddleware } = require('./middleware/csrf');
+const session = require('express-session');
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -116,12 +119,38 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-// Body parsing middleware
-app.use(express.json({ limit: '10mb' }));
-app.use(express.urlencoded({ extended: true, limit: '10mb' }));
+// Session configuration (required for CSRF)
+app.use(session({
+    secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
+    resave: false,
+    saveUninitialized: false,
+    cookie: {
+        secure: process.env.NODE_ENV === 'production',
+        httpOnly: true,
+        sameSite: 'strict',
+        maxAge: 24 * 60 * 60 * 1000 // 24 hours
+    }
+}));
+
+// Body parsing middleware with enhanced limits
+app.use(express.json({ 
+    limit: '10mb',
+    verify: (req, res, buf) => {
+        req.rawBody = buf.toString('utf8');
+    }
+}));
+app.use(express.urlencoded({ 
+    extended: true, 
+    limit: '10mb',
+    parameterLimit: 10000
+}));
 
 // Compression middleware
 app.use(compression());
+
+// CSRF Protection middleware
+app.use(csrfProtection());
+app.use(csrfTokenMiddleware);
 
 // Logging middleware
 if (process.env.NODE_ENV !== 'test') {

@@ -1,5 +1,5 @@
 // Client Routes
-// Handles B2B client organization management
+// Handles B2B client organization management with enhanced security
 
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
@@ -9,6 +9,11 @@ const { validateRequest, schemas, validateUUID } = require('../middleware/valida
 const { invalidateCache } = require('../config/redis');
 const { sendEmail } = require('../services/emailService');
 const { logger } = require('../utils/logger');
+const { 
+    validateSortField, 
+    validateOrderDirection,
+    sanitizeInput
+} = require('../utils/security');
 
 const router = express.Router();
 
@@ -76,10 +81,13 @@ router.get('/', async (req, res) => {
             clientsQuery += ' WHERE ' + conditions.join(' AND ');
         }
         
-        // Add GROUP BY and ORDER BY
+        // Add GROUP BY and ORDER BY with secure validation
+        const safeSortField = validateSortField('clients', sort);
+        const safeOrderDirection = validateOrderDirection(order);
+        
         clientsQuery += ` 
             GROUP BY c.id, u.email, u.first_name, u.last_name
-            ORDER BY c.${sort} ${order.toUpperCase()}
+            ORDER BY c.${safeSortField} ${safeOrderDirection}
             LIMIT $${paramCount} OFFSET $${paramCount + 1}
         `;
         

@@ -1,155 +1,354 @@
-// Validation Middleware
-// Request validation using Joi
+// Enhanced Validation Middleware
+// Comprehensive request validation with security features
 
 const Joi = require('joi');
 const { logger } = require('../utils/logger');
+const path = require('path');
+const { 
+    isValidUUID, 
+    isValidEmail, 
+    isStrongPassword, 
+    isValidPhoneNumber,
+    isValidURL,
+    isValidHexColor,
+    isValidSubdomain,
+    sanitizeInput,
+    sanitizeHTML,
+    sanitizeText
+} = require('../utils/security');
 
-// Custom validation schemas
+// Custom Joi extensions for security validation
+const customJoi = Joi.extend((joi) => ({
+    type: 'string',
+    base: joi.string(),
+    messages: {
+        'string.validUUID': '{{#label}} must be a valid UUID',
+        'string.strongPassword': '{{#label}} must contain at least 8 characters with uppercase, lowercase, number and special character',
+        'string.phone': '{{#label}} must be a valid phone number',
+        'string.hexColor': '{{#label}} must be a valid hex color code',
+        'string.subdomain': '{{#label}} must be a valid subdomain',
+        'string.safeText': '{{#label}} contains invalid characters',
+        'string.safeHTML': '{{#label}} contains unsafe HTML content'
+    },
+    rules: {
+        validUUID: {
+            validate(value, helpers) {
+                if (!isValidUUID(value)) {
+                    return helpers.error('string.validUUID');
+                }
+                return value;
+            }
+        },
+        strongPassword: {
+            validate(value, helpers) {
+                if (!isStrongPassword(value)) {
+                    return helpers.error('string.strongPassword');
+                }
+                return value;
+            }
+        },
+        phone: {
+            validate(value, helpers) {
+                if (!isValidPhoneNumber(value)) {
+                    return helpers.error('string.phone');
+                }
+                return value;
+            }
+        },
+        hexColor: {
+            validate(value, helpers) {
+                if (!isValidHexColor(value)) {
+                    return helpers.error('string.hexColor');
+                }
+                return value;
+            }
+        },
+        subdomain: {
+            validate(value, helpers) {
+                if (!isValidSubdomain(value)) {
+                    return helpers.error('string.subdomain');
+                }
+                return value;
+            }
+        },
+        safeText: {
+            validate(value, helpers) {
+                return sanitizeText(value);
+            }
+        },
+        safeHTML: {
+            validate(value, helpers) {
+                return sanitizeHTML(value);
+            }
+        }
+    }
+}));
+
+// Comprehensive validation schemas with security
 const schemas = {
-    // User schemas
-    userCreate: Joi.object({
-        email: Joi.string().email().required(),
-        password: Joi.string().min(8).required(),
-        first_name: Joi.string().min(1).max(100).required(),
-        last_name: Joi.string().min(1).max(100).required(),
-        company: Joi.string().max(255).optional(),
-        phone: Joi.string().max(20).optional()
+    // User schemas with enhanced security
+    userCreate: customJoi.object({
+        email: customJoi.string().email().lowercase().trim().max(255).required(),
+        password: customJoi.string().strongPassword().required(),
+        first_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).required(),
+        last_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).required(),
+        company: customJoi.string().trim().max(255).safeText().optional(),
+        phone: customJoi.string().phone().optional()
     }),
     
-    userUpdate: Joi.object({
-        first_name: Joi.string().min(1).max(100).optional(),
-        last_name: Joi.string().min(1).max(100).optional(),
-        company: Joi.string().max(255).optional(),
-        phone: Joi.string().max(20).optional(),
-        avatar_url: Joi.string().uri().optional(),
-        timezone: Joi.string().max(50).optional(),
-        language: Joi.string().max(10).optional()
+    userUpdate: customJoi.object({
+        first_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).optional(),
+        last_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).optional(),
+        company: customJoi.string().trim().max(255).safeText().optional(),
+        phone: customJoi.string().phone().optional(),
+        avatar_url: customJoi.string().uri({scheme: ['http', 'https']}).max(500).optional(),
+        timezone: customJoi.string().max(50).pattern(/^[A-Za-z_\/]+$/).optional(),
+        language: customJoi.string().max(10).pattern(/^[a-z]{2}(-[A-Z]{2})?$/).optional()
     }),
     
-    // Project schemas
-    projectCreate: Joi.object({
-        name: Joi.string().min(1).max(255).required(),
-        slug: Joi.string().min(1).max(255).required(),
-        description: Joi.string().max(1000).optional(),
-        prompt_system: Joi.string().max(5000).required(),
-        prompt_template: Joi.string().max(5000).required(),
-        category: Joi.string().max(100).optional(),
-        tags: Joi.array().items(Joi.string()).optional(),
-        is_public: Joi.boolean().optional(),
-        settings: Joi.object().optional()
+    passwordChange: customJoi.object({
+        current_password: customJoi.string().required(),
+        new_password: customJoi.string().strongPassword().required(),
+        confirm_password: customJoi.string().valid(customJoi.ref('new_password')).required()
     }),
     
-    projectUpdate: Joi.object({
-        name: Joi.string().min(1).max(255).optional(),
-        description: Joi.string().max(1000).optional(),
-        prompt_system: Joi.string().max(5000).optional(),
-        prompt_template: Joi.string().max(5000).optional(),
-        category: Joi.string().max(100).optional(),
-        tags: Joi.array().items(Joi.string()).optional(),
-        is_public: Joi.boolean().optional(),
-        is_published: Joi.boolean().optional(),
-        settings: Joi.object().optional()
+    // Project schemas with content sanitization
+    projectCreate: customJoi.object({
+        name: customJoi.string().trim().min(1).max(255).safeText().required(),
+        slug: customJoi.string().trim().min(1).max(255).pattern(/^[a-z0-9-]+$/).required(),
+        description: customJoi.string().max(1000).safeHTML().optional(),
+        prompt_system: customJoi.string().max(5000).safeText().required(),
+        prompt_template: customJoi.string().max(5000).safeText().required(),
+        category: customJoi.string().max(100).pattern(/^[a-zA-Z0-9\s-]+$/).optional(),
+        tags: customJoi.array().items(customJoi.string().max(50).safeText()).max(20).optional(),
+        is_public: customJoi.boolean().optional(),
+        settings: customJoi.object().max(50).optional(),
+        client_id: customJoi.string().validUUID().optional()
     }),
     
-    // Field schemas
-    fieldCreate: Joi.object({
-        field_type: Joi.string().valid('text', 'textarea', 'number', 'select', 'radio', 'checkbox', 'date', 'file').required(),
-        field_name: Joi.string().min(1).max(100).required(),
-        field_label: Joi.string().min(1).max(255).required(),
-        field_placeholder: Joi.string().max(255).optional(),
-        field_description: Joi.string().max(500).optional(),
-        field_required: Joi.boolean().optional(),
-        field_validation: Joi.object().optional(),
-        field_options: Joi.array().optional(),
-        field_default_value: Joi.string().optional(),
-        field_weight: Joi.number().min(0).max(100).optional(),
-        is_premium: Joi.boolean().optional(),
-        sort_order: Joi.number().integer().min(0).optional()
+    projectUpdate: customJoi.object({
+        name: customJoi.string().trim().min(1).max(255).safeText().optional(),
+        description: customJoi.string().max(1000).safeHTML().optional(),
+        prompt_system: customJoi.string().max(5000).safeText().optional(),
+        prompt_template: customJoi.string().max(5000).safeText().optional(),
+        category: customJoi.string().max(100).pattern(/^[a-zA-Z0-9\s-]+$/).optional(),
+        tags: customJoi.array().items(customJoi.string().max(50).safeText()).max(20).optional(),
+        is_public: customJoi.boolean().optional(),
+        is_published: customJoi.boolean().optional(),
+        settings: customJoi.object().max(50).optional()
     }),
     
-    // Deployment schemas
-    deploymentCreate: Joi.object({
-        project_id: Joi.string().uuid().required(),
-        subdomain: Joi.string().min(1).max(100).required(),
-        custom_domain: Joi.string().max(255).optional(),
-        deployment_config: Joi.object().optional()
+    // Field schemas with validation
+    fieldCreate: customJoi.object({
+        field_type: customJoi.string().valid('text', 'textarea', 'number', 'select', 'radio', 'checkbox', 'date', 'file').required(),
+        field_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z0-9_]+$/).required(),
+        field_label: customJoi.string().trim().min(1).max(255).safeText().required(),
+        field_placeholder: customJoi.string().max(255).safeText().optional(),
+        field_description: customJoi.string().max(500).safeText().optional(),
+        field_required: customJoi.boolean().optional(),
+        field_validation: customJoi.object().max(20).optional(),
+        field_options: customJoi.array().max(100).optional(),
+        field_default_value: customJoi.string().max(500).safeText().optional(),
+        field_weight: customJoi.number().min(0).max(100).optional(),
+        is_premium: customJoi.boolean().optional(),
+        sort_order: customJoi.number().integer().min(0).max(999).optional()
     }),
     
-    // Client schemas
-    clientCreate: Joi.object({
-        name: Joi.string().min(1).max(255).required(),
-        slug: Joi.string().min(1).max(255).required(),
-        description: Joi.string().max(1000).optional(),
-        website: Joi.string().uri().optional(),
-        logo_url: Joi.string().uri().optional(),
-        primary_color: Joi.string().pattern(/^#[0-9A-F]{6}$/i).optional(),
-        secondary_color: Joi.string().pattern(/^#[0-9A-F]{6}$/i).optional(),
-        custom_domain: Joi.string().max(255).optional(),
-        usage_quota: Joi.number().integer().min(0).optional()
+    // Deployment schemas with subdomain validation
+    deploymentCreate: customJoi.object({
+        project_id: customJoi.string().validUUID().required(),
+        subdomain: customJoi.string().subdomain().required(),
+        custom_domain: customJoi.string().max(255).domain().optional(),
+        deployment_config: customJoi.object().max(20).optional(),
+        ssl_enabled: customJoi.boolean().default(true)
     }),
     
-    // Subscription schemas
-    subscriptionCreate: Joi.object({
-        plan_id: Joi.string().uuid().required(),
-        billing_cycle: Joi.string().valid('monthly', 'yearly').required(),
-        payment_method_id: Joi.string().optional(),
-        processor: Joi.string().valid('stripe', 'square', 'paypal').required()
+    // Client schemas with enhanced validation
+    clientCreate: customJoi.object({
+        name: customJoi.string().trim().min(1).max(255).safeText().required(),
+        slug: customJoi.string().trim().min(1).max(255).pattern(/^[a-z0-9-]+$/).required(),
+        description: customJoi.string().max(1000).safeHTML().optional(),
+        website: customJoi.string().uri({scheme: ['http', 'https']}).optional(),
+        logo_url: customJoi.string().uri({scheme: ['http', 'https']}).optional(),
+        primary_color: customJoi.string().hexColor().optional(),
+        secondary_color: customJoi.string().hexColor().optional(),
+        custom_domain: customJoi.string().max(255).domain().optional(),
+        usage_quota: customJoi.number().integer().min(0).max(1000000).optional()
     }),
     
-    // Payment schemas
-    paymentProcess: Joi.object({
-        amount: Joi.number().positive().required(),
-        currency: Joi.string().length(3).default('USD'),
-        payment_method_id: Joi.string().required(),
-        processor: Joi.string().valid('stripe', 'square', 'paypal').required(),
-        description: Joi.string().max(500).optional(),
-        metadata: Joi.object().optional()
+    clientUpdate: customJoi.object({
+        name: customJoi.string().trim().min(1).max(255).safeText().optional(),
+        description: customJoi.string().max(1000).safeHTML().optional(),
+        website: customJoi.string().uri({scheme: ['http', 'https']}).optional(),
+        logo_url: customJoi.string().uri({scheme: ['http', 'https']}).optional(),
+        primary_color: customJoi.string().hexColor().optional(),
+        secondary_color: customJoi.string().hexColor().optional(),
+        custom_domain: customJoi.string().max(255).domain().optional(),
+        usage_quota: customJoi.number().integer().min(0).max(1000000).optional()
+    }),
+    
+    // Subscription schemas with payment validation
+    subscriptionCreate: customJoi.object({
+        plan_id: customJoi.string().validUUID().required(),
+        billing_cycle: customJoi.string().valid('monthly', 'yearly').required(),
+        payment_method_id: customJoi.string().max(255).optional(),
+        processor: customJoi.string().valid('stripe', 'square', 'paypal').required()
+    }),
+    
+    subscriptionUpdate: customJoi.object({
+        billing_cycle: customJoi.string().valid('monthly', 'yearly').optional(),
+        payment_method_id: customJoi.string().max(255).optional()
+    }),
+    
+    // Payment schemas with strict validation
+    paymentProcess: customJoi.object({
+        amount: customJoi.number().positive().precision(2).max(1000000).required(),
+        currency: customJoi.string().length(3).uppercase().default('USD'),
+        payment_method_id: customJoi.string().max(255).required(),
+        processor: customJoi.string().valid('stripe', 'square', 'paypal').required(),
+        description: customJoi.string().max(500).safeText().optional(),
+        metadata: customJoi.object().max(10).optional()
     }),
     
     // Support ticket schemas
-    ticketCreate: Joi.object({
-        subject: Joi.string().min(1).max(255).required(),
-        description: Joi.string().min(10).max(5000).required(),
-        category: Joi.string().max(100).optional(),
-        priority: Joi.string().valid('low', 'medium', 'high', 'urgent').default('medium'),
-        tags: Joi.array().items(Joi.string()).optional()
+    ticketCreate: customJoi.object({
+        subject: customJoi.string().trim().min(1).max(255).safeText().required(),
+        description: customJoi.string().min(10).max(5000).safeHTML().required(),
+        category: customJoi.string().max(100).pattern(/^[a-zA-Z0-9\s-]+$/).optional(),
+        priority: customJoi.string().valid('low', 'medium', 'high', 'urgent').default('medium'),
+        tags: customJoi.array().items(customJoi.string().max(50).safeText()).max(10).optional()
     }),
     
-    // Analytics schemas
-    trackEvent: Joi.object({
-        event_type: Joi.string().max(100).required(),
-        event_category: Joi.string().max(100).optional(),
-        event_action: Joi.string().max(255).optional(),
-        event_label: Joi.string().optional(),
-        event_value: Joi.number().optional(),
-        metadata: Joi.object().optional()
+    ticketUpdate: customJoi.object({
+        status: customJoi.string().valid('open', 'pending', 'resolved', 'closed').optional(),
+        priority: customJoi.string().valid('low', 'medium', 'high', 'urgent').optional(),
+        assigned_to: customJoi.string().validUUID().optional()
     }),
     
-    // Query parameters
-    pagination: Joi.object({
-        page: Joi.number().integer().min(1).default(1),
-        limit: Joi.number().integer().min(1).max(100).default(20),
-        sort: Joi.string().max(50).optional(),
-        order: Joi.string().valid('asc', 'desc').default('desc')
+    // Analytics schemas with sanitization
+    trackEvent: customJoi.object({
+        tool_id: customJoi.string().validUUID().optional(),
+        subdomain: customJoi.string().subdomain().optional(),
+        event_type: customJoi.string().max(100).pattern(/^[a-zA-Z0-9_]+$/).required(),
+        event_category: customJoi.string().max(100).pattern(/^[a-zA-Z0-9_]+$/).optional(),
+        event_action: customJoi.string().max(255).safeText().optional(),
+        event_label: customJoi.string().max(255).safeText().optional(),
+        event_value: customJoi.number().min(0).optional(),
+        metadata: customJoi.object().max(20).optional()
     }),
     
-    search: Joi.object({
-        q: Joi.string().min(1).max(255).optional(),
-        category: Joi.string().max(100).optional(),
-        status: Joi.string().max(50).optional(),
-        from: Joi.date().iso().optional(),
-        to: Joi.date().iso().optional()
+    // Query parameters with strict validation
+    pagination: customJoi.object({
+        page: customJoi.number().integer().min(1).max(10000).default(1),
+        limit: customJoi.number().integer().min(1).max(100).default(20),
+        sort: customJoi.string().max(50).pattern(/^[a-zA-Z0-9_]+$/).optional(),
+        order: customJoi.string().valid('asc', 'desc', 'ASC', 'DESC').insensitive().default('desc')
+    }),
+    
+    search: customJoi.object({
+        q: customJoi.string().trim().min(1).max(255).safeText().optional(),
+        search: customJoi.string().trim().min(1).max(255).safeText().optional(),
+        category: customJoi.string().max(100).pattern(/^[a-zA-Z0-9\s-]+$/).optional(),
+        status: customJoi.string().max(50).pattern(/^[a-zA-Z0-9_]+$/).optional(),
+        period: customJoi.string().valid('7d', '30d', '90d', '1y').optional(),
+        from: customJoi.date().iso().optional(),
+        to: customJoi.date().iso().min(customJoi.ref('from')).optional(),
+        role: customJoi.string().valid('user', 'admin', 'superadmin').optional(),
+        tool_id: customJoi.string().validUUID().optional()
+    }),
+    
+    // Auth schemas
+    login: customJoi.object({
+        email: customJoi.string().email().lowercase().trim().required(),
+        password: customJoi.string().required(),
+        remember_me: customJoi.boolean().optional()
+    }),
+    
+    register: customJoi.object({
+        email: customJoi.string().email().lowercase().trim().max(255).required(),
+        password: customJoi.string().strongPassword().required(),
+        confirm_password: customJoi.string().valid(customJoi.ref('password')).required(),
+        first_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).required(),
+        last_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).required(),
+        company: customJoi.string().trim().max(255).safeText().optional(),
+        phone: customJoi.string().phone().optional(),
+        terms_accepted: customJoi.boolean().valid(true).required()
+    }),
+    
+    forgotPassword: customJoi.object({
+        email: customJoi.string().email().lowercase().trim().required()
+    }),
+    
+    resetPassword: customJoi.object({
+        token: customJoi.string().length(64).hex().required(),
+        password: customJoi.string().strongPassword().required(),
+        confirm_password: customJoi.string().valid(customJoi.ref('password')).required()
+    }),
+    
+    // Email verification
+    verifyEmail: customJoi.object({
+        token: customJoi.string().length(64).hex().required()
+    }),
+    
+    // Team member invitation
+    inviteMember: customJoi.object({
+        email: customJoi.string().email().lowercase().trim().required(),
+        role: customJoi.string().valid('viewer', 'member', 'admin').default('member'),
+        permissions: customJoi.array().items(customJoi.string().max(50)).max(20).optional()
+    }),
+    
+    // File upload validation
+    fileUpload: customJoi.object({
+        fieldname: customJoi.string().required(),
+        originalname: customJoi.string().max(255).required(),
+        mimetype: customJoi.string().valid(
+            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
+            'application/pdf', 'text/plain', 'text/csv', 'application/json',
+            'application/vnd.ms-excel', 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+        ).required(),
+        size: customJoi.number().max(10485760).required() // 10MB max
+    }),
+    
+    // Settings update
+    settingUpdate: customJoi.object({
+        value: customJoi.alternatives().try(
+            customJoi.string().max(1000),
+            customJoi.number(),
+            customJoi.boolean(),
+            customJoi.object().max(20)
+        ).required(),
+        type: customJoi.string().valid('string', 'integer', 'boolean', 'json').required()
+    }),
+    
+    // Billing schemas
+    billingAddress: customJoi.object({
+        line1: customJoi.string().trim().max(255).safeText().required(),
+        line2: customJoi.string().trim().max(255).safeText().optional(),
+        city: customJoi.string().trim().max(100).safeText().required(),
+        state: customJoi.string().trim().max(100).safeText().required(),
+        postal_code: customJoi.string().trim().max(20).pattern(/^[A-Z0-9\s-]+$/i).required(),
+        country: customJoi.string().length(2).uppercase().required()
+    }),
+    
+    // Cancel subscription
+    cancelSubscription: customJoi.object({
+        reason: customJoi.string().valid('too_expensive', 'not_using', 'missing_features', 'other').required(),
+        feedback: customJoi.string().max(1000).safeText().optional(),
+        immediate: customJoi.boolean().default(false)
     })
 };
 
-// Validation middleware factory
+// Enhanced validation middleware factory
 function validateRequest(schema, source = 'body') {
     return (req, res, next) => {
-        const data = source === 'query' ? req.query : req[source];
+        const data = source === 'query' ? req.query : 
+                     source === 'params' ? req.params : req[source];
         
+        // Validate against schema
         const { error, value } = schema.validate(data, {
             abortEarly: false,
-            stripUnknown: true
+            stripUnknown: true,
+            convert: true
         });
         
         if (error) {
@@ -163,7 +362,8 @@ function validateRequest(schema, source = 'body') {
                 url: req.originalUrl,
                 method: req.method,
                 errors,
-                user: req.user ? req.user.email : 'anonymous'
+                user: req.user ? req.user.email : 'anonymous',
+                ip: req.ip
             });
             
             return res.status(400).json({
@@ -174,18 +374,25 @@ function validateRequest(schema, source = 'body') {
         }
         
         // Replace request data with validated and sanitized data
-        req[source] = value;
+        if (source === 'query') {
+            req.query = value;
+        } else if (source === 'params') {
+            req.params = value;
+        } else {
+            req[source] = value;
+        }
+        
         next();
     };
 }
 
-// Validate UUID parameter
+// Validate UUID parameter with enhanced checking
 function validateUUID(paramName = 'id') {
     return (req, res, next) => {
         const uuid = req.params[paramName];
-        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
         
-        if (!uuidRegex.test(uuid)) {
+        if (!isValidUUID(uuid)) {
+            logger.warn(`Invalid UUID attempted: ${uuid} for param ${paramName}`);
             return res.status(400).json({
                 error: 'Invalid ID',
                 message: `The provided ${paramName} is not a valid UUID`
@@ -196,13 +403,12 @@ function validateUUID(paramName = 'id') {
     };
 }
 
-// Validate email
+// Enhanced email validation
 function validateEmail(email) {
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    return emailRegex.test(email);
+    return isValidEmail(email);
 }
 
-// Validate password strength
+// Enhanced password validation
 function validatePassword(password) {
     const minLength = parseInt(process.env.PASSWORD_MIN_LENGTH) || 8;
     
@@ -211,49 +417,32 @@ function validatePassword(password) {
         uppercase: /[A-Z]/.test(password),
         lowercase: /[a-z]/.test(password),
         number: /\d/.test(password),
-        special: /[!@#$%^&*(),.?":{}|<>]/.test(password)
+        special: /[@$!%*?&]/.test(password)
     };
     
     const strength = Object.values(checks).filter(Boolean).length;
-    const isValid = checks.length && checks.uppercase && checks.lowercase && checks.number;
+    const isValid = checks.length && checks.uppercase && checks.lowercase && checks.number && checks.special;
     
     return {
         isValid,
-        strength: strength === 5 ? 'strong' : strength >= 3 ? 'medium' : 'weak',
-        checks
+        strength: strength === 5 ? 'strong' : strength >= 4 ? 'medium' : 'weak',
+        checks,
+        message: isValid ? 'Password is strong' : 'Password must contain uppercase, lowercase, number and special character'
     };
 }
 
-// Sanitize user input
-function sanitizeInput(input) {
-    if (typeof input !== 'string') return input;
-    
-    // Remove null bytes
-    input = input.replace(/\0/g, '');
-    
-    // Trim whitespace
-    input = input.trim();
-    
-    // Escape HTML entities
-    const htmlEntities = {
-        '<': '&lt;',
-        '>': '&gt;',
-        '"': '&quot;',
-        "'": '&#x27;',
-        '/': '&#x2F;'
-    };
-    
-    input = input.replace(/[<>"'\/]/g, (match) => htmlEntities[match]);
-    
-    return input;
-}
-
-// Validate file upload
+// Enhanced file upload validation
 function validateFileUpload(options = {}) {
     const {
         maxSize = parseInt(process.env.MAX_FILE_SIZE) || 10485760, // 10MB default
-        allowedTypes = ['image/jpeg', 'image/png', 'image/gif', 'application/pdf'],
-        allowedExtensions = ['.jpg', '.jpeg', '.png', '.gif', '.pdf']
+        allowedTypes = [
+            'image/jpeg', 'image/jpg', 'image/png', 'image/gif', 'image/webp',
+            'application/pdf', 'text/plain', 'text/csv', 'application/json'
+        ],
+        allowedExtensions = [
+            '.jpg', '.jpeg', '.png', '.gif', '.webp',
+            '.pdf', '.txt', '.csv', '.json'
+        ]
     } = options;
     
     return (req, res, next) => {
@@ -261,11 +450,13 @@ function validateFileUpload(options = {}) {
             return next();
         }
         
-        const files = req.files || [req.file];
+        const files = Array.isArray(req.files) ? req.files : 
+                      req.files ? Object.values(req.files).flat() : [req.file];
         
         for (const file of files) {
             // Check file size
             if (file.size > maxSize) {
+                logger.warn(`File upload too large: ${file.size} bytes from ${req.ip}`);
                 return res.status(400).json({
                     error: 'File too large',
                     message: `File size must not exceed ${maxSize / 1048576}MB`
@@ -273,7 +464,8 @@ function validateFileUpload(options = {}) {
             }
             
             // Check file type
-            if (!allowedTypes.includes(file.mimetype)) {
+            if (!allowedTypes.includes(file.mimetype.toLowerCase())) {
+                logger.warn(`Invalid file type uploaded: ${file.mimetype} from ${req.ip}`);
                 return res.status(400).json({
                     error: 'Invalid file type',
                     message: `Allowed file types: ${allowedTypes.join(', ')}`
@@ -283,9 +475,20 @@ function validateFileUpload(options = {}) {
             // Check file extension
             const ext = path.extname(file.originalname).toLowerCase();
             if (!allowedExtensions.includes(ext)) {
+                logger.warn(`Invalid file extension uploaded: ${ext} from ${req.ip}`);
                 return res.status(400).json({
                     error: 'Invalid file extension',
                     message: `Allowed extensions: ${allowedExtensions.join(', ')}`
+                });
+            }
+            
+            // Additional security: check for double extensions
+            const doubleExtPattern = /\.(php|exe|sh|bat|cmd|com|cgi|jar|app|deb|rpm)[.\s]/i;
+            if (doubleExtPattern.test(file.originalname)) {
+                logger.error(`Suspicious filename detected: ${file.originalname} from ${req.ip}`);
+                return res.status(400).json({
+                    error: 'Invalid filename',
+                    message: 'Filename contains suspicious patterns'
                 });
             }
         }
@@ -294,12 +497,31 @@ function validateFileUpload(options = {}) {
     };
 }
 
+// Validate query parameters for list endpoints
+function validateQueryParams(allowedSortFields = []) {
+    return validateRequest(schemas.pagination.append({
+        sort: customJoi.string().valid(...allowedSortFields).optional()
+    }), 'query');
+}
+
+// Rate limit key generator for validation errors
+function getValidationErrorKey(req) {
+    return `validation_error:${req.ip}`;
+}
+
 module.exports = {
     schemas,
+    customJoi,
     validateRequest,
     validateUUID,
     validateEmail,
     validatePassword,
+    validateFileUpload,
+    validateQueryParams,
+    getValidationErrorKey,
+    
+    // Export individual sanitization functions
     sanitizeInput,
-    validateFileUpload
+    sanitizeHTML,
+    sanitizeText
 };

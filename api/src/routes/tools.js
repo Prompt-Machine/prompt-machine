@@ -9,6 +9,13 @@ const { validateRequest, schemas, validateUUID } = require('../middleware/valida
 const { invalidateCache } = require('../config/redis');
 const { generateToolFromAI } = require('../services/aiService');
 const { logger } = require('../utils/logger');
+const { 
+    validateSortField, 
+    validateOrderDirection,
+    validatePagination,
+    sanitizeInput,
+    sanitizeHTML
+} = require('../utils/security');
 
 const router = express.Router();
 
@@ -84,10 +91,13 @@ router.get('/', async (req, res) => {
             toolsQuery += ' WHERE ' + conditions.join(' AND ');
         }
         
-        // Add GROUP BY
+        // Add GROUP BY with secure ORDER BY
+        const safeSortField = validateSortField('projects', sort);
+        const safeOrderDirection = validateOrderDirection(order);
+        
         toolsQuery += ` 
             GROUP BY p.id, u.email, u.first_name, u.last_name, d.subdomain, d.custom_domain
-            ORDER BY p.${sort} ${order.toUpperCase()}
+            ORDER BY p.${safeSortField} ${safeOrderDirection}
             LIMIT $${paramCount} OFFSET $${paramCount + 1}
         `;
         
