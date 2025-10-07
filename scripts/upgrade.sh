@@ -1,10 +1,14 @@
 #!/bin/bash
 
 # Prompt Machine v3.0.0rc - Ubuntu Server Upgrade Script
-# This script safely upgrades the Prompt Machine application on Ubuntu servers
+# Production-grade upgrade script with comprehensive safety measures
 # Usage: ./upgrade.sh [--force] [--skip-backup]
 
 set -euo pipefail
+IFS=$'\n\t'  # Set secure Internal Field Separator
+
+# Script version for compatibility checking
+SCRIPT_VERSION="3.0.0rc"
 
 # Configuration
 APP_DIR="/opt/prompt-machine"
@@ -64,18 +68,16 @@ info() {
     echo -e "${BLUE}[$(date +'%Y-%m-%d %H:%M:%S')] $1${NC}" | tee -a "$LOG_FILE"
 }
 
-# Check if running as root
-check_root() {
+# Check if running with proper privileges
+check_privileges() {
+    # Allow running as root or with sudo
     if [[ $EUID -eq 0 ]]; then
-        error "This script should not be run as root"
-        exit 1
-    fi
-}
-
-# Check if user can sudo
-check_sudo() {
-    if ! sudo -n true 2>/dev/null; then
-        error "This script requires sudo privileges"
+        info "Running as root user"
+    elif sudo -n true 2>/dev/null; then
+        info "Running with sudo privileges"
+    else
+        error "This script requires root or sudo privileges"
+        error "Please run as: sudo $0"
         exit 1
     fi
 }
@@ -156,16 +158,34 @@ create_backup() {
     if command -v pg_dump >/dev/null 2>&1; then
         log "Backing up database..."
         
-        # Load database credentials from .env
+        # Securely load database credentials from .env
         if [[ -f "$APP_DIR/.env" ]]; then
-            DB_HOST=$(grep "^DB_HOST=" "$APP_DIR/.env" | cut -d'=' -f2)
-            DB_NAME=$(grep "^DB_NAME=" "$APP_DIR/.env" | cut -d'=' -f2)
-            DB_USER=$(grep "^DB_USER=" "$APP_DIR/.env" | cut -d'=' -f2)
-            DB_PASSWORD=$(grep "^DB_PASSWORD=" "$APP_DIR/.env" | cut -d'=' -f2)
-            DB_PORT=$(grep "^DB_PORT=" "$APP_DIR/.env" | cut -d'=' -f2)
-            
-            PGPASSWORD="$DB_PASSWORD" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME" > "$backup_path/database.sql" 2>/dev/null || \
-                warn "Database backup failed - continuing anyway"
+            # Use a subshell to prevent credential exposure
+            (
+                set +x  # Disable command tracing
+                # Read credentials without exposing them in process list
+                while IFS='=' read -r key value; do
+                    case "$key" in
+                        DB_HOST) DB_HOST="$value" ;;
+                        DB_NAME) DB_NAME="$value" ;;
+                        DB_USER) DB_USER="$value" ;;
+                        DB_PASSWORD) DB_PASSWORD="$value" ;;
+                        DB_PORT) DB_PORT="$value" ;;
+                    esac
+                done < <(grep -E "^(DB_HOST|DB_NAME|DB_USER|DB_PASSWORD|DB_PORT)=" "$APP_DIR/.env")
+                
+                # Create .pgpass file for secure authentication
+                local pgpass_file=$(mktemp -t pgpass.XXXXXX)
+                chmod 600 "$pgpass_file"
+                echo "${DB_HOST}:${DB_PORT}:${DB_NAME}:${DB_USER}:${DB_PASSWORD}" > "$pgpass_file"
+                
+                # Use .pgpass for authentication instead of PGPASSWORD
+                PGPASSFILE="$pgpass_file" pg_dump -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" "$DB_NAME" > "$backup_path/database.sql" 2>/dev/null || \
+                    warn "Database backup failed - continuing anyway"
+                
+                # Clean up
+                rm -f "$pgpass_file"
+            )
         else
             warn "Cannot find .env file, skipping database backup"
         fi
@@ -216,8 +236,9 @@ pull_changes() {
         sudo -u "$APP_USER" mv "$APP_DIR/ecosystem.config.cjs" "$APP_DIR/ecosystem.local.cjs"
     fi
     
-    # All git operations as app user
-    sudo -u "$APP_USER" bash -c "
+    # All git operations as app user with error handling
+    if ! sudo -u "$APP_USER" bash -c "
+        set -e
         cd $APP_DIR
         
         # Create secure temp file for .env backup (prevents symlink attacks)
@@ -228,21 +249,45 @@ pull_changes() {
             cp .env \"\$SECURE_BACKUP\"
         fi
         
-        # Stash any local changes (excluding .env which we already backed up)
-        if ! git diff --quiet; then
-            echo 'Local changes detected, stashing them (excluding .env)...'
-            git stash push -m 'Auto-stash before upgrade $(date)' -- ':!.env'
+        # Check for uncommitted changes
+        if ! git diff --quiet || ! git diff --cached --quiet; then
+            echo 'Local changes detected, stashing them...'
+            git stash push -m 'Auto-stash before upgrade $(date +%Y%m%d_%H%M%S)' -- ':!.env' ':!.gitignore' || {
+                echo 'Failed to stash changes'
+                exit 1
+            }
         fi
         
-        # Pull latest changes
-        git pull origin main
+        # Fetch and verify remote
+        git fetch origin --tags --prune || {
+            echo 'Failed to fetch from remote'
+            exit 1
+        }
+        
+        # Check if we're on a branch
+        if ! git symbolic-ref HEAD >/dev/null 2>&1; then
+            echo 'Not on a branch (detached HEAD), checking out main'
+            git checkout main || exit 1
+        fi
+        
+        # Pull with rebase to avoid merge commits
+        git pull --rebase origin main || {
+            echo 'Pull failed, attempting to abort rebase'
+            git rebase --abort 2>/dev/null || true
+            exit 1
+        }
         
         # Restore .env from secure backup and cleanup
         if [[ -n \"\$SECURE_BACKUP\" ]] && [[ -f \"\$SECURE_BACKUP\" ]]; then
             mv \"\$SECURE_BACKUP\" .env
             echo '.env configuration preserved from backup'
         fi
-    "
+        
+        exit 0
+    "; then
+        error "Failed to pull latest changes"
+        return 1
+    fi
     
     log "Successfully pulled latest changes"
 }
@@ -268,12 +313,25 @@ run_migrations() {
     if sudo -u "$APP_USER" bash -c "cd $APP_DIR && git diff --name-only HEAD~1 HEAD 2>/dev/null" | grep -E "database/schema\.sql"; then
         log "Database schema changes detected"
         
-        # Load database credentials from .env
+        # Securely load and apply database migrations
         if [[ -f "$APP_DIR/.env" ]]; then
-            source "$APP_DIR/.env"
-            
-            warn "Schema file changed. Please review changes manually and apply if needed:"
-            warn "  PGPASSWORD=\$DB_PASSWORD psql -h \$DB_HOST -p \$DB_PORT -U \$DB_USER -d \$DB_NAME < $APP_DIR/database/schema.sql"
+            (
+                set +x  # Disable command tracing
+                # Read credentials securely
+                while IFS='=' read -r key value; do
+                    case "$key" in
+                        DB_HOST) DB_HOST="$value" ;;
+                        DB_NAME) DB_NAME="$value" ;;
+                        DB_USER) DB_USER="$value" ;;
+                        DB_PASSWORD) DB_PASSWORD="$value" ;;
+                        DB_PORT) DB_PORT="$value" ;;
+                    esac
+                done < <(grep -E "^(DB_HOST|DB_NAME|DB_USER|DB_PASSWORD|DB_PORT)=" "$APP_DIR/.env")
+                
+                warn "Schema file changed. To apply migrations manually:"
+                warn "  Create a .pgpass file and run: psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME < $APP_DIR/database/schema.sql"
+                warn "  For security reasons, password is not displayed"
+            )
         else
             warn "Cannot find .env file to run migrations"
         fi
@@ -416,31 +474,77 @@ start_application() {
     log "Application started successfully"
 }
 
-# Verify deployment
+# Verify deployment with improved health checks
 verify_deployment() {
     log "Verifying deployment..."
     
-    # Wait for application to start
-    sleep 10
+    # Wait for application to start with progress indicator
+    local wait_time=15
+    log "Waiting $wait_time seconds for application to stabilize..."
+    for i in $(seq 1 $wait_time); do
+        echo -n "."
+        sleep 1
+    done
+    echo ""
     
     # Check if process is running
     if ! sudo -u "$APP_USER" pm2 list | grep -q "online.*$SERVICE_NAME"; then
         error "Application is not running!"
+        sudo -u "$APP_USER" pm2 logs "$SERVICE_NAME" --lines 50 --nostream 2>/dev/null || true
         return 1
     fi
+    log "PM2 process is online"
     
     # Check if port is listening (API runs on 3001)
-    if ! nc -z localhost 3001 2>/dev/null; then
-        warn "Application is not listening on port 3001 (this might be normal if nginx is handling it)"
+    local port_check_retries=3
+    local port_listening=false
+    for i in $(seq 1 $port_check_retries); do
+        if nc -z localhost 3001 2>/dev/null; then
+            port_listening=true
+            log "Application listening on port 3001"
+            break
+        else
+            if [[ $i -lt $port_check_retries ]]; then
+                log "Port check attempt $i/$port_check_retries failed, retrying..."
+                sleep 5
+            fi
+        fi
+    done
+    
+    if [[ "$port_listening" == false ]]; then
+        warn "Application not listening on port 3001"
+        warn "This might be normal if nginx is handling connections"
     fi
     
-    # Test HTTP response
+    # Test HTTP response with retries
     if command -v curl >/dev/null 2>&1; then
-        if curl -f -s http://localhost:3001/api/health >/dev/null 2>&1; then
-            log "Health check endpoint responding"
-        else
-            warn "Health check endpoint not responding (this might be normal)"
+        local health_check_passed=false
+        local max_retries=5
+        
+        for i in $(seq 1 $max_retries); do
+            if curl -f -s --connect-timeout 5 --max-time 10 http://localhost:3001/api/health >/dev/null 2>&1; then
+                log "Health check endpoint responding (attempt $i/$max_retries)"
+                health_check_passed=true
+                break
+            else
+                if [[ $i -lt $max_retries ]]; then
+                    log "Health check attempt $i/$max_retries failed, retrying in 5 seconds..."
+                    sleep 5
+                fi
+            fi
+        done
+        
+        if [[ "$health_check_passed" == false ]]; then
+            warn "Health check endpoint not responding after $max_retries attempts"
+            warn "Application may need more time to initialize"
         fi
+    fi
+    
+    # Check nginx status
+    if systemctl is-active --quiet nginx; then
+        log "Nginx is active and running"
+    else
+        warn "Nginx is not running - web interface may not be accessible"
     fi
     
     log "Deployment verification completed"
@@ -459,49 +563,101 @@ cleanup() {
     log "Cleanup completed"
 }
 
-# Rollback function
+# Rollback function with improved error handling
 rollback() {
     error "Upgrade failed! Starting rollback procedure..."
     
     # Find latest backup
-    local latest_backup=$(find "$BACKUP_DIR" -maxdepth 1 -type d -name "*_*" 2>/dev/null | sort | tail -1)
+    local latest_backup=""
+    if [[ -d "$BACKUP_DIR" ]]; then
+        latest_backup=$(find "$BACKUP_DIR" -maxdepth 1 -type d -name "*_*" 2>/dev/null | sort -r | head -1)
+    fi
     
     if [[ -z "$latest_backup" ]]; then
         error "No backup found for rollback!"
+        error "Manual intervention required"
         return 1
     fi
     
-    warn "Rolling back to $latest_backup..."
+    warn "Rolling back to backup: $latest_backup"
     
     # Stop current application
-    stop_application
+    stop_application || warn "Failed to stop application cleanly"
     
     # Restore application files
     log "Restoring application files..."
-    sudo rsync -av --delete "$latest_backup/app/" "$APP_DIR/" 2>&1 | grep -v "^sending\|^sent\|^total" || true
-    sudo chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+    if [[ -d "$latest_backup/app" ]]; then
+        # Create temporary directory for safe restoration
+        local temp_restore="/tmp/prompt-machine-restore-$$"
+        mkdir -p "$temp_restore"
+        
+        # Copy backup to temp location first
+        if cp -a "$latest_backup/app/." "$temp_restore/"; then
+            # Sync from temp to actual location
+            sudo rsync -av --delete "$temp_restore/" "$APP_DIR/" 2>&1 | grep -v "^sending\|^sent\|^total" || true
+            sudo chown -R "$APP_USER:$APP_USER" "$APP_DIR"
+            rm -rf "$temp_restore"
+            log "Application files restored"
+        else
+            error "Failed to restore application files"
+            rm -rf "$temp_restore"
+            return 1
+        fi
+    else
+        error "Backup directory structure invalid"
+        return 1
+    fi
     
     # Restore database if backup exists
     if [[ -f "$latest_backup/database.sql" ]]; then
-        warn "Restoring database..."
+        warn "Restoring database from backup..."
         
-        # Load database credentials from restored .env
+        # Securely load credentials and restore
         if [[ -f "$APP_DIR/.env" ]]; then
-            source "$APP_DIR/.env"
-            PGPASSWORD="$DB_PASSWORD" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" < "$latest_backup/database.sql" || \
-                error "Database rollback failed"
+            (
+                set +x  # Disable command tracing
+                # Read credentials without exposing them
+                while IFS='=' read -r key value; do
+                    case "$key" in
+                        DB_HOST) DB_HOST="$value" ;;
+                        DB_NAME) DB_NAME="$value" ;;
+                        DB_USER) DB_USER="$value" ;;
+                        DB_PASSWORD) DB_PASSWORD="$value" ;;
+                        DB_PORT) DB_PORT="$value" ;;
+                    esac
+                done < <(grep -E "^(DB_HOST|DB_NAME|DB_USER|DB_PASSWORD|DB_PORT)=" "$APP_DIR/.env")
+                
+                # Create .pgpass for secure authentication
+                local pgpass_file=$(mktemp -t pgpass.XXXXXX)
+                chmod 600 "$pgpass_file"
+                echo "${DB_HOST}:${DB_PORT}:${DB_NAME}:${DB_USER}:${DB_PASSWORD}" > "$pgpass_file"
+                
+                # Restore database
+                PGPASSFILE="$pgpass_file" psql -h "$DB_HOST" -p "$DB_PORT" -U "$DB_USER" -d "$DB_NAME" < "$latest_backup/database.sql" 2>/dev/null || \
+                    error "Database rollback failed - manual intervention may be required"
+                
+                rm -f "$pgpass_file"
+            )
+        else
+            warn "Cannot restore database - .env file not found"
         fi
     fi
     
     # Reinstall dependencies
     log "Reinstalling dependencies..."
-    cd "$APP_DIR"
-    sudo -u "$APP_USER" npm install --production
+    if ! sudo -u "$APP_USER" bash -c "cd $APP_DIR && npm install --production --loglevel=error"; then
+        error "Failed to reinstall dependencies"
+    fi
     
     # Start application
-    start_application
+    if start_application; then
+        log "Application restarted successfully"
+    else
+        error "Failed to restart application after rollback"
+    fi
     
-    error "Rollback completed. Please check application status."
+    warn "Rollback completed. Please verify application status manually."
+    warn "Backup restored from: $latest_backup"
 }
 
 # Main upgrade function
@@ -510,8 +666,7 @@ main() {
     log "Command: $0 $*"
     
     # Pre-flight checks
-    check_root
-    check_sudo
+    check_privileges
     check_app_directory
     check_git_repo
     
@@ -555,10 +710,15 @@ main() {
     info "To monitor: sudo -u $APP_USER pm2 monit"
 }
 
-# Create log file if it doesn't exist
+# Create log file with proper permissions
 sudo mkdir -p "$(dirname "$LOG_FILE")"
 sudo touch "$LOG_FILE"
-sudo chmod 664 "$LOG_FILE"
+sudo chmod 644 "$LOG_FILE"
+
+# Log upgrade start
+echo "========================================" >> "$LOG_FILE"
+echo "Upgrade started at $(date)" >> "$LOG_FILE"
+echo "Script version: $SCRIPT_VERSION" >> "$LOG_FILE"
 
 # Run main function
 main "$@"
