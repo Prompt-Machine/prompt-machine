@@ -172,6 +172,17 @@
         const API_URL = '';
         let allTools = [];
         
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
+        
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             checkAuth();
@@ -202,7 +213,7 @@
         async function loadTools() {
             try {
                 const token = localStorage.getItem('authToken');
-                const response = await fetch(`${API_URL}/api/tools`, {
+                const response = await fetch(getApiUrl('/tools'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -317,7 +328,7 @@
                 const token = localStorage.getItem('authToken');
                 showNotification('Deploying tool...', 'info');
                 
-                const response = await fetch(`${API_URL}/api/deployments`, {
+                const response = await fetch(getApiUrl('/deployments'), {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -378,7 +389,7 @@
             try {
                 const token = localStorage.getItem('authToken');
                 
-                const response = await fetch(`${API_URL}/api/tools/${toolId}`, {
+                const response = await fetch(getApiUrl(`/tools/${toolId}`), {
                     method: 'DELETE',
                     headers: {
                         'Authorization': `Bearer ${token}`

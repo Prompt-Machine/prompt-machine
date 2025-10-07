@@ -145,11 +145,23 @@
     </main>
     
     <script>
+        const API_URL = '';
         let tools = [];
+        
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
         
         async function loadMarketplace() {
             try {
-                const response = await fetch('/api/marketplace');
+                const response = await fetch(getApiUrl('/marketplace'));
                 
                 if (!response.ok) {
                     throw new Error('Failed to load marketplace');

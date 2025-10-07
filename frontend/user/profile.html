@@ -206,12 +206,24 @@
     </main>
     
     <script>
+        const API_URL = '';
         let userData = null;
+        
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
         
         async function loadProfile() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/users/profile', {
+                const response = await fetch(getApiUrl('/users/profile'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -246,7 +258,7 @@
             
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/users/profile', {
+                const response = await fetch(getApiUrl('/users/profile'), {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,

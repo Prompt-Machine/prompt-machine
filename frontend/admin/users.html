@@ -208,13 +208,25 @@
     </div>
     
     <script>
+        const API_URL = '';
         let currentPage = 1;
         let users = [];
+        
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
         
         async function loadUsers() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/users', {
+                const response = await fetch(getApiUrl('/users'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }

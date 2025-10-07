@@ -201,12 +201,24 @@
     </div>
     
     <script>
+        const API_URL = '';
         let tickets = [];
+        
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
         
         async function loadTickets() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/support/tickets', {
+                const response = await fetch(getApiUrl('/support/tickets'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }

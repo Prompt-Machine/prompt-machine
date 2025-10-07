@@ -321,6 +321,17 @@
         let billingCycle = 'monthly';
         let stripe = null;
         
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
+        
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
             checkAuth();
@@ -346,7 +357,7 @@
         async function loadCurrentPlan() {
             try {
                 const token = localStorage.getItem('authToken');
-                const response = await fetch(`${API_URL}/api/subscriptions/current`, {
+                const response = await fetch(getApiUrl('/subscriptions/current'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -434,7 +445,7 @@
                 
                 showNotification('Processing payment...', 'info');
                 
-                const response = await fetch(`${API_URL}/api/billing/subscribe`, {
+                const response = await fetch(getApiUrl('/billing/subscribe'), {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -465,7 +476,7 @@
         async function loadPaymentMethods() {
             try {
                 const token = localStorage.getItem('authToken');
-                const response = await fetch(`${API_URL}/api/billing/payment-methods`, {
+                const response = await fetch(getApiUrl('/billing/payment-methods'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -516,7 +527,7 @@
         async function loadBillingHistory() {
             try {
                 const token = localStorage.getItem('authToken');
-                const response = await fetch(`${API_URL}/api/billing/invoices`, {
+                const response = await fetch(getApiUrl('/billing/invoices'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }

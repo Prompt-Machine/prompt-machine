@@ -295,6 +295,17 @@
             fields: []
         };
         
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
+        
         // Check authentication on load
         document.addEventListener('DOMContentLoaded', function() {
             const token = localStorage.getItem('authToken');
@@ -508,7 +519,7 @@
                 const token = localStorage.getItem('authToken');
                 
                 // Create tool
-                const response = await fetch(`${API_URL}/api/tools`, {
+                const response = await fetch(getApiUrl('/tools'), {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -523,7 +534,7 @@
                 
                 // Deploy if requested
                 if (deployNow) {
-                    const deployResponse = await fetch(`${API_URL}/api/deployments`, {
+                    const deployResponse = await fetch(getApiUrl('/deployments'), {
                         method: 'POST',
                         headers: {
                             'Authorization': `Bearer ${token}`,

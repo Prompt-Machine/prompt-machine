@@ -244,6 +244,17 @@
         let userChart = null;
         const API_URL = '';
         
+        // Smart API URL builder function
+        function getApiUrl(endpoint) {
+            if (API_URL && (API_URL.startsWith('http://') || API_URL.startsWith('https://'))) {
+                // Production: Direct API domain (no /api prefix)
+                return `${API_URL}${endpoint}`;
+            } else {
+                // Development: Same domain with /api prefix
+                return `${API_URL}/api${endpoint}`;
+            }
+        }
+        
         // Initialize on page load
         document.addEventListener('DOMContentLoaded', function() {
             checkAuth();
@@ -269,7 +280,7 @@
         async function loadDashboardData() {
             try {
                 const token = localStorage.getItem('authToken');
-                const response = await fetch(`${API_URL}/api/dashboard/stats`, {
+                const response = await fetch(getApiUrl('/dashboard/stats'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -386,7 +397,7 @@
                 const period = document.getElementById('revenuePeriod').value;
                 const token = localStorage.getItem('authToken');
                 
-                const response = await fetch(`${API_URL}/api/dashboard/charts/revenue?period=${period}`, {
+                const response = await fetch(getApiUrl(`/dashboard/charts/revenue?period=${period}`), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -424,7 +435,7 @@
                 const period = document.getElementById('userPeriod').value;
                 const token = localStorage.getItem('authToken');
                 
-                const response = await fetch(`${API_URL}/api/dashboard/charts/users?period=${period}`, {
+                const response = await fetch(getApiUrl(`/dashboard/charts/users?period=${period}`), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -461,7 +472,7 @@
             try {
                 const token = localStorage.getItem('authToken');
                 
-                const response = await fetch(`${API_URL}/api/dashboard/activity?limit=10`, {
+                const response = await fetch(getApiUrl('/dashboard/activity?limit=10'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
