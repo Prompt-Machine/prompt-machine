@@ -11,6 +11,14 @@ I prefer iterative development with clear explanations for any proposed changes.
 ### UI/UX Decisions
 The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. The navigation has been redesigned to use a modern sidebar, which is fixed on desktop and a hamburger menu on mobile, featuring role-based menus and active page highlighting. Chart.js is integrated for analytics dashboards.
 
+**Navigation Architecture:**
+- **Hub Page Navigation**: Clean, card-based navigation without nested dropdowns
+- **Admin Menu**: Includes both admin functions AND client panel access (since admins are also clients)
+  - Admin Section: Dashboard, Clients, Analytics, Modules, Billing, Support, Settings
+  - My Client Panel: My Dashboard, My Modules, My Package, My Profile
+- **User Menu**: Standard client navigation
+- **Breadcrumb Navigation**: All pages show breadcrumb trails for easy navigation back
+
 ### Technical Implementations
 The application is a full-stack system with a Node.js/Express backend API and a static HTML/CSS/JavaScript frontend.
 - **Backend**:
@@ -41,18 +49,23 @@ The application is a full-stack system with a Node.js/Express backend API and a 
     - Rebranded from "Tool Creation" to emphasize professional prompt engineering capabilities
 - **Multi-tenancy**: Supports individual users and B2B clients with distinct access levels.
 - **Modular Monetization System (Three-State Granular System)**: 
-    - Features organized into modules (Prompt Engineer, Marketplace, Analytics, Team Management)
-    - Modules and features have individual pricing (monthly/yearly)
-    - Admin can set three-state status for each module and feature in packages:
+    - **Module Hierarchy**: Modules > Sub-Modules > Features
+      * **Modules**: Main platform modules (e.g., Prompt Engineer, Marketplace, Analytics, Team Management)
+      * **Sub-Modules**: Functional components within modules (e.g., Monetization is a sub-module of Prompt Engineer)
+      * **Features**: Individual capabilities within modules or sub-modules
+    - Modules, sub-modules, and features all have individual pricing (monthly/yearly)
+    - Admin can set three-state status for each module, sub-module, and feature in packages:
       * **Included**: Client gets it with the package
       * **Unavailable**: Not available in this package tier
       * **Upgradable**: Client can purchase as add-on for additional fee
     - Admin can create "stripped down" modules with some features included, some upgradable
-    - Clients can purchase upgradable modules and features as add-ons
-    - Features can only be purchased if parent module is included or already purchased
+    - Clients can purchase upgradable modules, sub-modules, and features as add-ons
+    - Features can only be purchased if parent module/sub-module is included or already purchased
     - Complete pricing transparency with base package + included items + purchased upgrades
-    - Admin UI for managing modules, features, package configurations, and status settings
+    - Admin UI for managing modules, sub-modules, features, package configurations, and status settings
     - Client UI for building custom packages with real-time pricing calculator
+    - **Current Sub-Modules**:
+      * Monetization (sub-module of Prompt Engineer): Package configuration, tool monetization settings
 - **Subscription Management**: Offers Free, Pro, and Enterprise plans with feature gating (e.g., number of AI expertise per tool).
 - **Deployment System**: Tools can be deployed to custom subdomains.
 - **Analytics**: Tracks usage, views, and performance of deployed tools.

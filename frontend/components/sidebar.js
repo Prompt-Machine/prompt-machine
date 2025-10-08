@@ -61,6 +61,9 @@ function generateAdminMenu(currentPage) {
                 </div>
             </div>
             
+            <!-- Admin Section -->
+            <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">Admin</div>
+            
             <a href="/admin/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-dashboard' ? 'bg-purple-700' : ''}">
                 <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
             </a>
@@ -87,6 +90,25 @@ function generateAdminMenu(currentPage) {
             
             <a href="/admin/settings.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-settings' ? 'bg-purple-700' : ''}">
                 <i class="fas fa-cog mr-2"></i>Settings
+            </a>
+            
+            <!-- Client Section -->
+            <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">My Client Panel</div>
+            
+            <a href="/user/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-dashboard' ? 'bg-purple-700' : ''}">
+                <i class="fas fa-th-large mr-2"></i>My Dashboard
+            </a>
+            
+            <a href="/user/modules.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-modules' ? 'bg-purple-700' : ''}">
+                <i class="fas fa-cube mr-2"></i>My Modules
+            </a>
+            
+            <a href="/user/custom-package-builder.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-custom-package' ? 'bg-purple-700' : ''}">
+                <i class="fas fa-boxes mr-2"></i>My Package
+            </a>
+            
+            <a href="/user/profile.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-profile' ? 'bg-purple-700' : ''}">
+                <i class="fas fa-user-circle mr-2"></i>My Profile
             </a>
             
             <div class="border-t border-purple-700 pt-4 space-y-1 mt-4">
