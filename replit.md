@@ -9,34 +9,38 @@ I prefer iterative development with clear explanations for any proposed changes.
 ## System Architecture
 
 ### UI/UX Decisions
-The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. The navigation has been redesigned to use a modern sidebar, which is fixed on desktop and a hamburger menu on mobile, featuring role-based menus and active page highlighting. Chart.js is integrated for analytics dashboards.
+The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. Chart.js is integrated for analytics dashboards.
 
-**Recent Layout Fixes (Oct 2025):**
-- Fixed issue where pages were loading a full viewport height down the page
-- Removed `min-h-screen` class from sidebar wrapper that was causing the push-down issue  
-- Pages now properly load at the top of the viewport on desktop
-- Mobile header spacing preserved with `pt-16 lg:pt-0` for proper mobile layout
-- Fixed responsive layout issues by removing width constraints from sidebar wrapper
-- Content now flows naturally and responds properly to viewport changes
+**Navigation Architecture - Hub & Spoke Model (Oct 2025):**
+The platform uses a modern Hub & Spoke navigation pattern that eliminates sidebar complexity and provides intuitive, modular navigation:
 
-**Navigation Architecture:**
-- **Hub Page Navigation**: Clean, card-based navigation without nested dropdowns
-- **Admin Menu** (shown on ALL pages when user is admin):
-  - Admin Section: Dashboard, Clients, Analytics, Modules, Billing, Support, Settings
-  - My Client Panel: My Dashboard, My Modules, My Package, My Profile, Settings
-  - Always includes BOTH admin and client sections (admins are also clients)
-- **User Menu** (shown when user is regular client):
-  - Standard client navigation: Dashboard, Modules, Billing, Custom Package, Profile, Settings
-- **Future Client Types**: SAAS clients and Enterprise clients will have specialized menus
-- **Breadcrumb Navigation**: All pages show breadcrumb trails for easy navigation back
+- **Hub Pages**: Central dashboard pages serve as navigation hubs
+  - **Admin Hub** (`/admin/dashboard.html`): Module cards organized by category (Core, Marketplace, Configuration), KPI metrics, all modules visible
+  - **User Hub** (`/user/dashboard.html`): Available modules with access indicators, locked modules with upgrade CTAs, user-specific metrics
+  
+- **Navigation Components**:
+  - **Header** (`frontend/components/header.js`): Lightweight top navigation with logo, role-aware profile dropdown, sign out
+  - **Breadcrumbs** (`frontend/components/breadcrumb.js`): Role-aware navigation path (Hub → Module → Sub-Module → Feature)
+  - **Module Cards** (`frontend/components/module-card.js`): Status-based cards (Active, Beta, Coming Soon, Locked) with monetization indicators
 
-**Module Navigation Flow:**
-- Modules (top-level page) → Lists all available modules with status badges (Active/Coming Soon)
-- Click active module → Opens module detail page showing:
-  - Sub-modules organized by category (Packages & Monetization, Tool Management, Configuration)
-  - Features available to user
-  - Functions and tools within module
-  - User's personal data related to that module
+- **Role-Based Routing**:
+  - Admins route to `/admin/*` pages (dashboard, settings, analytics, etc.)
+  - Users route to `/user/*` pages (dashboard, profile, billing, etc.)
+  - Shared pages (marketplace) adapt navigation to user role
+  - All 25+ pages use consistent header + breadcrumb navigation
+
+- **Hub & Spoke Flow**:
+  - Hub (Dashboard) → Module Cards → Module Detail Pages → Sub-Module Sections → Feature Pages
+  - Breadcrumb navigation always shows path back to hub
+  - Module cards showcase platform's modular architecture visually
+  - Locked modules display upgrade CTAs for monetization
+
+**Benefits of Hub & Spoke Model:**
+- Eliminates sidebar layout complexity and conflicts
+- Natural fit for Modules → Sub-Modules → Features hierarchy
+- Better mobile experience (no hamburger menu needed)
+- Visual representation of modular monetization system
+- Cleaner, more modern UX pattern
 
 ### Technical Implementations
 The application is a full-stack system with a Node.js/Express backend API and a static HTML/CSS/JavaScript frontend.
