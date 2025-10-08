@@ -8,23 +8,32 @@ I prefer iterative development with clear explanations for any proposed changes.
 
 ## System Architecture
 
-### Prompt Engineer v2 - Universal Generator Core (Phase 1 Complete)
+### Prompt Engineer v2 - Universal Generator Core (Phases 1-2 Complete)
 **Revolutionary AI-Powered Tool Generation System**
 The platform now features an advanced AI system that uses AI to optimize itself, creating sophisticated multi-layered prompt architectures for maximum capability extraction.
 
-**Core Components Implemented:**
+**Backend Implementation (Phase 1):**
 - **UniversalGeneratorService**: AI-powered tool analysis and generation with self-optimization
 - **CalculationEngineService**: Advanced calculation strategies (weighted, probability, scoring, decision trees)
 - **FieldPermissionService**: Granular field-level access control for monetization
 - **Database Schema**: 6 new tables for templates, permissions, analytics, and AI optimization
 - **API Endpoints**: Complete REST API at `/api/prompt-engineer/v2/*`
 
+**Frontend Implementation (Phase 2):**
+- **User Tool Builder** (`/user/prompt-engineer-v2.html`): 3-step wizard (Describe → Customize → Deploy) with AI generation
+- **Admin Dashboard** (`/admin/prompt-engineer-admin.html`): Template management, analytics, and configuration
+- **JavaScript Modules**: ai-generator.js, field-builder-v2.js, tool-preview.js, template-manager.js
+- **Enhanced Tool Creation**: AI generation integrated into existing create-tool.html workflow
+
 **Key Capabilities:**
 - AI analyzes user requests to determine what they REALLY need (not just what they asked for)
 - Creates multi-layered prompt hierarchies (master, specialist, synthesis prompts)
+- Visual field editor with drag-drop, validation rules, premium toggles
+- Live preview with mobile/desktop views and calculation demonstrations
 - Tools get smarter with use through continuous optimization
 - Field-level monetization with upgrade prompts
 - Support for assessment tools with complex calculations
+- Template system for quick-start tool generation
 
 ### UI/UX Decisions
 The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. Chart.js is integrated for analytics dashboards.
