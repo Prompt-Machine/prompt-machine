@@ -26,7 +26,7 @@
                         <p class="text-sm text-gray-500 mt-1">Configure platform settings and integrations</p>
                     </div>
                     <div class="flex items-center space-x-4">
-                        <button onclick="saveSettings()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        <button onclick="saveSettings(event)" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700" id="saveSettingsBtn">
                             <i class="fas fa-save mr-2"></i>
                             Save Changes
                         </button>
@@ -288,7 +288,7 @@
         }
 
         // Save settings to API
-        async function saveSettings() {
+        async function saveSettings(event) {
             const token = localStorage.getItem('token');
             if (!token) {
                 window.location.href = '/login.html';
