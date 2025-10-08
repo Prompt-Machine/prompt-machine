@@ -522,6 +522,107 @@ CREATE TRIGGER update_support_tickets_updated_at BEFORE UPDATE ON support_ticket
 CREATE TRIGGER update_system_settings_updated_at BEFORE UPDATE ON system_settings
     FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
 
+-- Modular Monetization Tables
+
+-- Platform modules (e.g., Prompt Engineer, Marketplace, Analytics)
+CREATE TABLE modules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    version VARCHAR(20),
+    icon VARCHAR(50),
+    is_active BOOLEAN DEFAULT TRUE,
+    is_core BOOLEAN DEFAULT FALSE, -- Core modules cannot be disabled
+    settings JSONB DEFAULT '{}',
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Features within each module that can be monetized
+CREATE TABLE module_features (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    module_id UUID REFERENCES modules(id) ON DELETE CASCADE,
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) NOT NULL,
+    description TEXT,
+    feature_type VARCHAR(50), -- 'boolean', 'numeric', 'list', 'custom'
+    settings JSONB DEFAULT '{}', -- Store feature-specific configuration
+    is_active BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(module_id, slug)
+);
+
+-- Packages that bundle modules and features for monetization
+CREATE TABLE monetization_packages (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    name VARCHAR(100) NOT NULL,
+    slug VARCHAR(100) UNIQUE NOT NULL,
+    description TEXT,
+    price_monthly DECIMAL(10, 2),
+    price_yearly DECIMAL(10, 2),
+    trial_days INTEGER DEFAULT 0,
+    is_active BOOLEAN DEFAULT TRUE,
+    is_default BOOLEAN DEFAULT FALSE,
+    sort_order INTEGER DEFAULT 0,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Which modules are included in each package
+CREATE TABLE package_modules (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    package_id UUID REFERENCES monetization_packages(id) ON DELETE CASCADE,
+    module_id UUID REFERENCES modules(id) ON DELETE CASCADE,
+    is_enabled BOOLEAN DEFAULT TRUE,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(package_id, module_id)
+);
+
+-- Feature-level access control for packages
+CREATE TABLE package_features (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    package_id UUID REFERENCES monetization_packages(id) ON DELETE CASCADE,
+    feature_id UUID REFERENCES module_features(id) ON DELETE CASCADE,
+    feature_value JSONB, -- Store boolean, numeric limits, or list values
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    UNIQUE(package_id, feature_id)
+);
+
+-- Track which package each client is subscribed to
+CREATE TABLE client_package_subscriptions (
+    id UUID PRIMARY KEY DEFAULT uuid_generate_v4(),
+    client_id UUID REFERENCES clients(id) ON DELETE CASCADE,
+    package_id UUID REFERENCES monetization_packages(id),
+    status VARCHAR(20) DEFAULT 'active', -- 'active', 'cancelled', 'expired', 'trial'
+    started_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    expires_at TIMESTAMP,
+    trial_ends_at TIMESTAMP,
+    cancelled_at TIMESTAMP,
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);
+
+-- Create indexes for monetization tables
+CREATE INDEX idx_modules_slug ON modules(slug);
+CREATE INDEX idx_module_features_module_id ON module_features(module_id);
+CREATE INDEX idx_monetization_packages_slug ON monetization_packages(slug);
+CREATE INDEX idx_package_modules_package_id ON package_modules(package_id);
+CREATE INDEX idx_package_features_package_id ON package_features(package_id);
+CREATE INDEX idx_client_package_subscriptions_client_id ON client_package_subscriptions(client_id);
+CREATE INDEX idx_client_package_subscriptions_status ON client_package_subscriptions(status);
+
+-- Add update triggers for new tables
+CREATE TRIGGER update_modules_updated_at BEFORE UPDATE ON modules
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_module_features_updated_at BEFORE UPDATE ON module_features
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_monetization_packages_updated_at BEFORE UPDATE ON monetization_packages
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+CREATE TRIGGER update_client_package_subscriptions_updated_at BEFORE UPDATE ON client_package_subscriptions
+    FOR EACH ROW EXECUTE FUNCTION update_updated_at_column();
+
 -- Grant permissions (adjust as needed for your database user)
 GRANT ALL PRIVILEGES ON ALL TABLES IN SCHEMA public TO promptmachine_userbeta;
 GRANT ALL PRIVILEGES ON ALL SEQUENCES IN SCHEMA public TO promptmachine_userbeta;

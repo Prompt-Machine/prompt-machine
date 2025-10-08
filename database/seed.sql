@@ -401,3 +401,228 @@ BEGIN
     RETURN new_number;
 END;
 $$ LANGUAGE plpgsql;
+
+-- Modular Monetization Seed Data
+
+-- Insert core modules
+INSERT INTO modules (name, slug, description, version, icon, is_core) VALUES
+('Prompt Engineer', 'prompt-engineer', 'Advanced AI tool creation and prompt engineering system', 'v1.5.0rc', 'fa-robot', TRUE),
+('Marketplace', 'marketplace', 'Deploy and monetize your AI tools', 'v1.0.0', 'fa-store', TRUE),
+('Analytics', 'analytics', 'Track usage and performance metrics', 'v1.0.0', 'fa-chart-line', FALSE),
+('Team Management', 'team-management', 'Manage teams and permissions', 'v1.0.0', 'fa-users', FALSE);
+
+-- Insert Prompt Engineer features
+INSERT INTO module_features (module_id, name, slug, feature_type, settings) 
+SELECT id, 'AI Expertise Limit', 'expertise-limit', 'numeric', '{"min": 1, "max": 10, "default": 1}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Custom Expertise Creation', 'custom-expertise', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Max Response Length', 'max-response-length', 'numeric', '{"min": 500, "max": 10000, "default": 1000}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Available LLMs', 'available-llms', 'list', '{"options": ["gpt-3.5", "gpt-4", "claude-2", "claude-3"], "default": ["gpt-3.5"]}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Advanced Field Types', 'advanced-fields', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+-- Insert Marketplace features
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Public Listings', 'public-listings', 'numeric', '{"min": 0, "max": 100, "default": 3}'
+FROM modules WHERE slug = 'marketplace';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Custom Domains', 'custom-domains', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'marketplace';
+
+-- Insert Analytics features
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Data Retention Days', 'data-retention', 'numeric', '{"min": 7, "max": 365, "default": 30}'
+FROM modules WHERE slug = 'analytics';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Export Reports', 'export-reports', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'analytics';
+
+-- Insert Team Management features
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Team Members', 'team-members', 'numeric', '{"min": 1, "max": 100, "default": 1}'
+FROM modules WHERE slug = 'team-management';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Role Management', 'role-management', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'team-management';
+
+-- Insert monetization packages (replacing old subscription_plans)
+INSERT INTO monetization_packages (name, slug, description, price_monthly, price_yearly, trial_days, is_default, sort_order) VALUES
+('Free', 'free', 'Get started with basic features', 0, 0, 0, TRUE, 1),
+('Professional', 'professional', 'For professional creators and small teams', 29.99, 299.90, 14, FALSE, 2),
+('Enterprise', 'enterprise', 'Advanced features for large organizations', 99.99, 999.90, 30, FALSE, 3);
+
+-- Configure package modules (which modules are available in each package)
+-- Free package gets core modules only
+INSERT INTO package_modules (package_id, module_id, is_enabled)
+SELECT p.id, m.id, TRUE
+FROM monetization_packages p, modules m
+WHERE p.slug = 'free' AND m.slug IN ('prompt-engineer', 'marketplace');
+
+-- Professional package gets all modules except team management
+INSERT INTO package_modules (package_id, module_id, is_enabled)
+SELECT p.id, m.id, TRUE
+FROM monetization_packages p, modules m
+WHERE p.slug = 'professional' AND m.slug IN ('prompt-engineer', 'marketplace', 'analytics');
+
+-- Enterprise package gets all modules
+INSERT INTO package_modules (package_id, module_id, is_enabled)
+SELECT p.id, m.id, TRUE
+FROM monetization_packages p, modules m
+WHERE p.slug = 'enterprise';
+
+-- Configure package features for Free plan
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 1}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'expertise-limit';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": false}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'custom-expertise';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 1000}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'max-response-length';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": ["gpt-3.5"]}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'available-llms';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": false}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'advanced-fields';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 3}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'public-listings';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": false}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'free' AND f.slug = 'custom-domains';
+
+-- Configure package features for Professional plan
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 3}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'expertise-limit';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'custom-expertise';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 5000}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'max-response-length';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": ["gpt-3.5", "gpt-4", "claude-2"]}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'available-llms';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'advanced-fields';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 10}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'public-listings';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": false}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'custom-domains';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 90}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'data-retention';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'professional' AND f.slug = 'export-reports';
+
+-- Configure package features for Enterprise plan
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 10}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'expertise-limit';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'custom-expertise';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 10000}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'max-response-length';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": ["gpt-3.5", "gpt-4", "claude-2", "claude-3"]}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'available-llms';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'advanced-fields';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 100}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'public-listings';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'custom-domains';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 365}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'data-retention';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'export-reports';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": 100}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'team-members';
+
+INSERT INTO package_features (package_id, feature_id, feature_value)
+SELECT p.id, f.id, '{"value": true}'
+FROM monetization_packages p, module_features f
+WHERE p.slug = 'enterprise' AND f.slug = 'role-management';
+
+-- Assign free package to the default admin client
+INSERT INTO client_package_subscriptions (client_id, package_id, status)
+SELECT '00000000-0000-0000-0000-000000000002'::uuid, id, 'active'
+FROM monetization_packages WHERE slug = 'free';

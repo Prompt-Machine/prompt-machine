@@ -75,7 +75,7 @@ function generateAdminMenu(currentPage) {
                         <i class="fas fa-users mr-2"></i>Users
                     </a>
                     <a href="/admin/tools.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-tools' ? 'bg-purple-700' : ''}">
-                        <i class="fas fa-tools mr-2"></i>Tools
+                        <i class="fas fa-tools mr-2"></i>AI Tools
                     </a>
                     <a href="/admin/deployments.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-deployments' ? 'bg-purple-700' : ''}">
                         <i class="fas fa-rocket mr-2"></i>Deployments
@@ -106,10 +106,10 @@ function generateAdminMenu(currentPage) {
                         <i class="fas fa-th-large mr-2"></i>My Dashboard
                     </a>
                     <a href="/user/my-tools.html" class="block py-2 px-3 rounded hover:bg-purple-700">
-                        <i class="fas fa-tools mr-2"></i>My Tools
+                        <i class="fas fa-tools mr-2"></i>My AI Tools
                     </a>
                     <a href="/user/create-tool.html" class="block py-2 px-3 rounded hover:bg-purple-700">
-                        <i class="fas fa-plus-circle mr-2"></i>Create Tool
+                        <i class="fas fa-plus-circle mr-2"></i>Prompt Engineer
                     </a>
                     <a href="/user/profile.html" class="block py-2 px-3 rounded hover:bg-purple-700">
                         <i class="fas fa-user-circle mr-2"></i>Profile
@@ -148,10 +148,10 @@ function generateUserMenu(currentPage) {
                 <i class="fas fa-th-large mr-2"></i>Dashboard
             </a>
             <a href="/user/my-tools.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-my-tools' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-tools mr-2"></i>My Tools
+                <i class="fas fa-tools mr-2"></i>My AI Tools
             </a>
             <a href="/user/create-tool.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-create-tool' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-plus-circle mr-2"></i>Create Tool
+                <i class="fas fa-plus-circle mr-2"></i>Prompt Engineer
             </a>
             <a href="/user/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-billing' ? 'bg-purple-700' : ''}">
                 <i class="fas fa-credit-card mr-2"></i>Billing
