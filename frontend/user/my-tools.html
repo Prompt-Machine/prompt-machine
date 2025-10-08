@@ -10,6 +10,8 @@
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
     
     <style>
         .tool-card {
@@ -120,6 +122,33 @@
     
     <!-- JavaScript -->
     <script>
+        // Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { name: 'User', email: '', role: 'user' };
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    name: payload.name || 'User',
+                    email: payload.email || '',
+                    role: payload.role || 'user'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { name: 'User', email: '', role: 'user' };
+            }
+        }
+
+        // Insert header and breadcrumb
+        const user = getUserDataFromToken();
+        const headerHTML = createHeader(user.name, user.email, user.role);
+        document.body.insertAdjacentHTML('afterbegin', headerHTML);
+        initHeader();
+        
+        const breadcrumbHTML = createBreadcrumb('user-my-tools', user.role);
+        document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        
         let allTools = [];
         
         // Initialize
@@ -380,21 +409,6 @@
                 notification.remove();
             }, 3000);
         }
-    </script>
-    
-    <!-- Sidebar Component -->
-    <script src="/components/sidebar.js"></script>
-    <script>
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-        const userRole = user.role || 'user';
-        const currentPage = 'user-my-tools';
-        
-        // Insert sidebar
-        const sidebarHTML = createSidebar(userRole, currentPage);
-        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
-        
-        // Wrap existing page content
-        wrapPageContent(userRole);
     </script>
 </body>
 </html>

@@ -10,6 +10,8 @@
     
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
     
     <style>
         .module-card {
@@ -68,17 +70,6 @@
 
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <!-- Breadcrumbs -->
-        <div class="px-4 mb-4">
-            <nav class="flex text-sm text-gray-500">
-                <a href="/user/dashboard.html" class="hover:text-purple-600"><i class="fas fa-home mr-1"></i>Dashboard</a>
-                <span class="mx-2">/</span>
-                <a href="/user/billing.html" class="hover:text-purple-600">Billing</a>
-                <span class="mx-2">/</span>
-                <span class="text-gray-900 font-semibold">Custom Package Builder</span>
-            </nav>
-        </div>
-
         <!-- Header -->
         <div class="px-4 py-6 sm:px-0">
             <h1 class="text-3xl font-bold text-gray-900">Custom Package Builder</h1>
@@ -295,14 +286,38 @@
         </div>
     </main>
 
-    <!-- Sidebar Component -->
-    <script src="/components/sidebar.js"></script>
-
     <!-- Frontend Configuration -->
     <script src="/frontend-config.js"></script>
 
     <!-- Main JavaScript -->
     <script>
+        // Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { name: 'User', email: '', role: 'user' };
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    name: payload.name || 'User',
+                    email: payload.email || '',
+                    role: payload.role || 'user'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { name: 'User', email: '', role: 'user' };
+            }
+        }
+
+        // Insert header and breadcrumb
+        const user = getUserDataFromToken();
+        const headerHTML = createHeader(user.name, user.email, user.role);
+        document.body.insertAdjacentHTML('afterbegin', headerHTML);
+        initHeader();
+        
+        const breadcrumbHTML = createBreadcrumb('user-custom-package', user.role);
+        document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        
         let subscription = null;
         let configuration = null;
         let selectedUpgradeModules = new Set();
@@ -314,7 +329,6 @@
         document.addEventListener('DOMContentLoaded', async function() {
             checkAuth();
             await loadSubscription();
-            insertSidebar();
         });
 
         // Check authentication
@@ -323,31 +337,6 @@
             if (!token) {
                 window.location.href = '/login.html';
                 return;
-            }
-        }
-
-        // Insert sidebar
-        function insertSidebar() {
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
-            const sidebarHTML = createSidebar(user.role, 'user-billing');
-            document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
-            wrapPageContent(user.role);
-            
-            // Setup sidebar toggle
-            const toggle = document.getElementById('sidebarToggle');
-            const sidebar = document.getElementById('sidebar');
-            const overlay = document.getElementById('sidebarOverlay');
-            
-            if (toggle && sidebar && overlay) {
-                toggle.addEventListener('click', () => {
-                    sidebar.classList.toggle('-translate-x-full');
-                    overlay.classList.toggle('hidden');
-                });
-                
-                overlay.addEventListener('click', () => {
-                    sidebar.classList.add('-translate-x-full');
-                    overlay.classList.add('hidden');
-                });
             }
         }
 

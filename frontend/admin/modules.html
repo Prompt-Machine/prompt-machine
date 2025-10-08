@@ -8,23 +8,14 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <script src="/frontend-config.js"></script>
-    <script src="/components/sidebar.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
 </head>
 <body class="bg-gray-50">
-    <script>
-        document.body.insertAdjacentHTML('afterbegin', createSidebar('admin', 'admin-modules'));
-        wrapPageContent('admin');
-    </script>
-
     <!-- Main Content -->
     <main class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         <!-- Header -->
         <div class="mb-6 sm:mb-8">
-            <div class="flex items-center text-sm text-gray-500 mb-3">
-                <a href="/admin/dashboard.html" class="hover:text-purple-600">Dashboard</a>
-                <i class="fas fa-chevron-right mx-2 text-xs"></i>
-                <span class="text-gray-900 font-medium">Modules</span>
-            </div>
             <h1 class="text-2xl sm:text-3xl font-bold text-gray-900">System Modules</h1>
             <p class="text-sm sm:text-base text-gray-600 mt-2">Manage platform modules and their configurations</p>
         </div>
@@ -125,6 +116,39 @@
     </main>
 
     <script>
+        // Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return null;
+            }
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    name: payload.name || 'Admin',
+                    email: payload.email || '',
+                    role: payload.role || 'admin'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                window.location.href = '/login.html';
+                return null;
+            }
+        }
+
+        // Insert header and breadcrumb
+        const user = getUserDataFromToken();
+        if (user) {
+            const headerHTML = createHeader(user.name, user.email, user.role);
+            document.body.insertAdjacentHTML('afterbegin', headerHTML);
+            initHeader();
+            
+            const breadcrumbHTML = createBreadcrumb('admin-modules', user.role);
+            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        }
+
         async function loadUserInfo() {
             const token = localStorage.getItem('token');
             if (!token) {
