@@ -38,6 +38,7 @@ const packageRoutes = require('./routes/packages');
 const customPackageRoutes = require('./routes/customPackages');
 const expertOptionsRoutes = require('./routes/expertOptions');
 const waitlistRoutes = require('./routes/waitlist');
+const promptEngineerV2Routes = require('./routes/prompt-engineer-v2');
 
 // Import services
 const { initializeDatabase } = require('./config/database');
@@ -289,6 +290,7 @@ app.use('/api/packages', packageRoutes); // Some endpoints public, admin endpoin
 app.use('/api/custom-packages', authenticate, customPackageRoutes);
 app.use('/api/expert-options', expertOptionsRoutes);
 app.use('/api/waitlist', waitlistRoutes); // Public endpoint for waitlist signups
+app.use('/api/prompt-engineer/v2', promptEngineerV2Routes); // Prompt Engineer v2 Universal Generator
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));
