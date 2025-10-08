@@ -50,13 +50,13 @@ function createSidebar(userRole, currentPage) {
 function wrapPageContent(userRole) {
     // Create wrapper div
     const wrapper = document.createElement('div');
-    // Add left margin for desktop sidebar, padding-top for mobile header
+    // Add responsive wrapper - don't set width, let content flow naturally
     wrapper.className = 'lg:ml-64 pt-16 lg:pt-0';
     wrapper.id = 'pageContentWrapper';
     
     // Get all body children except sidebar elements
     const elementsToWrap = Array.from(document.body.children).filter(el => {
-        return !el.matches('#sidebar, #sidebarOverlay, header, script, style');
+        return !el.matches('#sidebar, #sidebarOverlay, header, script, style, #pageContentWrapper');
     });
     
     // Move elements into wrapper
