@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Modules - Admin - Prompt Machine</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="/frontend-config.js"></script>
+    <script src="/components/sidebar.js"></script>
+</head>
+<body class="bg-gray-50">
+    <script>
+        document.body.insertAdjacentHTML('afterbegin', createSidebar('admin', 'admin-modules'));
+        wrapPageContent('admin');
+    </script>
+
+    <!-- Main Content -->
+    <main class="p-8">
+        <!-- Header -->
+        <div class="mb-8">
+            <div class="flex items-center text-sm text-gray-500 mb-3">
+                <a href="/admin/dashboard.html" class="hover:text-purple-600">Dashboard</a>
+                <i class="fas fa-chevron-right mx-2 text-xs"></i>
+                <span class="text-gray-900 font-medium">Modules</span>
+            </div>
+            <h1 class="text-3xl font-bold text-gray-900">System Modules</h1>
+            <p class="text-gray-600 mt-2">Manage platform modules and their configurations</p>
+        </div>
+
+        <!-- Module Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Prompt Engineer Module -->
+            <a href="/admin/modules/prompt-engineer.html" class="group">
+                <div class="bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 p-6 h-full text-white transform hover:scale-105">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-14 h-14 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                            <i class="fas fa-robot text-white text-2xl"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-3 py-1 bg-white/20 backdrop-blur-sm rounded-full">v1.5</span>
+                    </div>
+                    <h3 class="text-2xl font-bold mb-2">Prompt Engineer</h3>
+                    <p class="text-purple-100 text-sm mb-4">AI tool creation and deployment platform</p>
+                    <div class="flex items-center justify-between pt-4 border-t border-white/20">
+                        <span class="text-sm font-medium">Configure module →</span>
+                        <i class="fas fa-arrow-right opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all"></i>
+                    </div>
+                </div>
+            </a>
+
+            <!-- Marketplace Module -->
+            <div class="group cursor-not-allowed">
+                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-store text-gray-400 text-2xl"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full">Coming Soon</span>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Marketplace</h3>
+                    <p class="text-gray-600 text-sm mb-4">Public tool marketplace and monetization</p>
+                    <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <span class="text-sm text-gray-500">In development</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Team Management Module -->
+            <div class="group cursor-not-allowed">
+                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-users-cog text-gray-400 text-2xl"></i>
+                        </div>
+                        <span class="text-xs font-semibold px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full">Coming Soon</span>
+                    </div>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">Team Management</h3>
+                    <p class="text-gray-600 text-sm mb-4">Collaborative workspace and team tools</p>
+                    <div class="flex items-center justify-between pt-4 border-t border-gray-100">
+                        <span class="text-sm text-gray-500">In development</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Module Statistics -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">Active Modules</div>
+                        <div class="text-3xl font-bold text-gray-900">1</div>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">In Development</div>
+                        <div class="text-3xl font-bold text-gray-900">2</div>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">Total Modules</div>
+                        <div class="text-3xl font-bold text-gray-900">3</div>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-cube text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                const data = await response.json();
+                
+                if (data.user.role !== 'admin' && data.user.role !== 'superadmin') {
+                    window.location.href = '/user/dashboard.html';
+                    return;
+                }
+
+                document.getElementById('adminName').textContent = data.user.name || 'Admin';
+                document.getElementById('adminEmail').textContent = data.user.email;
+            } catch (error) {
+                console.error('Error loading user info:', error);
+                window.location.href = '/login.html';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadUserInfo);
+    </script>
+</body>
+</html>

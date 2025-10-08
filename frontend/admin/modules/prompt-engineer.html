@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Engineer Module - Admin - Prompt Machine</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <script src="/frontend-config.js"></script>
+    <script src="/components/sidebar.js"></script>
+</head>
+<body class="bg-gray-50">
+    <script>
+        document.body.insertAdjacentHTML('afterbegin', createSidebar('admin', 'admin-modules'));
+        wrapPageContent('admin');
+    </script>
+
+    <!-- Main Content -->
+    <main class="p-8">
+        <!-- Header with Breadcrumb -->
+        <div class="mb-8">
+            <div class="flex items-center text-sm text-gray-500 mb-3">
+                <a href="/admin/dashboard.html" class="hover:text-purple-600">Dashboard</a>
+                <i class="fas fa-chevron-right mx-2 text-xs"></i>
+                <a href="/admin/modules.html" class="hover:text-purple-600">Modules</a>
+                <i class="fas fa-chevron-right mx-2 text-xs"></i>
+                <span class="text-gray-900 font-medium">Prompt Engineer v1.5</span>
+            </div>
+            
+            <!-- Module Header -->
+            <div class="bg-gradient-to-r from-purple-600 to-purple-800 rounded-xl p-8 text-white mb-8">
+                <div class="flex items-start justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                            <i class="fas fa-robot text-white text-3xl"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-3xl font-bold mb-2">Prompt Engineer Module</h1>
+                            <p class="text-purple-100">Version 1.5 - AI Tool Creation Platform</p>
+                        </div>
+                    </div>
+                    <span class="px-4 py-2 bg-green-500/20 backdrop-blur-sm rounded-lg text-sm font-semibold border border-green-300/30">
+                        <i class="fas fa-check-circle mr-2"></i>Active
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Management Sections -->
+        <div class="space-y-6">
+            <!-- Packages Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-box text-purple-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Packages & Monetization</h3>
+                            <p class="text-sm text-gray-600">Configure pricing, packages, and monetization settings</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <a href="/admin/monetization.html" class="group flex items-center justify-between p-4 bg-gray-50 hover:bg-purple-50 rounded-lg border-2 border-transparent hover:border-purple-500 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-dollar-sign text-purple-600 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900 group-hover:text-purple-600">Package Configuration</div>
+                                <div class="text-xs text-gray-500">Modules, features, and pricing</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-arrow-right text-purple-600 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </a>
+                    <div class="group flex items-center justify-between p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50 cursor-not-allowed">
+                        <div class="flex items-center">
+                            <i class="fas fa-ad text-gray-400 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900">Tool Monetization</div>
+                                <div class="text-xs text-gray-500">Ad placements (In Development)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tools Management Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-tools text-blue-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Tool Management</h3>
+                            <p class="text-sm text-gray-600">Manage client tools and configurations</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <a href="/admin/tools.html" class="group flex items-center justify-between p-4 bg-gray-50 hover:bg-blue-50 rounded-lg border-2 border-transparent hover:border-blue-500 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-lock text-blue-600 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900 group-hover:text-blue-600">Private Tools</div>
+                                <div class="text-xs text-gray-500">Client-created tools</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-arrow-right text-blue-600 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </a>
+                    <div class="group flex items-center justify-between p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50 cursor-not-allowed">
+                        <div class="flex items-center">
+                            <i class="fas fa-globe text-gray-400 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900">Public Tools</div>
+                                <div class="text-xs text-gray-500">Marketplace tools (In Development)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Configuration Section -->
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden">
+                <div class="bg-gradient-to-r from-gray-50 to-gray-100 p-6 border-b border-gray-200">
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 bg-green-100 rounded-lg flex items-center justify-center mr-4">
+                            <i class="fas fa-cog text-green-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Configuration & Deployment</h3>
+                            <p class="text-sm text-gray-600">Module settings and deployment options</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="p-6 grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <a href="/admin/prompt-engineer.html" class="group flex items-center justify-between p-4 bg-gray-50 hover:bg-green-50 rounded-lg border-2 border-transparent hover:border-green-500 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-sliders-h text-green-600 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900 group-hover:text-green-600">Expert Options</div>
+                                <div class="text-xs text-gray-500">AI expert settings</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-arrow-right text-green-600 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </a>
+                    <a href="/admin/deployments.html" class="group flex items-center justify-between p-4 bg-gray-50 hover:bg-green-50 rounded-lg border-2 border-transparent hover:border-green-500 transition-all">
+                        <div class="flex items-center">
+                            <i class="fas fa-rocket text-green-600 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900 group-hover:text-green-600">Deployments</div>
+                                <div class="text-xs text-gray-500">Tool deployments</div>
+                            </div>
+                        </div>
+                        <i class="fas fa-arrow-right text-green-600 opacity-0 group-hover:opacity-100 transition-opacity"></i>
+                    </a>
+                    <div class="group flex items-center justify-between p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50 cursor-not-allowed">
+                        <div class="flex items-center">
+                            <i class="fas fa-chart-bar text-gray-400 mr-3"></i>
+                            <div>
+                                <div class="font-semibold text-gray-900">Analytics</div>
+                                <div class="text-xs text-gray-500">Module analytics (Dev)</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        async function loadUserInfo() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/auth/me`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                const data = await response.json();
+                
+                if (data.user.role !== 'admin' && data.user.role !== 'superadmin') {
+                    window.location.href = '/user/dashboard.html';
+                    return;
+                }
+
+                document.getElementById('adminName').textContent = data.user.name || 'Admin';
+                document.getElementById('adminEmail').textContent = data.user.email;
+            } catch (error) {
+                console.error('Error loading user info:', error);
+                window.location.href = '/login.html';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+
+        document.addEventListener('DOMContentLoaded', loadUserInfo);
+    </script>
+</body>
+</html>
