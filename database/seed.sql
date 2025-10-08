@@ -124,6 +124,29 @@ INSERT INTO ai_expertise (name, slug, description, icon, is_default) VALUES
 ('Financial Analyst', 'finance', 'AI specialized in financial analysis', 'fa-dollar-sign', true),
 ('HR Professional', 'hr', 'AI expert in human resources management', 'fa-users', true);
 
+-- Insert default AI expert options for admin management
+-- Basic AI Experts
+INSERT INTO ai_expert_options (name, description, category, sort_order) VALUES
+('Marketing Expert', 'AI specialized in marketing strategies, campaigns, and content creation', 'basic', 1),
+('Content Writer', 'AI expert in creating engaging written content for various purposes', 'basic', 2),
+('Data Analyst', 'AI specialized in analyzing data and providing actionable insights', 'basic', 3),
+('Customer Service Agent', 'AI expert in handling customer inquiries and support requests', 'basic', 4),
+('Email Writer', 'AI specialized in crafting professional and effective emails', 'basic', 5),
+('Social Media Manager', 'AI expert in managing social media content and engagement', 'basic', 6),
+('SEO Specialist', 'AI specialized in search engine optimization and content ranking', 'basic', 7),
+('Product Description Writer', 'AI expert in writing compelling product descriptions', 'basic', 8);
+
+-- Advanced AI Experts
+INSERT INTO ai_expert_options (name, description, category, sort_order) VALUES
+('Legal Document Specialist', 'AI specialized in legal documentation and compliance', 'advanced', 1),
+('Financial Advisor', 'AI expert in financial planning and investment strategies', 'advanced', 2),
+('Technical Writer', 'AI specialized in technical documentation and manuals', 'advanced', 3),
+('Research Analyst', 'AI expert in conducting research and analysis', 'advanced', 4),
+('Strategic Planner', 'AI specialized in business strategy and planning', 'advanced', 5),
+('Code Reviewer', 'AI expert in reviewing code and providing technical feedback', 'advanced', 6),
+('Medical Information Assistant', 'AI specialized in medical information and healthcare content', 'advanced', 7),
+('Translation Expert', 'AI expert in translating content between languages', 'advanced', 8);
+
 -- Insert system settings
 INSERT INTO system_settings (key, value, type, category, description, is_public) VALUES
 ('site_name', 'Prompt Machine', 'string', 'general', 'Site name', true),
@@ -430,6 +453,14 @@ FROM modules WHERE slug = 'prompt-engineer';
 
 INSERT INTO module_features (module_id, name, slug, feature_type, settings)
 SELECT id, 'Advanced Field Types', 'advanced-fields', 'boolean', '{"default": false}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Basic AI Experts', 'basic-experts', 'list', '{"manageable": true, "source": "ai_expert_options", "filter": {"category": "basic"}}'
+FROM modules WHERE slug = 'prompt-engineer';
+
+INSERT INTO module_features (module_id, name, slug, feature_type, settings)
+SELECT id, 'Advanced AI Experts', 'advanced-experts', 'list', '{"manageable": true, "source": "ai_expert_options", "filter": {"category": "advanced"}}'
 FROM modules WHERE slug = 'prompt-engineer';
 
 -- Insert Marketplace features
