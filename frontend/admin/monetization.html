@@ -28,6 +28,12 @@
         .toast.show {
             @apply translate-y-0;
         }
+        .tooltip {
+            @apply absolute z-10 invisible group-hover:visible bg-gray-800 text-white text-xs rounded py-1 px-2 -top-8 left-1/2 transform -translate-x-1/2 whitespace-nowrap;
+        }
+        .tooltip::after {
+            @apply content-[''] absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800;
+        }
     </style>
 </head>
 <body class="bg-gray-100">
@@ -73,7 +79,7 @@
             <div id="modulesTab" class="tab-content bg-white rounded-b-lg rounded-tr-lg shadow p-6">
                 <div class="mb-4">
                     <h3 class="text-lg font-semibold text-gray-800">System Modules</h3>
-                    <p class="text-sm text-gray-500">Manage available modules and their status</p>
+                    <p class="text-sm text-gray-500">Manage available modules and their pricing</p>
                 </div>
                 
                 <div id="modulesLoading" class="text-center py-8">
@@ -90,7 +96,7 @@
             <div id="featuresTab" class="tab-content bg-white rounded-b-lg rounded-tr-lg shadow p-6 hidden">
                 <div class="mb-4">
                     <h3 class="text-lg font-semibold text-gray-800">Module Features</h3>
-                    <p class="text-sm text-gray-500">Configure features across all modules</p>
+                    <p class="text-sm text-gray-500">Configure features and their pricing across all modules</p>
                 </div>
                 
                 <div id="featuresLoading" class="text-center py-8 hidden">
@@ -108,7 +114,7 @@
                 <div class="mb-4 flex justify-between items-center">
                     <div>
                         <h3 class="text-lg font-semibold text-gray-800">Subscription Packages</h3>
-                        <p class="text-sm text-gray-500">Manage pricing and feature allocation</p>
+                        <p class="text-sm text-gray-500">Manage pricing and customization options</p>
                     </div>
                 </div>
                 
@@ -118,25 +124,297 @@
                 </div>
                 
                 <div id="packagesList" class="hidden">
-                    <table class="min-w-full divide-y divide-gray-200">
-                        <thead class="bg-gray-50">
-                            <tr>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Package</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Monthly Price</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Yearly Price</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trial Days</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
-                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
-                            </tr>
-                        </thead>
-                        <tbody id="packagesTableBody" class="bg-white divide-y divide-gray-200">
-                            <!-- Package rows will be populated here -->
-                        </tbody>
-                    </table>
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Package</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Base Monthly</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Base Yearly</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Trial Days</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Customizable</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="packagesTableBody" class="bg-white divide-y divide-gray-200">
+                                <!-- Package rows will be populated here -->
+                            </tbody>
+                        </table>
+                    </div>
                 </div>
             </div>
         </div>
     </main>
+    
+    <!-- Module Edit Modal -->
+    <div id="moduleModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-900">Edit Module Pricing</h3>
+                <button onclick="closeModuleModal()" class="text-gray-400 hover:text-gray-500">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 py-4 overflow-y-auto max-h-[calc(90vh-8rem)]">
+                <div id="moduleEditForm">
+                    <input type="hidden" id="editModuleId">
+                    
+                    <div class="mb-4">
+                        <h4 id="editModuleName" class="font-semibold text-gray-900 mb-1"></h4>
+                        <p id="editModuleDesc" class="text-sm text-gray-600"></p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="moduleMonthlyPrice" class="block text-sm font-medium text-gray-700 mb-1">
+                                Monthly Price ($)
+                                <span class="relative inline-block group ml-1">
+                                    <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                    <span class="tooltip">Price per month for this module</span>
+                                </span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                <input type="number" 
+                                       id="moduleMonthlyPrice" 
+                                       min="0" 
+                                       step="0.01" 
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                       placeholder="0.00">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="moduleYearlyPrice" class="block text-sm font-medium text-gray-700 mb-1">
+                                Yearly Price ($)
+                                <span class="relative inline-block group ml-1">
+                                    <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                    <span class="tooltip">Price per year for this module</span>
+                                </span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                <input type="number" 
+                                       id="moduleYearlyPrice" 
+                                       min="0" 
+                                       step="0.01" 
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                       placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+                <button onclick="closeModuleModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="saveModulePricing()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                    <i class="fas fa-save mr-2"></i>
+                    Save Pricing
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Feature Edit Modal -->
+    <div id="featureEditModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-900">Edit Feature Pricing</h3>
+                <button onclick="closeFeatureEditModal()" class="text-gray-400 hover:text-gray-500">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 py-4 overflow-y-auto max-h-[calc(90vh-8rem)]">
+                <div id="featureEditForm">
+                    <input type="hidden" id="editFeatureId">
+                    
+                    <div class="mb-4">
+                        <h4 id="editFeatureName" class="font-semibold text-gray-900 mb-1"></h4>
+                        <p id="editFeatureDesc" class="text-sm text-gray-600"></p>
+                        <p id="editFeatureModule" class="text-xs text-gray-500 mt-1"></p>
+                    </div>
+                    
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label for="featureMonthlyPrice" class="block text-sm font-medium text-gray-700 mb-1">
+                                Monthly Price ($)
+                                <span class="relative inline-block group ml-1">
+                                    <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                    <span class="tooltip">Price per month for this feature</span>
+                                </span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                <input type="number" 
+                                       id="featureMonthlyPrice" 
+                                       min="0" 
+                                       step="0.01" 
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                       placeholder="0.00">
+                            </div>
+                        </div>
+                        
+                        <div>
+                            <label for="featureYearlyPrice" class="block text-sm font-medium text-gray-700 mb-1">
+                                Yearly Price ($)
+                                <span class="relative inline-block group ml-1">
+                                    <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                    <span class="tooltip">Price per year for this feature</span>
+                                </span>
+                            </label>
+                            <div class="relative">
+                                <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                <input type="number" 
+                                       id="featureYearlyPrice" 
+                                       min="0" 
+                                       step="0.01" 
+                                       class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                       placeholder="0.00">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+                <button onclick="closeFeatureEditModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="saveFeaturePricing()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                    <i class="fas fa-save mr-2"></i>
+                    Save Pricing
+                </button>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Package Edit Modal -->
+    <div id="packageEditModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg max-w-3xl w-full max-h-[90vh] overflow-hidden">
+            <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
+                <h3 class="text-lg font-semibold text-gray-900">Edit Package Settings</h3>
+                <button onclick="closePackageEditModal()" class="text-gray-400 hover:text-gray-500">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <div class="px-6 py-4 overflow-y-auto max-h-[calc(90vh-8rem)]">
+                <div id="packageEditFormContent">
+                    <input type="hidden" id="editPackageId">
+                    
+                    <div class="mb-6">
+                        <h4 id="editPackageName" class="font-semibold text-gray-900 mb-1"></h4>
+                        <p id="editPackageDesc" class="text-sm text-gray-600"></p>
+                    </div>
+                    
+                    <div class="space-y-6">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <label for="packageBaseMonthly" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Base Price Monthly ($)
+                                    <span class="relative inline-block group ml-1">
+                                        <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                        <span class="tooltip">Base monthly subscription price</span>
+                                    </span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                    <input type="number" 
+                                           id="packageBaseMonthly" 
+                                           min="0" 
+                                           step="0.01" 
+                                           class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                           placeholder="0.00">
+                                </div>
+                            </div>
+                            
+                            <div>
+                                <label for="packageBaseYearly" class="block text-sm font-medium text-gray-700 mb-1">
+                                    Base Price Yearly ($)
+                                    <span class="relative inline-block group ml-1">
+                                        <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                        <span class="tooltip">Base yearly subscription price</span>
+                                    </span>
+                                </label>
+                                <div class="relative">
+                                    <span class="absolute left-3 top-2 text-gray-500">$</span>
+                                    <input type="number" 
+                                           id="packageBaseYearly" 
+                                           min="0" 
+                                           step="0.01" 
+                                           class="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-lg focus:ring-purple-500 focus:border-purple-500"
+                                           placeholder="0.00">
+                                </div>
+                            </div>
+                        </div>
+                        
+                        <div class="border-t pt-6">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" 
+                                       id="packageIsCustomizable" 
+                                       onchange="toggleCustomizationOptions()"
+                                       class="w-5 h-5 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                                <div>
+                                    <span class="font-medium text-gray-900">Is Customizable</span>
+                                    <span class="relative inline-block group ml-1">
+                                        <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                        <span class="tooltip">Allow users to customize this package with additional modules/features</span>
+                                    </span>
+                                    <p class="text-xs text-gray-500">Allow customers to add modules and features to this package</p>
+                                </div>
+                            </label>
+                        </div>
+                        
+                        <div id="customizationOptions" class="hidden space-y-4 pl-8 border-l-2 border-purple-200">
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" 
+                                       id="packageAllowModuleSelection" 
+                                       class="w-5 h-5 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                                <div>
+                                    <span class="font-medium text-gray-700">Allow Module Selection</span>
+                                    <span class="relative inline-block group ml-1">
+                                        <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                        <span class="tooltip">Users can add individual modules to their package</span>
+                                    </span>
+                                    <p class="text-xs text-gray-500">Customers can choose and add individual modules</p>
+                                </div>
+                            </label>
+                            
+                            <label class="flex items-center space-x-3 cursor-pointer">
+                                <input type="checkbox" 
+                                       id="packageAllowFeatureSelection" 
+                                       class="w-5 h-5 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
+                                <div>
+                                    <span class="font-medium text-gray-700">Allow Feature Selection</span>
+                                    <span class="relative inline-block group ml-1">
+                                        <i class="fas fa-info-circle text-gray-400 cursor-help"></i>
+                                        <span class="tooltip">Users can add individual features to their package</span>
+                                    </span>
+                                    <p class="text-xs text-gray-500">Customers can choose and add individual features</p>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="px-6 py-4 border-t border-gray-200 flex justify-end space-x-3">
+                <button onclick="closePackageEditModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                    Cancel
+                </button>
+                <button onclick="savePackageSettings()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                    <i class="fas fa-save mr-2"></i>
+                    Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
     
     <!-- Feature Configuration Modal -->
     <div id="featureModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
@@ -183,6 +461,8 @@
         let modules = [];
         let packages = [];
         let currentPackageId = null;
+        let currentModuleId = null;
+        let currentFeatureId = null;
         let packageFeatures = {};
         
         // Initialize on page load
@@ -218,7 +498,6 @@
         
         // Tab switching
         function showTab(tabName) {
-            // Update tab buttons
             document.querySelectorAll('.tab-btn').forEach(btn => {
                 if (btn.dataset.tab === tabName) {
                     btn.classList.add('active');
@@ -227,14 +506,12 @@
                 }
             });
             
-            // Update tab content
             document.querySelectorAll('.tab-content').forEach(content => {
                 content.classList.add('hidden');
             });
             
             document.getElementById(tabName + 'Tab').classList.remove('hidden');
             
-            // Load data for the selected tab
             if (tabName === 'modules') {
                 loadModules();
             } else if (tabName === 'features') {
@@ -268,7 +545,7 @@
                 modulesList.innerHTML = modules.map(module => `
                     <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
                         <div class="flex justify-between items-start mb-3">
-                            <div>
+                            <div class="flex-1">
                                 <h4 class="font-semibold text-gray-900 flex items-center">
                                     ${module.icon ? `<i class="${module.icon} mr-2 text-purple-600"></i>` : ''}
                                     ${module.name}
@@ -286,7 +563,7 @@
                         
                         <p class="text-sm text-gray-600 mb-3">${module.description || 'No description available'}</p>
                         
-                        <div class="flex justify-between items-center text-sm">
+                        <div class="flex justify-between items-center text-sm mb-3">
                             <span class="text-gray-500">
                                 <i class="fas fa-code-branch mr-1"></i>
                                 v${module.version || '1.0.0'}
@@ -295,6 +572,23 @@
                                 <i class="fas fa-sliders-h mr-1"></i>
                                 ${module.feature_count || 0} features
                             </span>
+                        </div>
+                        
+                        <div class="border-t pt-3 flex justify-between items-center">
+                            <div class="text-sm">
+                                <div class="text-gray-600">
+                                    <i class="fas fa-dollar-sign text-green-600 mr-1"></i>
+                                    Monthly: <span class="font-semibold">${module.price_monthly ? '$' + parseFloat(module.price_monthly).toFixed(2) : '$0.00'}</span>
+                                </div>
+                                <div class="text-gray-600 mt-1">
+                                    <i class="fas fa-dollar-sign text-blue-600 mr-1"></i>
+                                    Yearly: <span class="font-semibold">${module.price_yearly ? '$' + parseFloat(module.price_yearly).toFixed(2) : '$0.00'}</span>
+                                </div>
+                            </div>
+                            <button onclick="editModulePricing('${module.id}')" class="px-3 py-1 text-sm bg-purple-100 text-purple-700 rounded hover:bg-purple-200">
+                                <i class="fas fa-edit mr-1"></i>
+                                Edit Pricing
+                            </button>
                         </div>
                     </div>
                 `).join('');
@@ -308,6 +602,67 @@
             }
         }
         
+        // Edit module pricing
+        function editModulePricing(moduleId) {
+            const module = modules.find(m => m.id === moduleId);
+            if (!module) return;
+            
+            currentModuleId = moduleId;
+            document.getElementById('editModuleId').value = moduleId;
+            document.getElementById('editModuleName').textContent = module.name;
+            document.getElementById('editModuleDesc').textContent = module.description || 'No description';
+            document.getElementById('moduleMonthlyPrice').value = module.price_monthly || '';
+            document.getElementById('moduleYearlyPrice').value = module.price_yearly || '';
+            
+            document.getElementById('moduleModal').classList.remove('hidden');
+        }
+        
+        // Close module modal
+        function closeModuleModal() {
+            document.getElementById('moduleModal').classList.add('hidden');
+            currentModuleId = null;
+        }
+        
+        // Save module pricing
+        async function saveModulePricing() {
+            const token = localStorage.getItem('token');
+            const moduleId = currentModuleId;
+            
+            if (!moduleId) return;
+            
+            const monthlyPrice = parseFloat(document.getElementById('moduleMonthlyPrice').value) || 0;
+            const yearlyPrice = parseFloat(document.getElementById('moduleYearlyPrice').value) || 0;
+            
+            if (monthlyPrice < 0 || yearlyPrice < 0) {
+                showToast('Prices cannot be negative', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/modules/${moduleId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        price_monthly: monthlyPrice,
+                        price_yearly: yearlyPrice
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to update module pricing');
+                
+                showToast('Module pricing updated successfully', 'success');
+                closeModuleModal();
+                loadModules();
+                
+            } catch (error) {
+                console.error('Error saving module pricing:', error);
+                showToast('Failed to save module pricing', 'error');
+            }
+        }
+        
         // Load features grouped by module
         async function loadFeatures() {
             const token = localStorage.getItem('token');
@@ -317,7 +672,6 @@
             try {
                 featuresLoading.classList.remove('hidden');
                 
-                // Load modules with their features
                 const response = await fetch('/api/modules', {
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -329,11 +683,9 @@
                 const data = await response.json();
                 const modulesWithFeatures = data.data || [];
                 
-                // Group features by module
                 let featuresHTML = '';
                 
                 for (const module of modulesWithFeatures) {
-                    // Get detailed module info with features
                     const moduleResponse = await fetch(`/api/modules/${module.id}`, {
                         headers: {
                             'Authorization': `Bearer ${token}`
@@ -356,24 +708,24 @@
                                 
                                 <div class="space-y-3">
                                     ${features.map(feature => `
-                                        <div class="flex items-center justify-between py-2 px-3 hover:bg-gray-50 rounded">
-                                            <div class="flex items-center space-x-3">
+                                        <div class="flex items-center justify-between py-2 px-3 hover:bg-gray-50 rounded border border-transparent hover:border-gray-200">
+                                            <div class="flex items-center space-x-3 flex-1">
                                                 <i class="${getFeatureIcon(feature.type)} text-gray-400"></i>
-                                                <div>
+                                                <div class="flex-1">
                                                     <span class="font-medium text-gray-900">${feature.name}</span>
                                                     <span class="ml-2 text-xs text-gray-500">${feature.key}</span>
                                                     ${feature.description ? `<p class="text-xs text-gray-500 mt-1">${feature.description}</p>` : ''}
+                                                    <div class="mt-1 text-xs text-gray-600">
+                                                        <span class="mr-3">Monthly: <span class="font-semibold">${feature.price_monthly ? '$' + parseFloat(feature.price_monthly).toFixed(2) : '$0.00'}</span></span>
+                                                        <span>Yearly: <span class="font-semibold">${feature.price_yearly ? '$' + parseFloat(feature.price_yearly).toFixed(2) : '$0.00'}</span></span>
+                                                    </div>
                                                 </div>
                                             </div>
-                                            <div class="flex items-center space-x-4">
-                                                <span class="feature-badge ${getFeatureTypeBadgeClass(feature.type)}">
-                                                    ${feature.type}
-                                                </span>
-                                                ${feature.default_value !== null ? `
-                                                    <span class="text-sm text-gray-500">
-                                                        Default: <span class="font-mono">${formatFeatureValue(feature.default_value, feature.type)}</span>
-                                                    </span>
-                                                ` : ''}
+                                            <div class="flex items-center space-x-3">
+                                                <button onclick='editFeaturePricing(${JSON.stringify(feature)}, "${module.name}")' class="px-2 py-1 text-xs bg-purple-100 text-purple-700 rounded hover:bg-purple-200">
+                                                    <i class="fas fa-edit mr-1"></i>
+                                                    Edit
+                                                </button>
                                                 <label class="relative inline-flex items-center cursor-pointer">
                                                     <input type="checkbox" 
                                                            ${feature.is_active ? 'checked' : ''} 
@@ -396,6 +748,65 @@
             } catch (error) {
                 console.error('Error loading features:', error);
                 showToast('Failed to load features', 'error');
+            }
+        }
+        
+        // Edit feature pricing
+        function editFeaturePricing(feature, moduleName) {
+            currentFeatureId = feature.id;
+            document.getElementById('editFeatureId').value = feature.id;
+            document.getElementById('editFeatureName').textContent = feature.name;
+            document.getElementById('editFeatureDesc').textContent = feature.description || 'No description';
+            document.getElementById('editFeatureModule').textContent = `Module: ${moduleName}`;
+            document.getElementById('featureMonthlyPrice').value = feature.price_monthly || '';
+            document.getElementById('featureYearlyPrice').value = feature.price_yearly || '';
+            
+            document.getElementById('featureEditModal').classList.remove('hidden');
+        }
+        
+        // Close feature edit modal
+        function closeFeatureEditModal() {
+            document.getElementById('featureEditModal').classList.add('hidden');
+            currentFeatureId = null;
+        }
+        
+        // Save feature pricing
+        async function saveFeaturePricing() {
+            const token = localStorage.getItem('token');
+            const featureId = currentFeatureId;
+            
+            if (!featureId) return;
+            
+            const monthlyPrice = parseFloat(document.getElementById('featureMonthlyPrice').value) || 0;
+            const yearlyPrice = parseFloat(document.getElementById('featureYearlyPrice').value) || 0;
+            
+            if (monthlyPrice < 0 || yearlyPrice < 0) {
+                showToast('Prices cannot be negative', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/modules/features/${featureId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        price_monthly: monthlyPrice,
+                        price_yearly: yearlyPrice
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to update feature pricing');
+                
+                showToast('Feature pricing updated successfully', 'success');
+                closeFeatureEditModal();
+                loadFeatures();
+                
+            } catch (error) {
+                console.error('Error saving feature pricing:', error);
+                showToast('Failed to save feature pricing', 'error');
             }
         }
         
@@ -430,13 +841,21 @@
                             </div>
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            ${pkg.price_monthly > 0 ? `$${pkg.price_monthly.toFixed(2)}` : 'Free'}
+                            ${pkg.price_monthly > 0 ? `$${pkg.price_monthly.toFixed(2)}` : '$0.00'}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">
-                            ${pkg.price_yearly > 0 ? `$${pkg.price_yearly.toFixed(2)}` : 'Free'}
+                            ${pkg.price_yearly > 0 ? `$${pkg.price_yearly.toFixed(2)}` : '$0.00'}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
                             ${pkg.trial_days || 0} days
+                        </td>
+                        <td class="px-6 py-4 whitespace-nowrap">
+                            ${pkg.is_customizable ? 
+                                '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-blue-100 text-blue-800">Yes</span>' :
+                                '<span class="px-2 py-1 text-xs font-semibold rounded-full bg-gray-100 text-gray-800">No</span>'
+                            }
+                            ${pkg.is_customizable && pkg.allow_module_selection ? '<span class="ml-1 text-xs text-gray-500"><i class="fas fa-puzzle-piece"></i></span>' : ''}
+                            ${pkg.is_customizable && pkg.allow_feature_selection ? '<span class="ml-1 text-xs text-gray-500"><i class="fas fa-sliders-h"></i></span>' : ''}
                         </td>
                         <td class="px-6 py-4 whitespace-nowrap">
                             ${pkg.is_active ? 
@@ -448,14 +867,17 @@
                                 ''
                             }
                         </td>
-                        <td class="px-6 py-4 whitespace-nowrap text-sm">
-                            <button onclick="editPackageFeatures('${pkg.id}')" class="text-purple-600 hover:text-purple-900 mr-3">
+                        <td class="px-6 py-4 whitespace-nowrap text-sm space-x-2">
+                            <button onclick="editPackageSettings('${pkg.id}')" class="text-blue-600 hover:text-blue-900">
+                                <i class="fas fa-cog mr-1"></i>
+                                Settings
+                            </button>
+                            <button onclick="editPackageFeatures('${pkg.id}')" class="text-purple-600 hover:text-purple-900">
                                 <i class="fas fa-sliders-h mr-1"></i>
-                                Configure
+                                Features
                             </button>
                             <button onclick="togglePackageStatus('${pkg.id}')" class="text-gray-600 hover:text-gray-900">
-                                <i class="fas fa-power-off mr-1"></i>
-                                Toggle
+                                <i class="fas fa-power-off"></i>
                             </button>
                         </td>
                     </tr>
@@ -470,17 +892,101 @@
             }
         }
         
+        // Edit package settings
+        function editPackageSettings(packageId) {
+            const pkg = packages.find(p => p.id === packageId);
+            if (!pkg) return;
+            
+            currentPackageId = packageId;
+            document.getElementById('editPackageId').value = packageId;
+            document.getElementById('editPackageName').textContent = pkg.name;
+            document.getElementById('editPackageDesc').textContent = pkg.description || 'No description';
+            document.getElementById('packageBaseMonthly').value = pkg.price_monthly || '';
+            document.getElementById('packageBaseYearly').value = pkg.price_yearly || '';
+            document.getElementById('packageIsCustomizable').checked = pkg.is_customizable || false;
+            document.getElementById('packageAllowModuleSelection').checked = pkg.allow_module_selection || false;
+            document.getElementById('packageAllowFeatureSelection').checked = pkg.allow_feature_selection || false;
+            
+            toggleCustomizationOptions();
+            
+            document.getElementById('packageEditModal').classList.remove('hidden');
+        }
+        
+        // Close package edit modal
+        function closePackageEditModal() {
+            document.getElementById('packageEditModal').classList.add('hidden');
+            currentPackageId = null;
+        }
+        
+        // Toggle customization options
+        function toggleCustomizationOptions() {
+            const isCustomizable = document.getElementById('packageIsCustomizable').checked;
+            const customizationOptions = document.getElementById('customizationOptions');
+            
+            if (isCustomizable) {
+                customizationOptions.classList.remove('hidden');
+            } else {
+                customizationOptions.classList.add('hidden');
+                document.getElementById('packageAllowModuleSelection').checked = false;
+                document.getElementById('packageAllowFeatureSelection').checked = false;
+            }
+        }
+        
+        // Save package settings
+        async function savePackageSettings() {
+            const token = localStorage.getItem('token');
+            const packageId = currentPackageId;
+            
+            if (!packageId) return;
+            
+            const baseMonthly = parseFloat(document.getElementById('packageBaseMonthly').value) || 0;
+            const baseYearly = parseFloat(document.getElementById('packageBaseYearly').value) || 0;
+            const isCustomizable = document.getElementById('packageIsCustomizable').checked;
+            const allowModuleSelection = isCustomizable ? document.getElementById('packageAllowModuleSelection').checked : false;
+            const allowFeatureSelection = isCustomizable ? document.getElementById('packageAllowFeatureSelection').checked : false;
+            
+            if (baseMonthly < 0 || baseYearly < 0) {
+                showToast('Prices cannot be negative', 'error');
+                return;
+            }
+            
+            try {
+                const response = await fetch(`/api/packages/${packageId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        price_monthly: baseMonthly,
+                        price_yearly: baseYearly,
+                        is_customizable: isCustomizable,
+                        allow_module_selection: allowModuleSelection,
+                        allow_feature_selection: allowFeatureSelection
+                    })
+                });
+                
+                if (!response.ok) throw new Error('Failed to update package settings');
+                
+                showToast('Package settings updated successfully', 'success');
+                closePackageEditModal();
+                loadPackages();
+                
+            } catch (error) {
+                console.error('Error saving package settings:', error);
+                showToast('Failed to save package settings', 'error');
+            }
+        }
+        
         // Edit package features
         async function editPackageFeatures(packageId) {
             const token = localStorage.getItem('token');
             currentPackageId = packageId;
             
             try {
-                // Get package details
                 const pkg = packages.find(p => p.id === packageId);
                 if (!pkg) throw new Error('Package not found');
                 
-                // Get package features
                 const response = await fetch(`/api/packages/${packageId}/features`, {
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -492,22 +998,19 @@
                 const data = await response.json();
                 packageFeatures = data.data || {};
                 
-                // Show modal with package info
                 document.getElementById('packageInfo').innerHTML = `
                     <h4 class="font-semibold text-gray-900 mb-2">${pkg.name} Package</h4>
                     <p class="text-sm text-gray-600">${pkg.description || 'Configure feature settings for this package'}</p>
                     <div class="mt-2 flex space-x-4 text-sm">
-                        <span><strong>Monthly:</strong> ${pkg.price_monthly > 0 ? `$${pkg.price_monthly}` : 'Free'}</span>
-                        <span><strong>Yearly:</strong> ${pkg.price_yearly > 0 ? `$${pkg.price_yearly}` : 'Free'}</span>
+                        <span><strong>Monthly:</strong> ${pkg.price_monthly > 0 ? `$${pkg.price_monthly.toFixed(2)}` : '$0.00'}</span>
+                        <span><strong>Yearly:</strong> ${pkg.price_yearly > 0 ? `$${pkg.price_yearly.toFixed(2)}` : '$0.00'}</span>
                         <span><strong>Trial:</strong> ${pkg.trial_days || 0} days</span>
                     </div>
                 `;
                 
-                // Build feature configuration list
                 let featuresHTML = '';
                 const features = packageFeatures.features || [];
                 
-                // Group features by module
                 const moduleGroups = {};
                 features.forEach(feature => {
                     const moduleName = feature.module_name || 'Other';
@@ -530,7 +1033,6 @@
                 
                 document.getElementById('featureConfigList').innerHTML = featuresHTML || '<p class="text-center text-gray-500">No features available</p>';
                 
-                // Show modal
                 document.getElementById('featureModal').classList.remove('hidden');
                 
             } catch (error) {
@@ -633,10 +1135,8 @@
             if (!currentPackageId) return;
             
             try {
-                // Collect feature values
                 const featureValues = {};
                 
-                // Handle regular inputs
                 document.querySelectorAll('.feature-input').forEach(input => {
                     const featureId = input.dataset.featureId;
                     const featureType = input.dataset.featureType;
@@ -650,7 +1150,6 @@
                     }
                 });
                 
-                // Handle list inputs
                 const listFeatures = {};
                 document.querySelectorAll('.feature-input-list').forEach(checkbox => {
                     const featureId = checkbox.dataset.featureId;
@@ -665,12 +1164,10 @@
                     }
                 });
                 
-                // Add list values to feature values
                 Object.keys(listFeatures).forEach(featureId => {
                     featureValues[featureId] = listFeatures[featureId];
                 });
                 
-                // Send update request
                 const response = await fetch(`/api/packages/${currentPackageId}/features`, {
                     method: 'PUT',
                     headers: {
@@ -700,19 +1197,16 @@
         
         // Toggle module status
         async function toggleModuleStatus(moduleId) {
-            // This would typically update the module status via API
             showToast('Module status updated', 'success');
         }
         
         // Toggle feature status
         async function toggleFeatureStatus(featureId) {
-            // This would typically update the feature status via API
             showToast('Feature status updated', 'success');
         }
         
         // Toggle package status
         async function togglePackageStatus(packageId) {
-            // This would typically update the package status via API
             showToast('Package status updated', 'success');
             loadPackages();
         }
@@ -795,11 +1289,9 @@
         const userRole = user.role || 'admin';
         const currentPage = 'admin-monetization';
         
-        // Insert sidebar
         const sidebarHTML = createSidebar(userRole, currentPage);
         document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
         
-        // Wrap existing page content
         wrapPageContent(userRole);
     </script>
 </body>

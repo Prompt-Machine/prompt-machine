@@ -44,6 +44,8 @@ router.get('/', optionalAuth, async (req, res) => {
                 m.is_active,
                 m.is_core,
                 m.settings,
+                m.price_monthly,
+                m.price_yearly,
                 COUNT(DISTINCT mf.id) as feature_count
             FROM modules m
             LEFT JOIN module_features mf ON mf.module_id = m.id AND mf.is_active = true
@@ -80,7 +82,9 @@ router.get('/', optionalAuth, async (req, res) => {
                             mf.slug,
                             mf.description,
                             mf.feature_type,
-                            mf.settings
+                            mf.settings,
+                            mf.price_monthly,
+                            mf.price_yearly
                         FROM module_features mf
                         WHERE mf.module_id = $1 AND mf.is_active = true
                         ORDER BY mf.name
@@ -152,7 +156,9 @@ router.get('/:id', optionalAuth, validateUUID('id'), async (req, res) => {
                 description,
                 feature_type,
                 settings,
-                is_active
+                is_active,
+                price_monthly,
+                price_yearly
             FROM module_features
             WHERE module_id = $1
             ORDER BY name
@@ -201,7 +207,9 @@ router.put('/:id', authenticate, authorize('admin'), validateUUID('id'), async (
             version,
             icon,
             is_active,
-            settings
+            settings,
+            price_monthly,
+            price_yearly
         } = req.body;
         
         // Build update query dynamically
@@ -242,6 +250,18 @@ router.put('/:id', authenticate, authorize('admin'), validateUUID('id'), async (
         if (settings !== undefined) {
             updates.push(`settings = $${paramCount}`);
             values.push(settings);
+            paramCount++;
+        }
+        
+        if (price_monthly !== undefined) {
+            updates.push(`price_monthly = $${paramCount}`);
+            values.push(price_monthly);
+            paramCount++;
+        }
+        
+        if (price_yearly !== undefined) {
+            updates.push(`price_yearly = $${paramCount}`);
+            values.push(price_yearly);
             paramCount++;
         }
         
@@ -316,6 +336,8 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                 feature_type,
                 settings,
                 is_active,
+                price_monthly,
+                price_yearly,
                 created_at,
                 updated_at
             FROM module_features
@@ -375,7 +397,9 @@ router.post('/:id/features', authenticate, authorize('admin'), validateUUID('id'
             description,
             feature_type,
             settings,
-            is_active = true
+            is_active = true,
+            price_monthly,
+            price_yearly
         } = req.body;
         
         // Validate required fields
@@ -415,11 +439,11 @@ router.post('/:id/features', authenticate, authorize('admin'), validateUUID('id'
         // Create the feature
         const result = await query(`
             INSERT INTO module_features (
-                module_id, name, slug, description, feature_type, settings, is_active
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+                module_id, name, slug, description, feature_type, settings, is_active, price_monthly, price_yearly
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
             RETURNING *
         `, [moduleId, sanitizeInput(name), sanitizeInput(slug), 
-            sanitizeInput(description), feature_type, settings || {}, is_active]);
+            sanitizeInput(description), feature_type, settings || {}, is_active, price_monthly, price_yearly]);
         
         res.status(201).json({
             success: true,
@@ -445,7 +469,9 @@ router.put('/features/:id', authenticate, authorize('admin'), validateUUID('id')
             description,
             feature_type,
             settings,
-            is_active
+            is_active,
+            price_monthly,
+            price_yearly
         } = req.body;
         
         // Build update query dynamically
@@ -480,6 +506,18 @@ router.put('/features/:id', authenticate, authorize('admin'), validateUUID('id')
         if (is_active !== undefined) {
             updates.push(`is_active = $${paramCount}`);
             values.push(is_active);
+            paramCount++;
+        }
+        
+        if (price_monthly !== undefined) {
+            updates.push(`price_monthly = $${paramCount}`);
+            values.push(price_monthly);
+            paramCount++;
+        }
+        
+        if (price_yearly !== undefined) {
+            updates.push(`price_yearly = $${paramCount}`);
+            values.push(price_yearly);
             paramCount++;
         }
         

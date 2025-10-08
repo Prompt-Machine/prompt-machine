@@ -35,6 +35,7 @@ const supportRoutes = require('./routes/support');
 const settingsRoutes = require('./routes/settings');
 const moduleRoutes = require('./routes/modules');
 const packageRoutes = require('./routes/packages');
+const customPackageRoutes = require('./routes/customPackages');
 const expertOptionsRoutes = require('./routes/expertOptions');
 
 // Import services
@@ -284,6 +285,7 @@ app.use('/api/support', authenticate, supportRoutes);
 app.use('/api/settings', authenticate, authorize('admin'), settingsRoutes);
 app.use('/api/modules', moduleRoutes); // Some endpoints public, some require auth
 app.use('/api/packages', packageRoutes); // Some endpoints public, admin endpoints require auth
+app.use('/api/custom-packages', authenticate, customPackageRoutes);
 app.use('/api/expert-options', expertOptionsRoutes);
 
 // Webhook endpoints (no auth required, validated by signature)

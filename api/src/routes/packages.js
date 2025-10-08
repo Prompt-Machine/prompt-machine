@@ -55,6 +55,11 @@ router.get('/', async (req, res) => {
                 p.is_active,
                 p.is_default,
                 p.sort_order,
+                p.is_customizable,
+                p.allow_module_selection,
+                p.allow_feature_selection,
+                p.base_price_monthly,
+                p.base_price_yearly,
                 COUNT(DISTINCT pm.module_id) as module_count,
                 COUNT(DISTINCT pf.feature_id) as feature_count
             FROM monetization_packages p
@@ -79,6 +84,8 @@ router.get('/', async (req, res) => {
                         m.slug,
                         m.description,
                         m.icon,
+                        m.price_monthly,
+                        m.price_yearly,
                         pm.is_enabled
                     FROM package_modules pm
                     JOIN modules m ON m.id = pm.module_id
@@ -96,6 +103,8 @@ router.get('/', async (req, res) => {
                         mf.slug as feature_slug,
                         mf.name as feature_name,
                         mf.feature_type,
+                        mf.price_monthly,
+                        mf.price_yearly,
                         pf.feature_value
                     FROM package_features pf
                     JOIN module_features mf ON mf.id = pf.feature_id
@@ -160,6 +169,8 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 m.description,
                 m.icon,
                 m.version,
+                m.price_monthly,
+                m.price_yearly,
                 pm.is_enabled
             FROM package_modules pm
             JOIN modules m ON m.id = pm.module_id
@@ -180,6 +191,8 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 mf.name as feature_name,
                 mf.description as feature_description,
                 mf.feature_type,
+                mf.price_monthly,
+                mf.price_yearly,
                 pf.feature_value,
                 mf.settings
             FROM package_features pf
@@ -209,7 +222,9 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 name: feature.feature_name,
                 description: feature.feature_description,
                 type: feature.feature_type,
-                value: feature.feature_value
+                value: feature.feature_value,
+                price_monthly: feature.price_monthly,
+                price_yearly: feature.price_yearly
             };
             
             pkg.features_list.push({
@@ -218,7 +233,9 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 feature_slug: feature.feature_slug,
                 feature_name: feature.feature_name,
                 feature_type: feature.feature_type,
-                feature_value: feature.feature_value
+                feature_value: feature.feature_value,
+                price_monthly: feature.price_monthly,
+                price_yearly: feature.price_yearly
             });
         }
         
@@ -249,6 +266,11 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
             is_active = true,
             is_default = false,
             sort_order = 0,
+            is_customizable = false,
+            allow_module_selection = false,
+            allow_feature_selection = false,
+            base_price_monthly,
+            base_price_yearly,
             modules = [],
             features = {}
         } = req.body;
@@ -287,11 +309,15 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
             const packageResult = await client.query(`
                 INSERT INTO monetization_packages (
                     name, slug, description, price_monthly, price_yearly,
-                    trial_days, is_active, is_default, sort_order
-                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                    trial_days, is_active, is_default, sort_order,
+                    is_customizable, allow_module_selection, allow_feature_selection,
+                    base_price_monthly, base_price_yearly
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14)
                 RETURNING *
             `, [sanitizeInput(name), sanitizeInput(slug), sanitizeInput(description),
-                price_monthly, price_yearly, trial_days, is_active, is_default, sort_order]);
+                price_monthly, price_yearly, trial_days, is_active, is_default, sort_order,
+                is_customizable, allow_module_selection, allow_feature_selection,
+                base_price_monthly, base_price_yearly]);
             
             const pkg = packageResult.rows[0];
             
@@ -362,7 +388,12 @@ router.put('/:id', authenticate, authorize('admin'), validateUUID('id'), async (
             trial_days,
             is_active,
             is_default,
-            sort_order
+            sort_order,
+            is_customizable,
+            allow_module_selection,
+            allow_feature_selection,
+            base_price_monthly,
+            base_price_yearly
         } = req.body;
         
         // Build update query dynamically
@@ -415,6 +446,36 @@ router.put('/:id', authenticate, authorize('admin'), validateUUID('id'), async (
         if (sort_order !== undefined) {
             updates.push(`sort_order = $${paramCount}`);
             values.push(sort_order);
+            paramCount++;
+        }
+        
+        if (is_customizable !== undefined) {
+            updates.push(`is_customizable = $${paramCount}`);
+            values.push(is_customizable);
+            paramCount++;
+        }
+        
+        if (allow_module_selection !== undefined) {
+            updates.push(`allow_module_selection = $${paramCount}`);
+            values.push(allow_module_selection);
+            paramCount++;
+        }
+        
+        if (allow_feature_selection !== undefined) {
+            updates.push(`allow_feature_selection = $${paramCount}`);
+            values.push(allow_feature_selection);
+            paramCount++;
+        }
+        
+        if (base_price_monthly !== undefined) {
+            updates.push(`base_price_monthly = $${paramCount}`);
+            values.push(base_price_monthly);
+            paramCount++;
+        }
+        
+        if (base_price_yearly !== undefined) {
+            updates.push(`base_price_yearly = $${paramCount}`);
+            values.push(base_price_yearly);
             paramCount++;
         }
         
@@ -554,6 +615,8 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                 mf.slug as feature_slug,
                 mf.description as feature_description,
                 mf.feature_type,
+                mf.price_monthly,
+                mf.price_yearly,
                 pf.feature_value
             FROM package_features pf
             JOIN module_features mf ON mf.id = pf.feature_id
@@ -586,7 +649,9 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                     slug: row.feature_slug,
                     description: row.feature_description,
                     type: row.feature_type,
-                    value: row.feature_value
+                    value: row.feature_value,
+                    price_monthly: row.price_monthly,
+                    price_yearly: row.price_yearly
                 });
             }
         } else {
@@ -600,7 +665,9 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                 feature_slug: row.feature_slug,
                 feature_description: row.feature_description,
                 feature_type: row.feature_type,
-                feature_value: row.feature_value
+                feature_value: row.feature_value,
+                price_monthly: row.price_monthly,
+                price_yearly: row.price_yearly
             }));
         }
         
