@@ -7,6 +7,7 @@
     
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/frontend-config.js"></script>
     
     <style>
         .sidebar-link:hover {
@@ -35,6 +36,15 @@
             
             <!-- Content -->
             <div class="p-8">
+                <!-- Notification Area -->
+                <div id="notification" class="hidden mb-6 p-4 rounded-lg"></div>
+                
+                <!-- Loading Spinner -->
+                <div id="loadingSpinner" class="flex justify-center items-center py-12">
+                    <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+                </div>
+                <!-- Settings Content -->
+                <div id="settingsContent" class="hidden">
                 <!-- General Settings -->
                 <div class="bg-white rounded-lg shadow p-6 mb-6">
                     <h3 class="text-lg font-semibold text-gray-800 mb-4">General Settings</h3>
@@ -42,17 +52,17 @@
                     <div class="space-y-4">
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">Platform Name</label>
-                            <input type="text" value="Prompt Machine" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <input type="text" id="platformName" value="Prompt Machine" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                         </div>
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">Support Email</label>
-                            <input type="email" value="support@prompt-machine.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <input type="email" id="supportEmail" value="support@prompt-machine.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                         </div>
                         
                         <div>
                             <label class="block text-sm font-medium text-gray-700 mb-2">Domain</label>
-                            <input type="text" value="prompt-machine.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <input type="text" id="domain" value="prompt-machine.com" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
                         </div>
                     </div>
                 </div>
@@ -120,7 +130,7 @@
                                 <p class="text-sm text-gray-500">Allow new users to sign up</p>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked class="sr-only peer">
+                                <input type="checkbox" id="userRegistration" checked class="sr-only peer">
                                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
                             </label>
                         </div>
@@ -131,7 +141,7 @@
                                 <p class="text-sm text-gray-500">Enable public tool marketplace</p>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" checked class="sr-only peer">
+                                <input type="checkbox" id="marketplace" checked class="sr-only peer">
                                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
                             </label>
                         </div>
@@ -142,7 +152,7 @@
                                 <p class="text-sm text-gray-500">Put platform in maintenance mode</p>
                             </div>
                             <label class="relative inline-flex items-center cursor-pointer">
-                                <input type="checkbox" class="sr-only peer">
+                                <input type="checkbox" id="maintenanceMode" class="sr-only peer">
                                 <div class="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-purple-600"></div>
                             </label>
                         </div>
@@ -159,7 +169,7 @@
                     <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div class="p-4 bg-gray-50 rounded-lg">
                             <p class="text-sm text-gray-500">Version</p>
-                            <p class="text-lg font-semibold text-gray-900">v3.0.0rc</p>
+                            <p class="text-lg font-semibold text-gray-900">v3.5.0rc</p>
                         </div>
                         
                         <div class="p-4 bg-gray-50 rounded-lg">
@@ -178,19 +188,177 @@
                         </div>
                     </div>
                 </div>
+                </div><!-- End settingsContent -->
             </div>
         </main>
     </div>
     
     <script>
-        function saveSettings() {
-            alert('Settings saved successfully! (Feature in development)');
+        // Show notification message
+        function showNotification(message, type = 'success') {
+            const notification = document.getElementById('notification');
+            notification.className = `mb-6 p-4 rounded-lg ${
+                type === 'success' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'
+            }`;
+            notification.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            notification.classList.remove('hidden');
+            
+            // Auto-hide after 5 seconds
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Load settings from API
+        async function loadSettings() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl('/settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (response.status === 401) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                if (!response.ok) {
+                    throw new Error('Failed to load settings');
+                }
+
+                const data = await response.json();
+                
+                // Helper function to convert value to boolean
+                const toBool = (value) => {
+                    if (typeof value === 'boolean') return value;
+                    if (typeof value === 'string') return value.toLowerCase() === 'true';
+                    if (typeof value === 'number') return value === 1;
+                    return false;
+                };
+
+                // Populate form fields with settings
+                if (data.settings && Array.isArray(data.settings)) {
+                    data.settings.forEach(setting => {
+                        switch(setting.key) {
+                            case 'platform_name':
+                                document.getElementById('platformName').value = setting.value || '';
+                                break;
+                            case 'support_email':
+                                document.getElementById('supportEmail').value = setting.value || '';
+                                break;
+                            case 'domain':
+                                document.getElementById('domain').value = setting.value || '';
+                                break;
+                            case 'user_registration_enabled':
+                                document.getElementById('userRegistration').checked = toBool(setting.value);
+                                break;
+                            case 'marketplace_enabled':
+                                document.getElementById('marketplace').checked = toBool(setting.value);
+                                break;
+                            case 'maintenance_mode':
+                                document.getElementById('maintenanceMode').checked = toBool(setting.value);
+                                break;
+                        }
+                    });
+                }
+
+                // Hide loading spinner and show content
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                document.getElementById('settingsContent').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                document.getElementById('loadingSpinner').classList.add('hidden');
+                showNotification('Failed to load settings. Please try again.', 'error');
+            }
+        }
+
+        // Save settings to API
+        async function saveSettings() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            // Disable save button during save
+            const saveButton = event.target;
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+            // Disable all form inputs
+            const inputs = document.querySelectorAll('input[type="text"], input[type="email"], input[type="checkbox"]');
+            inputs.forEach(input => input.disabled = true);
+
+            try {
+                // Get all setting values
+                const settings = [
+                    { key: 'platform_name', value: document.getElementById('platformName').value, type: 'string' },
+                    { key: 'support_email', value: document.getElementById('supportEmail').value, type: 'string' },
+                    { key: 'domain', value: document.getElementById('domain').value, type: 'string' },
+                    { key: 'user_registration_enabled', value: document.getElementById('userRegistration').checked, type: 'boolean' },
+                    { key: 'marketplace_enabled', value: document.getElementById('marketplace').checked, type: 'boolean' },
+                    { key: 'maintenance_mode', value: document.getElementById('maintenanceMode').checked, type: 'boolean' }
+                ];
+
+                // Save each setting
+                const savePromises = settings.map(setting => 
+                    fetch(getApiUrl(`/settings/${setting.key}`), {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            value: setting.value,
+                            type: setting.type
+                        })
+                    })
+                );
+
+                const responses = await Promise.all(savePromises);
+                
+                // Check if all requests succeeded
+                const allSucceeded = responses.every(response => response.ok);
+                
+                if (allSucceeded) {
+                    showNotification('Settings saved successfully!', 'success');
+                } else {
+                    throw new Error('Some settings failed to save');
+                }
+
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                showNotification('Failed to save settings. Please try again.', 'error');
+            } finally {
+                // Re-enable save button and inputs
+                saveButton.disabled = false;
+                saveButton.innerHTML = '<i class="fas fa-save mr-2"></i>Save Changes';
+                inputs.forEach(input => input.disabled = false);
+            }
         }
         
         function logout() {
             localStorage.removeItem('token');
             window.location.href = '/login.html';
         }
+
+        // Load settings when page loads
+        document.addEventListener('DOMContentLoaded', loadSettings);
     </script>
     
     <!-- Sidebar Component -->
