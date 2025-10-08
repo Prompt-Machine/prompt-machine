@@ -3,8 +3,9 @@
 
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
+const jwt = require('jsonwebtoken');
 const { query, transaction } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, verifyToken } = require('../middleware/auth');
 const { validateUUID } = require('../middleware/validation');
 const { logger } = require('../utils/logger');
 const {
@@ -14,12 +15,34 @@ const {
 
 const router = express.Router();
 
-// GET /api/packages - List all active packages (public)
+// GET /api/packages - List packages (all for admin, active only for others)
 router.get('/', async (req, res) => {
     try {
         const { include_features = false } = req.query;
         
-        // Get all active packages
+        // Check if authenticated and is admin
+        let isAdmin = false;
+        if (req.headers.authorization) {
+            try {
+                // Extract and verify token
+                const token = req.headers.authorization.replace('Bearer ', '');
+                const decoded = verifyToken(token);
+                
+                // Check user role
+                const userResult = await query('SELECT role FROM users WHERE id = $1', [decoded.id]);
+                if (userResult.rows.length > 0) {
+                    isAdmin = ['admin', 'superadmin'].includes(userResult.rows[0].role);
+                }
+            } catch (error) {
+                // Token verification failed, continue as non-admin
+                logger.debug('Token verification failed in packages endpoint:', error.message);
+            }
+        }
+        
+        // Build WHERE clause based on admin status
+        const whereClause = isAdmin ? '' : 'WHERE p.is_active = true';
+        
+        // Get packages with conditional filtering
         const packagesQuery = `
             SELECT 
                 p.id,
@@ -37,7 +60,7 @@ router.get('/', async (req, res) => {
             FROM monetization_packages p
             LEFT JOIN package_modules pm ON pm.package_id = p.id
             LEFT JOIN package_features pf ON pf.package_id = p.id
-            WHERE p.is_active = true
+            ${whereClause}
             GROUP BY p.id
             ORDER BY p.sort_order ASC, p.name ASC
         `;

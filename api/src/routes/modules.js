@@ -4,7 +4,7 @@
 const express = require('express');
 const { v4: uuidv4 } = require('uuid');
 const { query, transaction } = require('../config/database');
-const { authenticate, authorize } = require('../middleware/auth');
+const { authenticate, authorize, optionalAuth } = require('../middleware/auth');
 const { validateUUID } = require('../middleware/validation');
 const { logger } = require('../utils/logger');
 const { 
@@ -20,11 +20,17 @@ const {
 
 const router = express.Router();
 
-// GET /api/modules - List all active modules
-router.get('/', async (req, res) => {
+// GET /api/modules - List modules (all for admin, active only for others)
+router.get('/', optionalAuth, async (req, res) => {
     try {
         const { page = 1, limit = 20, include_features = false } = req.query;
         const offset = (page - 1) * limit;
+        
+        // Check if user is admin
+        const isAdmin = req.user && ['admin', 'superadmin'].includes(req.user.role);
+        
+        // Build WHERE clause based on admin status
+        const whereClause = isAdmin ? '' : 'WHERE m.is_active = true';
         
         // Base query for modules
         let modulesQuery = `
@@ -41,7 +47,7 @@ router.get('/', async (req, res) => {
                 COUNT(DISTINCT mf.id) as feature_count
             FROM modules m
             LEFT JOIN module_features mf ON mf.module_id = m.id AND mf.is_active = true
-            WHERE m.is_active = true
+            ${whereClause}
             GROUP BY m.id
             ORDER BY m.is_core DESC, m.name ASC
             LIMIT $1 OFFSET $2
@@ -50,9 +56,10 @@ router.get('/', async (req, res) => {
         const modulesResult = await query(modulesQuery, [limit, offset]);
         
         // Get total count for pagination
-        const countResult = await query(
-            'SELECT COUNT(*) FROM modules WHERE is_active = true'
-        );
+        const countQuery = isAdmin 
+            ? 'SELECT COUNT(*) FROM modules'
+            : 'SELECT COUNT(*) FROM modules WHERE is_active = true';
+        const countResult = await query(countQuery);
         const totalCount = parseInt(countResult.rows[0].count);
         
         // If user is authenticated, check their access to each module
@@ -110,20 +117,27 @@ router.get('/', async (req, res) => {
 });
 
 // GET /api/modules/:id - Get module details with features
-router.get('/:id', validateUUID('id'), async (req, res) => {
+router.get('/:id', optionalAuth, validateUUID('id'), async (req, res) => {
     try {
         const { id } = req.params;
         
-        // Get module details
+        // Check if user is admin
+        const isAdmin = req.user && ['admin', 'superadmin'].includes(req.user.role);
+        
+        // Get module details - admins can see inactive modules too
+        const whereClause = isAdmin 
+            ? 'WHERE id = $1'
+            : 'WHERE id = $1 AND is_active = true';
+        
         const moduleResult = await query(
-            'SELECT * FROM modules WHERE id = $1 AND is_active = true',
+            `SELECT * FROM modules ${whereClause}`,
             [id]
         );
         
         if (moduleResult.rows.length === 0) {
             return res.status(404).json({
                 error: 'Module not found',
-                message: 'The requested module does not exist or is inactive'
+                message: 'The requested module does not exist'
             });
         }
         

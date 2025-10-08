@@ -83,6 +83,9 @@ function generateAdminMenu(currentPage) {
                     <a href="/admin/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-billing' ? 'bg-purple-700' : ''}">
                         <i class="fas fa-credit-card mr-2"></i>Billing
                     </a>
+                    <a href="/admin/monetization.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-monetization' ? 'bg-purple-700' : ''}">
+                        <i class="fas fa-dollar-sign mr-2"></i>Monetization
+                    </a>
                     <a href="/admin/analytics.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-analytics' ? 'bg-purple-700' : ''}">
                         <i class="fas fa-chart-line mr-2"></i>Analytics
                     </a>
