@@ -1,6 +1,48 @@
 // Breadcrumb Component for Hub & Spoke Model
 // Shows navigation path with clickable links
 
+function getUserDataFromToken() {
+    const token = localStorage.getItem('token');
+    if (!token) return { userName: 'User', userEmail: '', userRole: 'user' };
+    
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return {
+            userName: payload.name || 'User',
+            userEmail: payload.email || '',
+            userRole: payload.role || 'user'
+        };
+    } catch (error) {
+        console.error('Error decoding token:', error);
+        return { userName: 'User', userEmail: '', userRole: 'user' };
+    }
+}
+
+function getViewMode() {
+    const userData = getUserDataFromToken();
+    const actualRole = userData.userRole;
+    const storedViewMode = localStorage.getItem('viewMode');
+    
+    if (storedViewMode && (actualRole === 'admin' || actualRole === 'superadmin')) {
+        return storedViewMode;
+    }
+    
+    if (actualRole === 'admin' || actualRole === 'superadmin') {
+        return 'admin';
+    }
+    
+    return 'client';
+}
+
+function getEffectiveRole(actualRole) {
+    if (actualRole !== 'admin' && actualRole !== 'superadmin') {
+        return actualRole;
+    }
+    
+    const viewMode = getViewMode();
+    return viewMode;
+}
+
 const ROUTE_METADATA = {
     // User Dashboard & Main Pages
     'user-dashboard': {
@@ -164,8 +206,9 @@ function createBreadcrumb(currentPage, userRole) {
         return '';
     }
     
-    // Determine role-based paths
-    const isAdmin = userRole === 'admin' || userRole === 'superadmin';
+    // Determine effective role based on actual role and view mode
+    const effectiveRole = getEffectiveRole(userRole);
+    const isAdmin = effectiveRole === 'admin';
     const hubPath = isAdmin ? '/admin' : '/user';
     const dashboardUrl = `${hubPath}/dashboard.html`;
     const modulesUrl = `${hubPath}/modules.html`;
