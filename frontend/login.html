@@ -179,7 +179,7 @@
         
         // Check if already logged in
         document.addEventListener('DOMContentLoaded', function() {
-            const token = localStorage.getItem('authToken');
+            const token = localStorage.getItem('token');
             if (token) {
                 // Verify token is still valid
                 verifyToken(token);
@@ -202,7 +202,7 @@
                 }
             } catch (error) {
                 console.error('Token verification failed:', error);
-                localStorage.removeItem('authToken');
+                localStorage.removeItem('token');
                 localStorage.removeItem('user');
             }
         }
@@ -252,7 +252,7 @@
                         submitBtn.textContent = 'Verify & Sign In';
                     } else {
                         // Login successful
-                        localStorage.setItem('authToken', data.token);
+                        localStorage.setItem('token', data.token);
                         localStorage.setItem('refreshToken', data.refreshToken);
                         localStorage.setItem('user', JSON.stringify(data.user));
                         
