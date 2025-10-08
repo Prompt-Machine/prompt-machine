@@ -65,8 +65,25 @@ function wrapPageContent(userRole) {
     // Add wrapper to body
     document.body.appendChild(wrapper);
     
-    // Scroll to top when page loads
-    window.scrollTo(0, 0);
+    // Scroll to top - use requestAnimationFrame to ensure layout is complete
+    requestAnimationFrame(() => {
+        window.scrollTo({
+            top: 0,
+            left: 0,
+            behavior: 'instant'
+        });
+    });
+    
+    // Also scroll on DOMContentLoaded as backup
+    if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', () => {
+            window.scrollTo({
+                top: 0,
+                left: 0,
+                behavior: 'instant'
+            });
+        });
+    }
 }
 
 function generateMenu(userRole, currentPage, isAdmin) {
