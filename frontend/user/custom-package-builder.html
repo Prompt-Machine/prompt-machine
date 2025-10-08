@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Custom Package Builder - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .module-card {
+            transition: all 0.3s ease;
+        }
+        .module-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 16px rgba(0,0,0,0.1);
+        }
+        .module-card.selected {
+            border-color: #7c3aed;
+            background-color: #faf5ff;
+        }
+        .sticky-summary {
+            position: sticky;
+            top: 20px;
+        }
+        .loading-overlay {
+            background: rgba(255, 255, 255, 0.9);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="fixed inset-0 loading-overlay flex items-center justify-center z-50 hidden">
+        <div class="text-center">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+            <p class="text-gray-700 font-semibold">Loading...</p>
+        </div>
+    </div>
+
+    <!-- Notification Toast -->
+    <div id="notification" class="fixed top-4 right-4 z-50 hidden">
+        <div class="bg-white rounded-lg shadow-xl p-4 max-w-md">
+            <div class="flex items-center">
+                <i id="notificationIcon" class="text-2xl mr-3"></i>
+                <div>
+                    <p id="notificationTitle" class="font-semibold"></p>
+                    <p id="notificationMessage" class="text-sm text-gray-600"></p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Breadcrumbs -->
+        <div class="px-4 mb-4">
+            <nav class="flex text-sm text-gray-500">
+                <a href="/user/dashboard.html" class="hover:text-purple-600"><i class="fas fa-home mr-1"></i>Dashboard</a>
+                <span class="mx-2">/</span>
+                <a href="/user/billing.html" class="hover:text-purple-600">Billing</a>
+                <span class="mx-2">/</span>
+                <span class="text-gray-900 font-semibold">Custom Package Builder</span>
+            </nav>
+        </div>
+
+        <!-- Header -->
+        <div class="px-4 py-6 sm:px-0">
+            <h1 class="text-3xl font-bold text-gray-900">Custom Package Builder</h1>
+            <p class="mt-2 text-gray-600">Customize your package with additional modules and features</p>
+        </div>
+
+        <!-- Not Customizable Message (Hidden by default) -->
+        <div id="notCustomizableMessage" class="hidden px-4 py-6">
+            <div class="bg-yellow-50 border-l-4 border-yellow-400 p-6 rounded-lg">
+                <div class="flex items-center">
+                    <i class="fas fa-exclamation-triangle text-yellow-400 text-2xl mr-4"></i>
+                    <div>
+                        <h3 class="text-lg font-semibold text-yellow-800">Package Not Customizable</h3>
+                        <p class="text-yellow-700 mt-1">Your current package does not support customization. Please upgrade to a customizable package to add modules and features.</p>
+                        <a href="/user/billing.html" class="inline-block mt-4 px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700">
+                            View Available Packages
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content Grid -->
+        <div id="builderContent" class="px-4 py-6 sm:px-0">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - Selections -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Current Package Info -->
+                    <div class="bg-white shadow rounded-lg p-6">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-4">Current Package</h2>
+                        <div class="flex items-center justify-between">
+                            <div>
+                                <h3 class="text-2xl font-bold text-gray-900" id="packageName">Loading...</h3>
+                                <p class="text-gray-600 mt-1" id="packageDescription"></p>
+                            </div>
+                            <div class="text-right">
+                                <p class="text-sm text-gray-500">Base Price</p>
+                                <p class="text-2xl font-bold text-gray-900">
+                                    $<span id="basePrice">0</span>
+                                    <span class="text-sm text-gray-500">/<span id="billingCycle">month</span></span>
+                                </p>
+                            </div>
+                        </div>
+                        
+                        <!-- Billing Cycle Toggle -->
+                        <div class="mt-4 flex items-center space-x-4">
+                            <label class="text-sm font-medium text-gray-700">Billing Cycle:</label>
+                            <div class="flex bg-gray-200 rounded-lg p-1">
+                                <button id="monthlyBtn" onclick="setBillingCycle('monthly')" class="px-4 py-1 rounded-md bg-white text-gray-900 text-sm">
+                                    Monthly
+                                </button>
+                                <button id="yearlyBtn" onclick="setBillingCycle('yearly')" class="px-4 py-1 rounded-md text-gray-600 text-sm">
+                                    Yearly
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Module Selection -->
+                    <div id="moduleSection" class="bg-white shadow rounded-lg p-6 hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-semibold text-gray-900">
+                                <i class="fas fa-puzzle-piece text-purple-600 mr-2"></i>Additional Modules
+                            </h2>
+                            <span class="text-sm text-gray-500" id="moduleCount">0 modules available</span>
+                        </div>
+                        <p class="text-gray-600 mb-4">Select additional modules to enhance your package</p>
+                        <div id="modulesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <!-- Modules will be loaded here -->
+                        </div>
+                    </div>
+
+                    <!-- Feature Selection -->
+                    <div id="featureSection" class="bg-white shadow rounded-lg p-6 hidden">
+                        <div class="flex items-center justify-between mb-4">
+                            <h2 class="text-xl font-semibold text-gray-900">
+                                <i class="fas fa-sliders-h text-purple-600 mr-2"></i>Additional Features
+                            </h2>
+                            <span class="text-sm text-gray-500" id="featureCount">0 features available</span>
+                        </div>
+                        <p class="text-gray-600 mb-4">Select individual features organized by module</p>
+                        <div id="featuresList" class="space-y-6">
+                            <!-- Features will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Pricing Summary (Sticky) -->
+                <div class="lg:col-span-1">
+                    <div class="sticky-summary bg-white shadow-xl rounded-lg p-6 border-2 border-purple-200">
+                        <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                            <i class="fas fa-calculator text-purple-600 mr-2"></i>Pricing Summary
+                        </h2>
+                        
+                        <div class="space-y-3 mb-4">
+                            <div class="flex justify-between text-gray-700">
+                                <span>Base Package</span>
+                                <span class="font-semibold">$<span id="summaryBasePrice">0.00</span></span>
+                            </div>
+                            
+                            <div class="flex justify-between text-gray-700">
+                                <span>Modules (<span id="summaryModuleCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summaryModulePrice">0.00</span></span>
+                            </div>
+                            
+                            <div class="flex justify-between text-gray-700">
+                                <span>Features (<span id="summaryFeatureCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summaryFeaturePrice">0.00</span></span>
+                            </div>
+                            
+                            <div class="border-t pt-3">
+                                <div class="flex justify-between items-center">
+                                    <span class="text-lg font-bold text-gray-900">Total</span>
+                                    <div class="text-right">
+                                        <span class="text-2xl font-bold text-purple-600">
+                                            $<span id="summaryTotal">0.00</span>
+                                        </span>
+                                        <p class="text-xs text-gray-500">per <span id="summaryBillingCycle">month</span></p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <button id="saveBtn" onclick="saveCustomPackage()" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                            <i class="fas fa-save mr-2"></i>Save Custom Package
+                        </button>
+
+                        <p class="text-xs text-gray-500 mt-3 text-center">Changes will be applied to your next billing cycle</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Sidebar Component -->
+    <script src="/components/sidebar.js"></script>
+
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+
+    <!-- Main JavaScript -->
+    <script>
+        let subscription = null;
+        let availableModules = [];
+        let availableFeatures = [];
+        let selectedModules = new Set();
+        let selectedFeatures = new Set();
+        let currentBillingCycle = 'monthly';
+        let isLoading = false;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            checkAuth();
+            await loadSubscription();
+            insertSidebar();
+        });
+
+        // Check authentication
+        function checkAuth() {
+            const token = localStorage.getItem('authToken');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+        }
+
+        // Insert sidebar
+        function insertSidebar() {
+            const user = JSON.parse(localStorage.getItem('user') || '{}');
+            const sidebarHTML = createSidebar(user.role, 'user-billing');
+            document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+            wrapPageContent(user.role);
+            
+            // Setup sidebar toggle
+            const toggle = document.getElementById('sidebarToggle');
+            const sidebar = document.getElementById('sidebar');
+            const overlay = document.getElementById('sidebarOverlay');
+            
+            if (toggle && sidebar && overlay) {
+                toggle.addEventListener('click', () => {
+                    sidebar.classList.toggle('-translate-x-full');
+                    overlay.classList.toggle('hidden');
+                });
+                
+                overlay.addEventListener('click', () => {
+                    sidebar.classList.add('-translate-x-full');
+                    overlay.classList.add('hidden');
+                });
+            }
+        }
+
+        // Load subscription
+        async function loadSubscription() {
+            showLoading(true);
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(getApiUrl('/custom-packages/my-subscription'), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showNotification('No Active Subscription', 'You do not have an active package subscription.', 'error');
+                        setTimeout(() => window.location.href = '/user/billing.html', 2000);
+                        return;
+                    }
+                    throw new Error('Failed to load subscription');
+                }
+
+                const data = await response.json();
+                subscription = data.subscription;
+
+                // Check if package is customizable
+                if (!subscription.is_customizable) {
+                    document.getElementById('notCustomizableMessage').classList.remove('hidden');
+                    document.getElementById('builderContent').classList.add('hidden');
+                    showLoading(false);
+                    return;
+                }
+
+                // Display package info
+                displayPackageInfo();
+
+                // Load current configuration
+                await loadCurrentConfiguration();
+
+                // Load available modules and features
+                await loadAvailableOptions();
+
+                showLoading(false);
+
+            } catch (error) {
+                console.error('Load subscription error:', error);
+                showNotification('Error', 'Failed to load subscription information', 'error');
+                showLoading(false);
+            }
+        }
+
+        // Display package info
+        function displayPackageInfo() {
+            document.getElementById('packageName').textContent = subscription.package_name;
+            document.getElementById('packageDescription').textContent = subscription.package_description || '';
+            
+            updatePriceDisplay();
+        }
+
+        // Update price display based on billing cycle
+        function updatePriceDisplay() {
+            const price = currentBillingCycle === 'yearly' ? 
+                subscription.base_price_yearly || subscription.price_yearly || 0 : 
+                subscription.base_price_monthly || subscription.price_monthly || 0;
+            
+            document.getElementById('basePrice').textContent = price.toFixed(2);
+            document.getElementById('billingCycle').textContent = currentBillingCycle === 'yearly' ? 'year' : 'month';
+            document.getElementById('summaryBasePrice').textContent = price.toFixed(2);
+            document.getElementById('summaryBillingCycle').textContent = currentBillingCycle === 'yearly' ? 'year' : 'month';
+        }
+
+        // Set billing cycle
+        function setBillingCycle(cycle) {
+            currentBillingCycle = cycle;
+            
+            // Update button styles
+            document.getElementById('monthlyBtn').classList.toggle('bg-white', cycle === 'monthly');
+            document.getElementById('monthlyBtn').classList.toggle('text-gray-900', cycle === 'monthly');
+            document.getElementById('monthlyBtn').classList.toggle('text-gray-600', cycle !== 'monthly');
+            
+            document.getElementById('yearlyBtn').classList.toggle('bg-white', cycle === 'yearly');
+            document.getElementById('yearlyBtn').classList.toggle('text-gray-900', cycle === 'yearly');
+            document.getElementById('yearlyBtn').classList.toggle('text-gray-600', cycle !== 'yearly');
+            
+            updatePriceDisplay();
+            updatePricingSummary();
+        }
+
+        // Load current configuration
+        async function loadCurrentConfiguration() {
+            try {
+                const token = localStorage.getItem('authToken');
+                const response = await fetch(getApiUrl(`/custom-packages/${subscription.subscription_id}`), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load configuration');
+
+                const data = await response.json();
+                
+                // Store selected modules and features
+                data.configuration.custom_modules.forEach(m => selectedModules.add(m.module_id));
+                data.configuration.custom_features.forEach(f => selectedFeatures.add(f.feature_id));
+
+            } catch (error) {
+                console.error('Load configuration error:', error);
+            }
+        }
+
+        // Load available options
+        async function loadAvailableOptions() {
+            try {
+                const token = localStorage.getItem('authToken');
+                
+                // Load modules if allowed
+                if (subscription.allow_module_selection) {
+                    const modulesResponse = await fetch(getApiUrl('/modules?include_features=true'), {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+                    
+                    if (modulesResponse.ok) {
+                        const modulesData = await modulesResponse.json();
+                        availableModules = modulesData.modules.filter(m => m.price_monthly || m.price_yearly);
+                        displayModules();
+                    }
+                }
+
+                // Load package details to get features
+                if (subscription.allow_feature_selection) {
+                    const packageResponse = await fetch(getApiUrl(`/packages/${subscription.package_id}`));
+                    
+                    if (packageResponse.ok) {
+                        const packageData = await packageResponse.json();
+                        availableFeatures = packageData.package.features_list || [];
+                        displayFeatures();
+                    }
+                }
+
+                updatePricingSummary();
+
+            } catch (error) {
+                console.error('Load available options error:', error);
+                showNotification('Error', 'Failed to load available options', 'error');
+            }
+        }
+
+        // Display modules
+        function displayModules() {
+            if (!subscription.allow_module_selection || availableModules.length === 0) {
+                return;
+            }
+
+            document.getElementById('moduleSection').classList.remove('hidden');
+            document.getElementById('moduleCount').textContent = `${availableModules.length} modules available`;
+
+            const container = document.getElementById('modulesList');
+            container.innerHTML = availableModules.map(module => {
+                const isSelected = selectedModules.has(module.id);
+                const price = currentBillingCycle === 'yearly' ? module.price_yearly : module.price_monthly;
+                
+                return `
+                    <div class="module-card border-2 rounded-lg p-4 cursor-pointer ${isSelected ? 'selected' : 'border-gray-200'}" 
+                         data-module-id="${module.id}" onclick="toggleModule('${module.id}')">
+                        <div class="flex items-start justify-between">
+                            <div class="flex items-start flex-1">
+                                <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                                       class="mt-1 mr-3" onclick="event.stopPropagation(); toggleModule('${module.id}')">
+                                <div class="flex-1">
+                                    <div class="flex items-center mb-2">
+                                        <i class="fas fa-${module.icon || 'cube'} text-purple-600 text-lg mr-2"></i>
+                                        <h3 class="font-semibold text-gray-900">${module.name}</h3>
+                                    </div>
+                                    <p class="text-sm text-gray-600">${module.description || 'No description'}</p>
+                                </div>
+                            </div>
+                            <div class="ml-4 text-right">
+                                <p class="text-lg font-bold text-gray-900">$${price ? price.toFixed(2) : '0.00'}</p>
+                                <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Display features
+        function displayFeatures() {
+            if (!subscription.allow_feature_selection || availableFeatures.length === 0) {
+                return;
+            }
+
+            document.getElementById('featureSection').classList.remove('hidden');
+            document.getElementById('featureCount').textContent = `${availableFeatures.length} features available`;
+
+            // Group features by module
+            const featuresByModule = {};
+            availableFeatures.forEach(feature => {
+                if (!featuresByModule[feature.module_slug]) {
+                    featuresByModule[feature.module_slug] = {
+                        name: feature.module_name,
+                        features: []
+                    };
+                }
+                featuresByModule[feature.module_slug].features.push(feature);
+            });
+
+            const container = document.getElementById('featuresList');
+            container.innerHTML = Object.entries(featuresByModule).map(([moduleSlug, moduleData]) => {
+                return `
+                    <div class="border rounded-lg p-4">
+                        <h3 class="font-semibold text-gray-900 mb-3">
+                            <i class="fas fa-cube text-purple-600 mr-2"></i>${moduleData.name}
+                        </h3>
+                        <div class="space-y-2">
+                            ${moduleData.features.map(feature => {
+                                const isSelected = selectedFeatures.has(feature.feature_id || feature.id);
+                                const price = currentBillingCycle === 'yearly' ? feature.price_yearly : feature.price_monthly;
+                                
+                                return `
+                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded hover:bg-gray-100 cursor-pointer"
+                                         onclick="toggleFeature('${feature.feature_id || feature.id}')">
+                                        <div class="flex items-center flex-1">
+                                            <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                                                   class="mr-3" onclick="event.stopPropagation(); toggleFeature('${feature.feature_id || feature.id}')">
+                                            <div>
+                                                <p class="font-medium text-gray-900">${feature.feature_name || feature.name}</p>
+                                                <p class="text-sm text-gray-600">${feature.description || ''}</p>
+                                            </div>
+                                        </div>
+                                        <div class="ml-4 text-right">
+                                            <p class="font-bold text-gray-900">$${price ? price.toFixed(2) : '0.00'}</p>
+                                            <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                        </div>
+                                    </div>
+                                `;
+                            }).join('')}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Toggle module selection
+        function toggleModule(moduleId) {
+            if (selectedModules.has(moduleId)) {
+                selectedModules.delete(moduleId);
+            } else {
+                selectedModules.add(moduleId);
+            }
+            
+            // Update UI
+            const card = document.querySelector(`[data-module-id="${moduleId}"]`);
+            const checkbox = card.querySelector('input[type="checkbox"]');
+            
+            if (selectedModules.has(moduleId)) {
+                card.classList.add('selected');
+                checkbox.checked = true;
+            } else {
+                card.classList.remove('selected');
+                checkbox.checked = false;
+            }
+            
+            updatePricingSummary();
+        }
+
+        // Toggle feature selection
+        function toggleFeature(featureId) {
+            if (selectedFeatures.has(featureId)) {
+                selectedFeatures.delete(featureId);
+            } else {
+                selectedFeatures.add(featureId);
+            }
+            
+            updatePricingSummary();
+        }
+
+        // Update pricing summary
+        function updatePricingSummary() {
+            let moduleTotal = 0;
+            let featureTotal = 0;
+
+            // Calculate module total
+            selectedModules.forEach(moduleId => {
+                const module = availableModules.find(m => m.id === moduleId);
+                if (module) {
+                    const price = currentBillingCycle === 'yearly' ? module.price_yearly : module.price_monthly;
+                    moduleTotal += price || 0;
+                }
+            });
+
+            // Calculate feature total
+            selectedFeatures.forEach(featureId => {
+                const feature = availableFeatures.find(f => (f.feature_id || f.id) === featureId);
+                if (feature) {
+                    const price = currentBillingCycle === 'yearly' ? feature.price_yearly : feature.price_monthly;
+                    featureTotal += price || 0;
+                }
+            });
+
+            const basePrice = currentBillingCycle === 'yearly' ? 
+                subscription.base_price_yearly || subscription.price_yearly || 0 : 
+                subscription.base_price_monthly || subscription.price_monthly || 0;
+
+            const total = basePrice + moduleTotal + featureTotal;
+
+            // Update UI
+            document.getElementById('summaryModuleCount').textContent = selectedModules.size;
+            document.getElementById('summaryFeatureCount').textContent = selectedFeatures.size;
+            document.getElementById('summaryModulePrice').textContent = moduleTotal.toFixed(2);
+            document.getElementById('summaryFeaturePrice').textContent = featureTotal.toFixed(2);
+            document.getElementById('summaryTotal').textContent = total.toFixed(2);
+        }
+
+        // Save custom package
+        async function saveCustomPackage() {
+            if (isLoading) return;
+            
+            showLoading(true);
+            
+            try {
+                const token = localStorage.getItem('authToken');
+                const subscriptionId = subscription.subscription_id;
+
+                // Get currently saved modules and features
+                const currentConfigResponse = await fetch(getApiUrl(`/custom-packages/${subscriptionId}`), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (!currentConfigResponse.ok) throw new Error('Failed to get current configuration');
+
+                const currentConfig = await currentConfigResponse.json();
+                const currentModuleIds = new Set(currentConfig.configuration.custom_modules.map(m => m.module_id));
+                const currentFeatureIds = new Set(currentConfig.configuration.custom_features.map(f => f.feature_id));
+
+                // Determine modules to add and remove
+                const modulesToAdd = [...selectedModules].filter(id => !currentModuleIds.has(id));
+                const modulesToRemove = [...currentModuleIds].filter(id => !selectedModules.has(id));
+
+                // Determine features to add and remove
+                const featuresToAdd = [...selectedFeatures].filter(id => !currentFeatureIds.has(id));
+                const featuresToRemove = [...currentFeatureIds].filter(id => !selectedFeatures.has(id));
+
+                // Add modules
+                for (const moduleId of modulesToAdd) {
+                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/modules`), {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            moduleId: moduleId,
+                            billingCycle: currentBillingCycle
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Failed to add module');
+                    }
+                }
+
+                // Remove modules
+                for (const moduleId of modulesToRemove) {
+                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/modules/${moduleId}`), {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Failed to remove module');
+                    }
+                }
+
+                // Add features
+                for (const featureId of featuresToAdd) {
+                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/features`), {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({
+                            featureId: featureId,
+                            billingCycle: currentBillingCycle
+                        })
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Failed to add feature');
+                    }
+                }
+
+                // Remove features
+                for (const featureId of featuresToRemove) {
+                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/features/${featureId}`), {
+                        method: 'DELETE',
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    });
+
+                    if (!response.ok) {
+                        const error = await response.json();
+                        throw new Error(error.message || 'Failed to remove feature');
+                    }
+                }
+
+                showLoading(false);
+                showNotification('Success!', 'Your custom package has been saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Save error:', error);
+                showLoading(false);
+                showNotification('Error', error.message || 'Failed to save custom package', 'error');
+            }
+        }
+
+        // Show loading overlay
+        function showLoading(show) {
+            isLoading = show;
+            document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
+            document.getElementById('saveBtn').disabled = show;
+        }
+
+        // Show notification
+        function showNotification(title, message, type = 'info') {
+            const notification = document.getElementById('notification');
+            const icon = document.getElementById('notificationIcon');
+            const titleEl = document.getElementById('notificationTitle');
+            const messageEl = document.getElementById('notificationMessage');
+
+            // Set icon and colors based on type
+            if (type === 'success') {
+                icon.className = 'fas fa-check-circle text-green-500 text-2xl mr-3';
+            } else if (type === 'error') {
+                icon.className = 'fas fa-exclamation-circle text-red-500 text-2xl mr-3';
+            } else {
+                icon.className = 'fas fa-info-circle text-blue-500 text-2xl mr-3';
+            }
+
+            titleEl.textContent = title;
+            messageEl.textContent = message;
+
+            notification.classList.remove('hidden');
+
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

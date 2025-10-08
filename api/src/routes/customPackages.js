@@ -64,6 +64,80 @@ async function verifySubscriptionOwnership(req, res, next) {
     }
 }
 
+// GET /api/custom-packages/my-subscription - Get current user's client package subscription
+router.get('/my-subscription', authenticate, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        
+        // Get user's default client
+        const clientResult = await query(`
+            SELECT ctm.client_id
+            FROM client_team_members ctm
+            WHERE ctm.user_id = $1
+            ORDER BY ctm.created_at ASC
+            LIMIT 1
+        `, [userId]);
+        
+        if (clientResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'No client found',
+                message: 'You do not have an associated client account'
+            });
+        }
+        
+        const clientId = clientResult.rows[0].client_id;
+        
+        // Get active subscription for this client
+        const subscriptionResult = await query(`
+            SELECT 
+                cps.id as subscription_id,
+                cps.client_id,
+                cps.package_id,
+                cps.status,
+                cps.started_at,
+                cps.expires_at,
+                cps.trial_ends_at,
+                cps.billing_cycle,
+                mp.name as package_name,
+                mp.slug as package_slug,
+                mp.description as package_description,
+                mp.price_monthly,
+                mp.price_yearly,
+                mp.is_customizable,
+                mp.allow_module_selection,
+                mp.allow_feature_selection,
+                mp.base_price_monthly,
+                mp.base_price_yearly
+            FROM client_package_subscriptions cps
+            JOIN monetization_packages mp ON mp.id = cps.package_id
+            WHERE cps.client_id = $1 
+                AND cps.status IN ('active', 'trial')
+                AND (cps.expires_at IS NULL OR cps.expires_at > NOW())
+            ORDER BY cps.created_at DESC
+            LIMIT 1
+        `, [clientId]);
+        
+        if (subscriptionResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'No active subscription',
+                message: 'You do not have an active package subscription'
+            });
+        }
+        
+        res.json({
+            success: true,
+            subscription: subscriptionResult.rows[0]
+        });
+        
+    } catch (error) {
+        logger.error('Get my subscription error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve subscription',
+            message: 'Could not load your subscription information'
+        });
+    }
+});
+
 // GET /api/custom-packages/:subscriptionId - Get custom package configuration
 router.get('/:subscriptionId', authenticate, validateUUID('subscriptionId'), verifySubscriptionOwnership, async (req, res) => {
     try {

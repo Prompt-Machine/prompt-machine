@@ -162,6 +162,9 @@ function generateUserMenu(currentPage) {
             <a href="/user/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-billing' ? 'bg-purple-700' : ''}">
                 <i class="fas fa-credit-card mr-2"></i>Billing
             </a>
+            <a href="/user/custom-package-builder.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-custom-package' ? 'bg-purple-700' : ''}">
+                <i class="fas fa-boxes mr-2"></i>Custom Package
+            </a>
             <a href="/user/profile.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-profile' ? 'bg-purple-700' : ''}">
                 <i class="fas fa-user-circle mr-2"></i>Profile
             </a>

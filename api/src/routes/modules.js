@@ -23,7 +23,7 @@ const router = express.Router();
 // GET /api/modules - List modules (all for admin, active only for others)
 router.get('/', optionalAuth, async (req, res) => {
     try {
-        const { page = 1, limit = 20, include_features = false } = req.query;
+        const { page = 1, limit = 20, include_features = false, for_customization = false } = req.query;
         const offset = (page - 1) * limit;
         
         // Check if user is admin
@@ -73,8 +73,10 @@ router.get('/', optionalAuth, async (req, res) => {
             for (let module of modules) {
                 module.has_access = await hasModuleAccess(clientId, module.slug);
                 
-                // If requested, include feature values for accessible modules
-                if (include_features === 'true' && module.has_access) {
+                // Include features if requested
+                // For customization: include all features regardless of access
+                // For normal use: only include features for accessible modules
+                if (include_features === 'true' && (for_customization === 'true' || module.has_access)) {
                     const featuresResult = await query(`
                         SELECT 
                             mf.id,
@@ -92,8 +94,11 @@ router.get('/', optionalAuth, async (req, res) => {
                     
                     module.features = [];
                     for (let feature of featuresResult.rows) {
-                        const value = await getFeatureValue(clientId, module.slug, feature.slug);
-                        feature.value = value;
+                        // Only get feature values if user has access (not for customization preview)
+                        if (module.has_access) {
+                            const value = await getFeatureValue(clientId, module.slug, feature.slug);
+                            feature.value = value;
+                        }
                         module.features.push(feature);
                     }
                 }
