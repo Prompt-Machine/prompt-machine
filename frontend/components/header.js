@@ -21,8 +21,39 @@ function getUserDataFromToken() {
     }
 }
 
+function getViewMode() {
+    const userData = getUserDataFromToken();
+    const actualRole = userData.userRole;
+    const storedViewMode = localStorage.getItem('viewMode');
+    
+    if (storedViewMode && (actualRole === 'admin' || actualRole === 'superadmin')) {
+        return storedViewMode;
+    }
+    
+    if (actualRole === 'admin' || actualRole === 'superadmin') {
+        return 'admin';
+    }
+    
+    return 'client';
+}
+
+function setViewMode(mode) {
+    localStorage.setItem('viewMode', mode);
+}
+
+function switchToClientView() {
+    setViewMode('client');
+    window.location.href = '/user/dashboard.html';
+}
+
+function switchToAdminView() {
+    setViewMode('admin');
+    window.location.href = '/admin/dashboard.html';
+}
+
 function logout() {
     localStorage.removeItem('token');
+    localStorage.removeItem('viewMode');
     window.location.href = '/login.html';
 }
 
@@ -30,17 +61,37 @@ function createHeader(userName, userEmail, userRole) {
     const userData = getUserDataFromToken();
     const displayName = userName || userData.userName;
     const displayEmail = userEmail || userData.userEmail;
-    const displayRole = userRole || userData.userRole;
     
-    const roleLabel = displayRole === 'admin' || displayRole === 'superadmin' ? 'Admin' : 'User';
-    const roleColor = displayRole === 'admin' || displayRole === 'superadmin' ? 'bg-purple-500' : 'bg-blue-500';
+    const actualRole = userRole || userData.userRole;
+    const isActualAdmin = actualRole === 'admin' || actualRole === 'superadmin';
     
-    // Determine role-based paths
-    const isAdmin = displayRole === 'admin' || displayRole === 'superadmin';
-    const hubPath = isAdmin ? '/admin' : '/user';
+    const viewMode = getViewMode();
+    const effectiveRole = isActualAdmin ? viewMode : 'client';
+    
+    const roleLabel = effectiveRole === 'admin' ? 'Admin' : 'User';
+    const roleColor = effectiveRole === 'admin' ? 'bg-purple-500' : 'bg-blue-500';
+    
+    const hubPath = effectiveRole === 'admin' ? '/admin' : '/user';
     const dashboardUrl = `${hubPath}/dashboard.html`;
-    const profileUrl = isAdmin ? `${hubPath}/settings.html` : `${hubPath}/profile.html`;
+    const profileUrl = effectiveRole === 'admin' ? `${hubPath}/settings.html` : `${hubPath}/profile.html`;
     const settingsUrl = `${hubPath}/settings.html`;
+    
+    let roleSwitchLink = '';
+    if (isActualAdmin && effectiveRole === 'admin') {
+        roleSwitchLink = `
+            <a href="#" onclick="switchToClientView(); return false;" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
+                <i class="fas fa-user mr-3 text-purple-600"></i>
+                View as Client
+            </a>
+        `;
+    } else if (isActualAdmin && effectiveRole === 'client') {
+        roleSwitchLink = `
+            <a href="#" onclick="switchToAdminView(); return false;" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
+                <i class="fas fa-tools mr-3 text-purple-600"></i>
+                View as Admin
+            </a>
+        `;
+    }
     
     const headerHTML = `
         <header class="bg-gradient-to-r from-purple-900 to-purple-800 shadow-lg sticky top-0 z-50">
@@ -86,6 +137,7 @@ function createHeader(userName, userEmail, userRole) {
                                     <i class="fas fa-cog mr-3 text-purple-600"></i>
                                     Settings
                                 </a>
+                                ${roleSwitchLink}
                             </div>
                             
                             <div class="border-t border-gray-200">
@@ -138,7 +190,9 @@ function initHeader() {
     }
 }
 
-// Export initHeader for post-render binding
+// Export functions for global use
 window.initHeader = initHeader;
+window.switchToClientView = switchToClientView;
+window.switchToAdminView = switchToAdminView;
 
 document.addEventListener('DOMContentLoaded', initHeader);
