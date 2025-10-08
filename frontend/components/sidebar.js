@@ -48,13 +48,19 @@ function createSidebar(userRole, currentPage) {
 
 // Apply layout adjustments for sidebar
 function wrapPageContent(userRole) {
+    // Check if wrapper already exists (prevent duplicate wrapping)
+    if (document.getElementById('pageContentWrapper')) {
+        return;
+    }
+    
     // Create wrapper div for content
     const wrapper = document.createElement('div');
     wrapper.id = 'pageContentWrapper';
     
     // Find all main content elements (not sidebar elements)
     const elementsToWrap = Array.from(document.body.children).filter(el => {
-        return !el.matches('#sidebar, #sidebarOverlay, header.lg\\:hidden, script, style, link, #pageContentWrapper');
+        // Be more specific about what to wrap - only wrap main content elements
+        return !el.matches('#sidebar, #sidebarOverlay, header.lg\\:hidden, script, style, link, noscript, #pageContentWrapper, .sidebar-component');
     });
     
     // Only wrap if there are elements to wrap
@@ -66,7 +72,7 @@ function wrapPageContent(userRole) {
         document.body.appendChild(wrapper);
     }
     
-    // Apply styles to wrapper
+    // Apply styles via CSS without min-height
     const styleSheet = document.createElement('style');
     styleSheet.id = 'sidebar-layout-styles';
     
@@ -76,12 +82,14 @@ function wrapPageContent(userRole) {
             body {
                 margin: 0;
                 padding: 0;
+                overflow-x: hidden;
             }
             
-            /* Wrapper styles */
+            /* Wrapper styles - no min-height to avoid pushing content down */
             #pageContentWrapper {
                 position: relative;
                 width: 100%;
+                display: block;
             }
             
             /* Desktop: Add left margin for sidebar */
@@ -89,6 +97,7 @@ function wrapPageContent(userRole) {
                 #pageContentWrapper {
                     margin-left: 16rem; /* Width of sidebar (w-64 = 16rem) */
                     width: calc(100% - 16rem);
+                    padding-top: 0;
                 }
             }
             
@@ -104,8 +113,10 @@ function wrapPageContent(userRole) {
         document.head.appendChild(styleSheet);
     }
     
-    // Force scroll to top
-    window.scrollTo(0, 0);
+    // Force scroll to top after a small delay to ensure DOM is ready
+    setTimeout(() => {
+        window.scrollTo(0, 0);
+    }, 10);
 }
 
 function generateMenu(userRole, currentPage, isAdmin) {
