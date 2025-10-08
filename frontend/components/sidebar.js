@@ -48,48 +48,63 @@ function createSidebar(userRole, currentPage) {
 
 // Apply layout adjustments for sidebar
 function wrapPageContent(userRole) {
-    // Add necessary styles for sidebar layout without creating a wrapper
+    // Create wrapper div for content
+    const wrapper = document.createElement('div');
+    wrapper.id = 'pageContentWrapper';
+    
+    // Find all main content elements (not sidebar elements)
+    const elementsToWrap = Array.from(document.body.children).filter(el => {
+        return !el.matches('#sidebar, #sidebarOverlay, header.lg\\:hidden, script, style, link, #pageContentWrapper');
+    });
+    
+    // Only wrap if there are elements to wrap
+    if (elementsToWrap.length > 0) {
+        // Move elements into wrapper
+        elementsToWrap.forEach(el => wrapper.appendChild(el));
+        
+        // Add wrapper to body
+        document.body.appendChild(wrapper);
+    }
+    
+    // Apply styles to wrapper
     const styleSheet = document.createElement('style');
     styleSheet.id = 'sidebar-layout-styles';
     
-    // Only add styles if they haven't been added already
     if (!document.getElementById('sidebar-layout-styles')) {
         styleSheet.textContent = `
-            /* Ensure body has no extra margins */
+            /* Reset body styles */
             body {
                 margin: 0;
                 padding: 0;
             }
             
-            /* Main content area adjustments */
-            main, .main-content {
-                transition: all 0.2s ease;
+            /* Wrapper styles */
+            #pageContentWrapper {
+                position: relative;
+                width: 100%;
             }
             
             /* Desktop: Add left margin for sidebar */
             @media (min-width: 1024px) {
-                main, .main-content {
+                #pageContentWrapper {
                     margin-left: 16rem; /* Width of sidebar (w-64 = 16rem) */
+                    width: calc(100% - 16rem);
                 }
             }
             
             /* Mobile: Add top padding for mobile header */
             @media (max-width: 1023px) {
-                main, .main-content {
+                #pageContentWrapper {
                     padding-top: 4rem; /* Height of mobile header (h-16 = 4rem) */
                     margin-left: 0;
+                    width: 100%;
                 }
-            }
-            
-            /* Ensure proper scrolling behavior */
-            html {
-                scroll-behavior: smooth;
             }
         `;
         document.head.appendChild(styleSheet);
     }
     
-    // Ensure page starts at top
+    // Force scroll to top
     window.scrollTo(0, 0);
 }
 
