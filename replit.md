@@ -17,23 +17,31 @@ The application is a full-stack system with a Node.js/Express backend API and a 
     - Built with Express.js, located in `api/src/`.
     - Handles user authentication (JWT), AI tool management, subscription/billing, payment integrations, analytics, and email notifications.
     - Features include secure JWT authentication, role-based authorization, CORS protection, rate limiting, input validation, SQL injection protection, and bcrypt password hashing.
-    - AI Expertise System: Tools can have 1-3 AI expertise areas (e.g., Marketing Expert, Data Analyst) based on subscription plan, with Pro/Enterprise users able to create custom expertise types. This is managed via `ai_expertise` and `project_expertise` tables.
+    - AI Expert Options System: Admins can manage Basic and Advanced AI expert options via `/api/expert-options` endpoints. Users select from these options when creating tools, with Custom Expert creation available as a premium feature.
 - **Frontend**:
     - Located in `frontend/`, served by a custom Express server.
     - Proxies API requests to the backend.
     - Includes comprehensive pages for authentication, user dashboards, admin panels, and a public marketplace.
-    - All 24 pages are complete and follow consistent design patterns.
+    - All 25+ pages are complete and follow consistent design patterns.
     - A centralized `frontend-config.js` manages API URL configuration across all pages.
+    - Admin control panels for Prompt Engineer module management and general monetization settings.
 - **Database**:
     - PostgreSQL is used as the primary database, connected remotely.
     - Schema (`database/schema.sql`) and seed data (`database/seed.sql`) are pre-loaded.
-    - Contains over 20 tables for users, projects, subscriptions, payments, analytics, and more, including `ai_expertise` and `project_expertise` for the new AI expertise system.
+    - Contains 20+ tables for users, projects, subscriptions, payments, analytics, and more.
+    - `ai_expert_options` table stores admin-manageable Basic (8 defaults) and Advanced (8 defaults) AI expert options.
+    - Modular monetization tables support flexible package and feature configuration.
 
 ### Feature Specifications
-- **AI Tool Builder (Prompt Engineer v1.5.0rc)**: Allows creation of custom AI tools with dynamic form fields. Rebranded from "Tool Creation" to emphasize professional prompt engineering capabilities.
+- **AI Tool Builder (Prompt Engineer v1.5.0rc)**: 
+    - Allows creation of custom AI tools with dynamic form fields
+    - Three expert selection options: Basic AI Experts (8 defaults), Advanced AI Experts (8 defaults, premium), and Custom Expert Creation (premium)
+    - Admin control panel (/admin/prompt-engineer.html) for managing AI expert options
+    - Tags removed - AI will auto-generate tags when tools are added to marketplace
+    - Rebranded from "Tool Creation" to emphasize professional prompt engineering capabilities
 - **Multi-tenancy**: Supports individual users and B2B clients with distinct access levels.
 - **Modular Monetization System**: 
-    - Features organized into modules (Prompt Engineer, Marketplace, API Access, Analytics)
+    - Features organized into modules (Prompt Engineer, Marketplace, Analytics, Team Management)
     - Individual features can be monetized separately (e.g., AI expertise types, field types, LLM selection)
     - Packages bundle modules and features with custom pricing (Free, Professional, Enterprise)
     - Admin UI for managing modules, features, and package configurations
@@ -41,7 +49,7 @@ The application is a full-stack system with a Node.js/Express backend API and a 
 - **Subscription Management**: Offers Free, Pro, and Enterprise plans with feature gating (e.g., number of AI expertise per tool).
 - **Deployment System**: Tools can be deployed to custom subdomains.
 - **Analytics**: Tracks usage, views, and performance of deployed tools.
-- **Marketplace**: A public marketplace for sharing AI tools.
+- **Marketplace**: A public marketplace module for sharing and monetizing AI tools. Can be included in saleable packages.
 - **API Access**: Provides a RESTful API for programmatic interaction.
 - **Landing Page**: Professional SaaS landing page at root domain with feature highlights, pricing information, and conversion-focused CTAs.
 
