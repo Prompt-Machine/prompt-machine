@@ -8,6 +8,24 @@ I prefer iterative development with clear explanations for any proposed changes.
 
 ## System Architecture
 
+### Prompt Engineer v2 - Universal Generator Core (Phase 1 Complete)
+**Revolutionary AI-Powered Tool Generation System**
+The platform now features an advanced AI system that uses AI to optimize itself, creating sophisticated multi-layered prompt architectures for maximum capability extraction.
+
+**Core Components Implemented:**
+- **UniversalGeneratorService**: AI-powered tool analysis and generation with self-optimization
+- **CalculationEngineService**: Advanced calculation strategies (weighted, probability, scoring, decision trees)
+- **FieldPermissionService**: Granular field-level access control for monetization
+- **Database Schema**: 6 new tables for templates, permissions, analytics, and AI optimization
+- **API Endpoints**: Complete REST API at `/api/prompt-engineer/v2/*`
+
+**Key Capabilities:**
+- AI analyzes user requests to determine what they REALLY need (not just what they asked for)
+- Creates multi-layered prompt hierarchies (master, specialist, synthesis prompts)
+- Tools get smarter with use through continuous optimization
+- Field-level monetization with upgrade prompts
+- Support for assessment tools with complex calculations
+
 ### UI/UX Decisions
 The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. Chart.js is integrated for analytics dashboards.
 
