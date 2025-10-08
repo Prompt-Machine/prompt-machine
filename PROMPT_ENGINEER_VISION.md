@@ -2,7 +2,13 @@
 ## Vision & Execution Checklist
 
 ### PROJECT OVERVIEW
-**Goal:** Transform complex AI prompt engineering into simple, accessible tools that anyone can create and monetize.
+**Core Vision:** Create an AI-powered system that uses AI to self-optimize and generate the most sophisticated, versatile tools possible. When a user requests a tool, our AI doesn't just build it - it analyzes the request, determines optimal prompting strategies, and constructs multi-layered prompt architectures that extract maximum value from AI capabilities.
+
+**The Revolutionary Concept:**
+- **AI Optimizing AI:** The system uses AI to figure out how to best prompt itself
+- **Self-Improving Architecture:** Each tool request triggers deep analysis of optimal prompt construction
+- **Maximum Capability Extraction:** Not just functional tools, but tools that leverage AI's full potential
+- **Intelligent Prompt Layering:** Multiple prompt levels working together for superior results
 
 **Production Environment:**
 - Live PostgreSQL database (development = production)
@@ -34,6 +40,48 @@
 
 ---
 
+## 🧠 AI SELF-OPTIMIZATION ARCHITECTURE
+
+### How the System Uses AI to Optimize AI:
+
+**Level 1: Request Analysis**
+- User says: "I need a tool to evaluate startup ideas"
+- AI thinks: "They need more than evaluation - they need viability scoring, market analysis, risk assessment, and actionable recommendations"
+
+**Level 2: Strategy Determination**
+- AI analyzes: What prompting patterns will extract maximum value?
+- Decision: Use multi-agent approach - one for market analysis, one for risk, one for recommendations
+- Result: Coordinated prompt system that's far more powerful than single prompt
+
+**Level 3: Prompt Architecture Construction**
+- **Master Prompt:** Orchestrates overall tool behavior
+- **Specialist Prompts:** Deep expertise in specific areas
+- **Synthesis Prompt:** Combines insights into cohesive output
+- **Refinement Prompt:** Self-improves based on usage patterns
+
+**Level 4: Continuous Optimization**
+- Track which prompt combinations work best
+- AI learns from successful patterns
+- Auto-adjusts prompt strategies for better results
+- Each tool gets smarter with use
+
+### Example: Business Idea Evaluator
+
+Instead of simple prompt: "Evaluate this business idea"
+
+The system creates:
+```
+Layer 1: Market Analyst AI - Deep market research prompts
+Layer 2: Financial Expert AI - Revenue model validation prompts  
+Layer 3: Risk Assessor AI - Comprehensive risk analysis prompts
+Layer 4: Strategy Advisor AI - Actionable recommendation prompts
+Layer 5: Synthesis AI - Combines all insights coherently
+```
+
+Each layer optimized by AI to extract maximum insight!
+
+---
+
 ## 📋 MASTER CHECKLIST - PHASE BY PHASE
 
 ## PHASE 1: FOUNDATION - Universal Generator Core
@@ -53,10 +101,12 @@
 
 ### Core Services:
 - [ ] Create UniversalGeneratorService (/api/services/universalGenerator.js)
-  - analyzeToolRequest() - Analyzes user descriptions
-  - generateToolStructure() - Creates complete tool configs
-  - suggestFields() - AI-powered field suggestions
-  - validateFeasibility() - Checks if tool is buildable
+  - analyzeToolRequest() - Deep analysis of what user REALLY needs (not just what they asked for)
+  - determineOptimalStrategy() - AI decides best prompting approach for maximum capability
+  - generateMultiLayeredPrompts() - Creates sophisticated prompt hierarchies that work together
+  - constructToolArchitecture() - Builds complete tool with AI-optimized prompt chains
+  - enhanceWithIntelligence() - Adds self-improving capabilities to generated tools
+  - validateAndOptimize() - Ensures tool leverages AI's full potential
 - [ ] Create CalculationEngineService (/api/services/calculationEngine.js)
   - calculateWeighted() - Weighted scoring
   - calculateProbability() - Risk calculations
