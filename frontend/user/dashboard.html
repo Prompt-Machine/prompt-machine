@@ -5,14 +5,11 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Dashboard - Prompt Machine</title>
     
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
     
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
     <script src="/frontend-config.js"></script>
-    <script src="/components/sidebar.js"></script>
     
     <style>
         .tool-card:hover {
@@ -24,91 +21,107 @@
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
         }
+        .upgrade-cta-card {
+            background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);
+        }
     </style>
 </head>
 <body class="bg-gray-50">
-    <script>
-        document.body.insertAdjacentHTML('afterbegin', createSidebar('user', 'user-dashboard'));
-        wrapPageContent('user');
-    </script>
     
-    <!-- Main Content -->
-    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
-        <!-- Welcome Section -->
-        <div class="px-4 py-6 sm:px-0">
-            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-xl p-8 text-white">
-                <h1 class="text-3xl font-bold mb-2">Welcome back, <span id="userFirstName">User</span>! 👋</h1>
-                <p class="text-purple-100 mb-6">Ready to create amazing AI tools today?</p>
-                <div class="flex flex-wrap gap-4">
-                    <button onclick="window.location.href='/user/create-tool.html'" class="bg-white text-purple-600 px-6 py-3 rounded-lg font-semibold hover:bg-gray-100 transition">
-                        <i class="fas fa-plus mr-2"></i> Create New Tool
-                    </button>
-                    <button onclick="window.location.href='/marketplace/'" class="bg-purple-700 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-800 transition">
-                        <i class="fas fa-store mr-2"></i> Browse Marketplace
-                    </button>
-                </div>
-            </div>
+    <div id="headerContainer"></div>
+    
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        
+        <div id="breadcrumbContainer"></div>
+        
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                Welcome back, <span id="userFirstName">User</span>! 👋
+            </h1>
+            <p class="text-gray-600">Here's your workspace overview and quick access to all modules.</p>
         </div>
-
-        <!-- Statistics Cards -->
-        <div class="px-4 py-6 sm:px-0">
-            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-                <!-- Total Tools -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-medium text-gray-600">Total Tools</p>
-                            <p class="text-3xl font-bold text-gray-900 mt-2" id="totalTools">0</p>
-                        </div>
-                        <div class="p-3 bg-purple-100 rounded-lg">
-                            <i class="fas fa-tools text-purple-600 text-xl"></i>
-                        </div>
+        
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <div class="bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">My Tools</p>
+                        <p class="text-3xl font-bold mt-2" id="totalTools">0</p>
+                        <p class="text-sm mt-2 opacity-80">
+                            <i class="fas fa-arrow-right"></i>
+                            <a href="/user/my-tools.html" class="hover:underline">View all</a>
+                        </p>
                     </div>
-                </div>
-
-                <!-- Active Deployments -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-medium text-gray-600">Active Deployments</p>
-                            <p class="text-3xl font-bold text-gray-900 mt-2" id="activeDeployments">0</p>
-                        </div>
-                        <div class="p-3 bg-green-100 rounded-lg">
-                            <i class="fas fa-rocket text-green-600 text-xl"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Total Executions -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-medium text-gray-600">Total Executions</p>
-                            <p class="text-3xl font-bold text-gray-900 mt-2" id="totalExecutions">0</p>
-                        </div>
-                        <div class="p-3 bg-blue-100 rounded-lg">
-                            <i class="fas fa-play text-blue-600 text-xl"></i>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Subscription -->
-                <div class="bg-white rounded-lg shadow p-6">
-                    <div class="flex items-center justify-between">
-                        <div>
-                            <p class="text-sm font-medium text-gray-600">Current Plan</p>
-                            <p class="text-2xl font-bold text-gray-900 mt-2" id="currentPlan">Free</p>
-                        </div>
-                        <div class="p-3 bg-yellow-100 rounded-lg">
-                            <i class="fas fa-crown text-yellow-600 text-xl"></i>
-                        </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-tools text-2xl"></i>
                     </div>
                 </div>
             </div>
+            
+            <div class="bg-gradient-to-br from-green-600 to-green-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Active Deployments</p>
+                        <p class="text-3xl font-bold mt-2" id="activeDeployments">0</p>
+                        <p class="text-sm mt-2 opacity-80">
+                            Live tools
+                        </p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-rocket text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Total Executions</p>
+                        <p class="text-3xl font-bold mt-2" id="totalExecutions">0</p>
+                        <p class="text-sm mt-2 opacity-80">
+                            All time usage
+                        </p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-play text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+            
+            <div class="bg-gradient-to-br from-yellow-600 to-yellow-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Current Plan</p>
+                        <p class="text-2xl font-bold mt-2" id="currentPlan">Free</p>
+                        <p class="text-sm mt-2 opacity-80">
+                            <i class="fas fa-arrow-right"></i>
+                            <a href="/user/billing.html" class="hover:underline">Manage</a>
+                        </p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-crown text-2xl"></i>
+                    </div>
+                </div>
+            </div>
         </div>
-
-        <!-- Recent Tools -->
-        <div class="px-4 py-6 sm:px-0">
+        
+        <div class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                <i class="fas fa-cube text-purple-600 mr-3"></i>
+                Available Modules
+            </h2>
+            <div id="availableModulesGrid"></div>
+        </div>
+        
+        <div class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                <i class="fas fa-lock text-yellow-600 mr-3"></i>
+                Upgrade to Unlock Premium Features
+            </h2>
+            <div id="lockedModulesGrid"></div>
+        </div>
+        
+        <div class="px-4 py-6 sm:px-0 mb-10">
             <div class="mb-6 flex justify-between items-center">
                 <h2 class="text-2xl font-bold text-gray-900">Your Recent Tools</h2>
                 <a href="/user/my-tools.html" class="text-purple-600 hover:text-purple-700">
@@ -117,79 +130,217 @@
             </div>
             
             <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="recentTools">
-                <!-- Tool cards will be loaded here -->
                 <div class="bg-white rounded-lg shadow p-6 text-center text-gray-500">
                     <i class="fas fa-spinner fa-spin text-3xl mb-4"></i>
                     <p>Loading tools...</p>
                 </div>
             </div>
         </div>
-
-        <!-- Quick Actions -->
-        <div class="px-4 py-6 sm:px-0">
-            <h2 class="text-2xl font-bold text-gray-900 mb-6">Quick Actions</h2>
-            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
-                <button onclick="startAISession()" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
-                    <i class="fas fa-robot text-purple-600 text-2xl mb-3"></i>
-                    <h3 class="font-semibold text-gray-900 mb-1">AI Assistant</h3>
-                    <p class="text-sm text-gray-600">Get help creating your next tool with AI</p>
-                </button>
-                
-                <button onclick="window.location.href='/docs/'" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
-                    <i class="fas fa-book text-blue-600 text-2xl mb-3"></i>
-                    <h3 class="font-semibold text-gray-900 mb-1">Documentation</h3>
-                    <p class="text-sm text-gray-600">Learn how to use all features</p>
-                </button>
-                
-                <button onclick="window.location.href='/support/'" class="bg-white rounded-lg shadow p-6 text-left hover:shadow-lg transition">
-                    <i class="fas fa-headset text-green-600 text-2xl mb-3"></i>
-                    <h3 class="font-semibold text-gray-900 mb-1">Get Support</h3>
-                    <p class="text-sm text-gray-600">Need help? Contact our support team</p>
+        
+        <div class="upgrade-cta-card rounded-xl p-8 text-white shadow-xl mb-10">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="mb-6 md:mb-0">
+                    <h3 class="text-2xl font-bold mb-2">
+                        <i class="fas fa-star mr-2"></i>
+                        Upgrade to Premium
+                    </h3>
+                    <p class="text-yellow-100">
+                        Unlock advanced features, increased limits, and priority support
+                    </p>
+                </div>
+                <button onclick="window.location.href='/user/billing.html'" class="bg-white text-yellow-600 px-8 py-3 rounded-lg font-semibold hover:bg-yellow-50 transition whitespace-nowrap">
+                    View Plans <i class="fas fa-arrow-right ml-2"></i>
                 </button>
             </div>
         </div>
+        
     </main>
-
-    <!-- Frontend Configuration -->
-    <script src="/frontend-config.js"></script>
     
-    <!-- JavaScript -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/module-card.js"></script>
+    
     <script>
         let user = null;
+        let subscription = null;
         
-        // Initialize dashboard
+        function getUserData() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return null;
+            }
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    userName: payload.name || 'User',
+                    userEmail: payload.email || '',
+                    userRole: payload.role || 'user',
+                    firstName: payload.first_name || payload.name?.split(' ')[0] || 'User'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                window.location.href = '/login.html';
+                return null;
+            }
+        }
+        
+        function initializeHeader() {
+            const userData = getUserData();
+            if (!userData) return;
+            
+            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+            document.getElementById('headerContainer').innerHTML = headerHTML;
+            initHeader();
+        }
+        
+        function initializeBreadcrumb() {
+            const userData = getUserData();
+            if (!userData) return;
+            
+            const breadcrumbHTML = createBreadcrumb('user-dashboard', userData.userRole);
+            document.getElementById('breadcrumbContainer').innerHTML = breadcrumbHTML;
+        }
+        
+        function loadAvailableModules() {
+            const availableModules = [
+                {
+                    name: 'Prompt Engineer',
+                    description: 'Create and test AI prompts with our basic prompt engineering tools',
+                    icon: 'fa-wand-magic-sparkles',
+                    url: '/user/modules/prompt-engineer.html',
+                    status: 'active'
+                },
+                {
+                    name: 'My Tools',
+                    description: 'View, manage, and deploy your custom AI tools',
+                    icon: 'fa-tools',
+                    url: '/user/my-tools.html',
+                    status: 'active'
+                },
+                {
+                    name: 'Create Tool',
+                    description: 'Build new AI-powered tools with our intuitive creator',
+                    icon: 'fa-plus-circle',
+                    url: '/user/create-tool.html',
+                    status: 'active'
+                },
+                {
+                    name: 'Profile',
+                    description: 'Manage your account settings and preferences',
+                    icon: 'fa-user-circle',
+                    url: '/user/profile.html',
+                    status: 'active'
+                },
+                {
+                    name: 'Billing',
+                    description: 'View your subscription, usage, and payment history',
+                    icon: 'fa-credit-card',
+                    url: '/user/billing.html',
+                    status: 'active'
+                },
+                {
+                    name: 'Settings',
+                    description: 'Configure your workspace and application settings',
+                    icon: 'fa-cog',
+                    url: '/user/settings.html',
+                    status: 'active'
+                }
+            ];
+            
+            const gridHTML = createModuleGrid(availableModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+            document.getElementById('availableModulesGrid').innerHTML = gridHTML;
+        }
+        
+        function loadLockedModules() {
+            const plan = subscription?.plan || 'free';
+            const isPremium = plan !== 'free' && plan !== 'Free';
+            
+            const lockedModules = [
+                {
+                    name: 'Advanced Prompt Engineering',
+                    description: 'Access advanced prompt techniques, testing, and optimization tools',
+                    icon: 'fa-brain',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Analytics Dashboard',
+                    description: 'Track tool performance, user engagement, and detailed analytics',
+                    icon: 'fa-chart-line',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Marketplace Pro',
+                    description: 'Sell your tools in the marketplace with advanced features',
+                    icon: 'fa-store',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Custom Package Builder',
+                    description: 'Create custom subscription packages for your clients',
+                    icon: 'fa-boxes',
+                    url: '/user/custom-package-builder.html',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'API Access',
+                    description: 'Integrate your tools with external applications via API',
+                    icon: 'fa-code',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Priority Support',
+                    description: 'Get faster response times and dedicated support',
+                    icon: 'fa-headset',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                }
+            ];
+            
+            const gridHTML = createModuleGrid(lockedModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+            document.getElementById('lockedModulesGrid').innerHTML = gridHTML;
+        }
+        
         document.addEventListener('DOMContentLoaded', function() {
+            initializeHeader();
+            initializeBreadcrumb();
             checkAuth();
             loadDashboard();
             loadRecentTools();
+            loadAvailableModules();
+            loadLockedModules();
         });
         
-        // Check authentication
         function checkAuth() {
-            const token = localStorage.getItem('authToken');
+            const token = localStorage.getItem('token');
             if (!token) {
                 window.location.href = '/login.html';
                 return;
             }
             
             user = JSON.parse(localStorage.getItem('user') || '{}');
-            const isAdmin = user.role === 'admin' || user.role === 'superadmin';
-            const nameId = isAdmin ? 'adminName' : 'userName';
+            const userData = getUserData();
             
-            const nameElement = document.getElementById(nameId);
-            if (nameElement) {
-                nameElement.textContent = `${user.first_name} ${user.last_name}`;
+            if (userData && userData.firstName) {
+                document.getElementById('userFirstName').textContent = userData.firstName;
             }
-            
-            document.getElementById('userFirstName').textContent = user.first_name;
         }
         
-        // Load dashboard data
         async function loadDashboard() {
             try {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 
-                // Get user profile with stats
                 const response = await fetch(getApiUrl('/users/profile'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -200,14 +351,15 @@
                 
                 const data = await response.json();
                 
-                // Update statistics
                 document.getElementById('totalTools').textContent = data.stats.total_projects || 0;
                 document.getElementById('activeDeployments').textContent = data.stats.active_deployments || 0;
                 document.getElementById('totalExecutions').textContent = data.stats.total_usage || 0;
                 document.getElementById('currentPlan').textContent = data.subscription?.plan || 'Free';
                 
-                // Store subscription info
+                subscription = data.subscription;
                 localStorage.setItem('subscription', JSON.stringify(data.subscription));
+                
+                loadLockedModules();
                 
             } catch (error) {
                 console.error('Dashboard error:', error);
@@ -215,10 +367,9 @@
             }
         }
         
-        // Load recent tools
         async function loadRecentTools() {
             try {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 
                 const response = await fetch(getApiUrl('/tools?limit=6'), {
                     headers: {
@@ -241,7 +392,6 @@
             }
         }
         
-        // Display tools
         function displayTools(tools) {
             const container = document.getElementById('recentTools');
             
@@ -282,7 +432,6 @@
             `).join('');
         }
         
-        // Get tool icon based on category
         function getToolIcon(category) {
             const icons = {
                 'Creative Writing': 'pen-fancy',
@@ -298,39 +447,10 @@
             return icons[category] || 'tools';
         }
         
-        // View tool details
         function viewTool(toolId) {
             window.location.href = `/user/tool.html?id=${toolId}`;
         }
         
-        // Start AI session
-        function startAISession() {
-            window.location.href = '/user/create-tool.html?ai=true';
-        }
-        
-        // Toggle dropdown
-        function toggleDropdown() {
-            document.getElementById('dropdown').classList.toggle('hidden');
-        }
-        
-        // Close dropdown when clicking outside
-        document.addEventListener('click', function(event) {
-            const dropdown = document.getElementById('dropdown');
-            if (!event.target.closest('.relative') && !dropdown.classList.contains('hidden')) {
-                dropdown.classList.add('hidden');
-            }
-        });
-        
-        // Logout
-        function logout() {
-            localStorage.removeItem('authToken');
-            localStorage.removeItem('refreshToken');
-            localStorage.removeItem('user');
-            localStorage.removeItem('subscription');
-            window.location.href = '/login.html';
-        }
-        
-        // Show notification
         function showNotification(message, type = 'info') {
             const notification = document.createElement('div');
             notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
@@ -344,9 +464,6 @@
                 notification.remove();
             }, 3000);
         }
-        
-        // Auto-refresh disabled to prevent browser flashing issues
-        // setInterval(loadDashboard, 300000);
     </script>
 </body>
 </html>
