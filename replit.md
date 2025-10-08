@@ -11,11 +11,13 @@ I prefer iterative development with clear explanations for any proposed changes.
 ### UI/UX Decisions
 The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consistent and responsive design. A purple gradient theme is applied across all pages. The navigation has been redesigned to use a modern sidebar, which is fixed on desktop and a hamburger menu on mobile, featuring role-based menus and active page highlighting. Chart.js is integrated for analytics dashboards.
 
-**Recent Layout Fix (Oct 2025):**
+**Recent Layout Fixes (Oct 2025):**
 - Fixed issue where pages were loading a full viewport height down the page
 - Removed `min-h-screen` class from sidebar wrapper that was causing the push-down issue  
 - Pages now properly load at the top of the viewport on desktop
 - Mobile header spacing preserved with `pt-16 lg:pt-0` for proper mobile layout
+- Fixed responsive layout issues by removing width constraints from sidebar wrapper
+- Content now flows naturally and responds properly to viewport changes
 
 **Navigation Architecture:**
 - **Hub Page Navigation**: Clean, card-based navigation without nested dropdowns
