@@ -50,25 +50,25 @@ function createSidebar(userRole, currentPage) {
 function wrapPageContent(userRole) {
     // Create wrapper div
     const wrapper = document.createElement('div');
-    // Only add left margin for desktop sidebar, no padding
-    wrapper.className = 'lg:ml-64 min-h-screen';
+    // Add left margin for desktop sidebar, padding-top for mobile header
+    wrapper.className = 'lg:ml-64 pt-16 lg:pt-0';
     wrapper.id = 'pageContentWrapper';
-    
-    // Add a spacer div for mobile header
-    const mobileSpacer = document.createElement('div');
-    mobileSpacer.className = 'h-16 lg:h-0';
     
     // Get all body children except sidebar elements
     const elementsToWrap = Array.from(document.body.children).filter(el => {
         return !el.matches('#sidebar, #sidebarOverlay, header, script, style');
     });
     
-    // Add spacer first, then other elements
-    wrapper.appendChild(mobileSpacer);
+    // Move elements into wrapper
     elementsToWrap.forEach(el => wrapper.appendChild(el));
     
     // Add wrapper to body
     document.body.appendChild(wrapper);
+    
+    // Force scroll to top after DOM update
+    setTimeout(() => {
+        window.scrollTo(0, 0);
+    }, 0);
 }
 
 function generateMenu(userRole, currentPage, isAdmin) {
