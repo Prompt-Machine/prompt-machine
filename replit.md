@@ -40,12 +40,19 @@ The application is a full-stack system with a Node.js/Express backend API and a 
     - Tags removed - AI will auto-generate tags when tools are added to marketplace
     - Rebranded from "Tool Creation" to emphasize professional prompt engineering capabilities
 - **Multi-tenancy**: Supports individual users and B2B clients with distinct access levels.
-- **Modular Monetization System**: 
+- **Modular Monetization System (Three-State Granular System)**: 
     - Features organized into modules (Prompt Engineer, Marketplace, Analytics, Team Management)
-    - Individual features can be monetized separately (e.g., AI expertise types, field types, LLM selection)
-    - Packages bundle modules and features with custom pricing (Free, Professional, Enterprise)
-    - Admin UI for managing modules, features, and package configurations
-    - Feature access control based on client's active package subscription
+    - Modules and features have individual pricing (monthly/yearly)
+    - Admin can set three-state status for each module and feature in packages:
+      * **Included**: Client gets it with the package
+      * **Unavailable**: Not available in this package tier
+      * **Upgradable**: Client can purchase as add-on for additional fee
+    - Admin can create "stripped down" modules with some features included, some upgradable
+    - Clients can purchase upgradable modules and features as add-ons
+    - Features can only be purchased if parent module is included or already purchased
+    - Complete pricing transparency with base package + included items + purchased upgrades
+    - Admin UI for managing modules, features, package configurations, and status settings
+    - Client UI for building custom packages with real-time pricing calculator
 - **Subscription Management**: Offers Free, Pro, and Enterprise plans with feature gating (e.g., number of AI expertise per tool).
 - **Deployment System**: Tools can be deployed to custom subdomains.
 - **Analytics**: Tracks usage, views, and performance of deployed tools.
