@@ -34,7 +34,7 @@ function createSidebar(userRole, currentPage) {
         <div id="sidebarOverlay" class="fixed inset-0 bg-black bg-opacity-50 z-30 hidden lg:hidden"></div>
         
         <!-- Mobile header with hamburger -->
-        <header class="lg:hidden fixed top-0 left-0 right-0 bg-purple-900 text-white p-4 flex items-center justify-between z-20">
+        <header class="lg:hidden fixed top-0 left-0 right-0 bg-purple-900 text-white p-4 flex items-center justify-between z-20 h-16">
             <button id="sidebarToggle" class="text-white">
                 <i class="fas fa-bars text-2xl"></i>
             </button>
@@ -46,44 +46,29 @@ function createSidebar(userRole, currentPage) {
     return sidebarHTML;
 }
 
-// Wrap page content after sidebar insertion
+// Wrap page content after sidebar insertion  
 function wrapPageContent(userRole) {
     // Create wrapper div
     const wrapper = document.createElement('div');
-    // All pages need pt-16 on mobile for the fixed hamburger header
-    wrapper.className = 'lg:ml-64 min-h-screen pt-16 lg:pt-0';
+    // Only add left margin for desktop sidebar, no padding
+    wrapper.className = 'lg:ml-64 min-h-screen';
     wrapper.id = 'pageContentWrapper';
+    
+    // Add a spacer div for mobile header
+    const mobileSpacer = document.createElement('div');
+    mobileSpacer.className = 'h-16 lg:h-0';
     
     // Get all body children except sidebar elements
     const elementsToWrap = Array.from(document.body.children).filter(el => {
-        return !el.matches('#sidebar, #sidebarOverlay, header.lg\\:hidden, script');
+        return !el.matches('#sidebar, #sidebarOverlay, header, script, style');
     });
     
-    // Move elements into wrapper
+    // Add spacer first, then other elements
+    wrapper.appendChild(mobileSpacer);
     elementsToWrap.forEach(el => wrapper.appendChild(el));
     
     // Add wrapper to body
     document.body.appendChild(wrapper);
-    
-    // Scroll to top - use requestAnimationFrame to ensure layout is complete
-    requestAnimationFrame(() => {
-        window.scrollTo({
-            top: 0,
-            left: 0,
-            behavior: 'instant'
-        });
-    });
-    
-    // Also scroll on DOMContentLoaded as backup
-    if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', () => {
-            window.scrollTo({
-                top: 0,
-                left: 0,
-                behavior: 'instant'
-            });
-        });
-    }
 }
 
 function generateMenu(userRole, currentPage, isAdmin) {
