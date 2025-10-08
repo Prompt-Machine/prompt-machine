@@ -30,13 +30,20 @@ The application is a full-stack system with a Node.js/Express backend API and a 
     - Contains over 20 tables for users, projects, subscriptions, payments, analytics, and more, including `ai_expertise` and `project_expertise` for the new AI expertise system.
 
 ### Feature Specifications
-- **AI Tool Builder**: Allows creation of custom AI tools with dynamic form fields.
+- **AI Tool Builder (Prompt Engineer v1.5.0rc)**: Allows creation of custom AI tools with dynamic form fields. Rebranded from "Tool Creation" to emphasize professional prompt engineering capabilities.
 - **Multi-tenancy**: Supports individual users and B2B clients with distinct access levels.
+- **Modular Monetization System**: 
+    - Features organized into modules (Prompt Engineer, Marketplace, API Access, Analytics)
+    - Individual features can be monetized separately (e.g., AI expertise types, field types, LLM selection)
+    - Packages bundle modules and features with custom pricing (Free, Professional, Enterprise)
+    - Admin UI for managing modules, features, and package configurations
+    - Feature access control based on client's active package subscription
 - **Subscription Management**: Offers Free, Pro, and Enterprise plans with feature gating (e.g., number of AI expertise per tool).
 - **Deployment System**: Tools can be deployed to custom subdomains.
 - **Analytics**: Tracks usage, views, and performance of deployed tools.
 - **Marketplace**: A public marketplace for sharing AI tools.
 - **API Access**: Provides a RESTful API for programmatic interaction.
+- **Landing Page**: Professional SaaS landing page at root domain with feature highlights, pricing information, and conversion-focused CTAs.
 
 ## External Dependencies
 - **PostgreSQL**: Primary database.
