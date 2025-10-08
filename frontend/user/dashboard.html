@@ -11,6 +11,9 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <script src="/frontend-config.js"></script>
+    <script src="/components/sidebar.js"></script>
+    
     <style>
         .tool-card:hover {
             transform: translateY(-4px);
@@ -24,6 +27,11 @@
     </style>
 </head>
 <body class="bg-gray-50">
+    <script>
+        document.body.insertAdjacentHTML('afterbegin', createSidebar('user', 'user-dashboard'));
+        wrapPageContent('user');
+    </script>
+    
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
         <!-- Welcome Section -->
@@ -165,7 +173,14 @@
             }
             
             user = JSON.parse(localStorage.getItem('user') || '{}');
-            document.getElementById('userName').textContent = `${user.first_name} ${user.last_name}`;
+            const isAdmin = user.role === 'admin' || user.role === 'superadmin';
+            const nameId = isAdmin ? 'adminName' : 'userName';
+            
+            const nameElement = document.getElementById(nameId);
+            if (nameElement) {
+                nameElement.textContent = `${user.first_name} ${user.last_name}`;
+            }
+            
             document.getElementById('userFirstName').textContent = user.first_name;
         }
         
@@ -332,21 +347,6 @@
         
         // Auto-refresh disabled to prevent browser flashing issues
         // setInterval(loadDashboard, 300000);
-    </script>
-    
-    <!-- Sidebar Component -->
-    <script src="/components/sidebar.js"></script>
-    <script>
-        const user = JSON.parse(localStorage.getItem('user') || '{}');
-        const userRole = user.role || 'user';
-        const currentPage = 'user-dashboard';
-        
-        // Insert sidebar
-        const sidebarHTML = createSidebar(userRole, currentPage);
-        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
-        
-        // Wrap existing page content
-        wrapPageContent(userRole);
     </script>
 </body>
 </html>

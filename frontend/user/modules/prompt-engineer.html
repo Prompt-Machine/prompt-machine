@@ -17,9 +17,9 @@
     </script>
 
     <!-- Main Content -->
-    <main class="p-8">
+    <main class="p-4 sm:p-6 lg:p-8 max-w-7xl mx-auto">
         <!-- Header with Breadcrumb -->
-        <div class="mb-8">
+        <div class="mb-6 sm:mb-8">
             <div class="flex items-center text-sm text-gray-500 mb-3">
                 <a href="/user/dashboard.html" class="hover:text-purple-600">Dashboard</a>
                 <i class="fas fa-chevron-right mx-2 text-xs"></i>
@@ -29,18 +29,18 @@
             </div>
             
             <!-- Module Header -->
-            <div class="bg-gradient-to-r from-purple-600 to-purple-800 rounded-xl p-8 text-white mb-8">
-                <div class="flex items-start justify-between">
-                    <div class="flex items-center space-x-4">
-                        <div class="w-16 h-16 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
-                            <i class="fas fa-robot text-white text-3xl"></i>
+            <div class="bg-gradient-to-r from-purple-600 to-purple-800 rounded-xl p-4 sm:p-6 lg:p-8 text-white mb-6 sm:mb-8">
+                <div class="flex flex-col sm:flex-row items-start justify-between gap-4">
+                    <div class="flex items-center space-x-3 sm:space-x-4">
+                        <div class="w-12 h-12 sm:w-16 sm:h-16 bg-white/20 backdrop-blur-sm rounded-xl flex items-center justify-center">
+                            <i class="fas fa-robot text-white text-2xl sm:text-3xl"></i>
                         </div>
                         <div>
-                            <h1 class="text-3xl font-bold mb-2">Prompt Engineer</h1>
-                            <p class="text-purple-100">Create and deploy AI-powered tools</p>
+                            <h1 class="text-2xl sm:text-3xl font-bold mb-1 sm:mb-2">Prompt Engineer</h1>
+                            <p class="text-sm sm:text-base text-purple-100">Create and deploy AI-powered tools</p>
                         </div>
                     </div>
-                    <span class="px-4 py-2 bg-green-500/20 backdrop-blur-sm rounded-lg text-sm font-semibold border border-green-300/30">
+                    <span class="px-3 sm:px-4 py-1.5 sm:py-2 bg-green-500/20 backdrop-blur-sm rounded-lg text-sm font-semibold border border-green-300/30 whitespace-nowrap">
                         <i class="fas fa-check-circle mr-2"></i>Active
                     </span>
                 </div>
@@ -48,7 +48,7 @@
         </div>
 
         <!-- Quick Actions -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 mb-6 sm:mb-8">
             <!-- Create New Tool -->
             <a href="/user/create-tool.html" class="group bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl shadow-lg hover:shadow-xl transition-all duration-200 p-6 text-white transform hover:scale-105">
                 <div class="flex items-center justify-between mb-4">

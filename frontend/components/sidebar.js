@@ -64,6 +64,9 @@ function wrapPageContent(userRole) {
     
     // Add wrapper to body
     document.body.appendChild(wrapper);
+    
+    // Scroll to top when page loads
+    window.scrollTo(0, 0);
 }
 
 function generateMenu(userRole, currentPage, isAdmin) {
