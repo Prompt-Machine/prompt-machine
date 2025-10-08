@@ -37,6 +37,7 @@ const moduleRoutes = require('./routes/modules');
 const packageRoutes = require('./routes/packages');
 const customPackageRoutes = require('./routes/customPackages');
 const expertOptionsRoutes = require('./routes/expertOptions');
+const waitlistRoutes = require('./routes/waitlist');
 
 // Import services
 const { initializeDatabase } = require('./config/database');
@@ -287,6 +288,7 @@ app.use('/api/modules', moduleRoutes); // Some endpoints public, some require au
 app.use('/api/packages', packageRoutes); // Some endpoints public, admin endpoints require auth
 app.use('/api/custom-packages', authenticate, customPackageRoutes);
 app.use('/api/expert-options', expertOptionsRoutes);
+app.use('/api/waitlist', waitlistRoutes); // Public endpoint for waitlist signups
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));

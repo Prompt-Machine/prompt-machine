@@ -3,287 +3,1043 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Prompt Machine - AI Tool Creation Platform</title>
+    <title>Prompt Machine - AI That Uses AI to Build Anything</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <link rel="stylesheet" href="https://unpkg.com/aos@2.3.1/dist/aos.css">
     <style>
-        .gradient-bg {
-            background: linear-gradient(135deg, #6b46c1 0%, #553c9a 100%);
+        :root {
+            --primary-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            --secondary-gradient: linear-gradient(135deg, #f093fb 0%, #f5576c 100%);
+            --dark-gradient: linear-gradient(135deg, #13151a 0%, #1a1b1f 100%);
         }
+
+        body {
+            background: #0f0c29;
+            background: linear-gradient(to right, #24243e, #302b63, #0f0c29);
+        }
+
+        .hero-gradient {
+            background: radial-gradient(ellipse at top, #6b46c1 0%, #553c9a 25%, #1a1b3c 100%);
+        }
+
         .text-gradient {
-            background: linear-gradient(135deg, #a78bfa 0%, #c084fc 100%);
+            background: linear-gradient(135deg, #667eea 0%, #f093fb 50%, #f5576c 100%);
             -webkit-background-clip: text;
             -webkit-text-fill-color: transparent;
             background-clip: text;
         }
+
+        .gradient-border {
+            background: var(--primary-gradient);
+            position: relative;
+            padding: 2px;
+        }
+
+        .gradient-border::before {
+            content: '';
+            position: absolute;
+            inset: 2px;
+            background: #1a1b3c;
+            border-radius: inherit;
+        }
+
+        .glow {
+            filter: drop-shadow(0 0 20px rgba(102, 126, 234, 0.5));
+        }
+
         .floating {
             animation: float 6s ease-in-out infinite;
         }
+
         @keyframes float {
-            0% { transform: translateY(0px); }
-            50% { transform: translateY(-20px); }
-            100% { transform: translateY(0px); }
+            0% { transform: translateY(0px) rotate(0deg); }
+            33% { transform: translateY(-20px) rotate(2deg); }
+            66% { transform: translateY(10px) rotate(-2deg); }
+            100% { transform: translateY(0px) rotate(0deg); }
         }
-        .fade-in {
-            animation: fadeIn 0.8s ease-in;
+
+        .pulse {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
         }
-        @keyframes fadeIn {
-            0% { opacity: 0; transform: translateY(20px); }
-            100% { opacity: 1; transform: translateY(0); }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: .5; }
         }
+
+        .slide-up {
+            animation: slideUp 1s ease-out;
+        }
+
+        @keyframes slideUp {
+            from { transform: translateY(30px); opacity: 0; }
+            to { transform: translateY(0); opacity: 1; }
+        }
+
+        .tool-card {
+            background: rgba(255, 255, 255, 0.03);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            transition: all 0.3s ease;
+        }
+
+        .tool-card:hover {
+            background: rgba(255, 255, 255, 0.08);
+            transform: translateY(-5px) scale(1.02);
+            border-color: rgba(102, 126, 234, 0.5);
+            box-shadow: 0 20px 40px rgba(102, 126, 234, 0.2);
+        }
+
+        .complexity-bar {
+            position: relative;
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+        }
+
+        .complexity-fill {
+            height: 100%;
+            background: var(--primary-gradient);
+            transition: width 0.6s ease;
+        }
+
+        .demo-window {
+            background: rgba(26, 27, 60, 0.8);
+            backdrop-filter: blur(20px);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 12px;
+            overflow: hidden;
+        }
+
+        .demo-header {
+            background: rgba(102, 126, 234, 0.1);
+            padding: 8px 12px;
+            border-bottom: 1px solid rgba(102, 126, 234, 0.2);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+        }
+
+        .demo-dot {
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            background: #ff5f57;
+        }
+
+        .demo-dot:nth-child(2) { background: #ffbd2e; }
+        .demo-dot:nth-child(3) { background: #28ca42; }
+
+        .feature-icon-wrapper {
+            background: var(--primary-gradient);
+            width: 60px;
+            height: 60px;
+            border-radius: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            position: relative;
+        }
+
+        .feature-icon-wrapper::before {
+            content: '';
+            position: absolute;
+            inset: -2px;
+            background: var(--primary-gradient);
+            border-radius: 16px;
+            filter: blur(20px);
+            opacity: 0.5;
+            z-index: -1;
+        }
+
+        .timeline-connector {
+            position: absolute;
+            width: 2px;
+            background: linear-gradient(180deg, transparent 0%, #667eea 50%, transparent 100%);
+            left: 50%;
+            transform: translateX(-50%);
+            height: 100%;
+        }
+
+        .scroll-indicator {
+            animation: bounce 2s infinite;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-10px); }
+            60% { transform: translateY(-5px); }
+        }
+
+        .parallax-bg {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            top: 0;
+            left: 0;
+            overflow: hidden;
+            z-index: -1;
+        }
+
+        .parallax-element {
+            position: absolute;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 10px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: rgba(26, 27, 60, 0.5);
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            border-radius: 5px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: linear-gradient(180deg, #764ba2 0%, #667eea 100%);
+        }
+
+        /* Loading animation for demo */
+        .typing-demo {
+            white-space: nowrap;
+            overflow: hidden;
+            border-right: 3px solid #667eea;
+            animation: typing 3.5s steps(30, end), blink-caret 0.75s step-end infinite;
+        }
+
+        @keyframes typing {
+            from { width: 0; }
+            to { width: 100%; }
+        }
+
+        @keyframes blink-caret {
+            from, to { border-color: transparent; }
+            50% { border-color: #667eea; }
+        }
+
+        /* Glassmorphism effect */
+        .glass {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        /* Neon glow effect */
+        .neon-glow {
+            text-shadow: 0 0 10px rgba(102, 126, 234, 0.8),
+                        0 0 20px rgba(102, 126, 234, 0.6),
+                        0 0 30px rgba(102, 126, 234, 0.4),
+                        0 0 40px rgba(102, 126, 234, 0.2);
+        }
+
+        /* Hover lift effect */
         .hover-lift {
-            transition: transform 0.3s ease, box-shadow 0.3s ease;
+            transition: all 0.3s ease;
         }
+
         .hover-lift:hover {
-            transform: translateY(-5px);
-            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            transform: translateY(-8px) scale(1.02);
         }
-        .feature-icon {
-            background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%);
+
+        /* Gradient text animation */
+        @keyframes gradient-shift {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        .animated-gradient-text {
+            background: linear-gradient(90deg, #667eea, #f093fb, #f5576c, #667eea);
+            background-size: 300% 300%;
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            animation: gradient-shift 5s ease infinite;
         }
     </style>
 </head>
-<body class="bg-gradient-to-br from-purple-900 to-purple-800 min-h-screen text-white">
+<body class="text-white overflow-x-hidden">
     
-    <!-- Background decoration -->
-    <div class="absolute inset-0 overflow-hidden">
-        <div class="absolute top-20 left-10 w-72 h-72 bg-purple-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 floating"></div>
-        <div class="absolute top-40 right-10 w-72 h-72 bg-pink-400 rounded-full mix-blend-multiply filter blur-3xl opacity-20 floating" style="animation-delay: 2s;"></div>
-        <div class="absolute -bottom-20 left-1/2 w-96 h-96 bg-purple-500 rounded-full mix-blend-multiply filter blur-3xl opacity-20 floating" style="animation-delay: 4s;"></div>
+    <!-- Parallax Background Elements -->
+    <div class="parallax-bg">
+        <div class="parallax-element" style="width: 600px; height: 600px; top: -300px; left: -300px;"></div>
+        <div class="parallax-element" style="width: 800px; height: 800px; top: 50%; right: -400px;"></div>
+        <div class="parallax-element" style="width: 400px; height: 400px; bottom: -200px; left: 30%;"></div>
     </div>
-    
+
     <!-- Navigation -->
-    <nav class="relative z-20 container mx-auto px-6 py-6">
-        <div class="flex items-center justify-between">
-            <!-- Logo -->
-            <div class="flex items-center space-x-3">
-                <div class="w-10 h-10 bg-white rounded-lg flex items-center justify-center">
-                    <i class="fas fa-rocket text-purple-600 text-xl"></i>
+    <nav class="fixed top-0 w-full z-50 glass" data-aos="fade-down">
+        <div class="container mx-auto px-6 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center glow">
+                        <i class="fas fa-rocket text-white text-xl"></i>
+                    </div>
+                    <span class="text-2xl font-bold">Prompt Machine</span>
                 </div>
-                <span class="text-2xl font-bold">Prompt Machine</span>
+                
+                <div class="hidden md:flex items-center space-x-8">
+                    <a href="#simple-tools" class="hover:text-purple-400 transition">Simple Tools</a>
+                    <a href="#creator-tools" class="hover:text-purple-400 transition">For Creators</a>
+                    <a href="#enterprise" class="hover:text-purple-400 transition">Enterprise</a>
+                    <a href="#waitlist" class="px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full font-semibold hover:shadow-lg hover:shadow-purple-500/50 transition">
+                        Join Waitlist
+                    </a>
+                </div>
+
+                <button class="md:hidden text-white" onclick="toggleMobileMenu()">
+                    <i class="fas fa-bars text-2xl"></i>
+                </button>
             </div>
-            
-            <!-- Navigation Links -->
-            <div class="hidden md:flex items-center space-x-8">
-                <a href="#features" class="text-purple-100 hover:text-white transition duration-200">Features</a>
-                <a href="#" class="text-purple-100 hover:text-white transition duration-200">Pricing</a>
-                <a href="#" class="text-purple-100 hover:text-white transition duration-200">About</a>
-                <a href="/login.html" class="text-purple-100 hover:text-white transition duration-200">Login</a>
-                <a href="/register.html" class="px-6 py-2 bg-white text-purple-600 rounded-lg font-semibold hover:bg-purple-50 transition duration-200">
-                    Sign Up
+        </div>
+
+        <!-- Mobile Menu -->
+        <div id="mobileMenu" class="hidden md:hidden glass border-t border-white/10">
+            <div class="container mx-auto px-6 py-4 space-y-4">
+                <a href="#simple-tools" class="block hover:text-purple-400 transition">Simple Tools</a>
+                <a href="#creator-tools" class="block hover:text-purple-400 transition">For Creators</a>
+                <a href="#enterprise" class="block hover:text-purple-400 transition">Enterprise</a>
+                <a href="#waitlist" class="block text-center px-6 py-2 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full font-semibold">
+                    Join Waitlist
                 </a>
             </div>
-            
-            <!-- Mobile Menu Button -->
-            <button class="md:hidden text-white">
-                <i class="fas fa-bars text-2xl"></i>
-            </button>
         </div>
     </nav>
-    
+
     <!-- Hero Section -->
-    <section class="relative z-10 container mx-auto px-6 py-20 text-center">
-        <div class="max-w-5xl mx-auto fade-in">
-            <!-- Badge -->
-            <div class="inline-flex items-center space-x-2 bg-white/10 backdrop-blur-sm px-4 py-2 rounded-full mb-8">
-                <span class="text-green-400">●</span>
-                <span class="text-sm text-purple-100">v1.5.0rc - Now Live</span>
-            </div>
-            
-            <!-- Main Headline -->
-            <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-                Transform Your Ideas into
-                <span class="text-gradient">Powerful AI Tools</span>
-            </h1>
-            
-            <!-- Subtitle -->
-            <p class="text-xl md:text-2xl text-purple-100 mb-12 max-w-3xl mx-auto leading-relaxed">
-                Prompt Machine - The Complete Platform for Creating, Deploying, and Monetizing Custom AI Solutions
-            </p>
-            
-            <!-- CTA Buttons -->
-            <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
-                <a href="/register.html" class="group relative px-8 py-4 bg-white text-purple-600 rounded-lg font-bold text-lg hover:bg-purple-50 transition duration-200 transform hover:scale-105 shadow-2xl">
-                    <span class="relative z-10">Get Started Free</span>
-                    <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform"></i>
-                </a>
-                <a href="/login.html" class="px-8 py-4 border-2 border-white/30 text-white rounded-lg font-bold text-lg hover:bg-white/10 backdrop-blur-sm transition duration-200">
-                    <i class="fas fa-sign-in-alt mr-2"></i>
-                    Login
-                </a>
-            </div>
-            
-            <!-- Trust Indicators -->
-            <div class="mt-16 flex flex-wrap items-center justify-center gap-8 text-purple-100">
-                <div class="flex items-center space-x-2">
-                    <i class="fas fa-shield-alt text-green-400"></i>
-                    <span>Enterprise Security</span>
+    <section class="min-h-screen flex items-center justify-center relative hero-gradient pt-20">
+        <div class="container mx-auto px-6 text-center">
+            <div class="max-w-5xl mx-auto">
+                <!-- Floating Badge -->
+                <div class="inline-flex items-center space-x-2 glass px-4 py-2 rounded-full mb-8" data-aos="zoom-in">
+                    <span class="w-2 h-2 bg-green-400 rounded-full pulse"></span>
+                    <span class="text-sm">AI Revolution Starts Here</span>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <i class="fas fa-bolt text-yellow-400"></i>
-                    <span>Instant Deployment</span>
+                
+                <!-- Main Headline -->
+                <h1 class="text-5xl md:text-7xl font-bold mb-6 leading-tight" data-aos="fade-up">
+                    AI That Uses AI to
+                    <br>
+                    <span class="animated-gradient-text">Build Anything</span>
+                </h1>
+                
+                <!-- Subtitle -->
+                <p class="text-xl md:text-2xl text-gray-300 mb-12 max-w-3xl mx-auto" data-aos="fade-up" data-aos-delay="200">
+                    From simple joke generators to enterprise AI orchestration platforms. One ecosystem that grows with your ambition.
+                </p>
+                
+                <!-- CTA Buttons -->
+                <div class="flex flex-col sm:flex-row items-center justify-center gap-6 mb-16" data-aos="fade-up" data-aos-delay="400">
+                    <a href="#waitlist" class="group px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-full font-bold text-lg hover:shadow-lg hover:shadow-purple-500/50 transition transform hover:scale-105">
+                        <span>Start Building Today</span>
+                        <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition-transform inline-block"></i>
+                    </a>
+                    <button onclick="playDemo()" class="px-8 py-4 glass border border-purple-500/50 rounded-full font-bold text-lg hover:bg-purple-500/10 transition">
+                        <i class="fas fa-play-circle mr-2"></i>
+                        Watch It Work
+                    </button>
                 </div>
-                <div class="flex items-center space-x-2">
-                    <i class="fas fa-users text-blue-400"></i>
-                    <span>Multi-Tenant Ready</span>
+                
+                <!-- Scroll Indicator -->
+                <div class="scroll-indicator" data-aos="fade-up" data-aos-delay="600">
+                    <i class="fas fa-chevron-down text-2xl text-purple-400"></i>
+                </div>
+            </div>
+        </div>
+
+        <!-- Animated Floating Elements -->
+        <div class="absolute top-20 left-10 floating">
+            <div class="w-20 h-20 glass rounded-lg flex items-center justify-center">
+                <i class="fas fa-brain text-purple-400 text-2xl"></i>
+            </div>
+        </div>
+        <div class="absolute bottom-20 right-10 floating" style="animation-delay: 2s;">
+            <div class="w-20 h-20 glass rounded-lg flex items-center justify-center">
+                <i class="fas fa-code text-pink-400 text-2xl"></i>
+            </div>
+        </div>
+    </section>
+
+    <!-- Progression Bar -->
+    <section class="py-12 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-8" data-aos="fade-up">
+                <h3 class="text-2xl font-bold mb-4">The Journey from Simple to Sophisticated</h3>
+            </div>
+            <div class="max-w-4xl mx-auto">
+                <div class="flex justify-between items-center relative">
+                    <div class="absolute inset-0 flex items-center">
+                        <div class="w-full complexity-bar">
+                            <div class="complexity-fill" style="width: 100%;"></div>
+                        </div>
+                    </div>
+                    <div class="relative z-10 flex justify-between w-full">
+                        <div class="text-center" data-aos="zoom-in" data-aos-delay="100">
+                            <div class="w-12 h-12 bg-gradient-to-br from-green-400 to-green-600 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-smile text-white"></i>
+                            </div>
+                            <span class="text-sm">Simple Tools</span>
+                        </div>
+                        <div class="text-center" data-aos="zoom-in" data-aos-delay="200">
+                            <div class="w-12 h-12 bg-gradient-to-br from-blue-400 to-blue-600 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-tools text-white"></i>
+                            </div>
+                            <span class="text-sm">Creator Platform</span>
+                        </div>
+                        <div class="text-center" data-aos="zoom-in" data-aos-delay="300">
+                            <div class="w-12 h-12 bg-gradient-to-br from-purple-400 to-purple-600 rounded-full flex items-center justify-center mb-2">
+                                <i class="fas fa-building text-white"></i>
+                            </div>
+                            <span class="text-sm">Enterprise AI</span>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
     </section>
-    
-    <!-- Features Section -->
-    <section id="features" class="relative z-10 container mx-auto px-6 py-20">
-        <div class="text-center mb-16">
-            <h2 class="text-4xl md:text-5xl font-bold mb-4">Powerful Features for AI Innovation</h2>
-            <p class="text-xl text-purple-100 max-w-2xl mx-auto">
-                Everything you need to build, deploy, and scale AI-powered solutions
-            </p>
-        </div>
-        
-        <div class="grid md:grid-cols-2 gap-8 max-w-6xl mx-auto">
-            <!-- Feature 1 -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 hover-lift border border-white/10">
-                <div class="feature-icon w-14 h-14 rounded-lg flex items-center justify-center mb-6">
-                    <i class="fas fa-code text-white text-2xl"></i>
+
+    <!-- Simple Tools Demo Section -->
+    <section id="simple-tools" class="py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-green-400 to-green-600 rounded-2xl mb-4">
+                    <i class="fas fa-magic text-white text-2xl"></i>
                 </div>
-                <h3 class="text-2xl font-bold mb-4">Prompt Engineer v1.5.0rc</h3>
-                <p class="text-purple-100 leading-relaxed">
-                    Create custom AI tools with our advanced prompt engineering system. Design, test, and refine prompts with real-time feedback and version control.
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">Start Simple, Think Big</h2>
+                <p class="text-xl text-gray-300 max-w-2xl mx-auto">
+                    Begin your journey with ready-to-use AI tools. No coding, no complexity, just instant results.
                 </p>
-                <div class="mt-6 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Visual prompt builder</span>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Joke Generator Demo -->
+                <div class="tool-card rounded-2xl p-6" data-aos="fade-up" data-aos-delay="100">
+                    <div class="demo-window mb-4">
+                        <div class="demo-header">
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <span class="ml-2 text-xs text-gray-400">Joke Generator</span>
+                        </div>
+                        <div class="p-4">
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-laugh text-yellow-400"></i>
+                                    <span class="text-sm">Tell me a tech joke!</span>
+                                </div>
+                                <div class="pl-6 text-sm text-gray-300" id="jokeOutput">
+                                    <span class="typing-demo">Why do programmers prefer dark mode? Because light attracts bugs!</span>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">AI Joke Generator</h3>
+                    <p class="text-gray-400 text-sm mb-4">Instant humor powered by AI. Perfect for lightening the mood.</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-purple-400">5 second setup</span>
+                        <button class="text-sm text-purple-400 hover:text-purple-300">Try it →</button>
+                    </div>
                 </div>
-                <div class="mt-2 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>A/B testing capabilities</span>
+
+                <!-- Smart Alarm Demo -->
+                <div class="tool-card rounded-2xl p-6" data-aos="fade-up" data-aos-delay="200">
+                    <div class="demo-window mb-4">
+                        <div class="demo-header">
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <span class="ml-2 text-xs text-gray-400">Smart Alarm</span>
+                        </div>
+                        <div class="p-4">
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-clock text-blue-400"></i>
+                                    <span class="text-sm">Wake me at 7 AM for my meeting</span>
+                                </div>
+                                <div class="pl-6 text-sm text-gray-300">
+                                    <div class="flex items-center gap-2">
+                                        <i class="fas fa-check-circle text-green-400"></i>
+                                        <span>Alarm set for 7:00 AM with meeting prep reminder</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">Context-Aware Alarms</h3>
+                    <p class="text-gray-400 text-sm mb-4">AI that understands your schedule and adapts wake-up times.</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-purple-400">10 second setup</span>
+                        <button class="text-sm text-purple-400 hover:text-purple-300">Try it →</button>
+                    </div>
+                </div>
+
+                <!-- Calculator Plus Demo -->
+                <div class="tool-card rounded-2xl p-6" data-aos="fade-up" data-aos-delay="300">
+                    <div class="demo-window mb-4">
+                        <div class="demo-header">
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <div class="demo-dot"></div>
+                            <span class="ml-2 text-xs text-gray-400">Smart Calculator</span>
+                        </div>
+                        <div class="p-4">
+                            <div class="space-y-3">
+                                <div class="flex items-center gap-2">
+                                    <i class="fas fa-calculator text-green-400"></i>
+                                    <span class="text-sm">Split $127.50 among 5 people with 18% tip</span>
+                                </div>
+                                <div class="pl-6 text-sm text-gray-300">
+                                    <div>$30.06 per person (includes tip)</div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">Natural Language Math</h3>
+                    <p class="text-gray-400 text-sm mb-4">Calculate anything by just describing what you need.</p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs text-purple-400">Instant setup</span>
+                        <button class="text-sm text-purple-400 hover:text-purple-300">Try it →</button>
+                    </div>
                 </div>
             </div>
-            
-            <!-- Feature 2 -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 hover-lift border border-white/10">
-                <div class="feature-icon w-14 h-14 rounded-lg flex items-center justify-center mb-6">
+        </div>
+    </section>
+
+    <!-- Creator Tools Section -->
+    <section id="creator-tools" class="py-20 relative">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-blue-400 to-blue-600 rounded-2xl mb-4">
+                    <i class="fas fa-tools text-white text-2xl"></i>
+                </div>
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">Build Without Boundaries</h2>
+                <p class="text-xl text-gray-300 max-w-2xl mx-auto">
+                    Create sophisticated AI tools without writing a single line of code. Your ideas, amplified by AI.
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-12 max-w-6xl mx-auto">
+                <!-- Visual Builder -->
+                <div class="space-y-6" data-aos="fade-right">
+                    <div class="glass rounded-2xl p-8">
+                        <div class="feature-icon-wrapper mb-6">
+                            <i class="fas fa-palette text-white text-2xl"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold mb-4">Visual AI Builder</h3>
+                        <p class="text-gray-300 mb-6">
+                            Drag, drop, and deploy. Build complex AI workflows with our intuitive visual interface.
+                        </p>
+                        <ul class="space-y-3">
+                            <li class="flex items-center gap-3">
+                                <i class="fas fa-check-circle text-green-400"></i>
+                                <span>100+ pre-built AI components</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <i class="fas fa-check-circle text-green-400"></i>
+                                <span>Real-time preview and testing</span>
+                            </li>
+                            <li class="flex items-center gap-3">
+                                <i class="fas fa-check-circle text-green-400"></i>
+                                <span>One-click deployment</span>
+                            </li>
+                        </ul>
+                    </div>
+                </div>
+
+                <!-- Example Creation Flow -->
+                <div class="space-y-6" data-aos="fade-left">
+                    <div class="glass rounded-2xl p-8">
+                        <h4 class="text-lg font-semibold mb-4 text-purple-400">Build a Customer Support Bot in 3 Steps:</h4>
+                        <div class="space-y-4">
+                            <div class="flex items-start gap-4">
+                                <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-sm font-bold">1</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold mb-1">Choose Your AI Model</h5>
+                                    <p class="text-sm text-gray-400">Select from GPT-4, Claude, or custom models</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4">
+                                <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-sm font-bold">2</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold mb-1">Define Your Logic</h5>
+                                    <p class="text-sm text-gray-400">Set responses, workflows, and integrations</p>
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-4">
+                                <div class="w-8 h-8 bg-purple-500 rounded-full flex items-center justify-center flex-shrink-0">
+                                    <span class="text-sm font-bold">3</span>
+                                </div>
+                                <div>
+                                    <h5 class="font-semibold mb-1">Deploy Instantly</h5>
+                                    <p class="text-sm text-gray-400">Get your custom URL and embed code</p>
+                                </div>
+                            </div>
+                        </div>
+                        <button class="mt-6 w-full px-6 py-3 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-semibold hover:shadow-lg hover:shadow-purple-500/50 transition">
+                            Start Creating
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Success Stories -->
+            <div class="mt-20 text-center" data-aos="fade-up">
+                <h3 class="text-2xl font-bold mb-8">What Creators Are Building</h3>
+                <div class="grid md:grid-cols-4 gap-6 max-w-5xl mx-auto">
+                    <div class="glass rounded-xl p-4 hover-lift">
+                        <i class="fas fa-chart-line text-green-400 text-2xl mb-2"></i>
+                        <h4 class="font-semibold mb-1">Stock Analyzer</h4>
+                        <p class="text-xs text-gray-400">AI-powered market insights</p>
+                        <div class="mt-2 text-xs text-purple-400">10K+ users</div>
+                    </div>
+                    <div class="glass rounded-xl p-4 hover-lift">
+                        <i class="fas fa-graduation-cap text-blue-400 text-2xl mb-2"></i>
+                        <h4 class="font-semibold mb-1">Study Buddy</h4>
+                        <p class="text-xs text-gray-400">Personalized learning assistant</p>
+                        <div class="mt-2 text-xs text-purple-400">25K+ users</div>
+                    </div>
+                    <div class="glass rounded-xl p-4 hover-lift">
+                        <i class="fas fa-heartbeat text-red-400 text-2xl mb-2"></i>
+                        <h4 class="font-semibold mb-1">Health Coach</h4>
+                        <p class="text-xs text-gray-400">24/7 wellness guidance</p>
+                        <div class="mt-2 text-xs text-purple-400">15K+ users</div>
+                    </div>
+                    <div class="glass rounded-xl p-4 hover-lift">
+                        <i class="fas fa-code text-purple-400 text-2xl mb-2"></i>
+                        <h4 class="font-semibold mb-1">Code Review Bot</h4>
+                        <p class="text-xs text-gray-400">Automated PR analysis</p>
+                        <div class="mt-2 text-xs text-purple-400">5K+ users</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Enterprise Section -->
+    <section id="enterprise" class="py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <div class="inline-flex items-center justify-center w-16 h-16 bg-gradient-to-br from-purple-400 to-purple-600 rounded-2xl mb-4">
                     <i class="fas fa-building text-white text-2xl"></i>
                 </div>
-                <h3 class="text-2xl font-bold mb-4">Multi-Tenant Architecture</h3>
-                <p class="text-purple-100 leading-relaxed">
-                    Manage multiple clients and teams from one platform. Isolated environments, custom branding, and granular permission controls for each tenant.
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">Enterprise AI Orchestration</h2>
+                <p class="text-xl text-gray-300 max-w-2xl mx-auto">
+                    Deploy multi-agent AI systems that transform your entire organization.
                 </p>
-                <div class="mt-6 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Unlimited workspaces</span>
-                </div>
-                <div class="mt-2 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Role-based access control</span>
-                </div>
             </div>
-            
-            <!-- Feature 3 -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 hover-lift border border-white/10">
-                <div class="feature-icon w-14 h-14 rounded-lg flex items-center justify-center mb-6">
-                    <i class="fas fa-brain text-white text-2xl"></i>
-                </div>
-                <h3 class="text-2xl font-bold mb-4">AI Expertise System</h3>
-                <p class="text-purple-100 leading-relaxed">
-                    Choose from 15+ pre-configured AI expertise areas or create custom ones. Each with optimized parameters, knowledge bases, and response patterns.
-                </p>
-                <div class="mt-6 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Domain-specific models</span>
-                </div>
-                <div class="mt-2 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Custom training pipelines</span>
-                </div>
-            </div>
-            
-            <!-- Feature 4 -->
-            <div class="bg-white/10 backdrop-blur-sm rounded-2xl p-8 hover-lift border border-white/10">
-                <div class="feature-icon w-14 h-14 rounded-lg flex items-center justify-center mb-6">
-                    <i class="fas fa-store text-white text-2xl"></i>
-                </div>
-                <h3 class="text-2xl font-bold mb-4">Marketplace Ready</h3>
-                <p class="text-purple-100 leading-relaxed">
-                    Deploy and monetize your AI tools instantly. Built-in payment processing, subscription management, and revenue analytics.
-                </p>
-                <div class="mt-6 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Stripe & PayPal integration</span>
-                </div>
-                <div class="mt-2 flex items-center text-purple-200">
-                    <i class="fas fa-check-circle mr-2"></i>
-                    <span>Usage-based billing</span>
-                </div>
-            </div>
-        </div>
-    </section>
-    
-    <!-- CTA Section -->
-    <section class="relative z-10 container mx-auto px-6 py-20">
-        <div class="bg-white/10 backdrop-blur-sm rounded-3xl p-12 text-center border border-white/20">
-            <h2 class="text-3xl md:text-4xl font-bold mb-6">
-                Ready to Build Your AI Empire?
-            </h2>
-            <p class="text-xl text-purple-100 mb-8 max-w-2xl mx-auto">
-                Join thousands of innovators who are creating the future of AI-powered solutions
-            </p>
-            <div class="flex flex-col sm:flex-row items-center justify-center space-y-4 sm:space-y-0 sm:space-x-6">
-                <a href="/register.html" class="px-8 py-4 bg-white text-purple-600 rounded-lg font-bold text-lg hover:bg-purple-50 transition duration-200 transform hover:scale-105 shadow-xl">
-                    Start Building Today
-                    <i class="fas fa-rocket ml-2"></i>
-                </a>
-                <div class="text-purple-100">
-                    <i class="fas fa-credit-card mr-2"></i>
-                    No credit card required
-                </div>
-            </div>
-        </div>
-    </section>
-    
-    <!-- Footer -->
-    <footer class="relative z-10 border-t border-white/10 mt-20">
-        <div class="container mx-auto px-6 py-12">
-            <div class="flex flex-col md:flex-row items-center justify-between">
-                <!-- Logo and Copyright -->
-                <div class="flex items-center space-x-3 mb-6 md:mb-0">
-                    <div class="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
-                        <i class="fas fa-rocket text-purple-600"></i>
+
+            <!-- Enterprise Features Grid -->
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto mb-16">
+                <div class="glass rounded-2xl p-8 hover-lift" data-aos="fade-up" data-aos-delay="100">
+                    <div class="w-12 h-12 bg-gradient-to-br from-orange-400 to-orange-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-network-wired text-white"></i>
                     </div>
+                    <h3 class="text-xl font-bold mb-3">Multi-Agent Systems</h3>
+                    <p class="text-gray-300 mb-4">Deploy hundreds of specialized AI agents working in harmony.</p>
+                    <ul class="text-sm text-gray-400 space-y-2">
+                        <li>• Autonomous task delegation</li>
+                        <li>• Inter-agent communication</li>
+                        <li>• Self-optimizing workflows</li>
+                    </ul>
+                </div>
+
+                <div class="glass rounded-2xl p-8 hover-lift" data-aos="fade-up" data-aos-delay="200">
+                    <div class="w-12 h-12 bg-gradient-to-br from-cyan-400 to-cyan-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-shield-alt text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">Enterprise Security</h3>
+                    <p class="text-gray-300 mb-4">Bank-level security with complete data sovereignty.</p>
+                    <ul class="text-sm text-gray-400 space-y-2">
+                        <li>• On-premise deployment</li>
+                        <li>• End-to-end encryption</li>
+                        <li>• SOC 2 Type II compliant</li>
+                    </ul>
+                </div>
+
+                <div class="glass rounded-2xl p-8 hover-lift" data-aos="fade-up" data-aos-delay="300">
+                    <div class="w-12 h-12 bg-gradient-to-br from-pink-400 to-pink-600 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-chart-bar text-white"></i>
+                    </div>
+                    <h3 class="text-xl font-bold mb-3">White-Label Platform</h3>
+                    <p class="text-gray-300 mb-4">Your brand, our technology. Fully customizable.</p>
+                    <ul class="text-sm text-gray-400 space-y-2">
+                        <li>• Custom domain & branding</li>
+                        <li>• API-first architecture</li>
+                        <li>• Revenue sharing models</li>
+                    </ul>
+                </div>
+            </div>
+
+            <!-- Enterprise Demo -->
+            <div class="max-w-4xl mx-auto" data-aos="fade-up">
+                <div class="glass rounded-2xl overflow-hidden">
+                    <div class="p-8">
+                        <h3 class="text-2xl font-bold mb-6 text-center">See Enterprise AI in Action</h3>
+                        <div class="grid md:grid-cols-3 gap-4">
+                            <div class="text-center p-4">
+                                <div class="text-4xl font-bold text-purple-400 mb-2">47%</div>
+                                <p class="text-sm text-gray-400">Reduction in response time</p>
+                            </div>
+                            <div class="text-center p-4">
+                                <div class="text-4xl font-bold text-purple-400 mb-2">3.2x</div>
+                                <p class="text-sm text-gray-400">Increase in productivity</p>
+                            </div>
+                            <div class="text-center p-4">
+                                <div class="text-4xl font-bold text-purple-400 mb-2">$2.1M</div>
+                                <p class="text-sm text-gray-400">Annual cost savings</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gradient-to-r from-purple-500 to-pink-500 p-6 text-center">
+                        <p class="mb-4">Ready to transform your enterprise?</p>
+                        <button class="px-8 py-3 bg-white text-purple-600 rounded-full font-bold hover:bg-gray-100 transition">
+                            Schedule Enterprise Demo
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Feature Grid Section -->
+    <section class="py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">Everything You Need to Succeed</h2>
+                <p class="text-xl text-gray-300 max-w-2xl mx-auto">
+                    A complete ecosystem designed for innovation at every scale
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-4 gap-6 max-w-6xl mx-auto">
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="100">
+                    <i class="fas fa-rocket text-purple-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Instant Deploy</h3>
+                    <p class="text-sm text-gray-400">Go from idea to live in minutes</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="150">
+                    <i class="fas fa-globe text-blue-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Global Scale</h3>
+                    <p class="text-sm text-gray-400">Auto-scaling infrastructure</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="200">
+                    <i class="fas fa-lock text-green-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Secure by Default</h3>
+                    <p class="text-sm text-gray-400">Enterprise-grade security</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="250">
+                    <i class="fas fa-coins text-yellow-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Built-in Monetization</h3>
+                    <p class="text-sm text-gray-400">Multiple revenue models</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="300">
+                    <i class="fas fa-plug text-cyan-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">1000+ Integrations</h3>
+                    <p class="text-sm text-gray-400">Connect to any service</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="350">
+                    <i class="fas fa-chart-line text-orange-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Analytics Dashboard</h3>
+                    <p class="text-sm text-gray-400">Deep insights & metrics</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="400">
+                    <i class="fas fa-users text-pink-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">Team Collaboration</h3>
+                    <p class="text-sm text-gray-400">Built for teams of any size</p>
+                </div>
+                
+                <div class="glass rounded-xl p-6 text-center hover-lift" data-aos="zoom-in" data-aos-delay="450">
+                    <i class="fas fa-headset text-red-400 text-3xl mb-3"></i>
+                    <h3 class="font-semibold mb-2">24/7 Support</h3>
+                    <p class="text-sm text-gray-400">Always here to help</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Use Cases Section -->
+    <section class="py-20">
+        <div class="container mx-auto px-6">
+            <div class="text-center mb-16" data-aos="fade-up">
+                <h2 class="text-4xl md:text-5xl font-bold mb-4">From Personal to Enterprise</h2>
+                <p class="text-xl text-gray-300 max-w-2xl mx-auto">
+                    Real examples of how Prompt Machine transforms ideas into reality
+                </p>
+            </div>
+
+            <div class="max-w-6xl mx-auto">
+                <!-- Personal Use Case -->
+                <div class="grid md:grid-cols-2 gap-8 items-center mb-16" data-aos="fade-right">
                     <div>
-                        <span class="font-bold">Prompt Machine</span>
-                        <span class="text-purple-200 ml-2">© 2025</span>
+                        <span class="text-purple-400 font-semibold mb-2 block">PERSONAL</span>
+                        <h3 class="text-3xl font-bold mb-4">Sarah's Study Assistant</h3>
+                        <p class="text-gray-300 mb-6">
+                            Medical student Sarah built an AI study buddy that helped her ace her MCAT. 
+                            It creates custom quizzes, explains complex topics, and tracks her progress.
+                        </p>
+                        <div class="flex items-center gap-6 text-sm">
+                            <div>
+                                <span class="text-2xl font-bold text-purple-400">15%</span>
+                                <p class="text-gray-400">Score improvement</p>
+                            </div>
+                            <div>
+                                <span class="text-2xl font-bold text-purple-400">2hrs</span>
+                                <p class="text-gray-400">Daily time saved</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass rounded-2xl p-6">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231a1b3c'/%3E%3Ctext x='200' y='150' font-family='Arial' font-size='20' fill='%236b46c1' text-anchor='middle'%3EStudy Assistant Demo%3C/text%3E%3C/svg%3E" alt="Study Assistant" class="w-full h-auto rounded-lg">
                     </div>
                 </div>
-                
-                <!-- Footer Links -->
-                <div class="flex items-center space-x-8 text-purple-200">
-                    <a href="#" class="hover:text-white transition duration-200">Privacy Policy</a>
-                    <span class="text-purple-400">|</span>
-                    <a href="#" class="hover:text-white transition duration-200">Terms of Service</a>
-                    <span class="text-purple-400">|</span>
-                    <a href="#" class="hover:text-white transition duration-200">Contact</a>
+
+                <!-- Business Use Case -->
+                <div class="grid md:grid-cols-2 gap-8 items-center mb-16" data-aos="fade-left">
+                    <div class="order-2 md:order-1 glass rounded-2xl p-6">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231a1b3c'/%3E%3Ctext x='200' y='150' font-family='Arial' font-size='20' fill='%236b46c1' text-anchor='middle'%3ECustomer Service Bot%3C/text%3E%3C/svg%3E" alt="Customer Service" class="w-full h-auto rounded-lg">
+                    </div>
+                    <div class="order-1 md:order-2">
+                        <span class="text-blue-400 font-semibold mb-2 block">BUSINESS</span>
+                        <h3 class="text-3xl font-bold mb-4">TechCo's Support Revolution</h3>
+                        <p class="text-gray-300 mb-6">
+                            TechCo replaced their entire tier-1 support with AI agents, handling 80% of tickets 
+                            automatically while improving customer satisfaction scores.
+                        </p>
+                        <div class="flex items-center gap-6 text-sm">
+                            <div>
+                                <span class="text-2xl font-bold text-blue-400">80%</span>
+                                <p class="text-gray-400">Auto-resolved</p>
+                            </div>
+                            <div>
+                                <span class="text-2xl font-bold text-blue-400">4.8/5</span>
+                                <p class="text-gray-400">Customer rating</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enterprise Use Case -->
+                <div class="grid md:grid-cols-2 gap-8 items-center" data-aos="fade-right">
+                    <div>
+                        <span class="text-purple-400 font-semibold mb-2 block">ENTERPRISE</span>
+                        <h3 class="text-3xl font-bold mb-4">GlobalBank's AI Transformation</h3>
+                        <p class="text-gray-300 mb-6">
+                            GlobalBank deployed 250+ specialized AI agents across departments, from fraud detection 
+                            to personalized financial advice, processing millions of transactions daily.
+                        </p>
+                        <div class="flex items-center gap-6 text-sm">
+                            <div>
+                                <span class="text-2xl font-bold text-purple-400">$50M</span>
+                                <p class="text-gray-400">Annual savings</p>
+                            </div>
+                            <div>
+                                <span class="text-2xl font-bold text-purple-400">99.9%</span>
+                                <p class="text-gray-400">Accuracy rate</p>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="glass rounded-2xl p-6">
+                        <img src="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='400' height='300' viewBox='0 0 400 300'%3E%3Crect width='400' height='300' fill='%231a1b3c'/%3E%3Ctext x='200' y='150' font-family='Arial' font-size='20' fill='%236b46c1' text-anchor='middle'%3EEnterprise Dashboard%3C/text%3E%3C/svg%3E" alt="Enterprise Dashboard" class="w-full h-auto rounded-lg">
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Waitlist Signup Section -->
+    <section id="waitlist" class="py-20 relative overflow-hidden">
+        <div class="absolute inset-0 bg-gradient-to-br from-purple-900/50 to-pink-900/50"></div>
+        <div class="container mx-auto px-6 relative z-10">
+            <div class="max-w-4xl mx-auto text-center">
+                <div class="inline-flex items-center space-x-2 glass px-4 py-2 rounded-full mb-8" data-aos="zoom-in">
+                    <span class="w-2 h-2 bg-green-400 rounded-full pulse"></span>
+                    <span class="text-sm">Limited Early Access Available</span>
                 </div>
                 
-                <!-- Social Links -->
-                <div class="flex items-center space-x-4 mt-6 md:mt-0">
-                    <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition duration-200">
-                        <i class="fab fa-twitter"></i>
-                    </a>
-                    <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition duration-200">
-                        <i class="fab fa-linkedin"></i>
-                    </a>
-                    <a href="#" class="w-10 h-10 bg-white/10 rounded-lg flex items-center justify-center hover:bg-white/20 transition duration-200">
-                        <i class="fab fa-github"></i>
-                    </a>
+                <h2 class="text-4xl md:text-6xl font-bold mb-6" data-aos="fade-up">
+                    Be First to Experience
+                    <br>
+                    <span class="animated-gradient-text">The Future of AI</span>
+                </h2>
+                
+                <p class="text-xl text-gray-300 mb-12 max-w-2xl mx-auto" data-aos="fade-up" data-aos-delay="200">
+                    Join our exclusive waitlist and get early access to the most powerful AI platform ever built. 
+                    Plus, lock in lifetime founder pricing.
+                </p>
+
+                <!-- Signup Form -->
+                <form id="waitlistForm" class="max-w-xl mx-auto space-y-4" data-aos="fade-up" data-aos-delay="400">
+                    <div class="grid md:grid-cols-2 gap-4">
+                        <input 
+                            type="text" 
+                            name="name" 
+                            placeholder="Your Name"
+                            class="w-full px-6 py-4 glass rounded-lg bg-white/5 border border-purple-500/30 focus:border-purple-500 focus:outline-none transition"
+                        >
+                        <input 
+                            type="email" 
+                            name="email" 
+                            placeholder="Your Email" 
+                            required
+                            class="w-full px-6 py-4 glass rounded-lg bg-white/5 border border-purple-500/30 focus:border-purple-500 focus:outline-none transition"
+                        >
+                    </div>
+                    <input 
+                        type="text" 
+                        name="company" 
+                        placeholder="Company (Optional)"
+                        class="w-full px-6 py-4 glass rounded-lg bg-white/5 border border-purple-500/30 focus:border-purple-500 focus:outline-none transition"
+                    >
+                    <textarea 
+                        name="use_case" 
+                        placeholder="How would you use Prompt Machine? (Optional)"
+                        rows="3"
+                        class="w-full px-6 py-4 glass rounded-lg bg-white/5 border border-purple-500/30 focus:border-purple-500 focus:outline-none transition resize-none"
+                    ></textarea>
+                    
+                    <div class="flex items-center justify-center gap-2 text-sm text-gray-400">
+                        <input type="checkbox" name="subscribed_to_updates" id="updates" checked class="w-4 h-4">
+                        <label for="updates">Send me updates about new features and early access</label>
+                    </div>
+
+                    <button 
+                        type="submit" 
+                        class="w-full px-8 py-4 bg-gradient-to-r from-purple-500 to-pink-500 rounded-lg font-bold text-lg hover:shadow-lg hover:shadow-purple-500/50 transition transform hover:scale-105"
+                    >
+                        <span id="submitText">Join the Revolution</span>
+                        <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </form>
+
+                <!-- Success Message -->
+                <div id="successMessage" class="hidden mt-8 p-6 glass rounded-2xl" data-aos="fade-up">
+                    <i class="fas fa-check-circle text-green-400 text-4xl mb-4"></i>
+                    <h3 class="text-2xl font-bold mb-2">Welcome to the Future!</h3>
+                    <p class="text-gray-300">You're on the waitlist! Check your email for confirmation and updates.</p>
+                    <p class="text-purple-400 mt-4">Your position: <span id="waitlistPosition" class="font-bold">#0</span></p>
+                </div>
+
+                <!-- Trust Indicators -->
+                <div class="mt-16 flex flex-wrap items-center justify-center gap-8 text-gray-400" data-aos="fade-up" data-aos-delay="600">
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-users text-purple-400"></i>
+                        <span>10,000+ on waitlist</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-lock text-green-400"></i>
+                        <span>Your data is secure</span>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <i class="fas fa-bolt text-yellow-400"></i>
+                        <span>Launching Q1 2025</span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="py-12 border-t border-white/10">
+        <div class="container mx-auto px-6">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <div>
+                    <div class="flex items-center space-x-3 mb-4">
+                        <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-pink-500 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-rocket text-white text-xl"></i>
+                        </div>
+                        <span class="text-xl font-bold">Prompt Machine</span>
+                    </div>
+                    <p class="text-gray-400 text-sm">
+                        The future of AI development, from simple tools to enterprise orchestration.
+                    </p>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Product</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition">Features</a></li>
+                        <li><a href="#" class="hover:text-white transition">Pricing</a></li>
+                        <li><a href="#" class="hover:text-white transition">Use Cases</a></li>
+                        <li><a href="#" class="hover:text-white transition">Documentation</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Company</h4>
+                    <ul class="space-y-2 text-gray-400 text-sm">
+                        <li><a href="#" class="hover:text-white transition">About Us</a></li>
+                        <li><a href="#" class="hover:text-white transition">Blog</a></li>
+                        <li><a href="#" class="hover:text-white transition">Careers</a></li>
+                        <li><a href="#" class="hover:text-white transition">Contact</a></li>
+                    </ul>
+                </div>
+                
+                <div>
+                    <h4 class="font-semibold mb-4">Connect</h4>
+                    <div class="flex space-x-4 mb-4">
+                        <a href="#" class="w-10 h-10 glass rounded-lg flex items-center justify-center hover:bg-purple-500/20 transition">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 glass rounded-lg flex items-center justify-center hover:bg-purple-500/20 transition">
+                            <i class="fab fa-linkedin"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 glass rounded-lg flex items-center justify-center hover:bg-purple-500/20 transition">
+                            <i class="fab fa-github"></i>
+                        </a>
+                        <a href="#" class="w-10 h-10 glass rounded-lg flex items-center justify-center hover:bg-purple-500/20 transition">
+                            <i class="fab fa-discord"></i>
+                        </a>
+                    </div>
+                    <p class="text-gray-400 text-sm">Stay updated with our newsletter</p>
+                </div>
+            </div>
+            
+            <div class="pt-8 border-t border-white/10 flex flex-col md:flex-row justify-between items-center text-gray-400 text-sm">
+                <p>© 2025 Prompt Machine. All rights reserved.</p>
+                <div class="flex gap-6 mt-4 md:mt-0">
+                    <a href="#" class="hover:text-white transition">Privacy Policy</a>
+                    <a href="#" class="hover:text-white transition">Terms of Service</a>
+                    <a href="#" class="hover:text-white transition">Cookie Policy</a>
                 </div>
             </div>
         </div>
     </footer>
-    
-    <!-- Smooth Scroll Script -->
+
+    <!-- Scripts -->
+    <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script>
-        // Smooth scrolling for anchor links
+        // Initialize AOS
+        AOS.init({
+            duration: 1000,
+            once: true,
+            offset: 100
+        });
+
+        // Mobile menu toggle
+        function toggleMobileMenu() {
+            const menu = document.getElementById('mobileMenu');
+            menu.classList.toggle('hidden');
+        }
+
+        // Smooth scrolling
         document.querySelectorAll('a[href^="#"]').forEach(anchor => {
             anchor.addEventListener('click', function (e) {
                 e.preventDefault();
@@ -293,32 +1049,169 @@
                         behavior: 'smooth',
                         block: 'start'
                     });
+                    // Close mobile menu if open
+                    document.getElementById('mobileMenu').classList.add('hidden');
                 }
             });
         });
-        
-        // Add fade-in animation to elements when they come into view
-        const observerOptions = {
-            threshold: 0.1,
-            rootMargin: '0px 0px -50px 0px'
-        };
-        
-        const observer = new IntersectionObserver(function(entries) {
-            entries.forEach(entry => {
-                if (entry.isIntersecting) {
-                    entry.target.style.opacity = '1';
-                    entry.target.style.transform = 'translateY(0)';
-                }
+
+        // Parallax effect
+        window.addEventListener('scroll', () => {
+            const scrolled = window.pageYOffset;
+            const parallaxElements = document.querySelectorAll('.parallax-element');
+            
+            parallaxElements.forEach((element, index) => {
+                const speed = 0.5 + (index * 0.1);
+                element.style.transform = `translateY(${scrolled * speed}px)`;
             });
-        }, observerOptions);
-        
-        // Observe feature cards
-        document.querySelectorAll('#features .hover-lift').forEach(el => {
-            el.style.opacity = '0';
-            el.style.transform = 'translateY(20px)';
-            el.style.transition = 'opacity 0.6s ease, transform 0.6s ease';
-            observer.observe(el);
         });
+
+        // Demo interactions
+        function playDemo() {
+            alert('Demo video would play here - coming soon!');
+        }
+
+        // Waitlist form submission
+        document.getElementById('waitlistForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const submitButton = e.target.querySelector('button[type="submit"]');
+            const submitText = document.getElementById('submitText');
+            const originalText = submitText.textContent;
+            
+            // Show loading state
+            submitButton.disabled = true;
+            submitText.textContent = 'Joining waitlist...';
+            
+            // Get form data
+            const formData = new FormData(e.target);
+            const data = {
+                email: formData.get('email'),
+                name: formData.get('name'),
+                company: formData.get('company'),
+                use_case: formData.get('use_case'),
+                subscribed_to_updates: formData.get('subscribed_to_updates') === 'on'
+            };
+            
+            try {
+                const response = await fetch('/api/waitlist', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                const result = await response.json();
+                
+                if (result.success) {
+                    // Hide form and show success message
+                    e.target.classList.add('hidden');
+                    const successMessage = document.getElementById('successMessage');
+                    successMessage.classList.remove('hidden');
+                    
+                    // Update position if provided
+                    if (result.data && result.data.position) {
+                        document.getElementById('waitlistPosition').textContent = `#${result.data.position}`;
+                    }
+                    
+                    // Trigger confetti or celebration animation
+                    celebrate();
+                } else {
+                    // Show error message
+                    alert(result.message || 'Something went wrong. Please try again.');
+                    submitButton.disabled = false;
+                    submitText.textContent = originalText;
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Network error. Please try again.');
+                submitButton.disabled = false;
+                submitText.textContent = originalText;
+            }
+        });
+
+        // Celebration animation
+        function celebrate() {
+            // Simple celebration effect - you could add a confetti library here
+            const colors = ['#667eea', '#f093fb', '#f5576c', '#28ca42', '#ffbd2e'];
+            for (let i = 0; i < 50; i++) {
+                setTimeout(() => {
+                    const particle = document.createElement('div');
+                    particle.style.position = 'fixed';
+                    particle.style.width = '10px';
+                    particle.style.height = '10px';
+                    particle.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                    particle.style.borderRadius = '50%';
+                    particle.style.pointerEvents = 'none';
+                    particle.style.left = Math.random() * window.innerWidth + 'px';
+                    particle.style.top = window.innerHeight / 2 + 'px';
+                    particle.style.zIndex = '9999';
+                    document.body.appendChild(particle);
+                    
+                    // Animate particle
+                    let velocity = {
+                        x: (Math.random() - 0.5) * 10,
+                        y: -Math.random() * 15 - 10
+                    };
+                    let position = {
+                        x: parseFloat(particle.style.left),
+                        y: parseFloat(particle.style.top)
+                    };
+                    
+                    const animateParticle = () => {
+                        velocity.y += 0.5; // gravity
+                        position.x += velocity.x;
+                        position.y += velocity.y;
+                        
+                        particle.style.left = position.x + 'px';
+                        particle.style.top = position.y + 'px';
+                        particle.style.opacity = Math.max(0, 1 - (position.y - window.innerHeight / 2) / (window.innerHeight / 2));
+                        
+                        if (position.y < window.innerHeight && parseFloat(particle.style.opacity) > 0) {
+                            requestAnimationFrame(animateParticle);
+                        } else {
+                            particle.remove();
+                        }
+                    };
+                    
+                    requestAnimationFrame(animateParticle);
+                }, i * 20);
+            }
+        }
+
+        // Typing animation for demos
+        function startTypingAnimation() {
+            const elements = document.querySelectorAll('.typing-demo');
+            elements.forEach(element => {
+                const text = element.textContent;
+                element.textContent = '';
+                let index = 0;
+                
+                const type = () => {
+                    if (index < text.length) {
+                        element.textContent += text[index];
+                        index++;
+                        setTimeout(type, 50);
+                    }
+                };
+                
+                // Start typing when element is in view
+                const observer = new IntersectionObserver((entries) => {
+                    entries.forEach(entry => {
+                        if (entry.isIntersecting) {
+                            type();
+                            observer.unobserve(element);
+                        }
+                    });
+                });
+                
+                observer.observe(element);
+            });
+        }
+
+        // Start typing animations
+        startTypingAnimation();
     </script>
 </body>
 </html>
