@@ -4,6 +4,7 @@ const { v4: uuidv4 } = require('uuid');
 const { query } = require('../config/database');
 const logger = require('../utils/logger');
 const { body, validationResult } = require('express-validator');
+const { authenticate, authorize } = require('../middleware/auth');
 
 // Validation middleware for waitlist signup
 const validateWaitlist = [
@@ -196,9 +197,8 @@ router.get('/status/:email', async (req, res) => {
 });
 
 // GET /api/waitlist/stats - Get waitlist statistics (admin only)
-router.get('/stats', async (req, res) => {
+router.get('/stats', authenticate, authorize(['admin', 'superadmin']), async (req, res) => {
     try {
-        // TODO: Add admin authentication middleware
         
         const stats = await query(`
             SELECT 
