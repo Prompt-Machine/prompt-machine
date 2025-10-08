@@ -162,8 +162,15 @@
                 }
 
                 const data = await response.json();
-                document.getElementById('userName').textContent = data.user.name || 'User';
-                document.getElementById('userEmail').textContent = data.user.email;
+                const isAdmin = data.user.role === 'admin' || data.user.role === 'superadmin';
+                const nameId = isAdmin ? 'adminName' : 'userName';
+                const emailId = isAdmin ? 'adminEmail' : 'userEmail';
+                
+                const nameElement = document.getElementById(nameId);
+                const emailElement = document.getElementById(emailId);
+                
+                if (nameElement) nameElement.textContent = data.user.name || 'User';
+                if (emailElement) emailElement.textContent = data.user.email;
             } catch (error) {
                 console.error('Error loading user info:', error);
                 window.location.href = '/login.html';

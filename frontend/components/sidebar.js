@@ -1,6 +1,22 @@
+// Helper function to decode JWT and get user role
+function getUserRoleFromToken() {
+    const token = localStorage.getItem('token');
+    if (!token) return 'user';
+    
+    try {
+        const payload = JSON.parse(atob(token.split('.')[1]));
+        return payload.role || 'user';
+    } catch (error) {
+        console.error('Error decoding token:', error);
+        return 'user';
+    }
+}
+
 // Sidebar navigation component
 function createSidebar(userRole, currentPage) {
-    const isAdmin = userRole === 'admin' || userRole === 'superadmin';
+    // If userRole is not provided or is generic, get actual role from token
+    const actualRole = (userRole === 'user' || userRole === 'admin') ? getUserRoleFromToken() : userRole;
+    const isAdmin = actualRole === 'admin' || actualRole === 'superadmin';
     
     const sidebarHTML = `
         <!-- Sidebar for desktop -->
@@ -10,7 +26,7 @@ function createSidebar(userRole, currentPage) {
                     <i class="fas fa-magic mr-2"></i>Prompt Machine
                 </h1>
                 
-                ${generateMenu(userRole, currentPage, isAdmin)}
+                ${generateMenu(actualRole, currentPage, isAdmin)}
             </div>
         </aside>
         
