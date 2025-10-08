@@ -824,6 +824,71 @@ router.put('/projects/:id/optimize', authenticate, validateUUID('id'), async (re
 // ========================================
 
 /**
+ * GET /api/prompt-engineer/v2/analytics
+ * Gets overall system analytics (admin only)
+ */
+router.get('/analytics', authenticate, async (req, res) => {
+    try {
+        // Check if user is admin
+        if (req.user.role !== 'admin') {
+            return res.status(403).json({
+                error: 'Access denied',
+                message: 'Admin access required'
+            });
+        }
+
+        // Get total tools generated
+        const toolsResult = await query(
+            `SELECT COUNT(*) as count FROM projects WHERE created_via = 'prompt-engineer-v2'`
+        );
+
+        // Get AI token usage
+        const tokensResult = await query(
+            `SELECT 
+                SUM(tokens_input + tokens_output) as total_tokens,
+                AVG(tokens_input + tokens_output) as avg_tokens,
+                SUM(cost_estimate) as total_cost
+             FROM ai_generation_logs`
+        );
+
+        // Get calculations run
+        const calculationsResult = await query(
+            `SELECT COUNT(*) as count FROM tool_analytics_v2 WHERE upgrade_prompts_shown > 0`
+        );
+
+        // Get upgrade prompts shown
+        const upgradePromptsResult = await query(
+            `SELECT 
+                SUM(upgrade_prompts_shown) as total_prompts,
+                COUNT(CASE WHEN upgrade_clicked THEN 1 END) as upgrade_clicks
+             FROM tool_analytics_v2`
+        );
+
+        res.json({
+            success: true,
+            data: {
+                toolsGenerated: parseInt(toolsResult.rows[0]?.count || 0),
+                tokensUsed: parseInt(tokensResult.rows[0]?.total_tokens || 0),
+                avgTokensPerGeneration: parseInt(tokensResult.rows[0]?.avg_tokens || 0),
+                totalCost: parseFloat(tokensResult.rows[0]?.total_cost || 0),
+                calculationsRun: parseInt(calculationsResult.rows[0]?.count || 0),
+                upgradePromptsShown: parseInt(upgradePromptsResult.rows[0]?.total_prompts || 0),
+                upgradeClickRate: upgradePromptsResult.rows[0]?.total_prompts > 0 
+                    ? (upgradePromptsResult.rows[0]?.upgrade_clicks / upgradePromptsResult.rows[0]?.total_prompts * 100).toFixed(2)
+                    : 0
+            }
+        });
+
+    } catch (error) {
+        logger.error('Analytics error:', error);
+        res.status(500).json({
+            error: 'Failed to fetch analytics',
+            message: 'Could not load system analytics'
+        });
+    }
+});
+
+/**
  * GET /api/prompt-engineer/v2/analytics/:projectId
  * Gets analytics for a project
  */

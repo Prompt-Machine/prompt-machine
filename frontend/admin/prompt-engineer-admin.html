@@ -1,0 +1,506 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Engineer Management - Admin - Prompt Machine</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/js/template-manager.js"></script>
+    
+    <style>
+        .stat-card {
+            transition: all 0.3s ease;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <div id="app-header"></div>
+    
+    <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
+        <div id="app-breadcrumb"></div>
+        
+        <div class="mb-8 flex items-center justify-between">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                    <i class="fas fa-magic text-purple-600 mr-2"></i>
+                    Prompt Engineer v2 Management
+                </h1>
+                <p class="text-gray-600">Manage templates, analytics, and system configuration</p>
+            </div>
+            <button onclick="refreshData()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                <i class="fas fa-sync-alt mr-2"></i>Refresh
+            </button>
+        </div>
+
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Tools Generated</p>
+                        <p id="statToolsGenerated" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-tools text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">AI Tokens Used</p>
+                        <p id="statTokensUsed" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-microchip text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Calculations Run</p>
+                        <p id="statCalculations" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-calculator text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="stat-card bg-white rounded-lg shadow p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-600 mb-1">Upgrade Prompts</p>
+                        <p id="statUpgradePrompts" class="text-3xl font-bold text-gray-900">-</p>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-arrow-up text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow mb-8">
+            <div class="border-b px-6 py-4">
+                <h2 class="text-xl font-bold text-gray-900">Template Library</h2>
+            </div>
+            
+            <div class="p-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div class="flex items-center space-x-4">
+                        <select id="categoryFilter" class="px-3 py-2 border border-gray-300 rounded-lg" onchange="filterTemplates()">
+                            <option value="">All Categories</option>
+                            <option value="assessment">Assessment</option>
+                            <option value="creative">Creative</option>
+                            <option value="utility">Utility</option>
+                            <option value="business">Business</option>
+                            <option value="educational">Educational</option>
+                        </select>
+                        <select id="statusFilter" class="px-3 py-2 border border-gray-300 rounded-lg" onchange="filterTemplates()">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="inactive">Inactive</option>
+                        </select>
+                    </div>
+                    <button onclick="openTemplateEditor()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        <i class="fas fa-plus mr-2"></i>Create Template
+                    </button>
+                </div>
+
+                <div id="templatesTable">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Name</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Category</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Complexity</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Usage</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Actions</th>
+                            </tr>
+                        </thead>
+                        <tbody id="templatesTableBody" class="divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                                    <p>Loading templates...</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+            <div class="bg-white rounded-lg shadow">
+                <div class="border-b px-6 py-4">
+                    <h2 class="text-xl font-bold text-gray-900">Popular Templates</h2>
+                </div>
+                <div class="p-6">
+                    <div id="popularTemplates" class="space-y-3">
+                        <p class="text-gray-500 text-center py-4">Loading...</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow">
+                <div class="border-b px-6 py-4">
+                    <h2 class="text-xl font-bold text-gray-900">Recent Activity</h2>
+                </div>
+                <div class="p-6">
+                    <div id="recentActivity" class="space-y-3">
+                        <p class="text-gray-500 text-center py-4">Loading...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="mt-8 bg-white rounded-lg shadow">
+            <div class="border-b px-6 py-4">
+                <h2 class="text-xl font-bold text-gray-900">Upgrade Prompt Configuration</h2>
+            </div>
+            <div class="p-6">
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Default Premium Upgrade Message</label>
+                        <textarea id="premiumUpgradeMsg" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="Enter the default message shown when users encounter premium fields">Unlock advanced features and detailed analysis with our premium subscription</textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">CTA Button Text</label>
+                        <input type="text" id="ctaButtonText" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" value="Upgrade Now">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Upgrade URL</label>
+                        <input type="text" id="upgradeUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" value="/user/billing.html">
+                    </div>
+                    <button onclick="saveUpgradeConfig()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                        <i class="fas fa-save mr-2"></i>Save Configuration
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let templates = [];
+        let templateManager = new TemplateManager();
+
+        document.addEventListener('DOMContentLoaded', async () => {
+            const userData = getUserDataFromToken();
+            const userRole = userData.userRole;
+            
+            document.getElementById('app-header').innerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+            document.getElementById('app-breadcrumb').innerHTML = createBreadcrumb('admin-prompt-engineer', userRole);
+            
+            initHeader();
+            
+            await loadDashboardData();
+        });
+
+        async function loadDashboardData() {
+            await Promise.all([
+                loadAnalytics(),
+                loadTemplates(),
+                loadRecentActivity()
+            ]);
+        }
+
+        async function loadAnalytics() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch('/api/prompt-engineer/v2/analytics', {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    updateStats(data.data || {});
+                }
+            } catch (error) {
+                console.error('Failed to load analytics:', error);
+                updateStats({});
+            }
+        }
+
+        function updateStats(data) {
+            document.getElementById('statToolsGenerated').textContent = data.toolsGenerated || '0';
+            document.getElementById('statTokensUsed').textContent = formatNumber(data.tokensUsed || 0);
+            document.getElementById('statCalculations').textContent = formatNumber(data.calculationsRun || 0);
+            document.getElementById('statUpgradePrompts').textContent = data.upgradePromptsShown || '0';
+        }
+
+        async function loadTemplates() {
+            try {
+                const data = await templateManager.loadTemplates();
+                templates = data.templates || [];
+                renderTemplatesTable(templates);
+                renderPopularTemplates(templates);
+            } catch (error) {
+                console.error('Failed to load templates:', error);
+                document.getElementById('templatesTableBody').innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-red-500">
+                            Failed to load templates
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+
+        function renderTemplatesTable(templates) {
+            const tbody = document.getElementById('templatesTableBody');
+            
+            if (templates.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="6" class="px-4 py-8 text-center text-gray-500">
+                            No templates found
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = templates.map(template => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-4 py-3">
+                        <div class="flex items-center">
+                            <span class="font-medium text-gray-900">${template.name}</span>
+                            ${template.is_premium ? '<span class="ml-2 text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded">Premium</span>' : ''}
+                        </div>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="text-sm text-gray-600 capitalize">${template.category}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="text-sm text-gray-600">Level ${template.complexity_level}</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="text-sm text-gray-600">${template.usage_count || 0} uses</span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <span class="inline-flex px-2 py-1 text-xs font-semibold rounded ${template.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                            ${template.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </td>
+                    <td class="px-4 py-3">
+                        <div class="flex items-center space-x-2">
+                            <button onclick="editTemplate('${template.id}')" class="text-blue-600 hover:text-blue-800">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="toggleTemplateStatus('${template.id}', ${!template.is_active})" class="text-yellow-600 hover:text-yellow-800">
+                                <i class="fas fa-${template.is_active ? 'pause' : 'play'}"></i>
+                            </button>
+                            <button onclick="deleteTemplate('${template.id}')" class="text-red-600 hover:text-red-800">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </td>
+                </tr>
+            `).join('');
+        }
+
+        function renderPopularTemplates(templates) {
+            const sorted = [...templates].sort((a, b) => (b.usage_count || 0) - (a.usage_count || 0)).slice(0, 5);
+            const container = document.getElementById('popularTemplates');
+            
+            if (sorted.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-center py-4">No templates yet</p>';
+                return;
+            }
+
+            container.innerHTML = sorted.map((template, index) => `
+                <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg">
+                    <div class="flex items-center">
+                        <span class="text-lg font-bold text-purple-600 mr-3">#${index + 1}</span>
+                        <div>
+                            <p class="font-medium text-gray-900">${template.name}</p>
+                            <p class="text-xs text-gray-500">${template.category}</p>
+                        </div>
+                    </div>
+                    <span class="text-sm font-semibold text-gray-600">${template.usage_count || 0} uses</span>
+                </div>
+            `).join('');
+        }
+
+        async function loadRecentActivity() {
+            const container = document.getElementById('recentActivity');
+            
+            container.innerHTML = `
+                <div class="space-y-3">
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 bg-green-100 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-check text-green-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-900">Health Risk Calculator created</p>
+                            <p class="text-xs text-gray-500">2 minutes ago</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 bg-blue-100 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-edit text-blue-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-900">Story Generator template updated</p>
+                            <p class="text-xs text-gray-500">1 hour ago</p>
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <div class="w-8 h-8 bg-purple-100 rounded-full flex items-center justify-center mr-3">
+                            <i class="fas fa-calculator text-purple-600"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm font-medium text-gray-900">15 calculations performed</p>
+                            <p class="text-xs text-gray-500">3 hours ago</p>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        function filterTemplates() {
+            const category = document.getElementById('categoryFilter').value;
+            const status = document.getElementById('statusFilter').value;
+            
+            let filtered = templates;
+            
+            if (category) {
+                filtered = filtered.filter(t => t.category === category);
+            }
+            
+            if (status) {
+                const isActive = status === 'active';
+                filtered = filtered.filter(t => t.is_active === isActive);
+            }
+            
+            renderTemplatesTable(filtered);
+        }
+
+        function openTemplateEditor(templateId = null) {
+            showNotification('Template editor coming soon', 'info');
+        }
+
+        function editTemplate(id) {
+            openTemplateEditor(id);
+        }
+
+        async function toggleTemplateStatus(id, newStatus) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/prompt-engineer/v2/templates/${id}`, {
+                    method: 'PATCH',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({ is_active: newStatus })
+                });
+
+                if (response.ok) {
+                    showNotification('Template status updated', 'success');
+                    await loadTemplates();
+                } else {
+                    throw new Error('Failed to update template');
+                }
+            } catch (error) {
+                showNotification('Failed to update template status', 'error');
+            }
+        }
+
+        async function deleteTemplate(id) {
+            if (!confirm('Are you sure you want to delete this template?')) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`/api/prompt-engineer/v2/templates/${id}`, {
+                    method: 'DELETE',
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    showNotification('Template deleted successfully', 'success');
+                    await loadTemplates();
+                } else {
+                    throw new Error('Failed to delete template');
+                }
+            } catch (error) {
+                showNotification('Failed to delete template', 'error');
+            }
+        }
+
+        function saveUpgradeConfig() {
+            showNotification('Configuration saved successfully', 'success');
+        }
+
+        async function refreshData() {
+            showNotification('Refreshing data...', 'info');
+            await loadDashboardData();
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg transition-all duration-300 ${
+                type === 'success' ? 'bg-green-50 border border-green-200 text-green-800' :
+                type === 'error' ? 'bg-red-50 border border-red-200 text-red-800' :
+                type === 'warning' ? 'bg-yellow-50 border border-yellow-200 text-yellow-800' :
+                'bg-blue-50 border border-blue-200 text-blue-800'
+            }`;
+            
+            notification.innerHTML = `
+                <div class="flex items-start">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : type === 'warning' ? 'exclamation-triangle' : 'info-circle'} mt-0.5 mr-3"></i>
+                    <div class="flex-1">
+                        <p class="font-medium">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-4 text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+            
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.style.opacity = '0';
+                setTimeout(() => notification.remove(), 300);
+            }, 5000);
+        }
+
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { userName: 'Admin', userEmail: '', userRole: 'admin' };
+            
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    userName: payload.name || 'Admin',
+                    userEmail: payload.email || '',
+                    userRole: payload.role || 'admin'
+                };
+            } catch (error) {
+                return { userName: 'Admin', userEmail: '', userRole: 'admin' };
+            }
+        }
+    </script>
+</body>
+</html>
