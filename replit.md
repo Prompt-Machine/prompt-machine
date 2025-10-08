@@ -13,11 +13,22 @@ The frontend utilizes static HTML/CSS/JavaScript with Tailwind CSS for a consist
 
 **Navigation Architecture:**
 - **Hub Page Navigation**: Clean, card-based navigation without nested dropdowns
-- **Admin Menu**: Includes both admin functions AND client panel access (since admins are also clients)
+- **Admin Menu** (shown on ALL pages when user is admin):
   - Admin Section: Dashboard, Clients, Analytics, Modules, Billing, Support, Settings
-  - My Client Panel: My Dashboard, My Modules, My Package, My Profile
-- **User Menu**: Standard client navigation
+  - My Client Panel: My Dashboard, My Modules, My Package, My Profile, Settings
+  - Always includes BOTH admin and client sections (admins are also clients)
+- **User Menu** (shown when user is regular client):
+  - Standard client navigation: Dashboard, Modules, Billing, Custom Package, Profile, Settings
+- **Future Client Types**: SAAS clients and Enterprise clients will have specialized menus
 - **Breadcrumb Navigation**: All pages show breadcrumb trails for easy navigation back
+
+**Module Navigation Flow:**
+- Modules (top-level page) → Lists all available modules with status badges (Active/Coming Soon)
+- Click active module → Opens module detail page showing:
+  - Sub-modules organized by category (Packages & Monetization, Tool Management, Configuration)
+  - Features available to user
+  - Functions and tools within module
+  - User's personal data related to that module
 
 ### Technical Implementations
 The application is a full-stack system with a Node.js/Express backend API and a static HTML/CSS/JavaScript frontend.

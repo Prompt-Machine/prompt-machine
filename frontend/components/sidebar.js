@@ -10,7 +10,7 @@ function createSidebar(userRole, currentPage) {
                     <i class="fas fa-magic mr-2"></i>Prompt Machine
                 </h1>
                 
-                ${isAdmin ? generateAdminMenu(currentPage) : generateUserMenu(currentPage)}
+                ${generateMenu(userRole, currentPage, isAdmin)}
             </div>
         </aside>
         
@@ -50,96 +50,66 @@ function wrapPageContent(userRole) {
     document.body.appendChild(wrapper);
 }
 
-function generateAdminMenu(currentPage) {
+function generateMenu(userRole, currentPage, isAdmin) {
+    const userIdPrefix = isAdmin ? 'adminName' : 'userName';
+    const emailIdPrefix = isAdmin ? 'adminEmail' : 'userEmail';
+    
+    const adminSection = isAdmin ? `
+        <!-- Admin Section -->
+        <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">Admin</div>
+        
+        <a href="/admin/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-dashboard' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
+        </a>
+        
+        <a href="/admin/clients.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-clients' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-users mr-2"></i>Clients
+        </a>
+        
+        <a href="/admin/analytics.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-analytics' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-chart-line mr-2"></i>Analytics
+        </a>
+        
+        <a href="/admin/modules.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-modules' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-cube mr-2"></i>Modules
+        </a>
+        
+        <a href="/admin/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-billing' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-credit-card mr-2"></i>Billing
+        </a>
+        
+        <a href="/admin/support.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-support' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-headset mr-2"></i>Support
+        </a>
+        
+        <a href="/admin/settings.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-settings' ? 'bg-purple-700' : ''}">
+            <i class="fas fa-cog mr-2"></i>Settings
+        </a>
+    ` : '';
+    
+    const clientSectionLabel = isAdmin ? 'My Client Panel' : 'Menu';
+    
     return `
         <nav class="space-y-2">
             <!-- User Info Display -->
             <div class="mb-4 pb-4 border-b border-purple-700">
                 <div class="text-sm">
-                    <div class="font-semibold" id="adminName">Loading...</div>
-                    <div class="text-purple-300 text-xs" id="adminEmail">Loading...</div>
+                    <div class="font-semibold" id="${userIdPrefix}">Loading...</div>
+                    <div class="text-purple-300 text-xs" id="${emailIdPrefix}">Loading...</div>
                 </div>
             </div>
             
-            <!-- Admin Section -->
-            <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">Admin</div>
-            
-            <a href="/admin/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-dashboard' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-tachometer-alt mr-2"></i>Dashboard
-            </a>
-            
-            <a href="/admin/clients.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-clients' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-users mr-2"></i>Clients
-            </a>
-            
-            <a href="/admin/analytics.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-analytics' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-chart-line mr-2"></i>Analytics
-            </a>
-            
-            <a href="/admin/modules.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-modules' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-cube mr-2"></i>Modules
-            </a>
-            
-            <a href="/admin/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-billing' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-credit-card mr-2"></i>Billing
-            </a>
-            
-            <a href="/admin/support.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-support' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-headset mr-2"></i>Support
-            </a>
-            
-            <a href="/admin/settings.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-settings' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-cog mr-2"></i>Settings
-            </a>
+            ${adminSection}
             
             <!-- Client Section -->
-            <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">My Client Panel</div>
+            <div class="text-xs text-purple-300 uppercase tracking-wider mb-2 mt-4">${clientSectionLabel}</div>
             
             <a href="/user/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-dashboard' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-th-large mr-2"></i>My Dashboard
+                <i class="fas fa-th-large mr-2"></i>${isAdmin ? 'My Dashboard' : 'Dashboard'}
             </a>
             
             <a href="/user/modules.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-modules' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-cube mr-2"></i>My Modules
-            </a>
-            
-            <a href="/user/custom-package-builder.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-custom-package' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-boxes mr-2"></i>My Package
-            </a>
-            
-            <a href="/user/profile.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-profile' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-user-circle mr-2"></i>My Profile
-            </a>
-            
-            <div class="border-t border-purple-700 pt-4 space-y-1 mt-4">
-                <a href="/marketplace/index.html" class="block py-2 px-3 rounded hover:bg-purple-700">
-                    <i class="fas fa-store mr-2"></i>Marketplace
-                </a>
-                <a href="#" onclick="logout()" class="block py-2 px-3 rounded hover:bg-purple-700 text-red-300">
-                    <i class="fas fa-sign-out-alt mr-2"></i>Logout
-                </a>
-            </div>
-        </nav>
-    `;
-}
-
-function generateUserMenu(currentPage) {
-    return `
-        <nav class="space-y-2">
-            <!-- User Info Display -->
-            <div class="mb-4 pb-4 border-b border-purple-700">
-                <div class="text-sm">
-                    <div class="font-semibold" id="userName">Loading...</div>
-                    <div class="text-purple-300 text-xs" id="userEmail">Loading...</div>
-                </div>
-            </div>
-            
-            <a href="/user/dashboard.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-dashboard' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-th-large mr-2"></i>Dashboard
-            </a>
-            
-            <a href="/user/modules.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-modules' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-cube mr-2"></i>Modules
+                <i class="fas fa-cube mr-2"></i>${isAdmin ? 'My Modules' : 'Modules'}
             </a>
             
             <a href="/user/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-billing' ? 'bg-purple-700' : ''}">
@@ -147,11 +117,11 @@ function generateUserMenu(currentPage) {
             </a>
             
             <a href="/user/custom-package-builder.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-custom-package' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-boxes mr-2"></i>Custom Package
+                <i class="fas fa-boxes mr-2"></i>${isAdmin ? 'My Package' : 'Custom Package'}
             </a>
             
             <a href="/user/profile.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-profile' ? 'bg-purple-700' : ''}">
-                <i class="fas fa-user-circle mr-2"></i>Profile
+                <i class="fas fa-user-circle mr-2"></i>${isAdmin ? 'My Profile' : 'Profile'}
             </a>
             
             <a href="/user/settings.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'user-settings' ? 'bg-purple-700' : ''}">

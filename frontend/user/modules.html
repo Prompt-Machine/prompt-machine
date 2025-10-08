@@ -43,7 +43,7 @@
                         </span>
                     </div>
                     <h3 class="text-2xl font-bold mb-2">Prompt Engineer</h3>
-                    <p class="text-purple-100 text-sm mb-4">Create and deploy AI-powered tools</p>
+                    <p class="text-purple-100 text-sm mb-4">AI tool creation and deployment platform</p>
                     <div class="flex items-center justify-between pt-4 border-t border-white/20">
                         <span class="text-sm font-medium">Open module →</span>
                         <i class="fas fa-arrow-right opacity-70 group-hover:opacity-100 group-hover:translate-x-1 transition-all"></i>
@@ -51,55 +51,77 @@
                 </div>
             </a>
 
-            <!-- Marketplace Module (Locked) -->
-            <div class="group">
-                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60 cursor-not-allowed">
+            <!-- Marketplace Module -->
+            <div class="group cursor-not-allowed">
+                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60">
                     <div class="flex items-start justify-between mb-4">
                         <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center">
                             <i class="fas fa-store text-gray-400 text-2xl"></i>
                         </div>
-                        <span class="text-xs font-semibold px-3 py-1 bg-gray-200 text-gray-600 rounded-full">
-                            <i class="fas fa-lock mr-1"></i>Locked
-                        </span>
+                        <span class="text-xs font-semibold px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full">Coming Soon</span>
                     </div>
                     <h3 class="text-2xl font-bold text-gray-900 mb-2">Marketplace</h3>
-                    <p class="text-gray-600 text-sm mb-4">Share and monetize your tools</p>
+                    <p class="text-gray-600 text-sm mb-4">Public tool marketplace and monetization</p>
                     <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <span class="text-sm text-gray-500">Upgrade to access</span>
+                        <span class="text-sm text-gray-500">In development</span>
                     </div>
                 </div>
             </div>
 
-            <!-- Team Management Module (Locked) -->
-            <div class="group">
-                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60 cursor-not-allowed">
+            <!-- Team Management Module -->
+            <div class="group cursor-not-allowed">
+                <div class="bg-white rounded-xl shadow-sm border-2 border-gray-200 p-6 h-full opacity-60">
                     <div class="flex items-start justify-between mb-4">
                         <div class="w-14 h-14 bg-gray-100 rounded-xl flex items-center justify-center">
                             <i class="fas fa-users-cog text-gray-400 text-2xl"></i>
                         </div>
-                        <span class="text-xs font-semibold px-3 py-1 bg-gray-200 text-gray-600 rounded-full">
-                            <i class="fas fa-lock mr-1"></i>Locked
-                        </span>
+                        <span class="text-xs font-semibold px-3 py-1 bg-yellow-100 text-yellow-700 rounded-full">Coming Soon</span>
                     </div>
                     <h3 class="text-2xl font-bold text-gray-900 mb-2">Team Management</h3>
-                    <p class="text-gray-600 text-sm mb-4">Collaborate with your team</p>
+                    <p class="text-gray-600 text-sm mb-4">Collaborative workspace and team tools</p>
                     <div class="flex items-center justify-between pt-4 border-t border-gray-100">
-                        <span class="text-sm text-gray-500">Upgrade to access</span>
+                        <span class="text-sm text-gray-500">In development</span>
                     </div>
                 </div>
             </div>
         </div>
 
-        <!-- Upgrade CTA -->
-        <div class="mt-8 bg-gradient-to-r from-purple-600 to-purple-800 rounded-xl p-6 text-white">
-            <div class="flex items-center justify-between">
-                <div>
-                    <h3 class="text-lg font-semibold mb-2">Want access to more modules?</h3>
-                    <p class="text-purple-100 text-sm">Upgrade your plan to unlock additional features and capabilities</p>
+        <!-- Module Statistics -->
+        <div class="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">Active Modules</div>
+                        <div class="text-3xl font-bold text-gray-900">1</div>
+                    </div>
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
                 </div>
-                <a href="/user/custom-package-builder.html" class="px-6 py-3 bg-white text-purple-600 font-semibold rounded-lg hover:bg-purple-50 transition-colors whitespace-nowrap">
-                    <i class="fas fa-arrow-up mr-2"></i>Upgrade Plan
-                </a>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">Coming Soon</div>
+                        <div class="text-3xl font-bold text-gray-900">2</div>
+                    </div>
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-xl shadow-sm border border-gray-200 p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <div class="text-sm text-gray-500 mb-1">Total Modules</div>
+                        <div class="text-3xl font-bold text-gray-900">3</div>
+                    </div>
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-cube text-purple-600 text-xl"></i>
+                    </div>
+                </div>
             </div>
         </div>
     </main>
