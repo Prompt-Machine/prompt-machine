@@ -1,0 +1,491 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Prompt Engineer Configuration - Prompt Machine Admin</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .sidebar-link:hover {
+            background: linear-gradient(90deg, #7c3aed 0%, #4f46e5 100%);
+        }
+        
+        .modal {
+            display: none;
+        }
+        
+        .modal.active {
+            display: flex;
+        }
+        
+        .toast {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            z-index: 9999;
+            min-width: 300px;
+            animation: slideIn 0.3s ease-out;
+        }
+        
+        @keyframes slideIn {
+            from {
+                transform: translateX(400px);
+                opacity: 0;
+            }
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+        
+        .tab-active {
+            border-bottom-color: #7c3aed;
+            color: #7c3aed;
+        }
+    </style>
+</head>
+<body class="bg-gray-100">
+        <!-- Main Content -->
+        <main class="max-w-7xl mx-auto">
+            <!-- Header -->
+            <header class="bg-white shadow-sm border-b">
+                <div class="px-8 py-4 flex justify-between items-center">
+                    <div>
+                        <h2 class="text-2xl font-semibold text-gray-800">Prompt Engineer Configuration</h2>
+                        <p class="text-sm text-gray-500 mt-1">Manage AI expert options for the prompt engineer module</p>
+                    </div>
+                    <div class="flex items-center space-x-4">
+                        <button onclick="addExpert()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800">
+                            <i class="fas fa-plus mr-2"></i>
+                            Add New Expert
+                        </button>
+                    </div>
+                </div>
+            </header>
+            
+            <!-- Content -->
+            <div class="p-8">
+                <!-- Tab Navigation -->
+                <div class="bg-white rounded-lg shadow mb-6">
+                    <div class="border-b border-gray-200">
+                        <nav class="flex -mb-px">
+                            <button onclick="showTab('basic')" id="tab-basic" class="tab-active px-6 py-4 text-sm font-medium border-b-2 transition-colors">
+                                <i class="fas fa-star mr-2"></i>Basic Experts
+                            </button>
+                            <button onclick="showTab('advanced')" id="tab-advanced" class="px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 transition-colors">
+                                <i class="fas fa-graduation-cap mr-2"></i>Advanced Experts
+                            </button>
+                        </nav>
+                    </div>
+                    
+                    <!-- Basic Experts Table -->
+                    <div id="basic-content" class="p-6">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sort Order</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="basic-table-body" class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                                            <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                            <p class="mt-2">Loading experts...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Advanced Experts Table -->
+                    <div id="advanced-content" class="p-6 hidden">
+                        <div class="overflow-x-auto">
+                            <table class="min-w-full divide-y divide-gray-200">
+                                <thead class="bg-gray-50">
+                                    <tr>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Description</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Sort Order</th>
+                                        <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody id="advanced-table-body" class="bg-white divide-y divide-gray-200">
+                                    <tr>
+                                        <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                                            <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                            <p class="mt-2">Loading experts...</p>
+                                        </td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </main>
+    </div>
+    
+    <!-- Add/Edit Expert Modal -->
+    <div id="expertModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4">
+            <div class="flex items-center justify-between p-6 border-b">
+                <h3 class="text-xl font-semibold text-gray-800" id="modalTitle">Add New Expert</h3>
+                <button onclick="closeModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            
+            <form id="expertForm" class="p-6">
+                <input type="hidden" id="expertId">
+                <input type="hidden" id="expertCategory">
+                
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Expert Name <span class="text-red-500">*</span>
+                        </label>
+                        <input type="text" id="expertName" required
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               placeholder="e.g., Marketing Specialist">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Description
+                        </label>
+                        <textarea id="expertDescription" rows="3"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                  placeholder="Brief description of this expert option"></textarea>
+                    </div>
+                    
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Sort Order
+                        </label>
+                        <input type="number" id="expertSortOrder" value="0" min="0"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               placeholder="0">
+                        <p class="mt-1 text-xs text-gray-500">Lower numbers appear first</p>
+                    </div>
+                </div>
+                
+                <div class="mt-6 flex justify-end space-x-3">
+                    <button type="button" onclick="closeModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg hover:from-purple-700 hover:to-purple-800">
+                        <i class="fas fa-save mr-2"></i>
+                        Save Expert
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+    
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="modal fixed inset-0 bg-black bg-opacity-50 z-50 items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full mx-4">
+            <div class="p-6">
+                <div class="flex items-center justify-center w-12 h-12 mx-auto bg-red-100 rounded-full mb-4">
+                    <i class="fas fa-exclamation-triangle text-red-600 text-xl"></i>
+                </div>
+                <h3 class="text-lg font-semibold text-gray-800 text-center mb-2">Delete Expert Option</h3>
+                <p class="text-sm text-gray-600 text-center mb-6">Are you sure you want to delete this expert option? This action cannot be undone.</p>
+                
+                <div class="flex justify-center space-x-3">
+                    <button onclick="closeDeleteModal()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
+                        Cancel
+                    </button>
+                    <button onclick="confirmDelete()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                        <i class="fas fa-trash mr-2"></i>
+                        Delete
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Toast Container -->
+    <div id="toastContainer"></div>
+    
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+    
+    <script>
+        let currentTab = 'basic';
+        let experts = { basic: [], advanced: [] };
+        let deleteExpertId = null;
+        
+        async function loadExperts(category) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/expert-options?category=${category}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) throw new Error('Failed to load experts');
+                
+                const result = await response.json();
+                experts[category] = result.data || [];
+                
+                renderExperts(category);
+            } catch (error) {
+                console.error('Error loading experts:', error);
+                const tbody = document.getElementById(`${category}-table-body`);
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-8 text-center text-red-500">
+                            <i class="fas fa-exclamation-circle text-2xl"></i>
+                            <p class="mt-2">Error loading experts</p>
+                        </td>
+                    </tr>
+                `;
+            }
+        }
+        
+        function renderExperts(category) {
+            const tbody = document.getElementById(`${category}-table-body`);
+            const categoryExperts = experts[category];
+            
+            if (categoryExperts.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="5" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-robot text-4xl"></i>
+                            <p class="mt-2">No ${category} experts found</p>
+                            <button onclick="addExpert()" class="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                                <i class="fas fa-plus mr-2"></i>Add First Expert
+                            </button>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+            
+            tbody.innerHTML = categoryExperts.map(expert => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4">
+                        <div class="text-sm font-medium text-gray-900">${expert.name}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <div class="text-sm text-gray-600">${expert.description || '-'}</div>
+                    </td>
+                    <td class="px-6 py-4">
+                        <button onclick="toggleExpertStatus(${expert.id}, ${expert.is_active})" 
+                                class="px-3 py-1 text-xs font-semibold rounded-full ${expert.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                            ${expert.is_active ? 'Active' : 'Inactive'}
+                        </button>
+                    </td>
+                    <td class="px-6 py-4 text-sm text-gray-900">
+                        ${expert.sort_order}
+                    </td>
+                    <td class="px-6 py-4 text-sm font-medium space-x-2">
+                        <button onclick="editExpert(${expert.id})" class="text-blue-600 hover:text-blue-900">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteExpert(${expert.id})" class="text-red-600 hover:text-red-900">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+        }
+        
+        function showTab(tabName) {
+            currentTab = tabName;
+            
+            document.getElementById('tab-basic').classList.remove('tab-active');
+            document.getElementById('tab-advanced').classList.remove('tab-active');
+            document.getElementById(`tab-${tabName}`).classList.add('tab-active');
+            
+            document.getElementById('basic-content').classList.toggle('hidden', tabName !== 'basic');
+            document.getElementById('advanced-content').classList.toggle('hidden', tabName !== 'advanced');
+            
+            if (experts[tabName].length === 0) {
+                loadExperts(tabName);
+            }
+        }
+        
+        function addExpert() {
+            document.getElementById('modalTitle').textContent = 'Add New Expert';
+            document.getElementById('expertId').value = '';
+            document.getElementById('expertCategory').value = currentTab;
+            document.getElementById('expertName').value = '';
+            document.getElementById('expertDescription').value = '';
+            document.getElementById('expertSortOrder').value = '0';
+            document.getElementById('expertModal').classList.add('active');
+        }
+        
+        function editExpert(id) {
+            const expert = [...experts.basic, ...experts.advanced].find(e => e.id === id);
+            if (!expert) return;
+            
+            document.getElementById('modalTitle').textContent = 'Edit Expert';
+            document.getElementById('expertId').value = expert.id;
+            document.getElementById('expertCategory').value = expert.category;
+            document.getElementById('expertName').value = expert.name;
+            document.getElementById('expertDescription').value = expert.description || '';
+            document.getElementById('expertSortOrder').value = expert.sort_order;
+            document.getElementById('expertModal').classList.add('active');
+        }
+        
+        function closeModal() {
+            document.getElementById('expertModal').classList.remove('active');
+            document.getElementById('expertForm').reset();
+        }
+        
+        async function saveExpert(event) {
+            event.preventDefault();
+            
+            const id = document.getElementById('expertId').value;
+            const category = document.getElementById('expertCategory').value;
+            const name = document.getElementById('expertName').value;
+            const description = document.getElementById('expertDescription').value;
+            const sort_order = parseInt(document.getElementById('expertSortOrder').value);
+            
+            const data = { name, description, category, sort_order };
+            
+            try {
+                const token = localStorage.getItem('token');
+                const url = id ? getApiUrl(`/expert-options/${id}`) : getApiUrl('/expert-options');
+                const method = id ? 'PUT' : 'POST';
+                
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to save expert');
+                }
+                
+                showToast(id ? 'Expert updated successfully' : 'Expert created successfully', 'success');
+                closeModal();
+                loadExperts(category);
+            } catch (error) {
+                console.error('Error saving expert:', error);
+                showToast(error.message || 'Failed to save expert', 'error');
+            }
+        }
+        
+        function deleteExpert(id) {
+            deleteExpertId = id;
+            document.getElementById('deleteModal').classList.add('active');
+        }
+        
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.remove('active');
+            deleteExpertId = null;
+        }
+        
+        async function confirmDelete() {
+            if (!deleteExpertId) return;
+            
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/expert-options/${deleteExpertId}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to delete expert');
+                }
+                
+                showToast('Expert deleted successfully', 'success');
+                closeDeleteModal();
+                loadExperts('basic');
+                loadExperts('advanced');
+            } catch (error) {
+                console.error('Error deleting expert:', error);
+                showToast(error.message || 'Failed to delete expert', 'error');
+            }
+        }
+        
+        async function toggleExpertStatus(id, currentStatus) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/expert-options/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ is_active: !currentStatus })
+                });
+                
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.error || 'Failed to update status');
+                }
+                
+                showToast('Status updated successfully', 'success');
+                loadExperts('basic');
+                loadExperts('advanced');
+            } catch (error) {
+                console.error('Error toggling status:', error);
+                showToast(error.message || 'Failed to update status', 'error');
+            }
+        }
+        
+        function showToast(message, type = 'info') {
+            const toast = document.createElement('div');
+            toast.className = `toast ${type === 'success' ? 'bg-green-500' : type === 'error' ? 'bg-red-500' : 'bg-blue-500'} text-white px-6 py-4 rounded-lg shadow-lg`;
+            toast.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-3"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            
+            document.getElementById('toastContainer').appendChild(toast);
+            
+            setTimeout(() => {
+                toast.remove();
+            }, 3000);
+        }
+        
+        function logout() {
+            localStorage.removeItem('token');
+            window.location.href = '/login.html';
+        }
+        
+        document.getElementById('expertForm').addEventListener('submit', saveExpert);
+        
+        loadExperts('basic');
+    </script>
+    
+    <!-- Sidebar Component -->
+    <script src="/components/sidebar.js"></script>
+    <script>
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+        const userRole = user.role || 'admin';
+        const currentPage = 'admin-prompt-engineer';
+        
+        const sidebarHTML = createSidebar(userRole, currentPage);
+        document.body.insertAdjacentHTML('afterbegin', sidebarHTML);
+        
+        wrapPageContent(userRole);
+    </script>
+</body>
+</html>

@@ -80,6 +80,9 @@ function generateAdminMenu(currentPage) {
                     <a href="/admin/deployments.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-deployments' ? 'bg-purple-700' : ''}">
                         <i class="fas fa-rocket mr-2"></i>Deployments
                     </a>
+                    <a href="/admin/prompt-engineer.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-prompt-engineer' ? 'bg-purple-700' : ''}">
+                        <i class="fas fa-robot mr-2"></i>Prompt Engineer
+                    </a>
                     <a href="/admin/billing.html" class="block py-2 px-3 rounded hover:bg-purple-700 ${currentPage === 'admin-billing' ? 'bg-purple-700' : ''}">
                         <i class="fas fa-credit-card mr-2"></i>Billing
                     </a>
