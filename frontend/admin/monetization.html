@@ -34,6 +34,15 @@
         .tooltip::after {
             @apply content-[''] absolute top-full left-1/2 transform -translate-x-1/2 border-4 border-transparent border-t-gray-800;
         }
+        .status-badge-included {
+            @apply bg-green-100 text-green-800 border border-green-200;
+        }
+        .status-badge-unavailable {
+            @apply bg-red-100 text-red-800 border border-red-200;
+        }
+        .status-badge-upgradable {
+            @apply bg-orange-100 text-orange-800 border border-orange-200;
+        }
     </style>
 </head>
 <body class="bg-gray-100">
@@ -418,9 +427,9 @@
     
     <!-- Feature Configuration Modal -->
     <div id="featureModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
-        <div class="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-hidden">
+        <div class="bg-white rounded-lg max-w-5xl w-full max-h-[90vh] overflow-hidden">
             <div class="px-6 py-4 border-b border-gray-200 flex justify-between items-center">
-                <h3 class="text-lg font-semibold text-gray-900">Configure Package Features</h3>
+                <h3 class="text-lg font-semibold text-gray-900">Configure Package Modules & Features</h3>
                 <button onclick="closeFeatureModal()" class="text-gray-400 hover:text-gray-500">
                     <i class="fas fa-times text-xl"></i>
                 </button>
@@ -431,8 +440,24 @@
                     <!-- Package info will be populated here -->
                 </div>
                 
-                <div id="featureConfigList" class="space-y-4">
-                    <!-- Feature configurations will be populated here -->
+                <div class="mb-6">
+                    <h4 class="text-md font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-puzzle-piece mr-2 text-purple-600"></i>
+                        Modules
+                    </h4>
+                    <div id="moduleConfigList" class="space-y-3">
+                        <!-- Module configurations will be populated here -->
+                    </div>
+                </div>
+                
+                <div class="border-t pt-6">
+                    <h4 class="text-md font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-sliders-h mr-2 text-purple-600"></i>
+                        Features
+                    </h4>
+                    <div id="featureConfigList" class="space-y-4">
+                        <!-- Feature configurations will be populated here -->
+                    </div>
                 </div>
             </div>
             
@@ -987,20 +1012,33 @@
                 const pkg = packages.find(p => p.id === packageId);
                 if (!pkg) throw new Error('Package not found');
                 
-                const response = await fetch(`/api/packages/${packageId}/features`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
+                const [modulesResponse, packageResponse, featuresResponse] = await Promise.all([
+                    fetch('/api/modules?limit=100', {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    }),
+                    fetch(`/api/packages/${packageId}`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    }),
+                    fetch(`/api/packages/${packageId}/features`, {
+                        headers: { 'Authorization': `Bearer ${token}` }
+                    })
+                ]);
                 
-                if (!response.ok) throw new Error('Failed to load package features');
+                if (!modulesResponse.ok || !packageResponse.ok || !featuresResponse.ok) {
+                    throw new Error('Failed to load package data');
+                }
                 
-                const data = await response.json();
-                packageFeatures = data.data || {};
+                const modulesData = await modulesResponse.json();
+                const packageData = await packageResponse.json();
+                const featuresData = await featuresResponse.json();
+                
+                const allModules = modulesData.modules || [];
+                const packageModules = packageData.package?.modules || [];
+                const packageFeaturesGrouped = featuresData.features || {};
                 
                 document.getElementById('packageInfo').innerHTML = `
                     <h4 class="font-semibold text-gray-900 mb-2">${pkg.name} Package</h4>
-                    <p class="text-sm text-gray-600">${pkg.description || 'Configure feature settings for this package'}</p>
+                    <p class="text-sm text-gray-600">${pkg.description || 'Configure module and feature settings for this package'}</p>
                     <div class="mt-2 flex space-x-4 text-sm">
                         <span><strong>Monthly:</strong> ${pkg.price_monthly > 0 ? `$${pkg.price_monthly.toFixed(2)}` : '$0.00'}</span>
                         <span><strong>Yearly:</strong> ${pkg.price_yearly > 0 ? `$${pkg.price_yearly.toFixed(2)}` : '$0.00'}</span>
@@ -1008,40 +1046,95 @@
                     </div>
                 `;
                 
-                let featuresHTML = '';
-                const features = packageFeatures.features || [];
-                
-                const moduleGroups = {};
-                features.forEach(feature => {
-                    const moduleName = feature.module_name || 'Other';
-                    if (!moduleGroups[moduleName]) {
-                        moduleGroups[moduleName] = [];
-                    }
-                    moduleGroups[moduleName].push(feature);
-                });
-                
-                for (const [moduleName, moduleFeatures] of Object.entries(moduleGroups)) {
-                    featuresHTML += `
-                        <div class="border border-gray-200 rounded-lg p-4">
-                            <h5 class="font-semibold text-gray-800 mb-3">${moduleName}</h5>
-                            <div class="space-y-3">
-                                ${moduleFeatures.map(feature => renderFeatureConfig(feature)).join('')}
+                let modulesHTML = '';
+                allModules.forEach(module => {
+                    const packageModule = packageModules.find(pm => pm.id === module.id);
+                    const currentStatus = packageModule?.status || 'unavailable';
+                    const priceMonthly = module.price_monthly || 0;
+                    const priceYearly = module.price_yearly || 0;
+                    
+                    modulesHTML += `
+                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded-lg hover:bg-gray-100 transition-colors">
+                            <div class="flex items-center flex-1">
+                                <i class="${module.icon || 'fas fa-puzzle-piece'} text-purple-600 mr-3 text-lg"></i>
+                                <div class="flex-1">
+                                    <div class="font-medium text-gray-900">${module.name}</div>
+                                    <div class="text-xs text-gray-500">${module.description || ''}</div>
+                                    ${priceMonthly > 0 || priceYearly > 0 ? `
+                                        <div class="text-xs text-gray-600 mt-1">
+                                            ${priceMonthly > 0 ? `$${priceMonthly.toFixed(2)}/mo` : ''}
+                                            ${priceMonthly > 0 && priceYearly > 0 ? ' • ' : ''}
+                                            ${priceYearly > 0 ? `$${priceYearly.toFixed(2)}/yr` : ''}
+                                        </div>
+                                    ` : ''}
+                                </div>
+                            </div>
+                            <div class="ml-4">
+                                ${renderStatusDropdown(module.id, currentStatus, 'module')}
                             </div>
                         </div>
                     `;
+                });
+                
+                document.getElementById('moduleConfigList').innerHTML = modulesHTML || '<p class="text-center text-gray-500 py-4">No modules available</p>';
+                
+                let featuresHTML = '';
+                for (const [moduleSlug, moduleData] of Object.entries(packageFeaturesGrouped)) {
+                    const moduleFeatures = moduleData.features || [];
+                    
+                    if (moduleFeatures.length > 0) {
+                        featuresHTML += `
+                            <div class="border border-gray-200 rounded-lg p-4">
+                                <h5 class="font-semibold text-gray-800 mb-3">${moduleData.name}</h5>
+                                <div class="space-y-3">
+                                    ${moduleFeatures.map(feature => renderFeatureConfigWithStatus(feature, moduleSlug)).join('')}
+                                </div>
+                            </div>
+                        `;
+                    }
                 }
                 
-                document.getElementById('featureConfigList').innerHTML = featuresHTML || '<p class="text-center text-gray-500">No features available</p>';
+                document.getElementById('featureConfigList').innerHTML = featuresHTML || '<p class="text-center text-gray-500 py-4">No features configured</p>';
                 
                 document.getElementById('featureModal').classList.remove('hidden');
                 
             } catch (error) {
                 console.error('Error loading package features:', error);
-                showToast('Failed to load package features', 'error');
+                showToast('Failed to load package configuration', 'error');
             }
         }
         
-        // Render feature configuration based on type
+        // Render feature configuration with status dropdown
+        function renderFeatureConfigWithStatus(feature, moduleSlug) {
+            const value = feature.value !== null ? feature.value : (feature.default_value || null);
+            const currentStatus = feature.status || 'included';
+            const priceMonthly = feature.price_monthly || 0;
+            const priceYearly = feature.price_yearly || 0;
+            
+            return `
+                <div class="flex items-start justify-between p-3 bg-white border border-gray-200 rounded-lg">
+                    <div class="flex-1 mr-4">
+                        <div class="flex items-center mb-1">
+                            <i class="${getFeatureIcon(feature.type)} text-gray-400 mr-2 text-sm"></i>
+                            <span class="text-sm font-medium text-gray-900">${feature.name}</span>
+                        </div>
+                        ${feature.description ? `<p class="text-xs text-gray-500 ml-6">${feature.description}</p>` : ''}
+                        ${priceMonthly > 0 || priceYearly > 0 ? `
+                            <div class="text-xs text-gray-600 ml-6 mt-1">
+                                ${priceMonthly > 0 ? `$${priceMonthly.toFixed(2)}/mo` : ''}
+                                ${priceMonthly > 0 && priceYearly > 0 ? ' • ' : ''}
+                                ${priceYearly > 0 ? `$${priceYearly.toFixed(2)}/yr` : ''}
+                            </div>
+                        ` : ''}
+                    </div>
+                    <div class="flex-shrink-0">
+                        ${renderStatusDropdown(feature.id, currentStatus, 'feature', moduleSlug, feature.slug)}
+                    </div>
+                </div>
+            `;
+        }
+        
+        // Render feature configuration based on type (legacy, kept for compatibility)
         function renderFeatureConfig(feature) {
             const value = feature.value !== null ? feature.value : feature.default_value;
             
@@ -1135,56 +1228,86 @@
             if (!currentPackageId) return;
             
             try {
-                const featureValues = {};
+                const moduleStatuses = [];
+                const featuresByModule = {};
                 
-                document.querySelectorAll('.feature-input').forEach(input => {
-                    const featureId = input.dataset.featureId;
-                    const featureType = input.dataset.featureType;
+                document.querySelectorAll('select.status-select').forEach(select => {
+                    const itemType = select.dataset.itemType;
+                    const status = select.value;
                     
-                    if (featureType === 'boolean') {
-                        featureValues[featureId] = input.checked;
-                    } else if (featureType === 'numeric') {
-                        featureValues[featureId] = parseFloat(input.value) || 0;
-                    } else if (featureType === 'text') {
-                        featureValues[featureId] = input.value;
+                    if (itemType === 'module') {
+                        const moduleId = select.dataset.moduleId;
+                        if (moduleId && status !== 'unavailable') {
+                            moduleStatuses.push({
+                                module_id: moduleId,
+                                status: status
+                            });
+                        }
+                    } else if (itemType === 'feature') {
+                        const moduleSlug = select.dataset.moduleSlug;
+                        const featureSlug = select.dataset.featureSlug;
+                        
+                        if (moduleSlug && featureSlug) {
+                            if (!featuresByModule[moduleSlug]) {
+                                featuresByModule[moduleSlug] = {};
+                            }
+                            featuresByModule[moduleSlug][featureSlug] = {
+                                status: status
+                            };
+                        }
                     }
                 });
                 
-                const listFeatures = {};
-                document.querySelectorAll('.feature-input-list').forEach(checkbox => {
-                    const featureId = checkbox.dataset.featureId;
-                    const listValue = checkbox.dataset.listValue;
+                let moduleSaveSuccess = true;
+                let featureSaveSuccess = true;
+                
+                if (moduleStatuses.length > 0) {
+                    const moduleResponse = await fetch(`/api/packages/${currentPackageId}/modules`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ modules: moduleStatuses })
+                    });
                     
-                    if (!listFeatures[featureId]) {
-                        listFeatures[featureId] = [];
+                    if (!moduleResponse.ok) {
+                        console.error('Failed to update module status');
+                        moduleSaveSuccess = false;
                     }
+                }
+                
+                if (Object.keys(featuresByModule).length > 0) {
+                    const featureResponse = await fetch(`/api/packages/${currentPackageId}/features`, {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ features: featuresByModule })
+                    });
                     
-                    if (checkbox.checked) {
-                        listFeatures[featureId].push(listValue);
+                    if (!featureResponse.ok) {
+                        console.error('Failed to update feature status');
+                        featureSaveSuccess = false;
                     }
-                });
+                }
                 
-                Object.keys(listFeatures).forEach(featureId => {
-                    featureValues[featureId] = listFeatures[featureId];
-                });
-                
-                const response = await fetch(`/api/packages/${currentPackageId}/features`, {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({ features: featureValues })
-                });
-                
-                if (!response.ok) throw new Error('Failed to update package features');
-                
-                showToast('Package features updated successfully', 'success');
-                closeFeatureModal();
+                if (moduleSaveSuccess && featureSaveSuccess) {
+                    showToast('Package configuration updated successfully', 'success');
+                    closeFeatureModal();
+                    loadPackages();
+                } else if (moduleSaveSuccess) {
+                    showToast('Module status updated, but feature update failed', 'error');
+                } else if (featureSaveSuccess) {
+                    showToast('Feature status updated, but module update failed', 'error');
+                } else {
+                    showToast('Failed to update package configuration', 'error');
+                }
                 
             } catch (error) {
-                console.error('Error saving package features:', error);
-                showToast('Failed to save package features', 'error');
+                console.error('Error saving package configuration:', error);
+                showToast('Failed to save package configuration', 'error');
             }
         }
         
@@ -1237,6 +1360,76 @@
             if (type === 'boolean') return value ? 'true' : 'false';
             if (type === 'list' && Array.isArray(value)) return `[${value.length} items]`;
             return value.toString();
+        }
+        
+        function getStatusIcon(status) {
+            switch (status) {
+                case 'included': return 'fas fa-check-circle';
+                case 'unavailable': return 'fas fa-times-circle';
+                case 'upgradable': return 'fas fa-plus-circle';
+                default: return 'fas fa-circle';
+            }
+        }
+        
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'included': return 'status-badge-included';
+                case 'unavailable': return 'status-badge-unavailable';
+                case 'upgradable': return 'status-badge-upgradable';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+        
+        function getStatusTooltip(status) {
+            switch (status) {
+                case 'included': return 'Client gets this with the package';
+                case 'unavailable': return 'Not available in this package tier';
+                case 'upgradable': return 'Client can purchase as add-on for additional fee';
+                default: return '';
+            }
+        }
+        
+        function renderStatusDropdown(itemId, currentStatus, itemType = 'module', moduleSlug = '', featureSlug = '') {
+            const statusOptions = [
+                { value: 'included', label: 'Included', icon: 'fa-check-circle', color: 'text-green-600' },
+                { value: 'unavailable', label: 'Unavailable', icon: 'fa-times-circle', color: 'text-red-600' },
+                { value: 'upgradable', label: 'Upgradable', icon: 'fa-plus-circle', color: 'text-orange-600' }
+            ];
+            
+            return `
+                <div class="relative inline-block">
+                    <select 
+                        id="${itemType}_status_${itemId}" 
+                        data-${itemType}-id="${itemId}"
+                        data-item-type="${itemType}"
+                        ${itemType === 'feature' ? `data-module-slug="${moduleSlug}" data-feature-slug="${featureSlug}"` : ''}
+                        class="status-select appearance-none bg-white border border-gray-300 rounded-lg px-3 py-2 pr-8 text-sm font-medium focus:ring-2 focus:ring-purple-500 focus:border-purple-500 cursor-pointer"
+                        title="${getStatusTooltip(currentStatus || 'included')}">
+                        ${statusOptions.map(opt => `
+                            <option value="${opt.value}" ${(currentStatus || 'included') === opt.value ? 'selected' : ''}>
+                                ${opt.label}
+                            </option>
+                        `).join('')}
+                    </select>
+                    <div class="pointer-events-none absolute inset-y-0 right-0 flex items-center px-2 text-gray-700">
+                        <i class="fas fa-chevron-down text-xs"></i>
+                    </div>
+                </div>
+            `;
+        }
+        
+        function renderStatusBadge(status) {
+            const icon = getStatusIcon(status);
+            const badgeClass = getStatusBadgeClass(status);
+            const tooltip = getStatusTooltip(status);
+            const displayText = status ? status.charAt(0).toUpperCase() + status.slice(1) : 'Included';
+            
+            return `
+                <span class="feature-badge ${badgeClass} relative group" title="${tooltip}">
+                    <i class="${icon} mr-1"></i>
+                    ${displayText}
+                </span>
+            `;
         }
         
         // Show toast notification

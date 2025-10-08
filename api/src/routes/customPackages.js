@@ -142,9 +142,50 @@ router.get('/my-subscription', authenticate, async (req, res) => {
 router.get('/:subscriptionId', authenticate, validateUUID('subscriptionId'), verifySubscriptionOwnership, async (req, res) => {
     try {
         const { subscriptionId } = req.params;
+        const packageId = req.subscription.package_id;
         
-        // Get selected custom modules
-        const modulesResult = await query(`
+        // Get package modules with their status
+        const packageModulesResult = await query(`
+            SELECT 
+                pm.module_id,
+                pm.status,
+                m.name,
+                m.slug,
+                m.description,
+                m.icon,
+                m.price_monthly,
+                m.price_yearly,
+                m.is_active
+            FROM package_modules pm
+            JOIN modules m ON m.id = pm.module_id
+            WHERE pm.package_id = $1 AND m.is_active = true
+            ORDER BY m.name
+        `, [packageId]);
+        
+        // Get package features with their status
+        const packageFeaturesResult = await query(`
+            SELECT 
+                pf.feature_id,
+                pf.status,
+                pf.feature_value,
+                mf.name,
+                mf.slug,
+                mf.description,
+                mf.feature_type,
+                mf.price_monthly,
+                mf.price_yearly,
+                m.id as module_id,
+                m.name as module_name,
+                m.slug as module_slug
+            FROM package_features pf
+            JOIN module_features mf ON mf.id = pf.feature_id
+            JOIN modules m ON m.id = mf.module_id
+            WHERE pf.package_id = $1 AND mf.is_active = true
+            ORDER BY m.name, mf.name
+        `, [packageId]);
+        
+        // Get client's purchased custom modules
+        const customModulesResult = await query(`
             SELECT 
                 ccm.id,
                 ccm.module_id,
@@ -163,8 +204,8 @@ router.get('/:subscriptionId', authenticate, validateUUID('subscriptionId'), ver
             ORDER BY ccm.created_at
         `, [subscriptionId]);
         
-        // Get selected custom features
-        const featuresResult = await query(`
+        // Get client's purchased custom features
+        const customFeaturesResult = await query(`
             SELECT 
                 ccf.id,
                 ccf.feature_id,
@@ -193,14 +234,17 @@ router.get('/:subscriptionId', authenticate, validateUUID('subscriptionId'), ver
             configuration: {
                 subscription_id: subscriptionId,
                 package: {
+                    id: packageId,
                     is_customizable: req.subscription.is_customizable,
                     allow_module_selection: req.subscription.allow_module_selection,
                     allow_feature_selection: req.subscription.allow_feature_selection,
                     base_price_monthly: req.subscription.base_price_monthly,
                     base_price_yearly: req.subscription.base_price_yearly
                 },
-                custom_modules: modulesResult.rows,
-                custom_features: featuresResult.rows
+                package_modules: packageModulesResult.rows,
+                package_features: packageFeaturesResult.rows,
+                purchased_custom_modules: customModulesResult.rows,
+                purchased_custom_features: customFeaturesResult.rows
             }
         });
         
@@ -218,6 +262,7 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
     try {
         const { subscriptionId } = req.params;
         const { moduleId, billingCycle } = req.body;
+        const packageId = req.subscription.package_id;
         
         // Validate required fields
         if (!moduleId || !billingCycle) {
@@ -251,23 +296,46 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
             });
         }
         
-        // Get module details and current price
-        const moduleResult = await query(`
-            SELECT id, name, slug, price_monthly, price_yearly, is_active
-            FROM modules
-            WHERE id = $1
-        `, [moduleId]);
+        // Check module status in package
+        const packageModuleResult = await query(`
+            SELECT pm.status, m.name, m.slug, m.price_monthly, m.price_yearly, m.is_active
+            FROM package_modules pm
+            JOIN modules m ON m.id = pm.module_id
+            WHERE pm.package_id = $1 AND pm.module_id = $2
+        `, [packageId, moduleId]);
         
-        if (moduleResult.rows.length === 0) {
+        if (packageModuleResult.rows.length === 0) {
             return res.status(404).json({
-                error: 'Module not found',
-                message: 'The requested module does not exist'
+                error: 'Module not found in package',
+                message: 'This module is not part of your package'
             });
         }
         
-        const module = moduleResult.rows[0];
+        const moduleData = packageModuleResult.rows[0];
         
-        if (!module.is_active) {
+        // Validate module status - only 'upgradable' modules can be purchased
+        if (moduleData.status === 'included') {
+            return res.status(400).json({
+                error: 'Module already included',
+                message: 'This module is already included in your package'
+            });
+        }
+        
+        if (moduleData.status === 'unavailable') {
+            return res.status(400).json({
+                error: 'Module unavailable',
+                message: 'This module is not available for purchase with your package'
+            });
+        }
+        
+        if (moduleData.status !== 'upgradable') {
+            return res.status(400).json({
+                error: 'Invalid module status',
+                message: 'This module cannot be purchased'
+            });
+        }
+        
+        if (!moduleData.is_active) {
             return res.status(400).json({
                 error: 'Module not available',
                 message: 'This module is not currently available'
@@ -276,7 +344,7 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
         
         // Get price at selection
         const priceAtSelection = billingCycle === 'yearly' ? 
-            module.price_yearly : module.price_monthly;
+            moduleData.price_yearly : moduleData.price_monthly;
         
         if (priceAtSelection === null || priceAtSelection === undefined) {
             return res.status(400).json({
@@ -285,7 +353,7 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
             });
         }
         
-        // Check if module already added
+        // Check if module already purchased
         const existingModule = await query(`
             SELECT id FROM client_custom_modules
             WHERE subscription_id = $1 AND module_id = $2
@@ -293,8 +361,8 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
         
         if (existingModule.rows.length > 0) {
             return res.status(409).json({
-                error: 'Module already added',
-                message: 'This module has already been added to your custom package'
+                error: 'Module already purchased',
+                message: 'You have already purchased this module'
             });
         }
         
@@ -306,15 +374,15 @@ router.post('/:subscriptionId/modules', authenticate, validateUUID('subscription
             RETURNING *
         `, [subscriptionId, moduleId, billingCycle, priceAtSelection]);
         
-        logger.info(`Module ${module.slug} added to subscription ${subscriptionId}`);
+        logger.info(`Module ${moduleData.slug} added to subscription ${subscriptionId}`);
         
         res.status(201).json({
             success: true,
             message: 'Module added to custom package',
             module: {
                 ...result.rows[0],
-                name: module.name,
-                slug: module.slug
+                name: moduleData.name,
+                slug: moduleData.slug
             }
         });
         
@@ -372,6 +440,7 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
     try {
         const { subscriptionId } = req.params;
         const { featureId, billingCycle, featureValue } = req.body;
+        const packageId = req.subscription.package_id;
         
         // Validate required fields
         if (!featureId || !billingCycle) {
@@ -405,9 +474,11 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
             });
         }
         
-        // Get feature details and current price
-        const featureResult = await query(`
+        // Check feature status in package and get feature details
+        const packageFeatureResult = await query(`
             SELECT 
+                pf.status,
+                pf.feature_value as package_feature_value,
                 mf.id, 
                 mf.name, 
                 mf.slug, 
@@ -418,30 +489,83 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
                 m.id as module_id,
                 m.name as module_name,
                 m.slug as module_slug
-            FROM module_features mf
+            FROM package_features pf
+            JOIN module_features mf ON mf.id = pf.feature_id
             JOIN modules m ON m.id = mf.module_id
-            WHERE mf.id = $1
-        `, [featureId]);
+            WHERE pf.package_id = $1 AND pf.feature_id = $2
+        `, [packageId, featureId]);
         
-        if (featureResult.rows.length === 0) {
+        if (packageFeatureResult.rows.length === 0) {
             return res.status(404).json({
-                error: 'Feature not found',
-                message: 'The requested feature does not exist'
+                error: 'Feature not found in package',
+                message: 'This feature is not part of your package'
             });
         }
         
-        const feature = featureResult.rows[0];
+        const featureData = packageFeatureResult.rows[0];
         
-        if (!feature.is_active) {
+        // Validate feature status - only 'upgradable' features can be purchased
+        if (featureData.status === 'included') {
+            return res.status(400).json({
+                error: 'Feature already included',
+                message: 'This feature is already included in your package'
+            });
+        }
+        
+        if (featureData.status === 'unavailable') {
+            return res.status(400).json({
+                error: 'Feature unavailable',
+                message: 'This feature is not available for purchase with your package'
+            });
+        }
+        
+        if (featureData.status !== 'upgradable') {
+            return res.status(400).json({
+                error: 'Invalid feature status',
+                message: 'This feature cannot be purchased'
+            });
+        }
+        
+        if (!featureData.is_active) {
             return res.status(400).json({
                 error: 'Feature not available',
                 message: 'This feature is not currently available'
             });
         }
         
+        // Check if parent module is accessible
+        // Parent module must be either 'included' in package OR already purchased
+        const moduleAccessResult = await query(`
+            SELECT 
+                pm.status as package_module_status,
+                ccm.id as purchased_module_id
+            FROM modules m
+            LEFT JOIN package_modules pm ON pm.module_id = m.id AND pm.package_id = $1
+            LEFT JOIN client_custom_modules ccm ON ccm.module_id = m.id AND ccm.subscription_id = $2
+            WHERE m.id = $3
+        `, [packageId, subscriptionId, featureData.module_id]);
+        
+        if (moduleAccessResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Parent module not found',
+                message: 'The parent module for this feature does not exist'
+            });
+        }
+        
+        const moduleAccess = moduleAccessResult.rows[0];
+        const hasIncludedModule = moduleAccess.package_module_status === 'included';
+        const hasPurchasedModule = moduleAccess.purchased_module_id !== null;
+        
+        if (!hasIncludedModule && !hasPurchasedModule) {
+            return res.status(403).json({
+                error: 'Parent module not accessible',
+                message: `You must have access to the '${featureData.module_name}' module before purchasing this feature. The module is either not included in your package or not yet purchased.`
+            });
+        }
+        
         // Get price at selection
         const priceAtSelection = billingCycle === 'yearly' ? 
-            feature.price_yearly : feature.price_monthly;
+            featureData.price_yearly : featureData.price_monthly;
         
         if (priceAtSelection === null || priceAtSelection === undefined) {
             return res.status(400).json({
@@ -450,7 +574,7 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
             });
         }
         
-        // Check if feature already added
+        // Check if feature already purchased
         const existingFeature = await query(`
             SELECT id FROM client_custom_features
             WHERE subscription_id = $1 AND feature_id = $2
@@ -458,8 +582,8 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
         
         if (existingFeature.rows.length > 0) {
             return res.status(409).json({
-                error: 'Feature already added',
-                message: 'This feature has already been added to your custom package'
+                error: 'Feature already purchased',
+                message: 'You have already purchased this feature'
             });
         }
         
@@ -477,17 +601,17 @@ router.post('/:subscriptionId/features', authenticate, validateUUID('subscriptio
             featureValue ? JSON.stringify(featureValue) : null
         ]);
         
-        logger.info(`Feature ${feature.slug} added to subscription ${subscriptionId}`);
+        logger.info(`Feature ${featureData.slug} added to subscription ${subscriptionId}`);
         
         res.status(201).json({
             success: true,
             message: 'Feature added to custom package',
             feature: {
                 ...result.rows[0],
-                name: feature.name,
-                slug: feature.slug,
-                module_name: feature.module_name,
-                module_slug: feature.module_slug
+                name: featureData.name,
+                slug: featureData.slug,
+                module_name: featureData.module_name,
+                module_slug: featureData.module_slug
             }
         });
         
@@ -545,6 +669,7 @@ router.get('/:subscriptionId/pricing', authenticate, validateUUID('subscriptionI
     try {
         const { subscriptionId } = req.params;
         const { billingCycle = 'monthly' } = req.query;
+        const packageId = req.subscription.package_id;
         
         // Validate billing cycle
         if (!['monthly', 'yearly'].includes(billingCycle)) {
@@ -554,43 +679,52 @@ router.get('/:subscriptionId/pricing', authenticate, validateUUID('subscriptionI
             });
         }
         
+        const priceField = billingCycle === 'yearly' ? 'price_yearly' : 'price_monthly';
+        
         // Get base package price
         const basePrice = billingCycle === 'yearly' ? 
             req.subscription.base_price_yearly || req.subscription.price_yearly || 0 :
             req.subscription.base_price_monthly || req.subscription.price_monthly || 0;
         
-        // Calculate total module prices
-        const modulesResult = await query(`
+        // Get included modules (status = 'included') with prices
+        const includedModulesResult = await query(`
             SELECT 
-                SUM(CASE 
-                    WHEN billing_cycle = $2 THEN price_at_selection
-                    ELSE 0
-                END) as total_module_price
-            FROM client_custom_modules
-            WHERE subscription_id = $1
-        `, [subscriptionId, billingCycle]);
+                m.id,
+                m.name,
+                m.slug,
+                m.${priceField} as price
+            FROM package_modules pm
+            JOIN modules m ON m.id = pm.module_id
+            WHERE pm.package_id = $1 AND pm.status = 'included' AND m.is_active = true
+            ORDER BY m.name
+        `, [packageId]);
         
-        const totalModulePrice = parseFloat(modulesResult.rows[0].total_module_price) || 0;
+        const includedModulesPrice = includedModulesResult.rows.reduce((sum, m) => 
+            sum + (parseFloat(m.price) || 0), 0);
         
-        // Calculate total feature prices
-        const featuresResult = await query(`
+        // Get included features (status = 'included') with prices
+        const includedFeaturesResult = await query(`
             SELECT 
-                SUM(CASE 
-                    WHEN billing_cycle = $2 THEN price_at_selection
-                    ELSE 0
-                END) as total_feature_price
-            FROM client_custom_features
-            WHERE subscription_id = $1
-        `, [subscriptionId, billingCycle]);
+                mf.id,
+                mf.name,
+                mf.slug,
+                mf.${priceField} as price,
+                m.name as module_name,
+                m.slug as module_slug
+            FROM package_features pf
+            JOIN module_features mf ON mf.id = pf.feature_id
+            JOIN modules m ON m.id = mf.module_id
+            WHERE pf.package_id = $1 AND pf.status = 'included' AND mf.is_active = true
+            ORDER BY m.name, mf.name
+        `, [packageId]);
         
-        const totalFeaturePrice = parseFloat(featuresResult.rows[0].total_feature_price) || 0;
+        const includedFeaturesPrice = includedFeaturesResult.rows.reduce((sum, f) => 
+            sum + (parseFloat(f.price) || 0), 0);
         
-        // Calculate total price
-        const totalPrice = basePrice + totalModulePrice + totalFeaturePrice;
-        
-        // Get itemized breakdown
-        const modules = await query(`
+        // Get purchased custom modules
+        const purchasedModulesResult = await query(`
             SELECT 
+                m.id,
                 m.name,
                 m.slug,
                 ccm.price_at_selection,
@@ -601,13 +735,20 @@ router.get('/:subscriptionId/pricing', authenticate, validateUUID('subscriptionI
             ORDER BY m.name
         `, [subscriptionId]);
         
-        const features = await query(`
+        const purchasedModulesPrice = purchasedModulesResult.rows
+            .filter(m => m.billing_cycle === billingCycle)
+            .reduce((sum, m) => sum + (parseFloat(m.price_at_selection) || 0), 0);
+        
+        // Get purchased custom features
+        const purchasedFeaturesResult = await query(`
             SELECT 
+                mf.id,
                 mf.name,
                 mf.slug,
-                m.name as module_name,
                 ccf.price_at_selection,
-                ccf.billing_cycle
+                ccf.billing_cycle,
+                m.name as module_name,
+                m.slug as module_slug
             FROM client_custom_features ccf
             JOIN module_features mf ON mf.id = ccf.feature_id
             JOIN modules m ON m.id = mf.module_id
@@ -615,31 +756,62 @@ router.get('/:subscriptionId/pricing', authenticate, validateUUID('subscriptionI
             ORDER BY m.name, mf.name
         `, [subscriptionId]);
         
+        const purchasedFeaturesPrice = purchasedFeaturesResult.rows
+            .filter(f => f.billing_cycle === billingCycle)
+            .reduce((sum, f) => sum + (parseFloat(f.price_at_selection) || 0), 0);
+        
+        // Calculate total price
+        const totalPrice = parseFloat(basePrice) + includedModulesPrice + includedFeaturesPrice + 
+                          purchasedModulesPrice + purchasedFeaturesPrice;
+        
         res.json({
             success: true,
             pricing: {
                 billing_cycle: billingCycle,
                 base_package_price: parseFloat(basePrice),
-                total_module_price: totalModulePrice,
-                total_feature_price: totalFeaturePrice,
+                included_modules_price: includedModulesPrice,
+                included_features_price: includedFeaturesPrice,
+                purchased_modules_price: purchasedModulesPrice,
+                purchased_features_price: purchasedFeaturesPrice,
                 total_price: totalPrice,
                 breakdown: {
                     base_package: {
                         name: 'Base Package',
                         price: parseFloat(basePrice)
                     },
-                    modules: modules.rows.map(m => ({
+                    included_modules: includedModulesResult.rows.map(m => ({
+                        id: m.id,
                         name: m.name,
                         slug: m.slug,
-                        price: parseFloat(m.price_at_selection),
-                        billing_cycle: m.billing_cycle
+                        price: parseFloat(m.price) || 0,
+                        type: 'included'
                     })),
-                    features: features.rows.map(f => ({
+                    included_features: includedFeaturesResult.rows.map(f => ({
+                        id: f.id,
                         name: f.name,
                         slug: f.slug,
                         module_name: f.module_name,
-                        price: parseFloat(f.price_at_selection),
-                        billing_cycle: f.billing_cycle
+                        module_slug: f.module_slug,
+                        price: parseFloat(f.price) || 0,
+                        type: 'included'
+                    })),
+                    purchased_modules: purchasedModulesResult.rows.map(m => ({
+                        id: m.id,
+                        name: m.name,
+                        slug: m.slug,
+                        price: parseFloat(m.price_at_selection) || 0,
+                        billing_cycle: m.billing_cycle,
+                        type: 'purchased'
+                    })),
+                    purchased_features: purchasedFeaturesResult.rows.map(f => ({
+                        id: f.id,
+                        name: f.name,
+                        slug: f.slug,
+                        module_name: f.module_name,
+                        module_slug: f.module_slug,
+                        price: parseFloat(f.price_at_selection) || 0,
+                        billing_cycle: f.billing_cycle,
+                        type: 'purchased'
                     }))
                 }
             }
@@ -650,6 +822,120 @@ router.get('/:subscriptionId/pricing', authenticate, validateUUID('subscriptionI
         res.status(500).json({
             error: 'Failed to calculate pricing',
             message: 'Could not calculate custom package pricing'
+        });
+    }
+});
+
+// GET /api/custom-packages/:subscriptionId/available - Get available upgradable items
+router.get('/:subscriptionId/available', authenticate, validateUUID('subscriptionId'), verifySubscriptionOwnership, async (req, res) => {
+    try {
+        const { subscriptionId } = req.params;
+        const packageId = req.subscription.package_id;
+        
+        // Get upgradable modules (status = 'upgradable')
+        const upgradableModulesResult = await query(`
+            SELECT 
+                pm.module_id,
+                pm.status,
+                m.name,
+                m.slug,
+                m.description,
+                m.icon,
+                m.price_monthly,
+                m.price_yearly,
+                m.is_active
+            FROM package_modules pm
+            JOIN modules m ON m.id = pm.module_id
+            WHERE pm.package_id = $1 
+                AND pm.status = 'upgradable' 
+                AND m.is_active = true
+            ORDER BY m.name
+        `, [packageId]);
+        
+        // Get modules that are included in the package (for checking feature accessibility)
+        const includedModulesResult = await query(`
+            SELECT pm.module_id
+            FROM package_modules pm
+            WHERE pm.package_id = $1 AND pm.status = 'included'
+        `, [packageId]);
+        
+        const includedModuleIds = includedModulesResult.rows.map(row => row.module_id);
+        
+        // Get modules that have been purchased by the client
+        const purchasedModulesResult = await query(`
+            SELECT ccm.module_id
+            FROM client_custom_modules ccm
+            WHERE ccm.subscription_id = $1
+        `, [subscriptionId]);
+        
+        const purchasedModuleIds = purchasedModulesResult.rows.map(row => row.module_id);
+        
+        // Combine included and purchased module IDs for checking feature accessibility
+        const accessibleModuleIds = [...new Set([...includedModuleIds, ...purchasedModuleIds])];
+        
+        // Get upgradable features where parent module is accessible
+        const upgradableFeaturesResult = await query(`
+            SELECT 
+                pf.feature_id,
+                pf.status,
+                pf.feature_value,
+                mf.name,
+                mf.slug,
+                mf.description,
+                mf.feature_type,
+                mf.price_monthly,
+                mf.price_yearly,
+                m.id as module_id,
+                m.name as module_name,
+                m.slug as module_slug
+            FROM package_features pf
+            JOIN module_features mf ON mf.id = pf.feature_id
+            JOIN modules m ON m.id = mf.module_id
+            WHERE pf.package_id = $1 
+                AND pf.status = 'upgradable' 
+                AND mf.is_active = true
+            ORDER BY m.name, mf.name
+        `, [packageId]);
+        
+        // Filter features to only include those with accessible parent modules
+        const accessibleUpgradableFeatures = upgradableFeaturesResult.rows.filter(feature => 
+            accessibleModuleIds.includes(feature.module_id)
+        );
+        
+        res.json({
+            success: true,
+            available: {
+                modules: upgradableModulesResult.rows.map(m => ({
+                    module_id: m.module_id,
+                    name: m.name,
+                    slug: m.slug,
+                    description: m.description,
+                    icon: m.icon,
+                    price_monthly: parseFloat(m.price_monthly) || 0,
+                    price_yearly: parseFloat(m.price_yearly) || 0,
+                    status: m.status
+                })),
+                features: accessibleUpgradableFeatures.map(f => ({
+                    feature_id: f.feature_id,
+                    name: f.name,
+                    slug: f.slug,
+                    description: f.description,
+                    feature_type: f.feature_type,
+                    price_monthly: parseFloat(f.price_monthly) || 0,
+                    price_yearly: parseFloat(f.price_yearly) || 0,
+                    module_id: f.module_id,
+                    module_name: f.module_name,
+                    module_slug: f.module_slug,
+                    status: f.status
+                }))
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Get available upgradable items error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve available items',
+            message: 'Could not load available upgradable items'
         });
     }
 });

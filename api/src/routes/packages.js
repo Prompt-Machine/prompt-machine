@@ -86,7 +86,8 @@ router.get('/', async (req, res) => {
                         m.icon,
                         m.price_monthly,
                         m.price_yearly,
-                        pm.is_enabled
+                        pm.is_enabled,
+                        pm.status
                     FROM package_modules pm
                     JOIN modules m ON m.id = pm.module_id
                     WHERE pm.package_id = $1 AND m.is_active = true
@@ -105,7 +106,8 @@ router.get('/', async (req, res) => {
                         mf.feature_type,
                         mf.price_monthly,
                         mf.price_yearly,
-                        pf.feature_value
+                        pf.feature_value,
+                        pf.status
                     FROM package_features pf
                     JOIN module_features mf ON mf.id = pf.feature_id
                     JOIN modules m ON m.id = mf.module_id
@@ -171,7 +173,8 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 m.version,
                 m.price_monthly,
                 m.price_yearly,
-                pm.is_enabled
+                pm.is_enabled,
+                pm.status
             FROM package_modules pm
             JOIN modules m ON m.id = pm.module_id
             WHERE pm.package_id = $1 AND m.is_active = true
@@ -194,6 +197,7 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 mf.price_monthly,
                 mf.price_yearly,
                 pf.feature_value,
+                pf.status,
                 mf.settings
             FROM package_features pf
             JOIN module_features mf ON mf.id = pf.feature_id
@@ -223,6 +227,7 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 description: feature.feature_description,
                 type: feature.feature_type,
                 value: feature.feature_value,
+                status: feature.status,
                 price_monthly: feature.price_monthly,
                 price_yearly: feature.price_yearly
             };
@@ -234,6 +239,7 @@ router.get('/:id', validateUUID('id'), async (req, res) => {
                 feature_name: feature.feature_name,
                 feature_type: feature.feature_type,
                 feature_value: feature.feature_value,
+                status: feature.status,
                 price_monthly: feature.price_monthly,
                 price_yearly: feature.price_yearly
             });
@@ -322,11 +328,14 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
             const pkg = packageResult.rows[0];
             
             // Add modules to package
-            for (let moduleId of modules) {
+            for (let moduleData of modules) {
+                const moduleId = typeof moduleData === 'object' ? moduleData.module_id : moduleData;
+                const status = typeof moduleData === 'object' && moduleData.status ? moduleData.status : 'included';
+                
                 await client.query(`
-                    INSERT INTO package_modules (package_id, module_id, is_enabled)
-                    VALUES ($1, $2, true)
-                `, [pkg.id, moduleId]);
+                    INSERT INTO package_modules (package_id, module_id, is_enabled, status)
+                    VALUES ($1, $2, true, $3)
+                `, [pkg.id, moduleId, status]);
             }
             
             // Add features to package
@@ -341,7 +350,7 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
                     const moduleId = moduleResult.rows[0].id;
                     
                     // Add each feature
-                    for (let [featureSlug, featureValue] of Object.entries(moduleFeatures)) {
+                    for (let [featureSlug, featureData] of Object.entries(moduleFeatures)) {
                         // Get feature ID
                         const featureResult = await client.query(
                             'SELECT id FROM module_features WHERE module_id = $1 AND slug = $2',
@@ -349,10 +358,20 @@ router.post('/', authenticate, authorize('admin'), async (req, res) => {
                         );
                         
                         if (featureResult.rows.length > 0) {
+                            // Support both old format (direct value) and new format (object with value and status)
+                            let featureValue, status;
+                            if (typeof featureData === 'object' && featureData !== null && !Array.isArray(featureData) && (featureData.value !== undefined || featureData.status !== undefined)) {
+                                featureValue = featureData.value !== undefined ? featureData.value : featureData;
+                                status = featureData.status || 'included';
+                            } else {
+                                featureValue = featureData;
+                                status = 'included';
+                            }
+                            
                             await client.query(`
-                                INSERT INTO package_features (package_id, feature_id, feature_value)
-                                VALUES ($1, $2, $3)
-                            `, [pkg.id, featureResult.rows[0].id, JSON.stringify(featureValue)]);
+                                INSERT INTO package_features (package_id, feature_id, feature_value, status)
+                                VALUES ($1, $2, $3, $4)
+                            `, [pkg.id, featureResult.rows[0].id, JSON.stringify(featureValue), status]);
                         }
                     }
                 }
@@ -617,7 +636,8 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                 mf.feature_type,
                 mf.price_monthly,
                 mf.price_yearly,
-                pf.feature_value
+                pf.feature_value,
+                pf.status
             FROM package_features pf
             JOIN module_features mf ON mf.id = pf.feature_id
             JOIN modules m ON m.id = mf.module_id
@@ -650,6 +670,7 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                     description: row.feature_description,
                     type: row.feature_type,
                     value: row.feature_value,
+                    status: row.status,
                     price_monthly: row.price_monthly,
                     price_yearly: row.price_yearly
                 });
@@ -666,6 +687,7 @@ router.get('/:id/features', validateUUID('id'), async (req, res) => {
                 feature_description: row.feature_description,
                 feature_type: row.feature_type,
                 feature_value: row.feature_value,
+                status: row.status,
                 price_monthly: row.price_monthly,
                 price_yearly: row.price_yearly
             }));
@@ -752,7 +774,7 @@ router.put('/:id/features', authenticate, authorize('admin'), validateUUID('id')
                     }
                     
                     // Add each feature
-                    for (let [featureSlug, featureValue] of Object.entries(moduleFeatures)) {
+                    for (let [featureSlug, featureData] of Object.entries(moduleFeatures)) {
                         // Get feature ID
                         const featureResult = await client.query(
                             'SELECT id FROM module_features WHERE module_id = $1 AND slug = $2 AND is_active = true',
@@ -760,12 +782,22 @@ router.put('/:id/features', authenticate, authorize('admin'), validateUUID('id')
                         );
                         
                         if (featureResult.rows.length > 0) {
+                            // Support both old format (direct value) and new format (object with value and status)
+                            let featureValue, status;
+                            if (typeof featureData === 'object' && featureData !== null && !Array.isArray(featureData) && (featureData.value !== undefined || featureData.status !== undefined)) {
+                                featureValue = featureData.value !== undefined ? featureData.value : featureData;
+                                status = featureData.status || 'included';
+                            } else {
+                                featureValue = featureData;
+                                status = 'included';
+                            }
+                            
                             await client.query(`
-                                INSERT INTO package_features (package_id, feature_id, feature_value)
-                                VALUES ($1, $2, $3)
+                                INSERT INTO package_features (package_id, feature_id, feature_value, status)
+                                VALUES ($1, $2, $3, $4)
                                 ON CONFLICT (package_id, feature_id) 
-                                DO UPDATE SET feature_value = $3
-                            `, [id, featureResult.rows[0].id, JSON.stringify(featureValue)]);
+                                DO UPDATE SET feature_value = $3, status = $4
+                            `, [id, featureResult.rows[0].id, JSON.stringify(featureValue), status]);
                         }
                     }
                 }
@@ -782,6 +814,97 @@ router.put('/:id/features', authenticate, authorize('admin'), validateUUID('id')
         res.status(500).json({
             error: 'Failed to update features',
             message: 'Could not update package features'
+        });
+    }
+});
+
+// PUT /api/packages/:id/modules - Update package modules status (admin only)
+router.put('/:id/modules', authenticate, authorize('admin'), validateUUID('id'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { modules } = req.body;
+        
+        if (!modules || !Array.isArray(modules)) {
+            return res.status(400).json({
+                error: 'Invalid modules data',
+                message: 'Modules must be provided as an array of objects with module_id and status'
+            });
+        }
+        
+        // Verify package exists
+        const packageResult = await query(
+            'SELECT id, name FROM monetization_packages WHERE id = $1',
+            [id]
+        );
+        
+        if (packageResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Package not found',
+                message: 'The requested package does not exist'
+            });
+        }
+        
+        const pkg = packageResult.rows[0];
+        
+        // Update modules status in transaction
+        await transaction(async (client) => {
+            for (let moduleData of modules) {
+                const { module_id, status = 'included' } = moduleData;
+                
+                if (!module_id) {
+                    continue; // Skip invalid entries
+                }
+                
+                // Validate status value
+                const validStatuses = ['included', 'unavailable', 'upgradable'];
+                if (!validStatuses.includes(status)) {
+                    throw new Error(`Invalid status value: ${status}. Must be one of: ${validStatuses.join(', ')}`);
+                }
+                
+                // Update or insert module status
+                await client.query(`
+                    INSERT INTO package_modules (package_id, module_id, is_enabled, status)
+                    VALUES ($1, $2, true, $3)
+                    ON CONFLICT (package_id, module_id) 
+                    DO UPDATE SET status = $3
+                `, [id, module_id, status]);
+            }
+        });
+        
+        // Get updated package with modules
+        const modulesResult = await query(`
+            SELECT 
+                m.id,
+                m.name,
+                m.slug,
+                m.description,
+                m.icon,
+                m.version,
+                m.price_monthly,
+                m.price_yearly,
+                pm.is_enabled,
+                pm.status
+            FROM package_modules pm
+            JOIN modules m ON m.id = pm.module_id
+            WHERE pm.package_id = $1 AND m.is_active = true
+            ORDER BY m.name
+        `, [id]);
+        
+        res.json({
+            success: true,
+            message: `Modules status updated successfully for package "${pkg.name}"`,
+            package: {
+                id: pkg.id,
+                name: pkg.name,
+                modules: modulesResult.rows
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Update package modules error:', error);
+        res.status(500).json({
+            error: 'Failed to update modules',
+            message: error.message || 'Could not update package modules'
         });
     }
 });

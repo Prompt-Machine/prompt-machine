@@ -30,6 +30,18 @@
         .loading-overlay {
             background: rgba(255, 255, 255, 0.9);
         }
+        .badge-included {
+            background-color: #dcfce7;
+            color: #166534;
+        }
+        .badge-purchased {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+        .badge-upgradable {
+            background-color: #fed7aa;
+            color: #9a3412;
+        }
     </style>
 </head>
 <body class="bg-gray-50">
@@ -125,31 +137,89 @@
                         </div>
                     </div>
 
-                    <!-- Module Selection -->
-                    <div id="moduleSection" class="bg-white shadow rounded-lg p-6 hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <h2 class="text-xl font-semibold text-gray-900">
-                                <i class="fas fa-puzzle-piece text-purple-600 mr-2"></i>Additional Modules
-                            </h2>
-                            <span class="text-sm text-gray-500" id="moduleCount">0 modules available</span>
+                    <!-- Module Sections -->
+                    <div id="moduleSections" class="space-y-6">
+                        <!-- Included Modules -->
+                        <div id="includedModulesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-check-circle text-green-600 mr-2"></i>Included Modules
+                                </h2>
+                                <span class="text-sm text-gray-500" id="includedModuleCount">0 modules</span>
+                            </div>
+                            <div id="includedModulesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Included modules will be loaded here -->
+                            </div>
                         </div>
-                        <p class="text-gray-600 mb-4">Select additional modules to enhance your package</p>
-                        <div id="modulesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
-                            <!-- Modules will be loaded here -->
+
+                        <!-- Purchased Modules -->
+                        <div id="purchasedModulesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-shopping-cart text-blue-600 mr-2"></i>Your Purchased Modules
+                                </h2>
+                                <span class="text-sm text-gray-500" id="purchasedModuleCount">0 modules</span>
+                            </div>
+                            <div id="purchasedModulesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Purchased modules will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Available Module Upgrades -->
+                        <div id="upgradableModulesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-puzzle-piece text-orange-600 mr-2"></i>Available Module Upgrades
+                                </h2>
+                                <span class="text-sm text-gray-500" id="upgradableModuleCount">0 modules</span>
+                            </div>
+                            <p class="text-gray-600 mb-4">Select modules to add to your package</p>
+                            <div id="upgradableModulesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                                <!-- Upgradable modules will be loaded here -->
+                            </div>
                         </div>
                     </div>
 
-                    <!-- Feature Selection -->
-                    <div id="featureSection" class="bg-white shadow rounded-lg p-6 hidden">
-                        <div class="flex items-center justify-between mb-4">
-                            <h2 class="text-xl font-semibold text-gray-900">
-                                <i class="fas fa-sliders-h text-purple-600 mr-2"></i>Additional Features
-                            </h2>
-                            <span class="text-sm text-gray-500" id="featureCount">0 features available</span>
+                    <!-- Feature Sections -->
+                    <div id="featureSections" class="space-y-6">
+                        <!-- Included Features -->
+                        <div id="includedFeaturesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-check-circle text-green-600 mr-2"></i>Included Features
+                                </h2>
+                                <span class="text-sm text-gray-500" id="includedFeatureCount">0 features</span>
+                            </div>
+                            <div id="includedFeaturesList" class="space-y-4">
+                                <!-- Included features will be loaded here -->
+                            </div>
                         </div>
-                        <p class="text-gray-600 mb-4">Select individual features organized by module</p>
-                        <div id="featuresList" class="space-y-6">
-                            <!-- Features will be loaded here -->
+
+                        <!-- Purchased Features -->
+                        <div id="purchasedFeaturesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-shopping-cart text-blue-600 mr-2"></i>Your Purchased Features
+                                </h2>
+                                <span class="text-sm text-gray-500" id="purchasedFeatureCount">0 features</span>
+                            </div>
+                            <div id="purchasedFeaturesList" class="space-y-4">
+                                <!-- Purchased features will be loaded here -->
+                            </div>
+                        </div>
+
+                        <!-- Available Feature Upgrades -->
+                        <div id="upgradableFeaturesSection" class="bg-white shadow rounded-lg p-6 hidden">
+                            <div class="flex items-center justify-between mb-4">
+                                <h2 class="text-xl font-semibold text-gray-900">
+                                    <i class="fas fa-sliders-h text-orange-600 mr-2"></i>Available Feature Upgrades
+                                </h2>
+                                <span class="text-sm text-gray-500" id="upgradableFeatureCount">0 features</span>
+                            </div>
+                            <p class="text-gray-600 mb-4">Select features to add to your package</p>
+                            <div id="upgradableFeaturesList" class="space-y-4">
+                                <!-- Upgradable features will be loaded here -->
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -168,18 +238,42 @@
                             </div>
                             
                             <div class="flex justify-between text-gray-700">
-                                <span>Modules (<span id="summaryModuleCount">0</span>)</span>
-                                <span class="font-semibold">$<span id="summaryModulePrice">0.00</span></span>
+                                <span class="text-sm">Included Modules (<span id="summaryIncludedModuleCount">0</span>)</span>
+                                <span class="text-sm font-semibold">$<span id="summaryIncludedModulePrice">0.00</span></span>
                             </div>
                             
                             <div class="flex justify-between text-gray-700">
-                                <span>Features (<span id="summaryFeatureCount">0</span>)</span>
-                                <span class="font-semibold">$<span id="summaryFeaturePrice">0.00</span></span>
+                                <span class="text-sm">Included Features (<span id="summaryIncludedFeatureCount">0</span>)</span>
+                                <span class="text-sm font-semibold">$<span id="summaryIncludedFeaturePrice">0.00</span></span>
+                            </div>
+
+                            <div class="border-t pt-2"></div>
+                            
+                            <div class="flex justify-between text-blue-700">
+                                <span>Purchased Modules (<span id="summaryPurchasedModuleCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summaryPurchasedModulePrice">0.00</span></span>
+                            </div>
+                            
+                            <div class="flex justify-between text-blue-700">
+                                <span>Purchased Features (<span id="summaryPurchasedFeatureCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summaryPurchasedFeaturePrice">0.00</span></span>
+                            </div>
+
+                            <div class="border-t pt-2"></div>
+                            
+                            <div class="flex justify-between text-orange-700">
+                                <span>Selected Upgrade Modules (<span id="summarySelectedModuleCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summarySelectedModulePrice">0.00</span></span>
+                            </div>
+                            
+                            <div class="flex justify-between text-orange-700">
+                                <span>Selected Upgrade Features (<span id="summarySelectedFeatureCount">0</span>)</span>
+                                <span class="font-semibold">$<span id="summarySelectedFeaturePrice">0.00</span></span>
                             </div>
                             
                             <div class="border-t pt-3">
                                 <div class="flex justify-between items-center">
-                                    <span class="text-lg font-bold text-gray-900">Total</span>
+                                    <span class="text-lg font-bold text-gray-900">Grand Total</span>
                                     <div class="text-right">
                                         <span class="text-2xl font-bold text-purple-600">
                                             $<span id="summaryTotal">0.00</span>
@@ -190,7 +284,7 @@
                             </div>
                         </div>
 
-                        <button id="saveBtn" onclick="saveCustomPackage()" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-semibold">
+                        <button id="saveBtn" onclick="saveCustomPackage()" class="w-full bg-purple-600 text-white py-3 rounded-lg hover:bg-purple-700 transition font-semibold disabled:bg-gray-400 disabled:cursor-not-allowed">
                             <i class="fas fa-save mr-2"></i>Save Custom Package
                         </button>
 
@@ -210,10 +304,9 @@
     <!-- Main JavaScript -->
     <script>
         let subscription = null;
-        let availableModules = [];
-        let availableFeatures = [];
-        let selectedModules = new Set();
-        let selectedFeatures = new Set();
+        let configuration = null;
+        let selectedUpgradeModules = new Set();
+        let selectedUpgradeFeatures = new Set();
         let currentBillingCycle = 'monthly';
         let isLoading = false;
 
@@ -291,10 +384,7 @@
                 displayPackageInfo();
 
                 // Load current configuration
-                await loadCurrentConfiguration();
-
-                // Load available modules and features
-                await loadAvailableOptions();
+                await loadConfiguration();
 
                 showLoading(false);
 
@@ -339,11 +429,17 @@
             document.getElementById('yearlyBtn').classList.toggle('text-gray-600', cycle !== 'yearly');
             
             updatePriceDisplay();
-            updatePricingSummary();
+            
+            // Redisplay modules and features with updated prices
+            if (configuration) {
+                displayModules();
+                displayFeatures();
+                updatePricingSummary();
+            }
         }
 
-        // Load current configuration
-        async function loadCurrentConfiguration() {
+        // Load configuration
+        async function loadConfiguration() {
             try {
                 const token = localStorage.getItem('authToken');
                 const response = await fetch(getApiUrl(`/custom-packages/${subscription.subscription_id}`), {
@@ -353,203 +449,417 @@
                 if (!response.ok) throw new Error('Failed to load configuration');
 
                 const data = await response.json();
+                configuration = data.configuration;
                 
-                // Store selected modules and features
-                data.configuration.custom_modules.forEach(m => selectedModules.add(m.module_id));
-                data.configuration.custom_features.forEach(f => selectedFeatures.add(f.feature_id));
-
-            } catch (error) {
-                console.error('Load configuration error:', error);
-            }
-        }
-
-        // Load available options
-        async function loadAvailableOptions() {
-            try {
-                const token = localStorage.getItem('authToken');
-                
-                // Load modules if allowed
-                if (subscription.allow_module_selection) {
-                    const modulesResponse = await fetch(getApiUrl('/modules?include_features=true'), {
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-                    
-                    if (modulesResponse.ok) {
-                        const modulesData = await modulesResponse.json();
-                        availableModules = modulesData.modules.filter(m => m.price_monthly || m.price_yearly);
-                        displayModules();
-                    }
-                }
-
-                // Load package details to get features
-                if (subscription.allow_feature_selection) {
-                    const packageResponse = await fetch(getApiUrl(`/packages/${subscription.package_id}`));
-                    
-                    if (packageResponse.ok) {
-                        const packageData = await packageResponse.json();
-                        availableFeatures = packageData.package.features_list || [];
-                        displayFeatures();
-                    }
-                }
-
+                // Display modules and features
+                displayModules();
+                displayFeatures();
                 updatePricingSummary();
 
             } catch (error) {
-                console.error('Load available options error:', error);
-                showNotification('Error', 'Failed to load available options', 'error');
+                console.error('Load configuration error:', error);
+                showNotification('Error', 'Failed to load configuration', 'error');
             }
+        }
+
+        // Check if module is accessible (included or purchased)
+        function isModuleAccessible(moduleId) {
+            // Check if module is included
+            const includedModule = configuration.package_modules.find(
+                m => m.module_id === moduleId && m.status === 'included'
+            );
+            if (includedModule) return true;
+            
+            // Check if module is purchased
+            const purchasedModule = configuration.purchased_custom_modules.find(
+                m => m.module_id === moduleId
+            );
+            if (purchasedModule) return true;
+            
+            return false;
         }
 
         // Display modules
         function displayModules() {
-            if (!subscription.allow_module_selection || availableModules.length === 0) {
+            if (!subscription.allow_module_selection) {
                 return;
             }
 
-            document.getElementById('moduleSection').classList.remove('hidden');
-            document.getElementById('moduleCount').textContent = `${availableModules.length} modules available`;
+            const packageModules = configuration.package_modules || [];
+            const purchasedModules = configuration.purchased_custom_modules || [];
 
-            const container = document.getElementById('modulesList');
-            container.innerHTML = availableModules.map(module => {
-                const isSelected = selectedModules.has(module.id);
-                const price = currentBillingCycle === 'yearly' ? module.price_yearly : module.price_monthly;
+            // Separate modules by category
+            const includedModules = packageModules.filter(m => m.status === 'included');
+            const upgradableModules = packageModules.filter(m => m.status === 'upgradable');
+
+            // Display included modules
+            if (includedModules.length > 0) {
+                document.getElementById('includedModulesSection').classList.remove('hidden');
+                document.getElementById('includedModuleCount').textContent = `${includedModules.length} modules`;
                 
-                return `
-                    <div class="module-card border-2 rounded-lg p-4 cursor-pointer ${isSelected ? 'selected' : 'border-gray-200'}" 
-                         data-module-id="${module.id}" onclick="toggleModule('${module.id}')">
-                        <div class="flex items-start justify-between">
-                            <div class="flex items-start flex-1">
-                                <input type="checkbox" ${isSelected ? 'checked' : ''} 
-                                       class="mt-1 mr-3" onclick="event.stopPropagation(); toggleModule('${module.id}')">
+                const container = document.getElementById('includedModulesList');
+                container.innerHTML = includedModules.map(module => {
+                    const price = currentBillingCycle === 'yearly' ? (module.price_yearly || 0) : (module.price_monthly || 0);
+                    
+                    return `
+                        <div class="border-2 border-green-200 rounded-lg p-4 bg-green-50">
+                            <div class="flex items-start justify-between">
                                 <div class="flex-1">
                                     <div class="flex items-center mb-2">
-                                        <i class="fas fa-${module.icon || 'cube'} text-purple-600 text-lg mr-2"></i>
+                                        <i class="fas fa-${module.icon || 'cube'} text-green-600 text-lg mr-2"></i>
                                         <h3 class="font-semibold text-gray-900">${module.name}</h3>
+                                        <span class="badge-included text-xs px-2 py-1 rounded-full ml-2">Included</span>
                                     </div>
                                     <p class="text-sm text-gray-600">${module.description || 'No description'}</p>
                                 </div>
-                            </div>
-                            <div class="ml-4 text-right">
-                                <p class="text-lg font-bold text-gray-900">$${price ? price.toFixed(2) : '0.00'}</p>
-                                <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                <div class="ml-4 text-right">
+                                    <p class="text-lg font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                    <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                </div>
                             </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
+
+            // Display purchased modules
+            if (purchasedModules.length > 0) {
+                document.getElementById('purchasedModulesSection').classList.remove('hidden');
+                document.getElementById('purchasedModuleCount').textContent = `${purchasedModules.length} modules`;
+                
+                const container = document.getElementById('purchasedModulesList');
+                container.innerHTML = purchasedModules.map(module => {
+                    const price = currentBillingCycle === 'yearly' ? (module.price_yearly || 0) : (module.price_monthly || 0);
+                    
+                    return `
+                        <div class="border-2 border-blue-200 rounded-lg p-4 bg-blue-50">
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <div class="flex items-center mb-2">
+                                        <i class="fas fa-${module.icon || 'cube'} text-blue-600 text-lg mr-2"></i>
+                                        <h3 class="font-semibold text-gray-900">${module.name}</h3>
+                                        <span class="badge-purchased text-xs px-2 py-1 rounded-full ml-2">Purchased</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600">${module.description || 'No description'}</p>
+                                </div>
+                                <div class="ml-4 text-right">
+                                    <p class="text-lg font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                    <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Display upgradable modules
+            if (upgradableModules.length > 0) {
+                document.getElementById('upgradableModulesSection').classList.remove('hidden');
+                document.getElementById('upgradableModuleCount').textContent = `${upgradableModules.length} modules`;
+                
+                const container = document.getElementById('upgradableModulesList');
+                container.innerHTML = upgradableModules.map(module => {
+                    const isSelected = selectedUpgradeModules.has(module.module_id);
+                    const price = currentBillingCycle === 'yearly' ? (module.price_yearly || 0) : (module.price_monthly || 0);
+                    
+                    return `
+                        <div class="module-card border-2 rounded-lg p-4 cursor-pointer ${isSelected ? 'selected' : 'border-gray-200'}" 
+                             data-module-id="${module.module_id}" onclick="toggleUpgradeModule('${module.module_id}')">
+                            <div class="flex items-start justify-between">
+                                <div class="flex items-start flex-1">
+                                    <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                                           class="mt-1 mr-3" onclick="event.stopPropagation(); toggleUpgradeModule('${module.module_id}')">
+                                    <div class="flex-1">
+                                        <div class="flex items-center mb-2">
+                                            <i class="fas fa-${module.icon || 'cube'} text-orange-600 text-lg mr-2"></i>
+                                            <h3 class="font-semibold text-gray-900">${module.name}</h3>
+                                            <span class="badge-upgradable text-xs px-2 py-1 rounded-full ml-2">Upgradable</span>
+                                        </div>
+                                        <p class="text-sm text-gray-600">${module.description || 'No description'}</p>
+                                    </div>
+                                </div>
+                                <div class="ml-4 text-right">
+                                    <p class="text-lg font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                    <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                </div>
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
         // Display features
         function displayFeatures() {
-            if (!subscription.allow_feature_selection || availableFeatures.length === 0) {
+            if (!subscription.allow_feature_selection) {
                 return;
             }
 
-            document.getElementById('featureSection').classList.remove('hidden');
-            document.getElementById('featureCount').textContent = `${availableFeatures.length} features available`;
+            const packageFeatures = configuration.package_features || [];
+            const purchasedFeatures = configuration.purchased_custom_features || [];
 
-            // Group features by module
-            const featuresByModule = {};
-            availableFeatures.forEach(feature => {
-                if (!featuresByModule[feature.module_slug]) {
-                    featuresByModule[feature.module_slug] = {
-                        name: feature.module_name,
-                        features: []
-                    };
-                }
-                featuresByModule[feature.module_slug].features.push(feature);
-            });
+            // Separate features by category
+            const includedFeatures = packageFeatures.filter(f => f.status === 'included');
+            const upgradableFeatures = packageFeatures.filter(f => 
+                f.status === 'upgradable' && isModuleAccessible(f.module_id)
+            );
 
-            const container = document.getElementById('featuresList');
-            container.innerHTML = Object.entries(featuresByModule).map(([moduleSlug, moduleData]) => {
-                return `
-                    <div class="border rounded-lg p-4">
-                        <h3 class="font-semibold text-gray-900 mb-3">
-                            <i class="fas fa-cube text-purple-600 mr-2"></i>${moduleData.name}
-                        </h3>
-                        <div class="space-y-2">
-                            ${moduleData.features.map(feature => {
-                                const isSelected = selectedFeatures.has(feature.feature_id || feature.id);
-                                const price = currentBillingCycle === 'yearly' ? feature.price_yearly : feature.price_monthly;
-                                
-                                return `
-                                    <div class="flex items-center justify-between p-3 bg-gray-50 rounded hover:bg-gray-100 cursor-pointer"
-                                         onclick="toggleFeature('${feature.feature_id || feature.id}')">
-                                        <div class="flex items-center flex-1">
-                                            <input type="checkbox" ${isSelected ? 'checked' : ''} 
-                                                   class="mr-3" onclick="event.stopPropagation(); toggleFeature('${feature.feature_id || feature.id}')">
-                                            <div>
-                                                <p class="font-medium text-gray-900">${feature.feature_name || feature.name}</p>
+            // Display included features
+            if (includedFeatures.length > 0) {
+                document.getElementById('includedFeaturesSection').classList.remove('hidden');
+                document.getElementById('includedFeatureCount').textContent = `${includedFeatures.length} features`;
+                
+                const container = document.getElementById('includedFeaturesList');
+                
+                // Group by module
+                const featuresByModule = {};
+                includedFeatures.forEach(feature => {
+                    if (!featuresByModule[feature.module_id]) {
+                        featuresByModule[feature.module_id] = {
+                            name: feature.module_name,
+                            features: []
+                        };
+                    }
+                    featuresByModule[feature.module_id].features.push(feature);
+                });
+
+                container.innerHTML = Object.values(featuresByModule).map(moduleData => {
+                    return `
+                        <div class="border-2 border-green-200 rounded-lg p-4 bg-green-50">
+                            <h3 class="font-semibold text-gray-900 mb-3">
+                                <i class="fas fa-cube text-green-600 mr-2"></i>${moduleData.name}
+                            </h3>
+                            <div class="space-y-2">
+                                ${moduleData.features.map(feature => {
+                                    const price = currentBillingCycle === 'yearly' ? (feature.price_yearly || 0) : (feature.price_monthly || 0);
+                                    
+                                    return `
+                                        <div class="flex items-center justify-between p-3 bg-white rounded">
+                                            <div class="flex-1">
+                                                <div class="flex items-center">
+                                                    <p class="font-medium text-gray-900">${feature.name}</p>
+                                                    <span class="badge-included text-xs px-2 py-1 rounded-full ml-2">Included</span>
+                                                </div>
                                                 <p class="text-sm text-gray-600">${feature.description || ''}</p>
                                             </div>
+                                            <div class="ml-4 text-right">
+                                                <p class="font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                                <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                            </div>
                                         </div>
-                                        <div class="ml-4 text-right">
-                                            <p class="font-bold text-gray-900">$${price ? price.toFixed(2) : '0.00'}</p>
-                                            <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
-                                        </div>
-                                    </div>
-                                `;
-                            }).join('')}
+                                    `;
+                                }).join('')}
+                            </div>
                         </div>
-                    </div>
-                `;
-            }).join('');
+                    `;
+                }).join('');
+            }
+
+            // Display purchased features
+            if (purchasedFeatures.length > 0) {
+                document.getElementById('purchasedFeaturesSection').classList.remove('hidden');
+                document.getElementById('purchasedFeatureCount').textContent = `${purchasedFeatures.length} features`;
+                
+                const container = document.getElementById('purchasedFeaturesList');
+                
+                // Group by module
+                const featuresByModule = {};
+                purchasedFeatures.forEach(feature => {
+                    if (!featuresByModule[feature.module_id]) {
+                        featuresByModule[feature.module_id] = {
+                            name: feature.module_name,
+                            features: []
+                        };
+                    }
+                    featuresByModule[feature.module_id].features.push(feature);
+                });
+
+                container.innerHTML = Object.values(featuresByModule).map(moduleData => {
+                    return `
+                        <div class="border-2 border-blue-200 rounded-lg p-4 bg-blue-50">
+                            <h3 class="font-semibold text-gray-900 mb-3">
+                                <i class="fas fa-cube text-blue-600 mr-2"></i>${moduleData.name}
+                            </h3>
+                            <div class="space-y-2">
+                                ${moduleData.features.map(feature => {
+                                    const price = currentBillingCycle === 'yearly' ? (feature.price_yearly || 0) : (feature.price_monthly || 0);
+                                    
+                                    return `
+                                        <div class="flex items-center justify-between p-3 bg-white rounded">
+                                            <div class="flex-1">
+                                                <div class="flex items-center">
+                                                    <p class="font-medium text-gray-900">${feature.name}</p>
+                                                    <span class="badge-purchased text-xs px-2 py-1 rounded-full ml-2">Purchased</span>
+                                                </div>
+                                                <p class="text-sm text-gray-600">${feature.description || ''}</p>
+                                            </div>
+                                            <div class="ml-4 text-right">
+                                                <p class="font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                                <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
+
+            // Display upgradable features
+            if (upgradableFeatures.length > 0) {
+                document.getElementById('upgradableFeaturesSection').classList.remove('hidden');
+                document.getElementById('upgradableFeatureCount').textContent = `${upgradableFeatures.length} features`;
+                
+                const container = document.getElementById('upgradableFeaturesList');
+                
+                // Group by module
+                const featuresByModule = {};
+                upgradableFeatures.forEach(feature => {
+                    if (!featuresByModule[feature.module_id]) {
+                        featuresByModule[feature.module_id] = {
+                            name: feature.module_name,
+                            features: []
+                        };
+                    }
+                    featuresByModule[feature.module_id].features.push(feature);
+                });
+
+                container.innerHTML = Object.values(featuresByModule).map(moduleData => {
+                    return `
+                        <div class="border rounded-lg p-4">
+                            <h3 class="font-semibold text-gray-900 mb-3">
+                                <i class="fas fa-cube text-orange-600 mr-2"></i>${moduleData.name}
+                            </h3>
+                            <div class="space-y-2">
+                                ${moduleData.features.map(feature => {
+                                    const isSelected = selectedUpgradeFeatures.has(feature.feature_id);
+                                    const price = currentBillingCycle === 'yearly' ? (feature.price_yearly || 0) : (feature.price_monthly || 0);
+                                    
+                                    return `
+                                        <div class="flex items-center justify-between p-3 bg-gray-50 rounded hover:bg-gray-100 cursor-pointer"
+                                             onclick="toggleUpgradeFeature('${feature.feature_id}')">
+                                            <div class="flex items-center flex-1">
+                                                <input type="checkbox" ${isSelected ? 'checked' : ''} 
+                                                       class="mr-3" onclick="event.stopPropagation(); toggleUpgradeFeature('${feature.feature_id}')">
+                                                <div class="flex-1">
+                                                    <div class="flex items-center">
+                                                        <p class="font-medium text-gray-900">${feature.name}</p>
+                                                        <span class="badge-upgradable text-xs px-2 py-1 rounded-full ml-2">Upgradable</span>
+                                                    </div>
+                                                    <p class="text-sm text-gray-600">${feature.description || ''}</p>
+                                                </div>
+                                            </div>
+                                            <div class="ml-4 text-right">
+                                                <p class="font-bold text-gray-900">$${price.toFixed(2)}</p>
+                                                <p class="text-xs text-gray-500">/${currentBillingCycle === 'yearly' ? 'year' : 'mo'}</p>
+                                            </div>
+                                        </div>
+                                    `;
+                                }).join('')}
+                            </div>
+                        </div>
+                    `;
+                }).join('');
+            }
         }
 
-        // Toggle module selection
-        function toggleModule(moduleId) {
-            if (selectedModules.has(moduleId)) {
-                selectedModules.delete(moduleId);
+        // Toggle upgrade module selection
+        function toggleUpgradeModule(moduleId) {
+            if (selectedUpgradeModules.has(moduleId)) {
+                selectedUpgradeModules.delete(moduleId);
             } else {
-                selectedModules.add(moduleId);
+                selectedUpgradeModules.add(moduleId);
             }
             
             // Update UI
             const card = document.querySelector(`[data-module-id="${moduleId}"]`);
-            const checkbox = card.querySelector('input[type="checkbox"]');
-            
-            if (selectedModules.has(moduleId)) {
-                card.classList.add('selected');
-                checkbox.checked = true;
-            } else {
-                card.classList.remove('selected');
-                checkbox.checked = false;
+            if (card) {
+                const checkbox = card.querySelector('input[type="checkbox"]');
+                
+                if (selectedUpgradeModules.has(moduleId)) {
+                    card.classList.add('selected');
+                    checkbox.checked = true;
+                } else {
+                    card.classList.remove('selected');
+                    checkbox.checked = false;
+                }
             }
             
             updatePricingSummary();
         }
 
-        // Toggle feature selection
-        function toggleFeature(featureId) {
-            if (selectedFeatures.has(featureId)) {
-                selectedFeatures.delete(featureId);
+        // Toggle upgrade feature selection
+        function toggleUpgradeFeature(featureId) {
+            if (selectedUpgradeFeatures.has(featureId)) {
+                selectedUpgradeFeatures.delete(featureId);
             } else {
-                selectedFeatures.add(featureId);
+                selectedUpgradeFeatures.add(featureId);
             }
+            
+            // Find and update checkbox
+            const checkboxes = document.querySelectorAll(`input[type="checkbox"]`);
+            checkboxes.forEach(checkbox => {
+                if (checkbox.closest(`[onclick*="${featureId}"]`)) {
+                    checkbox.checked = selectedUpgradeFeatures.has(featureId);
+                }
+            });
             
             updatePricingSummary();
         }
 
         // Update pricing summary
         function updatePricingSummary() {
-            let moduleTotal = 0;
-            let featureTotal = 0;
+            const packageModules = configuration.package_modules || [];
+            const packageFeatures = configuration.package_features || [];
+            const purchasedModules = configuration.purchased_custom_modules || [];
+            const purchasedFeatures = configuration.purchased_custom_features || [];
 
-            // Calculate module total
-            selectedModules.forEach(moduleId => {
-                const module = availableModules.find(m => m.id === moduleId);
+            // Calculate included totals
+            const includedModules = packageModules.filter(m => m.status === 'included');
+            const includedFeatures = packageFeatures.filter(f => f.status === 'included');
+            
+            let includedModuleTotal = 0;
+            includedModules.forEach(m => {
+                const price = currentBillingCycle === 'yearly' ? (m.price_yearly || 0) : (m.price_monthly || 0);
+                includedModuleTotal += price;
+            });
+
+            let includedFeatureTotal = 0;
+            includedFeatures.forEach(f => {
+                const price = currentBillingCycle === 'yearly' ? (f.price_yearly || 0) : (f.price_monthly || 0);
+                includedFeatureTotal += price;
+            });
+
+            // Calculate purchased totals
+            let purchasedModuleTotal = 0;
+            purchasedModules.forEach(m => {
+                const price = currentBillingCycle === 'yearly' ? (m.price_yearly || 0) : (m.price_monthly || 0);
+                purchasedModuleTotal += price;
+            });
+
+            let purchasedFeatureTotal = 0;
+            purchasedFeatures.forEach(f => {
+                const price = currentBillingCycle === 'yearly' ? (f.price_yearly || 0) : (f.price_monthly || 0);
+                purchasedFeatureTotal += price;
+            });
+
+            // Calculate selected upgrade totals
+            let selectedModuleTotal = 0;
+            selectedUpgradeModules.forEach(moduleId => {
+                const module = packageModules.find(m => m.module_id === moduleId);
                 if (module) {
-                    const price = currentBillingCycle === 'yearly' ? module.price_yearly : module.price_monthly;
-                    moduleTotal += price || 0;
+                    const price = currentBillingCycle === 'yearly' ? (module.price_yearly || 0) : (module.price_monthly || 0);
+                    selectedModuleTotal += price;
                 }
             });
 
-            // Calculate feature total
-            selectedFeatures.forEach(featureId => {
-                const feature = availableFeatures.find(f => (f.feature_id || f.id) === featureId);
+            let selectedFeatureTotal = 0;
+            selectedUpgradeFeatures.forEach(featureId => {
+                const feature = packageFeatures.find(f => f.feature_id === featureId);
                 if (feature) {
-                    const price = currentBillingCycle === 'yearly' ? feature.price_yearly : feature.price_monthly;
-                    featureTotal += price || 0;
+                    const price = currentBillingCycle === 'yearly' ? (feature.price_yearly || 0) : (feature.price_monthly || 0);
+                    selectedFeatureTotal += price;
                 }
             });
 
@@ -557,118 +867,137 @@
                 subscription.base_price_yearly || subscription.price_yearly || 0 : 
                 subscription.base_price_monthly || subscription.price_monthly || 0;
 
-            const total = basePrice + moduleTotal + featureTotal;
+            const total = basePrice + includedModuleTotal + includedFeatureTotal + 
+                         purchasedModuleTotal + purchasedFeatureTotal + 
+                         selectedModuleTotal + selectedFeatureTotal;
 
             // Update UI
-            document.getElementById('summaryModuleCount').textContent = selectedModules.size;
-            document.getElementById('summaryFeatureCount').textContent = selectedFeatures.size;
-            document.getElementById('summaryModulePrice').textContent = moduleTotal.toFixed(2);
-            document.getElementById('summaryFeaturePrice').textContent = featureTotal.toFixed(2);
+            document.getElementById('summaryIncludedModuleCount').textContent = includedModules.length;
+            document.getElementById('summaryIncludedFeatureCount').textContent = includedFeatures.length;
+            document.getElementById('summaryIncludedModulePrice').textContent = includedModuleTotal.toFixed(2);
+            document.getElementById('summaryIncludedFeaturePrice').textContent = includedFeatureTotal.toFixed(2);
+            
+            document.getElementById('summaryPurchasedModuleCount').textContent = purchasedModules.length;
+            document.getElementById('summaryPurchasedFeatureCount').textContent = purchasedFeatures.length;
+            document.getElementById('summaryPurchasedModulePrice').textContent = purchasedModuleTotal.toFixed(2);
+            document.getElementById('summaryPurchasedFeaturePrice').textContent = purchasedFeatureTotal.toFixed(2);
+            
+            document.getElementById('summarySelectedModuleCount').textContent = selectedUpgradeModules.size;
+            document.getElementById('summarySelectedFeatureCount').textContent = selectedUpgradeFeatures.size;
+            document.getElementById('summarySelectedModulePrice').textContent = selectedModuleTotal.toFixed(2);
+            document.getElementById('summarySelectedFeaturePrice').textContent = selectedFeatureTotal.toFixed(2);
+            
             document.getElementById('summaryTotal').textContent = total.toFixed(2);
+
+            // Enable/disable save button
+            const saveBtn = document.getElementById('saveBtn');
+            if (selectedUpgradeModules.size > 0 || selectedUpgradeFeatures.size > 0) {
+                saveBtn.disabled = false;
+            } else {
+                saveBtn.disabled = true;
+            }
         }
 
         // Save custom package
         async function saveCustomPackage() {
             if (isLoading) return;
             
+            if (selectedUpgradeModules.size === 0 && selectedUpgradeFeatures.size === 0) {
+                showNotification('No Changes', 'Please select at least one module or feature to add.', 'warning');
+                return;
+            }
+            
             showLoading(true);
             
             try {
                 const token = localStorage.getItem('authToken');
                 const subscriptionId = subscription.subscription_id;
+                
+                let successCount = 0;
+                let errorCount = 0;
+                const errors = [];
 
-                // Get currently saved modules and features
-                const currentConfigResponse = await fetch(getApiUrl(`/custom-packages/${subscriptionId}`), {
-                    headers: { 'Authorization': `Bearer ${token}` }
-                });
+                // Add selected modules
+                for (const moduleId of selectedUpgradeModules) {
+                    try {
+                        const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/modules`), {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                moduleId: moduleId,
+                                billingCycle: currentBillingCycle
+                            })
+                        });
 
-                if (!currentConfigResponse.ok) throw new Error('Failed to get current configuration');
-
-                const currentConfig = await currentConfigResponse.json();
-                const currentModuleIds = new Set(currentConfig.configuration.custom_modules.map(m => m.module_id));
-                const currentFeatureIds = new Set(currentConfig.configuration.custom_features.map(f => f.feature_id));
-
-                // Determine modules to add and remove
-                const modulesToAdd = [...selectedModules].filter(id => !currentModuleIds.has(id));
-                const modulesToRemove = [...currentModuleIds].filter(id => !selectedModules.has(id));
-
-                // Determine features to add and remove
-                const featuresToAdd = [...selectedFeatures].filter(id => !currentFeatureIds.has(id));
-                const featuresToRemove = [...currentFeatureIds].filter(id => !selectedFeatures.has(id));
-
-                // Add modules
-                for (const moduleId of modulesToAdd) {
-                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/modules`), {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            moduleId: moduleId,
-                            billingCycle: currentBillingCycle
-                        })
-                    });
-
-                    if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.message || 'Failed to add module');
+                        if (response.ok) {
+                            successCount++;
+                        } else {
+                            const errorData = await response.json();
+                            errors.push(`Module: ${errorData.message || 'Unknown error'}`);
+                            errorCount++;
+                        }
+                    } catch (error) {
+                        errors.push(`Module error: ${error.message}`);
+                        errorCount++;
                     }
                 }
 
-                // Remove modules
-                for (const moduleId of modulesToRemove) {
-                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/modules/${moduleId}`), {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
+                // Add selected features
+                for (const featureId of selectedUpgradeFeatures) {
+                    try {
+                        const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/features`), {
+                            method: 'POST',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                featureId: featureId,
+                                billingCycle: currentBillingCycle
+                            })
+                        });
 
-                    if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.message || 'Failed to remove module');
-                    }
-                }
-
-                // Add features
-                for (const featureId of featuresToAdd) {
-                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/features`), {
-                        method: 'POST',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            featureId: featureId,
-                            billingCycle: currentBillingCycle
-                        })
-                    });
-
-                    if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.message || 'Failed to add feature');
-                    }
-                }
-
-                // Remove features
-                for (const featureId of featuresToRemove) {
-                    const response = await fetch(getApiUrl(`/custom-packages/${subscriptionId}/features/${featureId}`), {
-                        method: 'DELETE',
-                        headers: { 'Authorization': `Bearer ${token}` }
-                    });
-
-                    if (!response.ok) {
-                        const error = await response.json();
-                        throw new Error(error.message || 'Failed to remove feature');
+                        if (response.ok) {
+                            successCount++;
+                        } else {
+                            const errorData = await response.json();
+                            errors.push(`Feature: ${errorData.message || 'Unknown error'}`);
+                            errorCount++;
+                        }
+                    } catch (error) {
+                        errors.push(`Feature error: ${error.message}`);
+                        errorCount++;
                     }
                 }
 
                 showLoading(false);
-                showNotification('Success!', 'Your custom package has been saved successfully', 'success');
+
+                if (successCount > 0) {
+                    showNotification(
+                        'Success', 
+                        `Successfully added ${successCount} item(s) to your package.${errorCount > 0 ? ` ${errorCount} item(s) failed.` : ''}`,
+                        errorCount > 0 ? 'warning' : 'success'
+                    );
+                    
+                    if (errors.length > 0) {
+                        console.error('Errors during save:', errors);
+                    }
+                    
+                    // Clear selections and reload
+                    selectedUpgradeModules.clear();
+                    selectedUpgradeFeatures.clear();
+                    await loadConfiguration();
+                } else {
+                    showNotification('Error', 'Failed to save changes. ' + (errors[0] || 'Unknown error'), 'error');
+                }
 
             } catch (error) {
-                console.error('Save error:', error);
+                console.error('Save custom package error:', error);
+                showNotification('Error', 'Failed to save custom package', 'error');
                 showLoading(false);
-                showNotification('Error', error.message || 'Failed to save custom package', 'error');
             }
         }
 
@@ -676,7 +1005,6 @@
         function showLoading(show) {
             isLoading = show;
             document.getElementById('loadingOverlay').classList.toggle('hidden', !show);
-            document.getElementById('saveBtn').disabled = show;
         }
 
         // Show notification
@@ -685,21 +1013,21 @@
             const icon = document.getElementById('notificationIcon');
             const titleEl = document.getElementById('notificationTitle');
             const messageEl = document.getElementById('notificationMessage');
-
-            // Set icon and colors based on type
-            if (type === 'success') {
-                icon.className = 'fas fa-check-circle text-green-500 text-2xl mr-3';
-            } else if (type === 'error') {
-                icon.className = 'fas fa-exclamation-circle text-red-500 text-2xl mr-3';
-            } else {
-                icon.className = 'fas fa-info-circle text-blue-500 text-2xl mr-3';
-            }
-
+            
+            // Set icon and color based on type
+            const iconClasses = {
+                success: 'fas fa-check-circle text-green-500',
+                error: 'fas fa-exclamation-circle text-red-500',
+                warning: 'fas fa-exclamation-triangle text-yellow-500',
+                info: 'fas fa-info-circle text-blue-500'
+            };
+            
+            icon.className = iconClasses[type] || iconClasses.info;
             titleEl.textContent = title;
             messageEl.textContent = message;
-
+            
             notification.classList.remove('hidden');
-
+            
             setTimeout(() => {
                 notification.classList.add('hidden');
             }, 5000);
