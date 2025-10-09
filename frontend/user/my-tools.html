@@ -146,8 +146,10 @@
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         
-        const breadcrumbHTML = createBreadcrumb('user-my-tools', user.role);
-        document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        document.addEventListener('DOMContentLoaded', () => {
+            const breadcrumbHTML = createBreadcrumb('user-my-tools', user.role);
+            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        });
         
         let allTools = [];
         

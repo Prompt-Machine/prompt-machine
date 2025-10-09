@@ -388,8 +388,10 @@
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         
-        const breadcrumbHTML = createBreadcrumb('admin-settings', user.role);
-        document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        document.addEventListener('DOMContentLoaded', () => {
+            const breadcrumbHTML = createBreadcrumb('admin-settings', user.role);
+            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        });
     </script>
 </body>
 </html>

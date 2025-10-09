@@ -147,8 +147,10 @@
             document.body.insertAdjacentHTML('afterbegin', headerHTML);
             initHeader();
             
-            const breadcrumbHTML = createBreadcrumb('user-modules', user.role);
-            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            document.addEventListener('DOMContentLoaded', () => {
+                const breadcrumbHTML = createBreadcrumb('user-modules', user.role);
+                document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            });
         }
 
         async function loadUserInfo() {

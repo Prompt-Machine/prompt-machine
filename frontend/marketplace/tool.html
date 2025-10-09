@@ -58,8 +58,10 @@
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         
-        const breadcrumbHTML = createBreadcrumb('marketplace-tool', user.role);
-        document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        document.addEventListener('DOMContentLoaded', () => {
+            const breadcrumbHTML = createBreadcrumb('marketplace-tool', user.role);
+            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        });
         
         const urlParams = new URLSearchParams(window.location.search);
         const toolId = urlParams.get('id');
