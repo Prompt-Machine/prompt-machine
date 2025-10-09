@@ -149,49 +149,16 @@
             }
         }
 
-        // Load user info
-        async function loadUserInfo() {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                window.location.href = '/login.html';
-                return;
-            }
-
-            try {
-                const response = await fetch(`${API_URL}/api/auth/me`, {
-                    headers: {
-                        'Authorization': `Bearer ${token}`
-                    }
-                });
-
-                if (!response.ok) {
-                    localStorage.removeItem('token');
-                    window.location.href = '/login.html';
-                    return;
-                }
-
-                const data = await response.json();
-                
-                if (data.user.role !== 'admin' && data.user.role !== 'superadmin') {
-                    window.location.href = '/user/dashboard.html';
-                    return;
-                }
-
-                document.getElementById('adminName').textContent = data.user.name || 'Admin';
-                document.getElementById('adminEmail').textContent = data.user.email;
-            } catch (error) {
-                console.error('Error loading user info:', error);
-                window.location.href = '/login.html';
-            }
-        }
-
+        // Authentication is already handled by the header component
+        // No duplicate auth check needed here
+        
         function logout() {
             localStorage.removeItem('token');
             window.location.href = '/login.html';
         }
 
         document.addEventListener('DOMContentLoaded', () => {
-            loadUserInfo();
+            // Just load stats, not user info
             loadStats();
         });
     </script>
