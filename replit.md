@@ -3,6 +3,12 @@
 ## Overview
 Prompt Machine is an AI-powered SaaS platform for creating, deploying, and monetizing custom AI tools. It aims to provide a complete ecosystem for users to build and share AI solutions, targeting both individual users and B2B clients. The platform includes features for tool building, subscription management, payment processing, deployment, analytics, and a public marketplace.
 
+## Recent Changes
+**October 9, 2025:**
+- **Production Database Connection**: Successfully migrated to mtlsql.llnet-inc.ca with all 40 tables (33 core + 6 Prompt Engineer v2 + waitlist)
+- **Navigation Bug Fix**: Fixed DOM timing issue in 22 navigation pages causing redirect loops. Breadcrumb insertion now wrapped in DOMContentLoaded event to ensure `<main>` element exists before JavaScript execution.
+- **Admin Account**: Restored admin@prompt-machine.com with superadmin privileges
+
 ## User Preferences
 I prefer iterative development with clear explanations for any proposed changes. Please ask before making major architectural changes or introducing new dependencies. For frontend work, adhere to the established Tailwind CSS patterns and ensure responsiveness. For backend, prioritize secure and scalable solutions. Do not make changes to files outside the `api/src/`, `frontend/`, and `database/` directories without explicit approval.
 
