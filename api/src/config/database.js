@@ -5,46 +5,26 @@ const { Pool } = require('pg');
 const { logger } = require('../utils/logger');
 
 // Database configuration from environment variables
-// ALWAYS prioritize individual DB_* variables (user's database)
-// Only use DATABASE_URL if DB_HOST is not set
+// ALWAYS use DB_* variables - NEVER use any other database
+// This ensures we ONLY connect to the user's specified database server
 let dbConfig;
 
-if (process.env.DB_HOST) {
-    // Use individual connection parameters (user's database)
-    dbConfig = {
-        host: process.env.DB_HOST,
-        database: process.env.DB_NAME || 'promptmachine',
-        user: process.env.DB_USER || 'postgres',
-        password: process.env.DB_PASSWORD,
-        port: process.env.DB_PORT || 5432,
-        max: 20,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 5000,
-        ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
-    };
-} else if (process.env.DATABASE_URL) {
-    // Fallback to DATABASE_URL only if DB_HOST not set
-    dbConfig = {
-        connectionString: process.env.DATABASE_URL,
-        max: 20,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 5000,
-        ssl: process.env.DATABASE_URL.includes('sslmode=disable') ? false : { rejectUnauthorized: false }
-    };
-} else {
-    // Last resort defaults
-    dbConfig = {
-        host: 'localhost',
-        database: 'promptmachine',
-        user: 'postgres',
-        password: 'password',
-        port: 5432,
-        max: 20,
-        idleTimeoutMillis: 30000,
-        connectionTimeoutMillis: 5000,
-        ssl: false
-    };
+if (!process.env.DB_HOST) {
+    throw new Error('DB_HOST is required. Please set your database host in secrets.');
 }
+
+// ONLY use individual connection parameters (user's database)
+dbConfig = {
+    host: process.env.DB_HOST,
+    database: process.env.DB_NAME || 'promptmachine',
+    user: process.env.DB_USER || 'postgres',
+    password: process.env.DB_PASSWORD,
+    port: process.env.DB_PORT || 5432,
+    max: 20,
+    idleTimeoutMillis: 30000,
+    connectionTimeoutMillis: 5000,
+    ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
+};
 
 // Create connection pool
 const pool = new Pool(dbConfig);
