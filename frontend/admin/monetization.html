@@ -494,33 +494,9 @@
         
         // Initialize on page load
         async function init() {
-            await checkAuth();
-            await loadUserInfo();
+            // Authentication is already handled by the header component
+            // Just load the modules data
             await loadModules();
-        }
-        
-        // Check authentication
-        async function checkAuth() {
-            const token = localStorage.getItem('token');
-            if (!token) {
-                window.location.href = '/login.html';
-                return;
-            }
-            
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
-            if (user.role !== 'admin' && user.role !== 'superadmin') {
-                window.location.href = '/user/dashboard.html';
-            }
-        }
-        
-        // Load user info for sidebar
-        async function loadUserInfo() {
-            const user = JSON.parse(localStorage.getItem('user') || '{}');
-            const adminName = document.getElementById('adminName');
-            const adminEmail = document.getElementById('adminEmail');
-            
-            if (adminName) adminName.textContent = user.name || user.username || 'Admin';
-            if (adminEmail) adminEmail.textContent = user.email || '';
         }
         
         // Tab switching

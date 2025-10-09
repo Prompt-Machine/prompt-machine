@@ -7,7 +7,8 @@ Prompt Machine is an AI-powered SaaS platform for creating, deploying, and monet
 **October 9, 2025:**
 - **Production Database Connection**: Successfully migrated to mtlsql.llnet-inc.ca with all 40 tables (33 core + 6 Prompt Engineer v2 + waitlist)
 - **Navigation Bug Fix**: Fixed DOM timing issue in 22 navigation pages causing redirect loops. Breadcrumb insertion now wrapped in DOMContentLoaded event to ensure `<main>` element exists before JavaScript execution.
-- **Admin Account**: Restored admin@prompt-machine.com with superadmin privileges
+- **Admin Account**: Restored admin@prompt-machine.com with superadmin privileges  
+- **Duplicate Authentication Fix**: Removed redundant authentication checks from 7 pages that were conflicting with header.js component (admin/user prompt-engineer modules, admin clients/modules/monetization, user modules/settings)
 
 ## User Preferences
 I prefer iterative development with clear explanations for any proposed changes. Please ask before making major architectural changes or introducing new dependencies. For frontend work, adhere to the established Tailwind CSS patterns and ensure responsiveness. For backend, prioritize secure and scalable solutions. Do not make changes to files outside the `api/src/`, `frontend/`, and `database/` directories without explicit approval.
