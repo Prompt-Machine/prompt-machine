@@ -210,6 +210,17 @@ function authorize(...roles) {
             });
         }
         
+        // Superadmin has access to everything
+        if (req.user.role === 'superadmin') {
+            return next();
+        }
+        
+        // Admin has access to admin and user roles
+        if (req.user.role === 'admin' && (roles.includes('admin') || roles.includes('user'))) {
+            return next();
+        }
+        
+        // Check exact role match for other cases
         if (!roles.includes(req.user.role)) {
             logger.warn(`User ${req.user.email} attempted to access resource requiring role: ${roles.join(', ')}`);
             
