@@ -8,6 +8,7 @@
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     
+    <script src="/frontend-config.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
     <script src="/js/template-manager.js"></script>
@@ -221,7 +222,7 @@
         async function loadAnalytics() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch('/api/prompt-engineer/v2/analytics', {
+                const response = await fetch(getApiUrl('/prompt-engineer/v2/analytics'), {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
@@ -401,7 +402,7 @@
         async function toggleTemplateStatus(id, newStatus) {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`/api/prompt-engineer/v2/templates/${id}`, {
+                const response = await fetch(getApiUrl(`/prompt-engineer/v2/templates/${id}`), {
                     method: 'PATCH',
                     headers: {
                         'Content-Type': 'application/json',
@@ -426,7 +427,7 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`/api/prompt-engineer/v2/templates/${id}`, {
+                const response = await fetch(getApiUrl(`/prompt-engineer/v2/templates/${id}`), {
                     method: 'DELETE',
                     headers: { 'Authorization': `Bearer ${token}` }
                 });

@@ -3,7 +3,7 @@
 // DO NOT EDIT MANUALLY - Your changes will be overwritten
 
 // API Configuration
-const API_URL = ''; // Will be set by installer (e.g., 'https://api.prompt-machine.com')
+const API_URL = 'https://api.prompt-machine.com'; // API responds at root domain
 
 // Smart API URL builder function
 function getApiUrl(endpoint) {

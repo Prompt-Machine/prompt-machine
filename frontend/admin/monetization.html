@@ -558,7 +558,7 @@
                 modulesLoading.classList.remove('hidden');
                 modulesList.classList.add('hidden');
                 
-                const response = await fetch('/api/modules', {
+                const response = await fetch(getApiUrl('/modules'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -666,7 +666,7 @@
             }
             
             try {
-                const response = await fetch(`/api/modules/${moduleId}`, {
+                const response = await fetch(getApiUrl(`/modules/${moduleId}`), {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -699,7 +699,7 @@
             try {
                 featuresLoading.classList.remove('hidden');
                 
-                const response = await fetch('/api/modules', {
+                const response = await fetch(getApiUrl('/modules'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
                     }
@@ -713,7 +713,7 @@
                 let featuresHTML = '';
                 
                 for (const module of modulesWithFeatures) {
-                    const moduleResponse = await fetch(`/api/modules/${module.id}`, {
+                    const moduleResponse = await fetch(getApiUrl(`/modules/${module.id}`), {
                         headers: {
                             'Authorization': `Bearer ${token}`
                         }
@@ -813,7 +813,7 @@
             }
             
             try {
-                const response = await fetch(`/api/modules/features/${featureId}`, {
+                const response = await fetch(getApiUrl(`/modules/features/${featureId}`), {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -978,7 +978,7 @@
             }
             
             try {
-                const response = await fetch(`/api/packages/${packageId}`, {
+                const response = await fetch(getApiUrl(`/packages/${packageId}`), {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -1015,13 +1015,13 @@
                 if (!pkg) throw new Error('Package not found');
                 
                 const [modulesResponse, packageResponse, featuresResponse] = await Promise.all([
-                    fetch('/api/modules?limit=100', {
+                    fetch(getApiUrl('/modules?limit=100'), {
                         headers: { 'Authorization': `Bearer ${token}` }
                     }),
-                    fetch(`/api/packages/${packageId}`, {
+                    fetch(getApiUrl(`/packages/${packageId}`), {
                         headers: { 'Authorization': `Bearer ${token}` }
                     }),
-                    fetch(`/api/packages/${packageId}/features`, {
+                    fetch(getApiUrl(`/packages/${packageId}/features`), {
                         headers: { 'Authorization': `Bearer ${token}` }
                     })
                 ]);
@@ -1264,7 +1264,7 @@
                 let featureSaveSuccess = true;
                 
                 if (moduleStatuses.length > 0) {
-                    const moduleResponse = await fetch(`/api/packages/${currentPackageId}/modules`, {
+                    const moduleResponse = await fetch(getApiUrl(`/packages/${currentPackageId}/modules`), {
                         method: 'PUT',
                         headers: {
                             'Authorization': `Bearer ${token}`,
@@ -1280,7 +1280,7 @@
                 }
                 
                 if (Object.keys(featuresByModule).length > 0) {
-                    const featureResponse = await fetch(`/api/packages/${currentPackageId}/features`, {
+                    const featureResponse = await fetch(getApiUrl(`/packages/${currentPackageId}/features`), {
                         method: 'PUT',
                         headers: {
                             'Authorization': `Bearer ${token}`,

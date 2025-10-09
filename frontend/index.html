@@ -1024,6 +1024,7 @@
     </footer>
 
     <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
     <script src="https://unpkg.com/aos@2.3.1/dist/aos.js"></script>
     <script>
         // Initialize AOS
@@ -1100,7 +1101,7 @@
             };
             
             try {
-                const response = await fetch('/api/waitlist', {
+                const response = await fetch(getApiUrl('/waitlist'), {
                     method: 'POST',
                     headers: {
                         'Content-Type': 'application/json',
