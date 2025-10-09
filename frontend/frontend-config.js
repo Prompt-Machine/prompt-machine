@@ -3,7 +3,9 @@
 // DO NOT EDIT MANUALLY - Your changes will be overwritten
 
 // API Configuration
-const API_URL = 'https://api.prompt-machine.com'; // API responds at root domain
+// In development (Replit), this should be empty to use /api proxy
+// In production (bare metal), installer will set this to your API domain
+const API_URL = ''; // Empty = development mode, uses /api proxy to localhost:3001
 
 // Smart API URL builder function
 function getApiUrl(endpoint) {
