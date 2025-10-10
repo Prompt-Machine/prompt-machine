@@ -362,14 +362,7 @@
                 return;
             }
             
-            // Initialize header and breadcrumb
-            const userData = getUserDataFromToken();
-            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
-            document.getElementById('headerContainer').innerHTML = headerHTML;
-            initHeader();
-            
-            const breadcrumbHTML = createBreadcrumb('create-tool', userData.userRole);
-            document.getElementById('breadcrumbContainer').innerHTML = breadcrumbHTML;
+            // Header and breadcrumb are initialized on DOMContentLoaded, no need to repeat here
             
             // Load expert options
             await loadExpertOptions();
@@ -702,33 +695,16 @@
     </script>
     
     <script>
-        // Get user data from token
-        function getUserDataFromToken() {
-            const token = localStorage.getItem('token');
-            if (!token) return { name: 'User', email: '', role: 'user' };
-            
-            try {
-                const payload = JSON.parse(atob(token.split('.')[1]));
-                return {
-                    name: payload.name || 'User',
-                    email: payload.email || '',
-                    role: payload.role || 'user'
-                };
-            } catch (error) {
-                console.error('Error decoding token:', error);
-                return { name: 'User', email: '', role: 'user' };
-            }
-        }
-
+        // Use the getUserDataFromToken function from header.js
         // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
-        document.body.insertAdjacentHTML('afterbegin', headerHTML);
-        initHeader();
-        
         document.addEventListener('DOMContentLoaded', () => {
-            const breadcrumbHTML = createBreadcrumb('user-create-tool', user.role);
-            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            const userData = getUserDataFromToken(); // This comes from header.js
+            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+            document.getElementById('headerContainer').innerHTML = headerHTML;
+            initHeader();
+            
+            const breadcrumbHTML = createBreadcrumb('user-create-tool', userData.userRole);
+            document.getElementById('breadcrumbContainer').innerHTML = breadcrumbHTML;
         });
     </script>
 

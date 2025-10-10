@@ -14,6 +14,9 @@ function generateToken(user) {
     const payload = {
         id: user.id,
         email: user.email,
+        name: `${user.first_name} ${user.last_name}`, // Include full name
+        first_name: user.first_name,
+        last_name: user.last_name,
         role: user.role,
         status: user.status
     };
@@ -205,7 +208,7 @@ function authorize(...roles) {
     return (req, res, next) => {
         // IMMEDIATELY check for superadmin FIRST - they bypass EVERYTHING
         if (req.user && req.user.role === 'superadmin') {
-            return next();  // Superadmin has ZERO restrictions
+            return next();  // Superadmin has 100% of ALL permissions, can access BOTH admin and user interfaces
         }
         
         if (!req.user) {
@@ -215,8 +218,8 @@ function authorize(...roles) {
             });
         }
         
-        // Admin has access to admin and user roles
-        if (req.user.role === 'admin' && (roles.includes('admin') || roles.includes('user'))) {
+        // Admin can ONLY access admin roles/routes, NOT user routes
+        if (req.user.role === 'admin' && roles.includes('admin')) {
             return next();
         }
         
