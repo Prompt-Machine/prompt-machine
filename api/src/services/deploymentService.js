@@ -10,7 +10,7 @@ const { query } = require('../config/database');
 const { logger } = require('../utils/logger');
 
 // Base directory for deployed tools
-const DEPLOYMENTS_DIR = process.env.DEPLOYMENTS_DIR || '/var/www/tools';
+const DEPLOYMENTS_DIR = process.env.DEPLOYMENTS_DIR || path.join(__dirname, '../../deployed-tools');
 const NGINX_SITES_DIR = '/etc/nginx/sites-available';
 const NGINX_ENABLED_DIR = '/etc/nginx/sites-enabled';
 

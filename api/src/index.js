@@ -283,6 +283,154 @@ app.get('/health', (req, res) => {
 
 // API Routes
 app.use('/api/auth', authRoutes);
+
+// Public tool endpoints (no authentication required)
+app.post('/api/tools/execute', async (req, res) => {
+    try {
+        const { tool_id, inputs, subdomain } = req.body;
+        
+        if (!tool_id || !inputs) {
+            return res.status(400).json({
+                error: 'Missing required fields',
+                message: 'tool_id and inputs are required'
+            });
+        }
+        
+        const { query } = require('./config/database');
+        const { generateToolFromAI } = require('./services/aiService');
+        const { logger } = require('./utils/logger');
+        
+        const toolResult = await query(`
+            SELECT p.*, 
+                   array_agg(
+                       json_build_object(
+                           'field_name', pf.field_name,
+                           'field_label', pf.field_label,
+                           'field_type', pf.field_type,
+                           'field_required', pf.field_required
+                       ) ORDER BY pf.sort_order
+                   ) as fields
+            FROM projects p
+            LEFT JOIN project_fields pf ON pf.project_id = p.id
+            WHERE p.id = $1
+            GROUP BY p.id
+        `, [tool_id]);
+        
+        if (toolResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The specified tool does not exist'
+            });
+        }
+        
+        const tool = toolResult.rows[0];
+        
+        let userPrompt = tool.prompt_template || '';
+        Object.keys(inputs).forEach(key => {
+            const regex = new RegExp(`{{${key}}}`, 'g');
+            userPrompt = userPrompt.replace(regex, inputs[key]);
+        });
+        
+        if (!userPrompt) {
+            userPrompt = Object.entries(inputs)
+                .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
+                .join('\n');
+        }
+        
+        const result = await generateToolFromAI({
+            systemPrompt: tool.prompt_system || 'You are a helpful AI assistant.',
+            userPrompt: userPrompt,
+            temperature: tool.settings?.temperature || 0.7,
+            maxTokens: tool.settings?.max_tokens || 2000
+        });
+        
+        await query(
+            `INSERT INTO tool_executions (project_id, subdomain, inputs, response, created_at)
+             VALUES ($1, $2, $3, $4, NOW())
+             ON CONFLICT DO NOTHING`,
+            [tool_id, subdomain, JSON.stringify(inputs), result]
+        ).catch(err => logger.warn('Failed to track execution:', err));
+        
+        res.json({
+            success: true,
+            result: result,
+            tool_name: tool.name
+        });
+        
+    } catch (error) {
+        console.error('Tool execution error:', error);
+        res.status(500).json({
+            error: 'Execution failed',
+            message: 'Failed to generate response'
+        });
+    }
+});
+
+app.get('/api/public/tools/:slug', async (req, res) => {
+    try {
+        const { slug } = req.params;
+        const { query } = require('./config/database');
+        
+        const toolResult = await query(`
+            SELECT p.id, p.name, p.slug, p.description, 
+                   p.category, p.is_public, p.version,
+                   p.settings,
+                   COALESCE(
+                       jsonb_agg(
+                           jsonb_build_object(
+                               'id', pf.id,
+                               'field_name', pf.field_name,
+                               'field_label', pf.field_label,
+                               'field_type', pf.field_type,
+                               'field_placeholder', pf.field_placeholder,
+                               'field_description', pf.field_description,
+                               'field_required', pf.field_required,
+                               'field_default_value', pf.field_default_value
+                           ) ORDER BY pf.sort_order
+                       ) FILTER (WHERE pf.id IS NOT NULL),
+                       '[]'::jsonb
+                   ) as fields
+            FROM projects p
+            LEFT JOIN project_fields pf ON pf.project_id = p.id
+            WHERE p.slug = $1 AND (p.is_public = true OR p.is_published = true)
+            GROUP BY p.id, p.settings
+        `, [slug]);
+        
+        if (toolResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The requested tool does not exist or is not public'
+            });
+        }
+        
+        const tool = toolResult.rows[0];
+        
+        const deploymentResult = await query(`
+            SELECT subdomain, custom_domain, status
+            FROM deployments
+            WHERE project_id = $1 AND status = 'active'
+            ORDER BY deployed_at DESC
+            LIMIT 1
+        `, [tool.id]);
+        
+        if (deploymentResult.rows.length > 0) {
+            tool.deployment = deploymentResult.rows[0];
+        }
+        
+        res.json({
+            success: true,
+            tool: tool
+        });
+        
+    } catch (error) {
+        console.error('Get public tool error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve tool',
+            message: 'Could not load tool information'
+        });
+    }
+});
+
 app.use('/api/users', authenticate, userRoutes);
 app.use('/api/user', authenticate, userRoutes);
 app.use('/api/dashboard', authenticate, dashboardRoutes);
