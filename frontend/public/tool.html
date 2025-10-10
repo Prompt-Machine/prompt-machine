@@ -1,0 +1,397 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title id="pageTitle">AI Tool - Prompt Machine</title>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    
+    <style>
+        .loading-spinner {
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .ai-response {
+            white-space: pre-wrap;
+            word-wrap: break-word;
+        }
+        .field-container {
+            animation: fadeIn 0.3s ease-in;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; transform: translateY(10px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-blue-50 min-h-screen">
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Tool Header -->
+        <div id="toolHeader" class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <div class="text-center">
+                <h1 id="toolName" class="text-3xl font-bold text-gray-900 mb-2">
+                    <i class="fas fa-spinner fa-spin text-purple-600"></i> Loading Tool...
+                </h1>
+                <p id="toolDescription" class="text-gray-600"></p>
+                <div id="toolCategory" class="mt-4 hidden">
+                    <span class="inline-block px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-sm"></span>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Tool Form -->
+        <div id="toolForm" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8">
+            <h2 class="text-xl font-semibold text-gray-800 mb-6">
+                <i class="fas fa-edit text-purple-600 mr-2"></i>
+                Fill in the Details
+            </h2>
+            
+            <form id="executionForm">
+                <div id="formFields" class="space-y-6">
+                    <!-- Dynamic fields will be inserted here -->
+                </div>
+                
+                <div class="mt-8 flex justify-center">
+                    <button type="submit" id="submitButton" 
+                            class="px-8 py-3 bg-gradient-to-r from-purple-600 to-blue-600 text-white font-semibold rounded-lg hover:from-purple-700 hover:to-blue-700 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all duration-200 transform hover:scale-105">
+                        <i class="fas fa-magic mr-2"></i>
+                        Generate with AI
+                    </button>
+                </div>
+            </form>
+        </div>
+        
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8 text-center">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+            <p class="text-gray-700 text-lg">AI is generating your content...</p>
+            <p class="text-gray-500 text-sm mt-2">This usually takes 10-30 seconds</p>
+        </div>
+        
+        <!-- Result Container -->
+        <div id="resultContainer" class="hidden bg-white rounded-xl shadow-lg p-8 mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-xl font-semibold text-gray-800">
+                    <i class="fas fa-sparkles text-yellow-500 mr-2"></i>
+                    AI Generated Result
+                </h2>
+                <div class="space-x-2">
+                    <button onclick="copyResult()" class="px-4 py-2 text-purple-600 hover:bg-purple-50 rounded-lg transition-colors">
+                        <i class="fas fa-copy mr-1"></i> Copy
+                    </button>
+                    <button onclick="resetForm()" class="px-4 py-2 text-gray-600 hover:bg-gray-50 rounded-lg transition-colors">
+                        <i class="fas fa-redo mr-1"></i> Generate Again
+                    </button>
+                </div>
+            </div>
+            
+            <div class="bg-gray-50 rounded-lg p-6 border border-gray-200">
+                <div id="aiResponse" class="ai-response text-gray-800 leading-relaxed"></div>
+            </div>
+        </div>
+        
+        <!-- Error State -->
+        <div id="errorState" class="hidden bg-red-50 border border-red-200 rounded-xl p-6 mb-8">
+            <div class="flex items-center">
+                <i class="fas fa-exclamation-circle text-red-500 text-2xl mr-3"></i>
+                <div>
+                    <h3 class="text-red-800 font-semibold">Error</h3>
+                    <p id="errorMessage" class="text-red-600 mt-1"></p>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="text-center text-gray-500 text-sm mt-8">
+            <p>Powered by <a href="https://prompt-machine.com" target="_blank" class="text-purple-600 hover:text-purple-800">Prompt Machine</a></p>
+        </div>
+    </div>
+    
+    <!-- JavaScript -->
+    <script>
+        let currentTool = null;
+        let API_BASE_URL = window.location.protocol + '//' + window.location.hostname;
+        if (window.location.port && window.location.port !== '80' && window.location.port !== '443') {
+            API_BASE_URL += ':5000';
+        }
+        
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', function() {
+            loadToolDetails();
+        });
+        
+        // Load tool details
+        async function loadToolDetails() {
+            try {
+                // Get slug from URL parameters or subdomain
+                const slug = getToolSlug();
+                
+                if (!slug) {
+                    showError('No tool specified. Please check the URL.');
+                    return;
+                }
+                
+                // Fetch tool details from public API
+                const response = await fetch(`${API_BASE_URL}/api/public/tools/${slug}`);
+                
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        showError('Tool not found or not publicly available.');
+                    } else {
+                        showError('Failed to load tool. Please try again later.');
+                    }
+                    return;
+                }
+                
+                const data = await response.json();
+                currentTool = data.tool;
+                
+                // Update page with tool details
+                displayTool(currentTool);
+                
+            } catch (error) {
+                console.error('Error loading tool:', error);
+                showError('Failed to load tool. Please check your connection and try again.');
+            }
+        }
+        
+        // Get tool slug from URL or subdomain
+        function getToolSlug() {
+            // First check URL parameters (for development)
+            const params = new URLSearchParams(window.location.search);
+            const slugParam = params.get('slug');
+            if (slugParam) return slugParam;
+            
+            // Check subdomain (for production)
+            const hostname = window.location.hostname;
+            const parts = hostname.split('.');
+            
+            // Look for pattern: [slug].tool.prompt-machine.com
+            if (parts.length >= 3 && parts[1] === 'tool') {
+                return parts[0];
+            }
+            
+            return null;
+        }
+        
+        // Display tool details and form
+        function displayTool(tool) {
+            // Update page title
+            document.getElementById('pageTitle').textContent = `${tool.name} - AI Tool`;
+            document.getElementById('toolName').textContent = tool.name;
+            document.getElementById('toolDescription').textContent = tool.description || '';
+            
+            // Show category if present
+            if (tool.category) {
+                const categoryEl = document.getElementById('toolCategory');
+                categoryEl.querySelector('span').textContent = tool.category;
+                categoryEl.classList.remove('hidden');
+            }
+            
+            // Build form fields
+            buildForm(tool.fields || []);
+            
+            // Show the form
+            document.getElementById('toolForm').classList.remove('hidden');
+        }
+        
+        // Build dynamic form based on fields
+        function buildForm(fields) {
+            const container = document.getElementById('formFields');
+            container.innerHTML = '';
+            
+            if (fields.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">No input fields required for this tool.</p>';
+                return;
+            }
+            
+            fields.forEach((field, index) => {
+                const fieldDiv = document.createElement('div');
+                fieldDiv.className = 'field-container';
+                fieldDiv.style.animationDelay = `${index * 0.1}s`;
+                
+                let fieldHTML = '';
+                
+                // Add label
+                fieldHTML += `
+                    <label for="${field.field_name}" class="block text-sm font-medium text-gray-700 mb-2">
+                        ${field.field_label}
+                        ${field.field_required ? '<span class="text-red-500">*</span>' : ''}
+                    </label>
+                `;
+                
+                // Add field based on type
+                if (field.field_type === 'textarea') {
+                    fieldHTML += `
+                        <textarea 
+                            id="${field.field_name}"
+                            name="${field.field_name}"
+                            rows="4"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="${field.field_placeholder || ''}"
+                            ${field.field_required ? 'required' : ''}
+                        >${field.field_default_value || ''}</textarea>
+                    `;
+                } else if (field.field_type === 'select' && field.choices) {
+                    fieldHTML += `
+                        <select 
+                            id="${field.field_name}"
+                            name="${field.field_name}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            ${field.field_required ? 'required' : ''}
+                        >
+                            <option value="">Select an option</option>
+                            ${field.choices.map(choice => 
+                                `<option value="${choice.value}">${choice.label}</option>`
+                            ).join('')}
+                        </select>
+                    `;
+                } else if (field.field_type === 'number') {
+                    fieldHTML += `
+                        <input 
+                            type="number"
+                            id="${field.field_name}"
+                            name="${field.field_name}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="${field.field_placeholder || ''}"
+                            value="${field.field_default_value || ''}"
+                            ${field.field_required ? 'required' : ''}
+                        />
+                    `;
+                } else {
+                    // Default to text input
+                    fieldHTML += `
+                        <input 
+                            type="text"
+                            id="${field.field_name}"
+                            name="${field.field_name}"
+                            class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="${field.field_placeholder || ''}"
+                            value="${field.field_default_value || ''}"
+                            ${field.field_required ? 'required' : ''}
+                        />
+                    `;
+                }
+                
+                // Add field description if present
+                if (field.field_description) {
+                    fieldHTML += `
+                        <p class="mt-1 text-sm text-gray-500">${field.field_description}</p>
+                    `;
+                }
+                
+                fieldDiv.innerHTML = fieldHTML;
+                container.appendChild(fieldDiv);
+            });
+        }
+        
+        // Handle form submission
+        document.getElementById('executionForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+            
+            if (!currentTool) {
+                showError('Tool not loaded properly. Please refresh the page.');
+                return;
+            }
+            
+            // Collect form data
+            const formData = new FormData(e.target);
+            const inputs = {};
+            
+            for (let [key, value] of formData.entries()) {
+                inputs[key] = value;
+            }
+            
+            // Show loading state
+            document.getElementById('toolForm').classList.add('hidden');
+            document.getElementById('loadingState').classList.remove('hidden');
+            document.getElementById('errorState').classList.add('hidden');
+            
+            try {
+                // Execute tool via public API
+                const response = await fetch(`${API_BASE_URL}/api/tools/execute`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        tool_id: currentTool.id,
+                        inputs: inputs,
+                        subdomain: getToolSlug()
+                    })
+                });
+                
+                const data = await response.json();
+                
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to generate content');
+                }
+                
+                // Display result
+                displayResult(data.result);
+                
+            } catch (error) {
+                console.error('Execution error:', error);
+                showError(error.message || 'Failed to generate content. Please try again.');
+                
+                // Show form again
+                document.getElementById('toolForm').classList.remove('hidden');
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        });
+        
+        // Display AI-generated result
+        function displayResult(result) {
+            document.getElementById('aiResponse').textContent = result;
+            document.getElementById('resultContainer').classList.remove('hidden');
+            document.getElementById('loadingState').classList.add('hidden');
+        }
+        
+        // Copy result to clipboard
+        function copyResult() {
+            const text = document.getElementById('aiResponse').textContent;
+            navigator.clipboard.writeText(text).then(() => {
+                // Show temporary success message
+                const btn = event.target.closest('button');
+                const originalHTML = btn.innerHTML;
+                btn.innerHTML = '<i class="fas fa-check mr-1"></i> Copied!';
+                btn.classList.add('text-green-600');
+                
+                setTimeout(() => {
+                    btn.innerHTML = originalHTML;
+                    btn.classList.remove('text-green-600');
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy to clipboard');
+            });
+        }
+        
+        // Reset form for another generation
+        function resetForm() {
+            document.getElementById('resultContainer').classList.add('hidden');
+            document.getElementById('toolForm').classList.remove('hidden');
+            document.getElementById('executionForm').reset();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+        
+        // Show error message
+        function showError(message) {
+            document.getElementById('errorMessage').textContent = message;
+            document.getElementById('errorState').classList.remove('hidden');
+            document.getElementById('toolHeader').querySelector('h1').innerHTML = 
+                '<i class="fas fa-exclamation-triangle text-red-500"></i> Error Loading Tool';
+        }
+    </script>
+</body>
+</html>
