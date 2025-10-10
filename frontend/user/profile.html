@@ -248,12 +248,16 @@
                 document.getElementById('company').value = userData.company || '';
                 document.getElementById('bio').value = userData.bio || '';
                 
-                document.getElementById('userName').textContent = `${userData.first_name || ''} ${userData.last_name || ''}`.trim() || 'User';
-                document.getElementById('accountType').textContent = userData.subscription_plan || 'free';
+                const accountTypeEl = document.getElementById('accountType');
+                if (accountTypeEl) {
+                    accountTypeEl.textContent = userData.subscription_plan || 'Free';
+                }
                 
                 if (userData.avatar_url) {
-                    document.getElementById('profileAvatar').src = userData.avatar_url;
-                    document.getElementById('userAvatar').src = userData.avatar_url;
+                    const profileAvatar = document.getElementById('profileAvatar');
+                    if (profileAvatar) {
+                        profileAvatar.src = userData.avatar_url;
+                    }
                 }
             } catch (error) {
                 console.error('Error loading profile:', error);

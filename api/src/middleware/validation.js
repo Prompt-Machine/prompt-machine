@@ -99,11 +99,12 @@ const schemas = {
     userUpdate: customJoi.object({
         first_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).optional(),
         last_name: customJoi.string().trim().min(1).max(100).pattern(/^[a-zA-Z\s'-]+$/).optional(),
-        company: customJoi.string().trim().max(255).safeText().optional(),
-        phone: customJoi.string().phone().optional(),
-        avatar_url: customJoi.string().uri({scheme: ['http', 'https']}).max(500).optional(),
-        timezone: customJoi.string().max(50).pattern(/^[A-Za-z_\/]+$/).optional(),
-        language: customJoi.string().max(10).pattern(/^[a-z]{2}(-[A-Z]{2})?$/).optional()
+        company: customJoi.string().trim().max(255).safeText().allow('').optional(),
+        phone: customJoi.string().phone().allow('').optional(),
+        avatar_url: customJoi.string().uri({scheme: ['http', 'https']}).max(500).allow('').optional(),
+        timezone: customJoi.string().max(50).pattern(/^[A-Za-z_\/]+$/).allow('').optional(),
+        language: customJoi.string().max(10).pattern(/^[a-z]{2}(-[A-Z]{2})?$/).allow('').optional(),
+        bio: customJoi.string().max(1000).safeHTML().allow('').optional()
     }),
     
     passwordChange: customJoi.object({
