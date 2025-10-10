@@ -36,6 +36,7 @@ CREATE TABLE users (
     avatar_url TEXT,
     phone VARCHAR(20),
     company VARCHAR(255),
+    bio TEXT,
     timezone VARCHAR(50) DEFAULT 'UTC',
     language VARCHAR(10) DEFAULT 'en',
     metadata JSONB DEFAULT '{}',

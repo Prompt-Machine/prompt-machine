@@ -180,6 +180,7 @@ router.get('/profile', async (req, res) => {
                 avatar_url: user.avatar_url,
                 company: user.company,
                 phone: user.phone,
+                bio: user.bio,
                 timezone: user.timezone,
                 language: user.language,
                 created_at: user.created_at,
@@ -239,6 +240,7 @@ router.put('/profile', validateRequest(schemas.userUpdate), invalidateCache(['us
                 last_name: user.last_name,
                 company: user.company,
                 phone: user.phone,
+                bio: user.bio,
                 timezone: user.timezone,
                 language: user.language,
                 avatar_url: user.avatar_url
