@@ -681,4 +681,10 @@ router.post("/resend-verification", authenticate, async (req, res) => {
     }
 });
 
+// GET /api/auth/csrf-token
+router.get("/csrf-token", (req, res) => {
+    const { getCSRFToken } = require('../middleware/csrf');
+    getCSRFToken(req, res);
+});
+
 module.exports = router;

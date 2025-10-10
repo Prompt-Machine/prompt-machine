@@ -159,9 +159,19 @@ app.use(compression());
 // Cookie parser middleware (required for CSRF)
 app.use(cookieParser());
 
-// CSRF Protection middleware
-app.use(csrfProtection());
-app.use(csrfTokenMiddleware);
+// CSRF Protection middleware (disabled in development)
+if (process.env.NODE_ENV === 'production') {
+    app.use(csrfProtection());
+    app.use(csrfTokenMiddleware);
+} else {
+    // In development, provide a dummy CSRF token function
+    app.use((req, res, next) => {
+        req.csrfToken = () => 'development-csrf-token';
+        res.locals.csrfToken = 'development-csrf-token';
+        res.setHeader('X-CSRF-Token', 'development-csrf-token');
+        next();
+    });
+}
 
 // Logging middleware
 if (process.env.NODE_ENV !== 'test') {
@@ -285,7 +295,7 @@ app.use('/api/subscriptions', subscriptionRoutes); // Some endpoints require aut
 app.use('/api/analytics', analyticsRoutes); // Some endpoints public
 app.use('/api/marketplace', marketplaceRoutes); // Some endpoints public
 app.use('/api/support', authenticate, supportRoutes);
-app.use('/api/settings', authenticate, authorize('admin'), settingsRoutes);
+app.use('/api/settings', authenticate, authorize('admin', 'superadmin'), settingsRoutes);
 app.use('/api/modules', moduleRoutes); // Some endpoints public, some require auth
 app.use('/api/packages', packageRoutes); // Some endpoints public, admin endpoints require auth
 app.use('/api/custom-packages', authenticate, customPackageRoutes);

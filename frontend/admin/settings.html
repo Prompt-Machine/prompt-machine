@@ -10,6 +10,7 @@
     <script src="/frontend-config.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
+    <script src="/js/csrf-helper.js"></script>
     
     <style>
         .sidebar-link:hover {
@@ -319,7 +320,7 @@
 
                 // Save each setting
                 const savePromises = settings.map(setting => 
-                    fetch(getApiUrl(`/settings/${setting.key}`), {
+                    fetchWithCSRF(getApiUrl(`/settings/${setting.key}`), {
                         method: 'PUT',
                         headers: {
                             'Authorization': `Bearer ${token}`,

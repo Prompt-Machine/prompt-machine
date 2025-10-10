@@ -203,16 +203,16 @@ async function optionalAuth(req, res, next) {
 // Authorization middleware (role-based)
 function authorize(...roles) {
     return (req, res, next) => {
+        // IMMEDIATELY check for superadmin FIRST - they bypass EVERYTHING
+        if (req.user && req.user.role === 'superadmin') {
+            return next();  // Superadmin has ZERO restrictions
+        }
+        
         if (!req.user) {
             return res.status(401).json({
                 error: 'Authentication required',
                 message: 'You must be logged in to access this resource'
             });
-        }
-        
-        // Superadmin has access to everything
-        if (req.user.role === 'superadmin') {
-            return next();
         }
         
         // Admin has access to admin and user roles

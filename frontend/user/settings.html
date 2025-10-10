@@ -10,6 +10,7 @@
     <script src="/frontend-config.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
+    <script src="/js/csrf-helper.js"></script>
 </head>
 <body class="bg-gray-50">
     <script>
@@ -307,7 +308,7 @@
                     language: document.getElementById('language').value
                 };
                 
-                const response = await fetch(`${API_BASE}/user/settings`, {
+                const response = await fetchWithCSRF(`${API_BASE}/user/settings`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
