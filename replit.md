@@ -4,7 +4,17 @@
 Prompt Machine is an AI-powered SaaS platform for creating, deploying, and monetizing custom AI tools. It aims to provide a complete ecosystem for users to build and share AI solutions, targeting both individual users and B2B clients. The platform includes features for tool building, subscription management, payment processing, deployment, analytics, and a public marketplace.
 
 ## Recent Changes
-**October 10, 2025:**
+**October 10, 2025 (Latest):**
+- **Permission Hierarchy Implementation**: Established clear role-based permission structure
+  - **Superadmin**: 100% access to ALL features, can access both /admin/* and /user/* routes without restrictions
+  - **Admin**: Full admin access to /admin/* routes only, cannot access user interfaces
+  - **User**: Access to /user/* routes based on subscription plan
+- **Header GUI Fix**: Resolved display issues showing "User" and "undefined" - now properly displays admin name and email from JWT token
+- **AI Tool Generator**: Successfully integrated Anthropic API with multi-LLM architecture for future expansion (OpenAI, Google, etc.)
+- **Tool Deployment System**: Complete subdomain deployment working - tools deploy to {slug}.tool.prompt-machine.ca with public access
+- **Public Access Clarification**: Public users can USE deployed tools without authentication but CANNOT CREATE tools (requires account with proper permissions)
+
+**October 10, 2025 (Earlier):**
 - **Superadmin Zero Restrictions**: Modified authorization middleware to give superadmin role complete unrestricted access - bypasses ALL permission checks throughout the application
 - **User Settings Implementation**: Fully functional user settings with API key management, notification preferences, privacy settings, language, and timezone configuration
 - **CSRF Protection Fix**: Implemented proper CSRF token handling with development mode bypass and production-ready security
