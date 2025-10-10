@@ -73,8 +73,8 @@ function createHeader(userName, userEmail, userRole) {
     
     const hubPath = effectiveRole === 'admin' ? '/admin' : '/user';
     const dashboardUrl = `${hubPath}/dashboard.html`;
-    const profileUrl = effectiveRole === 'admin' ? `${hubPath}/settings.html` : `${hubPath}/profile.html`;
-    const settingsUrl = `${hubPath}/settings.html`;
+    const profileUrl = '/user/profile.html'; // User Profile always goes to personal profile
+    const settingsUrl = `${hubPath}/settings.html`; // Settings goes to role-appropriate settings page
     
     let roleSwitchLink = '';
     if (isActualAdmin && effectiveRole === 'admin') {
@@ -131,7 +131,7 @@ function createHeader(userName, userEmail, userRole) {
                             <div class="py-1">
                                 <a href="${profileUrl}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
                                     <i class="fas fa-user-circle mr-3 text-purple-600"></i>
-                                    Profile
+                                    User Profile
                                 </a>
                                 <a href="${settingsUrl}" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
                                     <i class="fas fa-cog mr-3 text-purple-600"></i>
