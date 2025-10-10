@@ -20,6 +20,185 @@ const {
 
 const router = express.Router();
 
+// POST /api/tools/execute - Public endpoint for tool execution
+router.post('/execute', async (req, res) => {
+    try {
+        const { tool_id, inputs, subdomain } = req.body;
+        
+        // Validate input
+        if (!tool_id || !inputs) {
+            return res.status(400).json({
+                error: 'Missing required fields',
+                message: 'tool_id and inputs are required'
+            });
+        }
+        
+        // Get tool configuration
+        const toolResult = await query(`
+            SELECT p.*, 
+                   array_agg(
+                       json_build_object(
+                           'field_name', pf.field_name,
+                           'field_label', pf.field_label,
+                           'field_type', pf.field_type,
+                           'field_required', pf.field_required
+                       ) ORDER BY pf.sort_order
+                   ) as fields
+            FROM projects p
+            LEFT JOIN project_fields pf ON pf.project_id = p.id
+            WHERE p.id = $1
+            GROUP BY p.id
+        `, [tool_id]);
+        
+        if (toolResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The specified tool does not exist'
+            });
+        }
+        
+        const tool = toolResult.rows[0];
+        
+        // Validate required fields
+        if (tool.fields) {
+            for (const field of tool.fields) {
+                if (field.field_required && !inputs[field.field_name]) {
+                    return res.status(400).json({
+                        error: 'Missing required field',
+                        message: `${field.field_label} is required`
+                    });
+                }
+            }
+        }
+        
+        // Build the prompt with user inputs
+        let userPrompt = tool.prompt_template || '';
+        
+        // Replace placeholders with actual values
+        Object.keys(inputs).forEach(key => {
+            const regex = new RegExp(`{{${key}}}`, 'g');
+            userPrompt = userPrompt.replace(regex, inputs[key]);
+        });
+        
+        // If no template, build from inputs
+        if (!userPrompt) {
+            userPrompt = Object.entries(inputs)
+                .map(([key, value]) => `${key.replace(/_/g, ' ')}: ${value}`)
+                .join('\n');
+        }
+        
+        // Generate response
+        const result = await generateToolFromAI({
+            systemPrompt: tool.prompt_system || 'You are a helpful AI assistant.',
+            userPrompt: userPrompt,
+            temperature: tool.settings?.temperature || 0.7,
+            maxTokens: tool.settings?.max_tokens || 2000
+        });
+        
+        // Track usage (optional)
+        await query(
+            `INSERT INTO tool_executions (project_id, subdomain, inputs, response, created_at)
+             VALUES ($1, $2, $3, $4, NOW())
+             ON CONFLICT DO NOTHING`,
+            [tool_id, subdomain, JSON.stringify(inputs), result]
+        ).catch(err => logger.warn('Failed to track execution:', err));
+        
+        res.json({
+            success: true,
+            result: result,
+            tool_name: tool.name
+        });
+        
+    } catch (error) {
+        logger.error('Tool execution error:', error);
+        res.status(500).json({
+            error: 'Execution failed',
+            message: 'Failed to generate response. Please try again.'
+        });
+    }
+});
+
+// GET /api/public/tools/:slug - Public endpoint to get tool details
+router.get('/public/:slug', async (req, res) => {
+    try {
+        const { slug } = req.params;
+        
+        // Get tool with fields
+        const toolResult = await query(`
+            SELECT p.id, p.name, p.slug, p.description, 
+                   p.category, p.is_public, p.version,
+                   json_build_object(
+                       'primary_color', p.settings->'primary_color',
+                       'secondary_color', p.settings->'secondary_color',
+                       'show_branding', COALESCE(p.settings->'show_branding', true)
+                   ) as settings,
+                   COALESCE(
+                       json_agg(
+                           json_build_object(
+                               'id', pf.id,
+                               'field_name', pf.field_name,
+                               'field_label', pf.field_label,
+                               'field_type', pf.field_type,
+                               'field_placeholder', pf.field_placeholder,
+                               'field_description', pf.field_description,
+                               'field_required', pf.field_required,
+                               'field_default_value', pf.field_default_value,
+                               'choices', (
+                                   SELECT json_agg(
+                                       json_build_object(
+                                           'value', pc.choice_value,
+                                           'label', pc.choice_label
+                                       ) ORDER BY pc.sort_order
+                                   )
+                                   FROM project_choices pc
+                                   WHERE pc.field_id = pf.id
+                               )
+                           ) ORDER BY pf.sort_order
+                       ) FILTER (WHERE pf.id IS NOT NULL),
+                       '[]'::json
+                   ) as fields
+            FROM projects p
+            LEFT JOIN project_fields pf ON pf.project_id = p.id
+            WHERE p.slug = $1 AND (p.is_public = true OR p.is_published = true)
+            GROUP BY p.id
+        `, [slug]);
+        
+        if (toolResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The requested tool does not exist or is not public'
+            });
+        }
+        
+        const tool = toolResult.rows[0];
+        
+        // Get deployment status
+        const deploymentResult = await query(`
+            SELECT subdomain, custom_domain, status
+            FROM deployments
+            WHERE project_id = $1 AND status = 'active'
+            ORDER BY deployed_at DESC
+            LIMIT 1
+        `, [tool.id]);
+        
+        if (deploymentResult.rows.length > 0) {
+            tool.deployment = deploymentResult.rows[0];
+        }
+        
+        res.json({
+            success: true,
+            tool: tool
+        });
+        
+    } catch (error) {
+        logger.error('Get public tool error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve tool',
+            message: 'Could not load tool information'
+        });
+    }
+});
+
 // GET /api/tools
 router.get('/', authenticate, async (req, res) => {
     try {
@@ -566,6 +745,113 @@ router.delete('/:id', validateUUID('id'), checkOwnership('project'),
         res.status(500).json({
             error: 'Failed to delete tool',
             message: 'Could not delete the tool'
+        });
+    }
+});
+
+// POST /api/tools/:id/deploy - Direct deployment endpoint
+router.post('/:id/deploy', validateUUID('id'), checkOwnership('project'), async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { subdomain, custom_domain } = req.body;
+        
+        // Validate subdomain
+        if (!subdomain) {
+            return res.status(400).json({
+                error: 'Subdomain required',
+                message: 'Please provide a subdomain for deployment'
+            });
+        }
+        
+        // Get tool details
+        const toolResult = await query(
+            'SELECT * FROM projects WHERE id = $1',
+            [id]
+        );
+        
+        if (toolResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'Tool not found',
+                message: 'The specified tool does not exist'
+            });
+        }
+        
+        const tool = toolResult.rows[0];
+        
+        // Check if subdomain is available
+        const subdomainCheck = await query(
+            'SELECT id FROM deployments WHERE subdomain = $1 AND status = $2',
+            [subdomain, 'active']
+        );
+        
+        if (subdomainCheck.rows.length > 0) {
+            return res.status(409).json({
+                error: 'Subdomain taken',
+                message: 'This subdomain is already in use'
+            });
+        }
+        
+        // Create deployment
+        const deployment = await transaction(async (client) => {
+            // Deactivate any existing deployments for this tool
+            await client.query(
+                'UPDATE deployments SET status = $1 WHERE project_id = $2 AND status = $3',
+                ['inactive', id, 'active']
+            );
+            
+            // Create new deployment
+            const result = await client.query(`
+                INSERT INTO deployments (
+                    project_id, version, subdomain, custom_domain,
+                    ssl_enabled, status, deployment_config
+                ) VALUES ($1, $2, $3, $4, $5, $6, $7)
+                RETURNING *
+            `, [id, tool.version || '1.0.0', subdomain, custom_domain,
+                true, 'pending', {}]);
+            
+            return result.rows[0];
+        });
+        
+        // Deploy the tool asynchronously
+        const { deployTool } = require('../services/deploymentService');
+        deployTool(deployment.id, tool, subdomain)
+            .then(() => {
+                // Update deployment status
+                query(
+                    'UPDATE deployments SET status = $1, deployed_at = NOW() WHERE id = $2',
+                    ['active', deployment.id]
+                );
+                
+                logger.info(`Tool ${id} deployed to ${subdomain} via direct deploy`);
+            })
+            .catch(error => {
+                // Update deployment status
+                query(
+                    'UPDATE deployments SET status = $1, error_log = $2 WHERE id = $3',
+                    ['failed', error.message, deployment.id]
+                );
+                
+                logger.error(`Deployment failed for tool ${id}:`, error);
+            });
+        
+        const deploymentUrl = `https://${subdomain}.tool.${process.env.TOOL_DOMAIN || 'prompt-machine.ca'}`;
+        
+        logger.info(`Deployment initiated for tool ${id} by user ${req.user.email}`);
+        
+        res.status(201).json({
+            success: true,
+            message: 'Deployment initiated',
+            deployment: {
+                ...deployment,
+                url: deploymentUrl
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Deploy tool error:', error);
+        res.status(500).json({
+            error: 'Deployment failed',
+            message: 'Could not deploy the tool'
         });
     }
 });
