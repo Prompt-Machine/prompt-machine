@@ -193,22 +193,29 @@ router.post(
     async (req, res) => {
         try {
             const { email, password, remember_me } = req.body;
+            
+            logger.info(`Login attempt for email: ${email}`);
 
             // Find user
             const user = await db.findUserByEmail(email);
 
             if (!user) {
+                logger.warn(`Login failed - user not found: ${email}`);
                 return res.status(401).json({
                     error: "Invalid credentials",
                     message: "Email or password is incorrect",
                 });
             }
+            
+            logger.info(`User found: ${user.email}, checking password...`);
 
             // Check password
             const validPassword = await bcrypt.compare(
                 password,
                 user.password_hash,
             );
+            
+            logger.info(`Password validation result: ${validPassword}`);
 
             if (!validPassword) {
                 // Track failed login attempt
@@ -220,6 +227,7 @@ router.post(
                     metadata: { reason: "invalid_password" },
                 });
 
+                logger.warn(`Login failed - invalid password for: ${email}`);
                 return res.status(401).json({
                     error: "Invalid credentials",
                     message: "Email or password is incorrect",
