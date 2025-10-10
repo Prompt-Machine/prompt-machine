@@ -195,6 +195,7 @@ router.post(
             const { email, password, remember_me } = req.body;
             
             logger.info(`Login attempt for email: ${email}`);
+            logger.info(`Password received length: ${password ? password.length : 'null'}, actual: '${password}'`);
 
             // Find user
             const user = await db.findUserByEmail(email);
@@ -208,6 +209,7 @@ router.post(
             }
             
             logger.info(`User found: ${user.email}, checking password...`);
+            logger.info(`Hash from DB: ${user.password_hash}`);
 
             // Check password
             const validPassword = await bcrypt.compare(
