@@ -14,6 +14,33 @@
     <script src="/components/breadcrumb.js"></script>
     <script src="/js/ai-generator.js"></script>
     
+    <script>
+        // Authentication check - must run before page loads
+        (function() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+            
+            // Verify token is valid
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                // Check if token is expired
+                if (payload.exp && payload.exp * 1000 < Date.now()) {
+                    localStorage.removeItem('token');
+                    window.location.href = '/login.html';
+                    return;
+                }
+            } catch (error) {
+                console.error('Invalid token:', error);
+                localStorage.removeItem('token');
+                window.location.href = '/login.html';
+                return;
+            }
+        })();
+    </script>
+    
     <style>
         .step-indicator {
             transition: all 0.3s ease;
@@ -36,6 +63,12 @@
     </style>
 </head>
 <body class="bg-gray-50">
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+    
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+    
     <!-- Main Content -->
     <main class="max-w-7xl mx-auto py-6 px-4 sm:px-6 lg:px-8">
         <!-- Progress Steps -->
@@ -323,11 +356,20 @@
         
         // Check authentication and load data on page load
         document.addEventListener('DOMContentLoaded', async function() {
-            const token = localStorage.getItem('authToken');
+            const token = localStorage.getItem('token');
             if (!token) {
                 window.location.href = '/login.html';
                 return;
             }
+            
+            // Initialize header and breadcrumb
+            const userData = getUserDataFromToken();
+            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+            document.getElementById('headerContainer').innerHTML = headerHTML;
+            initHeader();
+            
+            const breadcrumbHTML = createBreadcrumb('create-tool', userData.userRole);
+            document.getElementById('breadcrumbContainer').innerHTML = breadcrumbHTML;
             
             // Load expert options
             await loadExpertOptions();
@@ -335,7 +377,7 @@
         
         // Load expert options on page load
         async function loadExpertOptions() {
-            const token = localStorage.getItem('authToken');
+            const token = localStorage.getItem('token');
             
             try {
                 // Load basic experts
@@ -593,7 +635,7 @@
                 toolData.is_public = document.getElementById('makePublic').checked;
                 const deployNow = document.getElementById('deployNow').checked;
                 
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 
                 // Create tool
                 const response = await fetch(getApiUrl('/tools'), {

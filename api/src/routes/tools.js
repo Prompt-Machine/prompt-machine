@@ -348,21 +348,23 @@ router.post('/', authenticate, validateRequest(schemas.projectCreate), invalidat
             });
         }
         
-        // Check user's tool limit
-        const subscription = await db.findActiveSubscription(userId);
-        const toolLimit = subscription?.limits?.tools || 3; // Free tier default
-        
-        if (toolLimit !== -1) { // -1 means unlimited
-            const toolCount = await query(
-                'SELECT COUNT(*) FROM projects WHERE user_id = $1',
-                [userId]
-            );
+        // Check user's tool limit (bypass for superadmin)
+        if (userRole !== 'superadmin') {
+            const subscription = await db.findActiveSubscription(userId);
+            const toolLimit = subscription?.limits?.tools || 3; // Free tier default
             
-            if (parseInt(toolCount.rows[0].count) >= toolLimit) {
-                return res.status(403).json({
-                    error: 'Tool limit reached',
-                    message: `Your plan allows only ${toolLimit} tools. Please upgrade to create more.`
-                });
+            if (toolLimit !== -1) { // -1 means unlimited
+                const toolCount = await query(
+                    'SELECT COUNT(*) FROM projects WHERE user_id = $1',
+                    [userId]
+                );
+                
+                if (parseInt(toolCount.rows[0].count) >= toolLimit) {
+                    return res.status(403).json({
+                        error: 'Tool limit reached',
+                        message: `Your plan allows only ${toolLimit} tools. Please upgrade to create more.`
+                    });
+                }
             }
         }
         
