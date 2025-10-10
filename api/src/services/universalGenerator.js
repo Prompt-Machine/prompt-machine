@@ -1,6 +1,7 @@
 // ========================================
 // UNIVERSAL GENERATOR SERVICE v2.0.0
 // AI-Powered Tool Generation Engine
+// Multi-LLM Architecture Support
 // ========================================
 
 const { generateToolFromAI, optimizePrompt } = require('./aiService');
@@ -9,26 +10,15 @@ const { v4: uuidv4 } = require('uuid');
 const { logger, logAI } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 
-// Check if API key is available
-const hasApiKey = () => {
-    return !!(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim());
-};
-
-// Initialize Anthropic client only if API key exists
-let anthropic = null;
-if (hasApiKey()) {
-    anthropic = new Anthropic({
-        apiKey: process.env.ANTHROPIC_API_KEY
-    });
-} else {
-    logger.warn('⚠️ No Anthropic API key detected - Running in MOCK/Development mode');
-}
-
 class UniversalGeneratorService {
     constructor() {
-        this.model = process.env.ANTHROPIC_MODEL || 'claude-3-opus-20240229';
+        // Configuration for multi-LLM support
+        this.llmProvider = process.env.LLM_PROVIDER || 'anthropic'; // Default to Anthropic
+        this.model = process.env.ANTHROPIC_MODEL || 'claude-3-sonnet-20240229';
         this.maxTokens = 4096;
-        this.isMockMode = !hasApiKey();
+        
+        // Initialize LLM clients
+        this.initializeLLMClients();
         
         // Tool category definitions
         this.toolCategories = {
@@ -71,40 +61,90 @@ class UniversalGeneratorService {
     }
 
     /**
+     * Initialize LLM clients based on available API keys
+     * Flexible architecture for future multi-LLM support
+     */
+    initializeLLMClients() {
+        this.llmClients = {};
+        
+        // Initialize Anthropic client
+        if (process.env.ANTHROPIC_API_KEY) {
+            try {
+                this.llmClients.anthropic = new Anthropic({
+                    apiKey: process.env.ANTHROPIC_API_KEY
+                });
+                logger.info('✅ Anthropic client initialized successfully');
+            } catch (error) {
+                logger.error('Failed to initialize Anthropic client:', error);
+                this.llmClients.anthropic = null;
+            }
+        } else {
+            logger.warn('⚠️ ANTHROPIC_API_KEY not found in environment');
+        }
+        
+        // Future: Initialize OpenAI client
+        // if (process.env.OPENAI_API_KEY) {
+        //     this.llmClients.openai = new OpenAI({
+        //         apiKey: process.env.OPENAI_API_KEY
+        //     });
+        // }
+        
+        // Future: Initialize Google/Gemini client
+        // if (process.env.GOOGLE_API_KEY) {
+        //     this.llmClients.google = new GoogleGenerativeAI({
+        //         apiKey: process.env.GOOGLE_API_KEY
+        //     });
+        // }
+    }
+
+    /**
+     * Get the active LLM client based on provider preference
+     */
+    getActiveClient() {
+        const client = this.llmClients[this.llmProvider];
+        if (!client) {
+            // Fallback to any available client
+            const availableClients = Object.keys(this.llmClients).filter(key => this.llmClients[key]);
+            if (availableClients.length > 0) {
+                logger.info(`Using fallback LLM provider: ${availableClients[0]}`);
+                return this.llmClients[availableClients[0]];
+            }
+            throw new Error('No LLM client available. Please configure an API key.');
+        }
+        return client;
+    }
+
+    /**
      * Analyzes a tool request and determines the best approach
+     * Routes to appropriate LLM provider based on configuration
      */
     async analyzeToolRequest({ description, toolType, targetAudience, complexity, features }) {
         try {
-            // Use mock mode if no API key is available
-            if (this.isMockMode) {
-                logger.info('Using mock mode for tool analysis');
-                const analysis = await this.generateMockAnalysis({
-                    description,
-                    toolType,
-                    targetAudience,
-                    complexity,
-                    features
-                });
-                return this.validateAndEnhanceAnalysis(analysis);
+            // Route to appropriate LLM provider
+            switch (this.llmProvider) {
+                case 'anthropic':
+                    return await this.analyzeWithAnthropic({ description, toolType, targetAudience, complexity, features });
+                // Future providers
+                // case 'openai':
+                //     return await this.analyzeWithOpenAI({ description, toolType, targetAudience, complexity, features });
+                // case 'google':
+                //     return await this.analyzeWithGoogle({ description, toolType, targetAudience, complexity, features });
+                default:
+                    throw new Error(`Unsupported LLM provider: ${this.llmProvider}`);
             }
+        } catch (error) {
+            logger.error('Tool analysis error:', error);
+            throw new Error(`Failed to analyze tool request: ${error.message}`);
+        }
+    }
 
-            // Check for user-specific API key
-            const userApiKey = await this.getUserApiKey();
-            const apiClient = userApiKey ? new Anthropic({ apiKey: userApiKey }) : anthropic;
-
-            if (!apiClient) {
-                logger.warn('No API client available, falling back to mock mode');
-                const analysis = await this.generateMockAnalysis({
-                    description,
-                    toolType,
-                    targetAudience,
-                    complexity,
-                    features
-                });
-                return this.validateAndEnhanceAnalysis(analysis);
-            }
-
-            const prompt = `You are an expert AI tool architect. Analyze this tool request and provide structured recommendations.
+    /**
+     * Analyze tool request using Anthropic Claude
+     */
+    async analyzeWithAnthropic({ description, toolType, targetAudience, complexity, features }) {
+        const client = this.getActiveClient();
+        
+        const prompt = `You are an expert AI tool architect. Analyze this tool request and provide structured recommendations.
 
 Tool Request: "${description}"
 Specified Type: ${toolType || 'auto-detect'}
@@ -126,12 +166,13 @@ Analyze this request and respond with a JSON object containing:
    - helpText: Brief help text
 5. systemPrompt: Suggested AI system prompt for this tool (100-300 words)
 6. estimatedDevelopmentTime: String like "5 minutes", "30 minutes"
-7. feasibility: Object with isFeasi ble (boolean) and recommendations (array)
+7. feasibility: Object with isFeasible (boolean) and recommendations (array)
 
 Important: For assessment tools, include weighted fields. For creative tools, focus on customization.
 Respond ONLY with valid JSON. Do not include any other text or markdown formatting.`;
 
-            const response = await apiClient.messages.create({
+        try {
+            const response = await client.messages.create({
                 model: this.model,
                 max_tokens: 2000,
                 temperature: 0.3,
@@ -163,16 +204,8 @@ Respond ONLY with valid JSON. Do not include any other text or markdown formatti
             return this.validateAndEnhanceAnalysis(analysis);
 
         } catch (error) {
-            logger.error('Tool analysis error:', error);
-            // Fall back to mock mode on error
-            const analysis = await this.generateMockAnalysis({
-                description,
-                toolType,
-                targetAudience,
-                complexity,
-                features
-            });
-            return this.validateAndEnhanceAnalysis(analysis);
+            logger.error('Anthropic API error:', error);
+            throw new Error(`Anthropic API error: ${error.message}`);
         }
     }
 
@@ -421,12 +454,11 @@ Take the outputs from specialist agents and create a unified, coherent response 
     }
 
     /**
-     * Generate input fields for a tool
+     * Generate input fields using AI
      */
     async generateInputFields(project, template) {
         const baseFields = template?.field_suggestions || [];
         
-        // Use AI to enhance field suggestions
         const prompt = `Generate 5-10 input fields for a tool: "${project.name}"
 Description: ${project.description}
 Type: ${project.tool_type}
@@ -435,7 +467,8 @@ For each field provide: name, label, type, required, helpText, isPremium
 Return as JSON array. Focus on fields that would provide valuable data for AI processing.`;
 
         try {
-            const response = await anthropic.messages.create({
+            const client = this.getActiveClient();
+            const response = await client.messages.create({
                 model: this.model,
                 max_tokens: 1500,
                 temperature: 0.5,
@@ -497,22 +530,64 @@ Return as JSON array. Focus on fields that would provide valuable data for AI pr
     }
 
     /**
-     * Generate calculation rules
+     * Generate calculation rules using AI
      */
     async generateCalculationRules(project) {
+        try {
+            const client = this.getActiveClient();
+            
+            const prompt = `Generate calculation rules for this tool:
+Name: ${project.name}
+Type: ${project.tool_type}
+Description: ${project.description}
+
+Create a JSON object with:
+1. type: One of [weighted, scoring, probability, decision_tree]
+2. baseScore: Starting score (usually 0, 50, or 100)
+3. factors: Object mapping field names to weights
+4. interpretation: Object with score ranges and their meanings
+5. outcomes: Possible outcomes based on calculations
+
+Return ONLY valid JSON.`;
+
+            const response = await client.messages.create({
+                model: this.model,
+                max_tokens: 1500,
+                temperature: 0.3,
+                messages: [{ role: 'user', content: prompt }]
+            });
+
+            const content = response.content[0].text;
+            const jsonMatch = content.match(/{[\s\S]*}/);
+            
+            if (jsonMatch) {
+                return JSON.parse(jsonMatch[0]);
+            }
+            
+            return this.getDefaultCalculationRules();
+        } catch (error) {
+            logger.error('Calculation rules generation error:', error);
+            return this.getDefaultCalculationRules();
+        }
+    }
+
+    /**
+     * Get default calculation rules
+     */
+    getDefaultCalculationRules() {
         return {
-            type: this.toolCategories[project.tool_type]?.defaultCalculationType || 'weighted',
+            type: 'weighted',
             baseScore: 50,
-            factors: [],
+            factors: {},
             interpretation: {
                 ranges: [
-                    { min: 0, max: 20, label: 'Very Low' },
-                    { min: 21, max: 40, label: 'Low' },
-                    { min: 41, max: 60, label: 'Moderate' },
-                    { min: 61, max: 80, label: 'High' },
-                    { min: 81, max: 100, label: 'Very High' }
+                    { min: 0, max: 25, label: 'Low', color: 'red' },
+                    { min: 26, max: 50, label: 'Medium', color: 'yellow' },
+                    { min: 51, max: 75, label: 'High', color: 'orange' },
+                    { min: 76, max: 100, label: 'Very High', color: 'green' }
                 ]
-            }
+            },
+            outcomes: {}
         };
     }
 
@@ -662,6 +737,96 @@ Return as JSON array. Focus on fields that would provide valuable data for AI pr
         }
         
         return analysis;
+    }
+
+    /**
+     * Get user-specific API key if available
+     */
+    async getUserApiKey() {
+        // This could be extended to fetch user-specific API keys from database
+        // For now, returns null to use default API key
+        return null;
+    }
+
+    /**
+     * Optimize template using AI
+     */
+    async optimizeTemplate(template, targetUseCase) {
+        try {
+            const client = this.getActiveClient();
+            
+            const prompt = `Optimize this tool template for the use case: "${targetUseCase}"
+
+Current Template:
+${JSON.stringify(template, null, 2)}
+
+Provide optimizations as a JSON object with:
+1. optimizedPrompt: Enhanced system prompt
+2. additionalFields: New fields to add
+3. removedFields: Fields to remove
+4. improvements: Array of specific improvements made
+
+Return ONLY valid JSON.`;
+
+            const response = await client.messages.create({
+                model: this.model,
+                max_tokens: 2000,
+                temperature: 0.5,
+                messages: [{ role: 'user', content: prompt }]
+            });
+
+            const content = response.content[0].text;
+            const jsonMatch = content.match(/{[\s\S]*}/);
+            
+            if (jsonMatch) {
+                return JSON.parse(jsonMatch[0]);
+            }
+            
+            return null;
+        } catch (error) {
+            logger.error('Template optimization error:', error);
+            throw error;
+        }
+    }
+
+    /**
+     * Generate mock analysis for development/testing
+     * This should rarely be used in production
+     */
+    async generateMockAnalysis({ description, toolType, targetAudience, complexity, features }) {
+        logger.warn('⚠️ Using mock analysis - configure API key for real AI generation');
+        
+        return {
+            suggestedCategory: toolType || 'utility',
+            complexity: complexity || 2,
+            calculationType: 'none',
+            suggestedFields: [
+                {
+                    name: 'user_input',
+                    label: 'Your Input',
+                    type: 'textarea',
+                    required: true,
+                    weight: 100,
+                    isPremium: false,
+                    helpText: 'Enter your information here'
+                },
+                {
+                    name: 'option_select',
+                    label: 'Select Option',
+                    type: 'select',
+                    required: false,
+                    weight: 50,
+                    isPremium: false,
+                    helpText: 'Choose an option'
+                }
+            ],
+            systemPrompt: `Mock prompt for: ${description}. This is a development mode response.`,
+            estimatedDevelopmentTime: '10 minutes',
+            feasibility: {
+                isFeasible: true,
+                recommendations: ['Configure API key for real AI generation']
+            }
+        };
     }
 }
 
