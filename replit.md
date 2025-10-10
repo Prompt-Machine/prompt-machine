@@ -4,6 +4,12 @@
 Prompt Machine is an AI-powered SaaS platform for creating, deploying, and monetizing custom AI tools. It aims to provide a complete ecosystem for users to build and share AI solutions, targeting both individual users and B2B clients. The platform includes features for tool building, subscription management, payment processing, deployment, analytics, and a public marketplace.
 
 ## Recent Changes
+**October 10, 2025:**
+- **Superadmin Zero Restrictions**: Modified authorization middleware to give superadmin role complete unrestricted access - bypasses ALL permission checks throughout the application
+- **User Settings Implementation**: Fully functional user settings with API key management, notification preferences, privacy settings, language, and timezone configuration
+- **CSRF Protection Fix**: Implemented proper CSRF token handling with development mode bypass and production-ready security
+- **Settings Persistence**: Both user settings (/api/user/settings) and admin system settings (/api/settings) now properly save and load data
+
 **October 9, 2025:**
 - **Production Database Connection**: Successfully migrated to mtlsql.llnet-inc.ca with all 40 tables (33 core + 6 Prompt Engineer v2 + waitlist)
 - **Navigation Bug Fix**: Fixed DOM timing issue in 22 navigation pages causing redirect loops. Breadcrumb insertion now wrapped in DOMContentLoaded event to ensure `<main>` element exists before JavaScript execution.
