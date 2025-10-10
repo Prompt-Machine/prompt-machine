@@ -9,15 +9,26 @@ const { v4: uuidv4 } = require('uuid');
 const { logger, logAI } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 
-// Initialize Anthropic client
-const anthropic = new Anthropic({
-    apiKey: process.env.ANTHROPIC_API_KEY || ''
-});
+// Check if API key is available
+const hasApiKey = () => {
+    return !!(process.env.ANTHROPIC_API_KEY && process.env.ANTHROPIC_API_KEY.trim());
+};
+
+// Initialize Anthropic client only if API key exists
+let anthropic = null;
+if (hasApiKey()) {
+    anthropic = new Anthropic({
+        apiKey: process.env.ANTHROPIC_API_KEY
+    });
+} else {
+    logger.warn('⚠️ No Anthropic API key detected - Running in MOCK/Development mode');
+}
 
 class UniversalGeneratorService {
     constructor() {
         this.model = process.env.ANTHROPIC_MODEL || 'claude-3-opus-20240229';
         this.maxTokens = 4096;
+        this.isMockMode = !hasApiKey();
         
         // Tool category definitions
         this.toolCategories = {
@@ -64,6 +75,35 @@ class UniversalGeneratorService {
      */
     async analyzeToolRequest({ description, toolType, targetAudience, complexity, features }) {
         try {
+            // Use mock mode if no API key is available
+            if (this.isMockMode) {
+                logger.info('Using mock mode for tool analysis');
+                const analysis = await this.generateMockAnalysis({
+                    description,
+                    toolType,
+                    targetAudience,
+                    complexity,
+                    features
+                });
+                return this.validateAndEnhanceAnalysis(analysis);
+            }
+
+            // Check for user-specific API key
+            const userApiKey = await this.getUserApiKey();
+            const apiClient = userApiKey ? new Anthropic({ apiKey: userApiKey }) : anthropic;
+
+            if (!apiClient) {
+                logger.warn('No API client available, falling back to mock mode');
+                const analysis = await this.generateMockAnalysis({
+                    description,
+                    toolType,
+                    targetAudience,
+                    complexity,
+                    features
+                });
+                return this.validateAndEnhanceAnalysis(analysis);
+            }
+
             const prompt = `You are an expert AI tool architect. Analyze this tool request and provide structured recommendations.
 
 Tool Request: "${description}"
@@ -91,7 +131,7 @@ Analyze this request and respond with a JSON object containing:
 Important: For assessment tools, include weighted fields. For creative tools, focus on customization.
 Respond ONLY with valid JSON. Do not include any other text or markdown formatting.`;
 
-            const response = await anthropic.messages.create({
+            const response = await apiClient.messages.create({
                 model: this.model,
                 max_tokens: 2000,
                 temperature: 0.3,
@@ -124,7 +164,15 @@ Respond ONLY with valid JSON. Do not include any other text or markdown formatti
 
         } catch (error) {
             logger.error('Tool analysis error:', error);
-            throw new Error('Failed to analyze tool request');
+            // Fall back to mock mode on error
+            const analysis = await this.generateMockAnalysis({
+                description,
+                toolType,
+                targetAudience,
+                complexity,
+                features
+            });
+            return this.validateAndEnhanceAnalysis(analysis);
         }
     }
 
