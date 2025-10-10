@@ -233,7 +233,7 @@
                     return;
                 }
                 
-                const response = await fetch(`${API_BASE}/user/settings`, {
+                const response = await fetch(`${API_BASE}/users/settings`, {
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
@@ -267,7 +267,7 @@
         async function loadApiKeys() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`${API_BASE}/user/api-keys`, {
+                const response = await fetch(`${API_BASE}/users/api-keys`, {
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
@@ -308,7 +308,7 @@
                     language: document.getElementById('language').value
                 };
                 
-                const response = await fetchWithCSRF(`${API_BASE}/user/settings`, {
+                const response = await fetchWithCSRF(`${API_BASE}/users/settings`, {
                     method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -377,7 +377,7 @@
                 const token = localStorage.getItem('token');
                 
                 if (currentApiKeyId) {
-                    await fetch(`${API_BASE}/user/api-keys/${currentApiKeyId}`, {
+                    await fetch(`${API_BASE}/users/api-keys/${currentApiKeyId}`, {
                         method: 'DELETE',
                         headers: {
                             'Authorization': `Bearer ${token}`,
@@ -386,7 +386,7 @@
                     });
                 }
                 
-                const response = await fetch(`${API_BASE}/user/api-keys`, {
+                const response = await fetch(`${API_BASE}/users/api-keys`, {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
