@@ -513,6 +513,232 @@ router.post('/2fa/disable', async (req, res) => {
     }
 });
 
+// GET /api/user/settings
+router.get('/settings', authenticate, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        
+        const user = await db.findUserById(userId);
+        
+        if (!user) {
+            return res.status(404).json({
+                error: 'User not found',
+                message: 'User not found'
+            });
+        }
+        
+        const metadata = user.metadata || {};
+        const notifications = metadata.notifications || {
+            email: true,
+            deployment_alerts: true,
+            marketing: false,
+            weekly_reports: true
+        };
+        const privacy = metadata.privacy || {
+            profile_visible: true,
+            show_online: false,
+            share_analytics: true
+        };
+        
+        res.json({
+            success: true,
+            settings: {
+                notifications,
+                privacy,
+                timezone: user.timezone || 'UTC',
+                language: user.language || 'en'
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Get settings error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve settings',
+            message: 'Could not load user settings'
+        });
+    }
+});
+
+// PUT /api/user/settings
+router.put('/settings', authenticate, invalidateCache(['users:*']), async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { notifications, privacy, timezone, language } = req.body;
+        
+        const user = await db.findUserById(userId);
+        
+        if (!user) {
+            return res.status(404).json({
+                error: 'User not found',
+                message: 'User not found'
+            });
+        }
+        
+        const metadata = user.metadata || {};
+        
+        if (notifications) {
+            metadata.notifications = notifications;
+        }
+        
+        if (privacy) {
+            metadata.privacy = privacy;
+        }
+        
+        const updates = { metadata };
+        
+        if (timezone) {
+            updates.timezone = timezone;
+        }
+        
+        if (language) {
+            updates.language = language;
+        }
+        
+        await db.updateUser(userId, updates);
+        
+        await db.trackEvent({
+            user_id: userId,
+            event_type: 'settings_updated',
+            event_category: 'users',
+            event_action: 'update',
+            metadata: { updated_fields: Object.keys(req.body) }
+        });
+        
+        logger.info(`Settings updated for user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'Settings updated successfully',
+            settings: {
+                notifications: metadata.notifications,
+                privacy: metadata.privacy,
+                timezone: updates.timezone || user.timezone,
+                language: updates.language || user.language
+            }
+        });
+        
+    } catch (error) {
+        logger.error('Update settings error:', error);
+        res.status(500).json({
+            error: 'Failed to update settings',
+            message: 'Could not update user settings'
+        });
+    }
+});
+
+// GET /api/user/api-keys
+router.get('/api-keys', authenticate, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        
+        const result = await query(
+            'SELECT id, name, key_prefix, last_used_at, expires_at, is_active, created_at FROM api_keys WHERE user_id = $1 ORDER BY created_at DESC',
+            [userId]
+        );
+        
+        res.json({
+            success: true,
+            api_keys: result.rows
+        });
+        
+    } catch (error) {
+        logger.error('Get API keys error:', error);
+        res.status(500).json({
+            error: 'Failed to retrieve API keys',
+            message: 'Could not load API keys'
+        });
+    }
+});
+
+// POST /api/user/api-keys
+router.post('/api-keys', authenticate, async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { name = 'Default API Key' } = req.body;
+        
+        const crypto = require('crypto');
+        const randomBytes = crypto.randomBytes(16).toString('hex');
+        const apiKey = `pm_sk_${randomBytes}`;
+        const keyPrefix = apiKey.substring(0, 10);
+        
+        const salt = await bcrypt.genSalt(parseInt(process.env.BCRYPT_ROUNDS) || 10);
+        const keyHash = await bcrypt.hash(apiKey, salt);
+        
+        const result = await query(
+            'INSERT INTO api_keys (user_id, name, key_hash, key_prefix, is_active) VALUES ($1, $2, $3, $4, $5) RETURNING id, name, key_prefix, is_active, created_at',
+            [userId, name, keyHash, keyPrefix, true]
+        );
+        
+        await db.trackEvent({
+            user_id: userId,
+            event_type: 'api_key_created',
+            event_category: 'security',
+            event_action: 'create',
+            metadata: { key_prefix: keyPrefix }
+        });
+        
+        logger.info(`API key created for user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'API key generated successfully',
+            api_key: apiKey,
+            key_data: result.rows[0]
+        });
+        
+    } catch (error) {
+        logger.error('Create API key error:', error);
+        res.status(500).json({
+            error: 'Failed to create API key',
+            message: 'Could not generate API key'
+        });
+    }
+});
+
+// DELETE /api/user/api-keys/:id
+router.delete('/api-keys/:id', authenticate, validateUUID('id'), async (req, res) => {
+    try {
+        const userId = req.user.id;
+        const { id } = req.params;
+        
+        const keyResult = await query(
+            'SELECT * FROM api_keys WHERE id = $1 AND user_id = $2',
+            [id, userId]
+        );
+        
+        if (keyResult.rows.length === 0) {
+            return res.status(404).json({
+                error: 'API key not found',
+                message: 'The requested API key does not exist'
+            });
+        }
+        
+        await query('DELETE FROM api_keys WHERE id = $1', [id]);
+        
+        await db.trackEvent({
+            user_id: userId,
+            event_type: 'api_key_deleted',
+            event_category: 'security',
+            event_action: 'delete',
+            metadata: { key_prefix: keyResult.rows[0].key_prefix }
+        });
+        
+        logger.info(`API key deleted for user ${req.user.email}`);
+        
+        res.json({
+            success: true,
+            message: 'API key deleted successfully'
+        });
+        
+    } catch (error) {
+        logger.error('Delete API key error:', error);
+        res.status(500).json({
+            error: 'Failed to delete API key',
+            message: 'Could not delete API key'
+        });
+    }
+});
+
 // GET /api/users/:id (admin only)
 router.get('/:id', validateUUID('id'), authorize('admin', 'superadmin'), async (req, res) => {
     try {

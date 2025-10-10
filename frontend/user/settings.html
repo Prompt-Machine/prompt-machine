@@ -156,12 +156,12 @@
                 </h3>
                 
                 <div class="space-y-4">
-                    <div>
+                    <div id="apiKeySection">
                         <label class="block text-sm font-medium text-gray-700 mb-2">API Key</label>
                         <div class="flex space-x-2">
-                            <input type="password" value="pm_sk_1234567890abcdefghijklmnop" readonly class="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-50">
+                            <input type="password" id="apiKeyInput" value="" readonly class="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-50" placeholder="No API key generated">
                             <button onclick="showAPIKey()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
-                                <i class="fas fa-eye"></i>
+                                <i id="eyeIcon" class="fas fa-eye"></i>
                             </button>
                             <button onclick="copyAPIKey()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
                                 <i class="fas fa-copy"></i>
@@ -174,6 +174,8 @@
                         <i class="fas fa-sync mr-2"></i>
                         Regenerate API Key
                     </button>
+                    
+                    <div id="apiKeyMessage" class="hidden mt-2 p-3 rounded-lg"></div>
                 </div>
             </div>
             
@@ -187,21 +189,21 @@
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Language</label>
-                        <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                            <option>English</option>
-                            <option>Español</option>
-                            <option>Français</option>
-                            <option>Deutsch</option>
+                        <select id="language" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="en">English</option>
+                            <option value="es">Español</option>
+                            <option value="fr">Français</option>
+                            <option value="de">Deutsch</option>
                         </select>
                     </div>
                     
                     <div>
                         <label class="block text-sm font-medium text-gray-700 mb-2">Timezone</label>
-                        <select class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                            <option>UTC-8 (Pacific Time)</option>
-                            <option>UTC-5 (Eastern Time)</option>
-                            <option>UTC+0 (GMT)</option>
-                            <option>UTC+1 (CET)</option>
+                        <select id="timezone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="America/Los_Angeles">UTC-8 (Pacific Time)</option>
+                            <option value="America/New_York">UTC-5 (Eastern Time)</option>
+                            <option value="UTC">UTC+0 (GMT)</option>
+                            <option value="Europe/Paris">UTC+1 (CET)</option>
                         </select>
                     </div>
                 </div>
@@ -218,31 +220,223 @@
     </main>
     
     <script>
-        function saveSettings() {
-            alert('Settings saved successfully!');
-        }
+        const API_BASE = window.API_BASE_URL || 'http://localhost:3000/api';
+        let currentApiKey = null;
+        let currentApiKeyId = null;
         
-        function showAPIKey() {
-            alert('Show API key (Feature in development)');
-        }
-        
-        function copyAPIKey() {
-            alert('API key copied to clipboard!');
-        }
-        
-        function regenerateAPIKey() {
-            if (confirm('Are you sure? This will invalidate your current API key.')) {
-                alert('API key regenerated (Feature in development)');
+        async function loadSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+                
+                const response = await fetch(`${API_BASE}/user/settings`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    const settings = data.settings;
+                    
+                    document.getElementById('emailNotifications').checked = settings.notifications?.email ?? true;
+                    document.getElementById('deploymentAlerts').checked = settings.notifications?.deployment_alerts ?? true;
+                    document.getElementById('marketingEmails').checked = settings.notifications?.marketing ?? false;
+                    document.getElementById('weeklyReports').checked = settings.notifications?.weekly_reports ?? true;
+                    
+                    document.getElementById('profileVisibility').checked = settings.privacy?.profile_visible ?? true;
+                    document.getElementById('onlineStatus').checked = settings.privacy?.show_online ?? false;
+                    document.getElementById('shareAnalytics').checked = settings.privacy?.share_analytics ?? true;
+                    
+                    document.getElementById('timezone').value = settings.timezone || 'UTC';
+                    document.getElementById('language').value = settings.language || 'en';
+                } else {
+                    showNotification('Failed to load settings', 'error');
+                }
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                showNotification('Error loading settings', 'error');
             }
         }
         
-        // Authentication is already handled by the header component
-        // No duplicate auth check needed here
-        
-        function logout() {
-            localStorage.removeItem('token');
-            window.location.href = '/login.html';
+        async function loadApiKeys() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/user/api-keys`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.api_keys && data.api_keys.length > 0) {
+                        const latestKey = data.api_keys[0];
+                        currentApiKeyId = latestKey.id;
+                        document.getElementById('apiKeyInput').value = latestKey.key_prefix + '••••••••••••••••••••••';
+                        document.getElementById('apiKeyInput').placeholder = 'API key generated';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading API keys:', error);
+            }
         }
+        
+        async function saveSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                
+                const settings = {
+                    notifications: {
+                        email: document.getElementById('emailNotifications').checked,
+                        deployment_alerts: document.getElementById('deploymentAlerts').checked,
+                        marketing: document.getElementById('marketingEmails').checked,
+                        weekly_reports: document.getElementById('weeklyReports').checked
+                    },
+                    privacy: {
+                        profile_visible: document.getElementById('profileVisibility').checked,
+                        show_online: document.getElementById('onlineStatus').checked,
+                        share_analytics: document.getElementById('shareAnalytics').checked
+                    },
+                    timezone: document.getElementById('timezone').value,
+                    language: document.getElementById('language').value
+                };
+                
+                const response = await fetch(`${API_BASE}/user/settings`, {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(settings)
+                });
+                
+                if (response.ok) {
+                    showNotification('Settings saved successfully!', 'success');
+                } else {
+                    const error = await response.json();
+                    showNotification(error.message || 'Failed to save settings', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                showNotification('Error saving settings', 'error');
+            }
+        }
+        
+        function showAPIKey() {
+            const input = document.getElementById('apiKeyInput');
+            const eyeIcon = document.getElementById('eyeIcon');
+            
+            if (input.type === 'password') {
+                if (currentApiKey) {
+                    input.value = currentApiKey;
+                    input.type = 'text';
+                    eyeIcon.classList.remove('fa-eye');
+                    eyeIcon.classList.add('fa-eye-slash');
+                } else {
+                    showNotification('Full API key is only shown when first generated', 'error');
+                }
+            } else {
+                const keyPrefix = input.value.substring(0, 10);
+                input.value = keyPrefix + '••••••••••••••••••••••';
+                input.type = 'password';
+                eyeIcon.classList.remove('fa-eye-slash');
+                eyeIcon.classList.add('fa-eye');
+            }
+        }
+        
+        function copyAPIKey() {
+            const input = document.getElementById('apiKeyInput');
+            const keyToCopy = currentApiKey || input.value;
+            
+            if (!keyToCopy || keyToCopy.includes('••••')) {
+                showNotification('Full API key is only available when first generated', 'error');
+                return;
+            }
+            
+            navigator.clipboard.writeText(keyToCopy).then(() => {
+                showNotification('API key copied to clipboard!', 'success');
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                showNotification('Failed to copy API key', 'error');
+            });
+        }
+        
+        async function regenerateAPIKey() {
+            if (!confirm('Are you sure? This will invalidate your current API key and any applications using it will stop working.')) {
+                return;
+            }
+            
+            try {
+                const token = localStorage.getItem('token');
+                
+                if (currentApiKeyId) {
+                    await fetch(`${API_BASE}/user/api-keys/${currentApiKeyId}`, {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        }
+                    });
+                }
+                
+                const response = await fetch(`${API_BASE}/user/api-keys`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name: 'Default API Key' })
+                });
+                
+                if (response.ok) {
+                    const data = await response.json();
+                    currentApiKey = data.api_key;
+                    currentApiKeyId = data.key_data.id;
+                    
+                    const input = document.getElementById('apiKeyInput');
+                    input.value = data.api_key;
+                    input.type = 'text';
+                    
+                    document.getElementById('eyeIcon').classList.remove('fa-eye');
+                    document.getElementById('eyeIcon').classList.add('fa-eye-slash');
+                    
+                    showNotification('New API key generated! Copy it now - you won\'t be able to see it again.', 'success');
+                } else {
+                    const error = await response.json();
+                    showNotification(error.message || 'Failed to generate API key', 'error');
+                }
+            } catch (error) {
+                console.error('Error regenerating API key:', error);
+                showNotification('Error generating API key', 'error');
+            }
+        }
+        
+        function showNotification(message, type = 'success') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg text-white z-50 ${type === 'success' ? 'bg-green-500' : 'bg-red-500'}`;
+            notification.innerHTML = `
+                <div class="flex items-center space-x-2">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : 'exclamation-circle'}"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            document.body.appendChild(notification);
+            
+            setTimeout(() => {
+                notification.remove();
+            }, 3000);
+        }
+        
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+            loadApiKeys();
+        });
     </script>
 </body>
 </html>

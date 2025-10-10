@@ -274,6 +274,7 @@ app.get('/health', (req, res) => {
 // API Routes
 app.use('/api/auth', authRoutes);
 app.use('/api/users', authenticate, userRoutes);
+app.use('/api/user', authenticate, userRoutes);
 app.use('/api/dashboard', authenticate, dashboardRoutes);
 app.use('/api/tools', authenticate, toolRoutes);
 app.use('/api/expertise', authenticate, expertiseRoutes);
