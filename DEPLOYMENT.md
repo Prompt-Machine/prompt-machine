@@ -50,9 +50,11 @@ When prompted, enter your database password for mtlsql.llnet-inc.ca
 ### Database Connection
 - **Host:** mtlsql.llnet-inc.ca
 - **Port:** 5432
-- **Database:** prompt_machine
-- **User:** promptmachine
-- **Password:** [Your password]
+- **Database:** promptmachine_dbbeta
+- **User:** postgres
+- **Password:** UHr4ryPWey94oE1q7K
+
+**Note:** The deployment script is configured to use the `postgres` superuser for maximum compatibility.
 
 ### Admin Account
 - **Email:** admin@prompt-machine.com
@@ -84,9 +86,25 @@ Add these to your `.env` file:
 - `OPENAI_API_KEY` (optional)
 - Email configuration
 
-### 3. SSL Certificate
-The script will set up Let's Encrypt SSL automatically.
-Ensure your domain points to the server before running.
+### 3. SSL Certificate Setup
+The deployment script uses a **two-phase approach** for SSL:
+
+**Phase 1:** HTTP-only Nginx configuration (initial setup)
+- Allows certbot to verify domain ownership
+- No SSL errors during initial deployment
+
+**Phase 2:** SSL certificates and HTTPS configuration
+- Certbot generates certificates for main domain
+- Nginx updated to use HTTPS with proper certificates
+- Wildcard subdomains require manual DNS challenge
+
+**Important:** Ensure your domain AND wildcard (*.tool.your-domain.com) point to the server before SSL setup.
+
+For wildcard SSL (manual step after deployment):
+```bash
+certbot certonly --manual --preferred-challenges dns -d '*.tool.your-domain.com'
+# Follow prompts to add DNS TXT record
+```
 
 ### 4. Test Everything
 - Login: https://your-domain.com/login.html

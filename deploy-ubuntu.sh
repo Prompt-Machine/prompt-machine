@@ -323,33 +323,169 @@ chown $APP_USER:$APP_USER $APP_DIR/ecosystem.config.js
 log_success "PM2 configuration created"
 
 # ================================================================
-# CONFIGURE NGINX
+# CONFIGURE NGINX (PHASE 1 - HTTP ONLY)
 # ================================================================
 
-log_info "Configuring Nginx..."
+log_info "Configuring Nginx (HTTP only for initial setup)..."
 
 # Remove default site
 rm -f /etc/nginx/sites-enabled/default
 
-# Create main site configuration
+# Create HTTP-only configuration for initial setup
+cat > /etc/nginx/sites-available/prompt-machine << EOF
+# Main application (HTTP only - will be updated with SSL)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $DOMAIN www.$DOMAIN;
+
+    # Logging
+    access_log /var/log/nginx/prompt-machine-access.log;
+    error_log /var/log/nginx/prompt-machine-error.log;
+
+    # Max upload size
+    client_max_body_size 10M;
+
+    # Frontend
+    location / {
+        proxy_pass http://localhost:$FRONTEND_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host \$host;
+        proxy_cache_bypass \$http_upgrade;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    # API
+    location /api {
+        proxy_pass http://localhost:$APP_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host \$host;
+        proxy_cache_bypass \$http_upgrade;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+
+    # Static uploads
+    location /uploads {
+        alias $APP_DIR/uploads;
+        expires 30d;
+        add_header Cache-Control "public, immutable";
+    }
+}
+EOF
+
+# Create HTTP-only configuration for tools
+cat > /etc/nginx/sites-available/prompt-machine-tools << EOF
+server {
+    listen 80;
+    listen [::]:80;
+    server_name $SUBDOMAIN_WILDCARD;
+
+    # Extract subdomain
+    set \$subdomain "";
+    if (\$host ~* ^([^.]+)\.tool\.$DOMAIN\$) {
+        set \$subdomain \$1;
+    }
+
+    # Serve deployed tool
+    root $APP_DIR/deployed-tools/\$subdomain;
+    index index.html;
+
+    location / {
+        try_files \$uri \$uri/ =404;
+    }
+
+    # API proxy for tools
+    location /api {
+        proxy_pass http://localhost:$APP_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Host \$host;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
+    }
+}
+EOF
+
+# Enable sites
+ln -sf /etc/nginx/sites-available/prompt-machine /etc/nginx/sites-enabled/
+ln -sf /etc/nginx/sites-available/prompt-machine-tools /etc/nginx/sites-enabled/
+
+# Test configuration and start Nginx
+nginx -t
+systemctl reload nginx
+
+log_success "Nginx configured (HTTP only)"
+
+# ================================================================
+# CONFIGURE FIREWALL
+# ================================================================
+
+log_info "Configuring firewall..."
+ufw default deny incoming
+ufw default allow outgoing
+ufw allow ssh
+ufw allow 80/tcp
+ufw allow 443/tcp
+ufw --force enable
+
+log_success "Firewall configured"
+
+# ================================================================
+# SETUP SSL CERTIFICATES (PHASE 2)
+# ================================================================
+
+log_info "Setting up SSL certificates..."
+log_warning "Make sure your domain $DOMAIN and *.$SUBDOMAIN_WILDCARD point to this server!"
+read -p "Press Enter to continue with SSL setup, or Ctrl+C to skip..."
+
+# Request SSL certificates using certbot
+certbot --nginx -d $DOMAIN -d www.$DOMAIN \
+    --non-interactive --agree-tos --email $ADMIN_EMAIL
+
+# For wildcard, use DNS challenge (note: requires manual DNS TXT record)
+log_info "For wildcard subdomain SSL, you need to use DNS challenge manually:"
+log_info "Run: certbot certonly --manual --preferred-challenges dns -d '*.$SUBDOMAIN_WILDCARD'"
+
+log_success "SSL certificates configured"
+
+# ================================================================
+# UPDATE NGINX WITH SSL (PHASE 2)
+# ================================================================
+
+log_info "Updating Nginx configuration with SSL..."
+
+# Update main site with SSL
 cat > /etc/nginx/sites-available/prompt-machine << EOF
 # Redirect HTTP to HTTPS
 server {
     listen 80;
     listen [::]:80;
     server_name $DOMAIN www.$DOMAIN;
-    return 301 https://\$server_name\$request_uri;
+    return 301 https://\$host\$request_uri;
 }
 
-# Main application
+# Main application with SSL
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
     server_name $DOMAIN www.$DOMAIN;
 
-    # SSL certificates (will be added by certbot)
-    # ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
-    # ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+    # SSL certificates
+    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+    
+    # SSL configuration
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
 
     # Security headers
     add_header X-Frame-Options "SAMEORIGIN" always;
@@ -399,13 +535,15 @@ server {
 }
 EOF
 
-# Create wildcard subdomain configuration for deployed tools
-cat > /etc/nginx/sites-available/prompt-machine-tools << EOF
+# Note: Wildcard SSL will need manual DNS challenge setup
+# Update tools config only if wildcard cert exists
+if [ -f "/etc/letsencrypt/live/$SUBDOMAIN_WILDCARD/fullchain.pem" ]; then
+    cat > /etc/nginx/sites-available/prompt-machine-tools << EOF
 server {
     listen 80;
     listen [::]:80;
     server_name $SUBDOMAIN_WILDCARD;
-    return 301 https://\$server_name\$request_uri;
+    return 301 https://\$host\$request_uri;
 }
 
 server {
@@ -413,9 +551,14 @@ server {
     listen [::]:443 ssl http2;
     server_name $SUBDOMAIN_WILDCARD;
 
-    # SSL certificates (will be added by certbot)
-    # ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
-    # ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+    # SSL certificates
+    ssl_certificate /etc/letsencrypt/live/$SUBDOMAIN_WILDCARD/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$SUBDOMAIN_WILDCARD/privkey.pem;
+    
+    # SSL configuration
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
 
     # Extract subdomain
     set \$subdomain "";
@@ -447,43 +590,12 @@ server {
     }
 }
 EOF
+fi
 
-# Enable sites
-ln -sf /etc/nginx/sites-available/prompt-machine /etc/nginx/sites-enabled/
-ln -sf /etc/nginx/sites-available/prompt-machine-tools /etc/nginx/sites-enabled/
+# Test and reload Nginx
+nginx -t && systemctl reload nginx
 
-# Test configuration
-nginx -t
-systemctl reload nginx
-
-log_success "Nginx configured"
-
-# ================================================================
-# CONFIGURE FIREWALL
-# ================================================================
-
-log_info "Configuring firewall..."
-ufw default deny incoming
-ufw default allow outgoing
-ufw allow ssh
-ufw allow 80/tcp
-ufw allow 443/tcp
-ufw --force enable
-
-log_success "Firewall configured"
-
-# ================================================================
-# SETUP SSL CERTIFICATES
-# ================================================================
-
-log_info "Setting up SSL certificates..."
-log_warning "Make sure your domain $DOMAIN points to this server!"
-read -p "Press Enter to continue with SSL setup, or Ctrl+C to skip..."
-
-certbot --nginx -d $DOMAIN -d www.$DOMAIN -d "*.$SUBDOMAIN_WILDCARD" \
-    --non-interactive --agree-tos --email $ADMIN_EMAIL --redirect
-
-log_success "SSL certificates configured"
+log_success "Nginx updated with SSL configuration"
 
 # ================================================================
 # START APPLICATION
