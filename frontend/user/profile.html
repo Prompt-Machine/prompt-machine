@@ -250,7 +250,7 @@
                 
                 const accountTypeEl = document.getElementById('accountType');
                 if (accountTypeEl) {
-                    accountTypeEl.textContent = userData.subscription_plan || 'Free';
+                    accountTypeEl.textContent = data.subscription?.plan || 'Free';
                 }
                 
                 if (userData.avatar_url) {
