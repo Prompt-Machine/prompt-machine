@@ -250,7 +250,17 @@
                 
                 const accountTypeEl = document.getElementById('accountType');
                 if (accountTypeEl) {
-                    accountTypeEl.textContent = data.subscription?.plan || 'Free';
+                    // Display account type based on role hierarchy
+                    if (userData.role === 'superadmin') {
+                        accountTypeEl.textContent = 'Superadmin';
+                        accountTypeEl.className = 'px-2 py-1 text-xs font-semibold rounded-full bg-red-100 text-red-800';
+                    } else if (userData.role === 'admin') {
+                        accountTypeEl.textContent = 'Admin';
+                        accountTypeEl.className = 'px-2 py-1 text-xs font-semibold rounded-full bg-orange-100 text-orange-800';
+                    } else {
+                        accountTypeEl.textContent = data.subscription?.plan || 'Free';
+                        accountTypeEl.className = 'px-2 py-1 text-xs font-semibold rounded-full bg-purple-100 text-purple-800';
+                    }
                 }
                 
                 if (userData.avatar_url) {

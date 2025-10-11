@@ -4,7 +4,18 @@
 Prompt Machine is an AI-powered SaaS platform for creating, deploying, and monetizing custom AI tools. It aims to provide a complete ecosystem for users to build and share AI solutions, targeting both individual users and B2B clients. The platform includes features for tool building, subscription management, payment processing, deployment, analytics, and a public marketplace.
 
 ## Recent Changes
-**October 10, 2025 (Latest):**
+**October 11, 2025 (Latest):**
+- **User Hierarchy Clarification**: Established complete 5-tier user/role hierarchy
+  1. **Superadmin** - Platform owner, above subscription system, 100% access to ALL features
+  2. **Enterprise Clients** - B2B SAAS clients with own domains, admins, users (future feature)
+  3. **Paid Users** - Individual subscribers to modules/features (Pro plan)
+  4. **Free Users** - Signed-in users with free modules/features  
+  5. **Anonymous Public** - No account, can use free tools created by paying users
+- **Profile Updates Fixed**: Added bio column to database, fixed validation for empty optional fields
+- **Avatar Upload Fixed**: Created /uploads/avatars/ directory for file uploads
+- **Account Type Display**: Now shows role-based badges (Superadmin=red, Admin=orange, Users=purple with plan name)
+
+**October 10, 2025:**
 - **Permission Hierarchy Implementation**: Established clear role-based permission structure
   - **Superadmin**: 100% access to ALL features, can access both /admin/* and /user/* routes without restrictions
   - **Admin**: Full admin access to /admin/* routes only, cannot access user interfaces
