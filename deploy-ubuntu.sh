@@ -40,8 +40,8 @@ ADMIN_EMAIL="admin@prompt-machine.com"
 # Database Connection (DO NOT MODIFY - Uses mtlsql.llnet-inc.ca)
 DB_HOST="mtlsql.llnet-inc.ca"
 DB_PORT="5432"
-DB_NAME="prompt_machine"
-DB_USER="promptmachine"
+DB_NAME="promptmachine_dbbeta"
+DB_USER="postgres"
 # DB_PASSWORD will be prompted during setup
 
 # Node.js Version
