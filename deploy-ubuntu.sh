@@ -337,7 +337,7 @@ cat > /etc/nginx/sites-available/prompt-machine << EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name $DOMAIN www.$DOMAIN;
+    server_name $DOMAIN app.$DOMAIN;
 
     # Logging
     access_log /var/log/nginx/prompt-machine-access.log;
@@ -377,6 +377,33 @@ server {
         alias $APP_DIR/uploads;
         expires 30d;
         add_header Cache-Control "public, immutable";
+    }
+}
+
+# API subdomain (HTTP only)
+server {
+    listen 80;
+    listen [::]:80;
+    server_name api.$DOMAIN;
+
+    # Logging
+    access_log /var/log/nginx/api-access.log;
+    error_log /var/log/nginx/api-error.log;
+
+    # Max upload size
+    client_max_body_size 10M;
+
+    # Proxy all requests to API
+    location / {
+        proxy_pass http://localhost:$APP_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host \$host;
+        proxy_cache_bypass \$http_upgrade;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
     }
 }
 EOF
@@ -443,18 +470,34 @@ log_success "Firewall configured"
 # ================================================================
 
 log_info "Setting up SSL certificates..."
-log_warning "Make sure your domain $DOMAIN and *.$SUBDOMAIN_WILDCARD point to this server!"
+log_warning "Make sure these domains point to this server:"
+log_warning "  - $DOMAIN"
+log_warning "  - api.$DOMAIN"
+log_warning "  - app.$DOMAIN"
+log_warning "  - *.tool.$DOMAIN (wildcard - requires DNS challenge)"
 read -p "Press Enter to continue with SSL setup, or Ctrl+C to skip..."
 
-# Request SSL certificates using certbot
-certbot --nginx -d $DOMAIN -d www.$DOMAIN \
+# Request SSL certificates for main domain and subdomains
+log_info "Requesting SSL certificate for main domain and subdomains..."
+certbot --nginx \
+    -d $DOMAIN \
+    -d api.$DOMAIN \
+    -d app.$DOMAIN \
     --non-interactive --agree-tos --email $ADMIN_EMAIL
 
-# For wildcard, use DNS challenge (note: requires manual DNS TXT record)
-log_info "For wildcard subdomain SSL, you need to use DNS challenge manually:"
-log_info "Run: certbot certonly --manual --preferred-challenges dns -d '*.$SUBDOMAIN_WILDCARD'"
+log_success "SSL certificates configured for main domain"
 
-log_success "SSL certificates configured"
+# For wildcard, use DNS challenge (note: requires manual DNS TXT record)
+log_info ""
+log_info "================================================"
+log_info "WILDCARD SSL SETUP (Manual DNS Challenge)"
+log_info "================================================"
+log_info "For *.tool.$DOMAIN, run this command manually:"
+log_info ""
+log_info "  certbot certonly --manual --preferred-challenges dns -d '*.tool.$DOMAIN'"
+log_info ""
+log_info "Then follow the prompts to add the DNS TXT record."
+log_info "================================================"
 
 # ================================================================
 # UPDATE NGINX WITH SSL (PHASE 2)
@@ -468,15 +511,15 @@ cat > /etc/nginx/sites-available/prompt-machine << EOF
 server {
     listen 80;
     listen [::]:80;
-    server_name $DOMAIN www.$DOMAIN;
+    server_name $DOMAIN api.$DOMAIN app.$DOMAIN;
     return 301 https://\$host\$request_uri;
 }
 
-# Main application with SSL
+# Main application with SSL (prompt-machine.com and app.prompt-machine.com)
 server {
     listen 443 ssl http2;
     listen [::]:443 ssl http2;
-    server_name $DOMAIN www.$DOMAIN;
+    server_name $DOMAIN app.$DOMAIN;
 
     # SSL certificates
     ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
@@ -531,6 +574,47 @@ server {
         alias $APP_DIR/uploads;
         expires 30d;
         add_header Cache-Control "public, immutable";
+    }
+}
+
+# API subdomain (api.prompt-machine.com)
+server {
+    listen 443 ssl http2;
+    listen [::]:443 ssl http2;
+    server_name api.$DOMAIN;
+
+    # SSL certificates
+    ssl_certificate /etc/letsencrypt/live/$DOMAIN/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/$DOMAIN/privkey.pem;
+    
+    # SSL configuration
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_ciphers HIGH:!aNULL:!MD5;
+    ssl_prefer_server_ciphers on;
+
+    # Security headers
+    add_header X-Frame-Options "SAMEORIGIN" always;
+    add_header X-Content-Type-Options "nosniff" always;
+    add_header X-XSS-Protection "1; mode=block" always;
+
+    # Logging
+    access_log /var/log/nginx/api-access.log;
+    error_log /var/log/nginx/api-error.log;
+
+    # Max upload size
+    client_max_body_size 10M;
+
+    # Proxy all requests to API
+    location / {
+        proxy_pass http://localhost:$APP_PORT;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade \$http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host \$host;
+        proxy_cache_bypass \$http_upgrade;
+        proxy_set_header X-Real-IP \$remote_addr;
+        proxy_set_header X-Forwarded-For \$proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto \$scheme;
     }
 }
 EOF
