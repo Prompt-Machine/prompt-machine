@@ -10,7 +10,7 @@
 # - Fresh Ubuntu installation
 # - Root or sudo access
 # - Domain pointing to server (for SSL)
-# - PostgreSQL database at mtlsql.llnet-inc.ca
+# - PostgreSQL database at mtlsql.llnet-inc.com
 # ================================================================
 
 set -e  # Exit on any error
@@ -37,10 +37,10 @@ DOMAIN="prompt-machine.com"
 SUBDOMAIN_WILDCARD="*.tool.prompt-machine.com"
 ADMIN_EMAIL="admin@prompt-machine.com"
 
-# Database Connection (DO NOT MODIFY - Uses mtlsql.llnet-inc.ca)
-DB_HOST="mtlsql.llnet-inc.ca"
+# Database Connection (DO NOT MODIFY - Uses mtlsql.llnet-inc.com)
+DB_HOST="mtlsql.llnet-inc.com"
 DB_PORT="5432"
-DB_NAME="promptmachine_dbbeta"
+DB_NAME="promptmachine_db061619"
 DB_USER="postgres"
 # DB_PASSWORD will be prompted during setup
 
@@ -229,7 +229,7 @@ PORT=$APP_PORT
 FRONTEND_PORT=$FRONTEND_PORT
 API_URL=http://localhost:$APP_PORT
 
-# Database (PostgreSQL at mtlsql.llnet-inc.ca)
+# Database (PostgreSQL at mtlsql.llnet-inc.com)
 DB_HOST=$DB_HOST
 DB_PORT=$DB_PORT
 DB_NAME=$DB_NAME
