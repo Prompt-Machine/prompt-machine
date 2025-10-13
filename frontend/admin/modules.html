@@ -139,17 +139,20 @@
         }
 
         // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        if (user) {
-            const headerHTML = createHeader(user.name, user.email, user.role);
-            document.body.insertAdjacentHTML('afterbegin', headerHTML);
-            initHeader();
-            
-            document.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async function() {
+            const user = getUserDataFromToken();
+            if (user) {
+                const headerHTML = await createHeader(user.name, user.email, user.role);
+                document.body.insertAdjacentHTML('afterbegin', headerHTML);
+                initHeader();
+
                 const breadcrumbHTML = createBreadcrumb('admin-modules', user.role);
-                document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
-            });
-        }
+                const mainElement = document.querySelector('main');
+                if (mainElement) {
+                    mainElement.insertAdjacentHTML('afterbegin', breadcrumbHTML);
+                }
+            }
+        });
 
         // Authentication is already handled by the header component
         // No duplicate auth check needed here

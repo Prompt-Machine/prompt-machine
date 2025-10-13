@@ -16,13 +16,31 @@ function initializeEmailTransport() {
         const config = {
             host: process.env.SMTP_HOST || 'smtp.gmail.com',
             port: parseInt(process.env.SMTP_PORT) || 587,
-            secure: process.env.SMTP_SECURE === 'true',
+            // Port 587 uses STARTTLS (secure: false), port 465 uses SSL (secure: true)
+            // Check SMTP_SECURE env var first, then fall back to port-based detection
+            secure: process.env.SMTP_SECURE === 'true' || process.env.SMTP_PORT === '465',
             auth: {
                 user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS
+                pass: process.env.SMTP_PASS || process.env.SMTP_PASSWORD
+            },
+            // Set proper hostname for SMTP HELO/EHLO
+            name: 'prompt-machine.com',
+            // Add tls options for better compatibility
+            tls: {
+                rejectUnauthorized: false
             }
         };
-        
+
+        // Debug logging to see what config is being used
+        logger.info('📧 Email transporter config:', {
+            host: config.host,
+            port: config.port,
+            secure: config.secure,
+            user: config.auth.user,
+            hasPassword: !!config.auth.pass,
+            passwordLength: config.auth.pass ? config.auth.pass.length : 0
+        });
+
         // Only create transporter if credentials are provided
         if (config.auth.user && config.auth.pass) {
             transporter = nodemailer.createTransport(config);
@@ -253,7 +271,13 @@ async function sendEmail(options) {
             subject,
             html: emailHtml,
             text: emailText || 'Please view this email in an HTML-capable email client.',
-            attachments
+            attachments,
+            replyTo: process.env.EMAIL_REPLY_TO || from,
+            headers: {
+                'X-Mailer': 'Prompt Machine v3.5.0',
+                'X-Priority': '3',
+                'Importance': 'Normal'
+            }
         };
         
         // Send email

@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>User Details - Prompt Machine Admin</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+</head>
+<body class="bg-gray-100">
+    <main class="max-w-7xl mx-auto">
+        <!-- Header -->
+        <header class="bg-white shadow-sm border-b">
+            <div class="px-8 py-4">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <a href="/admin/users.html" class="text-purple-600 hover:text-purple-700 text-sm mb-2 inline-block">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to Users
+                        </a>
+                        <h2 class="text-2xl font-semibold text-gray-800">User Details</h2>
+                        <p class="text-sm text-gray-500 mt-1">View and edit user information</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button id="saveBtn" onclick="saveUser()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                            <i class="fas fa-save mr-2"></i>Save Changes
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </header>
+
+        <!-- Content -->
+        <div class="p-8">
+            <div class="grid grid-cols-1 lg:grid-cols-3 gap-6">
+                <!-- Left Column - User Info -->
+                <div class="lg:col-span-2 space-y-6">
+                    <!-- Personal Information -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Personal Information</h3>
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                                <input type="text" id="firstName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                                <input type="text" id="lastName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div class="md:col-span-2">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Email</label>
+                                <input type="email" id="email" disabled class="w-full px-4 py-2 border border-gray-300 rounded-lg bg-gray-100 cursor-not-allowed">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Company</label>
+                                <input type="text" id="company" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Phone</label>
+                                <input type="tel" id="phone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Account Settings -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Account Settings</h3>
+
+                        <!-- Warning for editing own account -->
+                        <div id="selfEditWarning" class="mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg hidden">
+                            <p class="text-sm text-yellow-800">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                You are editing your own account. You cannot change your own role.
+                            </p>
+                        </div>
+
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                                <select id="role" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="user">User</option>
+                                    <option value="admin">Admin</option>
+                                    <option value="superadmin">Super Admin</option>
+                                </select>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    <i class="fas fa-info-circle"></i>
+                                    User: Basic access | Admin: Manage users | Super Admin: Full control
+                                </p>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                                <select id="status" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                    <option value="active">Active</option>
+                                    <option value="suspended">Suspended</option>
+                                    <option value="pending">Pending</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Address -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Address</h3>
+                        <div class="space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Street Address</label>
+                                <input type="text" id="addressLine1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Apartment, suite, etc. (Optional)</label>
+                                <input type="text" id="addressLine2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                                    <input type="text" id="city" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">State / Province</label>
+                                    <input type="text" id="state" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                </div>
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">ZIP / Postal Code</label>
+                                    <input type="text" id="postalCode" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                </div>
+                            </div>
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Country</label>
+                                <input type="text" id="country" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right Column - Avatar & Stats -->
+                <div class="space-y-6">
+                    <!-- Avatar -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Profile Picture</h3>
+                        <div class="flex flex-col items-center">
+                            <img id="avatarPreview" src="/assets/avatar.png" alt="Avatar" class="w-32 h-32 rounded-full object-cover mb-4 border-4 border-gray-200">
+                            <p class="text-sm text-gray-500 text-center">Avatar is managed by the user in their profile</p>
+                        </div>
+                    </div>
+
+                    <!-- Account Info -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Account Information</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-xs text-gray-500">User ID</p>
+                                <p class="text-sm font-mono text-gray-700" id="userId">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Email Verified</p>
+                                <p class="text-sm" id="emailVerified">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">2FA Enabled</p>
+                                <p class="text-sm" id="twoFactor">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Created</p>
+                                <p class="text-sm text-gray-700" id="createdAt">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Last Updated</p>
+                                <p class="text-sm text-gray-700" id="updatedAt">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Last Login</p>
+                                <p class="text-sm text-gray-700" id="lastLogin">-</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Subscription -->
+                    <div class="bg-white rounded-lg shadow p-6">
+                        <h3 class="text-lg font-semibold text-gray-800 mb-4">Subscription</h3>
+                        <div class="space-y-3">
+                            <div>
+                                <p class="text-xs text-gray-500">Current Plan</p>
+                                <p class="text-sm font-semibold text-gray-700" id="subscriptionPlan">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Tools Created</p>
+                                <p class="text-sm text-gray-700" id="toolsCount">-</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500">Tools Deployed</p>
+                                <p class="text-sm text-gray-700" id="deploymentsCount">-</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Danger Zone -->
+                    <div class="bg-white rounded-lg shadow p-6 border-2 border-red-200">
+                        <h3 class="text-lg font-semibold text-red-600 mb-4">Danger Zone</h3>
+                        <div class="space-y-3">
+                            <button onclick="resetPassword()" class="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition-colors">
+                                <i class="fas fa-key mr-2"></i>Reset Password
+                            </button>
+                            <button onclick="deleteUser()" class="w-full px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition-colors">
+                                <i class="fas fa-trash mr-2"></i>Delete User
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+
+    <script>
+        let userId = null;
+        let userData = null;
+        let currentUserId = null;
+
+        // Get current user ID from token
+        function getCurrentUserId() {
+            const token = localStorage.getItem('token');
+            if (!token) return null;
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return payload.id;
+            } catch (error) {
+                return null;
+            }
+        }
+
+        // Get user ID from URL
+        function getUserIdFromUrl() {
+            const params = new URLSearchParams(window.location.search);
+            return params.get('id');
+        }
+
+        // Load user data
+        async function loadUser() {
+            userId = getUserIdFromUrl();
+            currentUserId = getCurrentUserId();
+
+            if (!userId) {
+                alert('No user ID provided');
+                window.location.href = '/admin/users.html';
+                return;
+            }
+
+            // Check if editing self
+            const isEditingSelf = userId === currentUserId;
+            if (isEditingSelf) {
+                document.getElementById('selfEditWarning').classList.remove('hidden');
+                document.getElementById('role').disabled = true;
+                document.getElementById('role').classList.add('bg-gray-100', 'cursor-not-allowed');
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${userId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 404) {
+                        alert('User not found');
+                        window.location.href = '/admin/users.html';
+                        return;
+                    }
+                    throw new Error('Failed to load user');
+                }
+
+                userData = await response.json();
+                populateForm();
+            } catch (error) {
+                console.error('Error loading user:', error);
+                alert('Error loading user data');
+                window.location.href = '/admin/users.html';
+            }
+        }
+
+        // Populate form with user data
+        function populateForm() {
+            document.getElementById('firstName').value = userData.first_name || '';
+            document.getElementById('lastName').value = userData.last_name || '';
+            document.getElementById('email').value = userData.email || '';
+            document.getElementById('company').value = userData.company || '';
+            document.getElementById('phone').value = userData.phone || '';
+            document.getElementById('role').value = userData.role || 'user';
+            document.getElementById('status').value = userData.status || 'pending';
+
+            // Address
+            document.getElementById('addressLine1').value = userData.address_line1 || '';
+            document.getElementById('addressLine2').value = userData.address_line2 || '';
+            document.getElementById('city').value = userData.city || '';
+            document.getElementById('state').value = userData.state || '';
+            document.getElementById('postalCode').value = userData.postal_code || '';
+            document.getElementById('country').value = userData.country || '';
+
+            // Avatar
+            if (userData.avatar_url) {
+                document.getElementById('avatarPreview').src = userData.avatar_url;
+            }
+
+            // Account info
+            document.getElementById('userId').textContent = userData.id;
+            document.getElementById('emailVerified').innerHTML = userData.email_verified
+                ? '<span class="text-green-600"><i class="fas fa-check-circle"></i> Yes</span>'
+                : '<span class="text-gray-400"><i class="fas fa-times-circle"></i> No</span>';
+            document.getElementById('twoFactor').innerHTML = userData.two_factor_enabled
+                ? '<span class="text-green-600"><i class="fas fa-check-circle"></i> Enabled</span>'
+                : '<span class="text-gray-400"><i class="fas fa-times-circle"></i> Disabled</span>';
+            document.getElementById('createdAt').textContent = new Date(userData.created_at).toLocaleString();
+            document.getElementById('updatedAt').textContent = new Date(userData.updated_at).toLocaleString();
+            document.getElementById('lastLogin').textContent = userData.last_login
+                ? new Date(userData.last_login).toLocaleString()
+                : 'Never';
+
+            // Subscription
+            document.getElementById('subscriptionPlan').textContent = (userData.plan_name || 'Free').toUpperCase();
+            document.getElementById('toolsCount').textContent = userData.project_count || '0';
+            document.getElementById('deploymentsCount').textContent = userData.deployments_count || '0';
+        }
+
+        // Save user changes
+        async function saveUser() {
+            try {
+                const token = localStorage.getItem('token');
+                const isEditingSelf = userId === currentUserId;
+
+                const updates = {
+                    first_name: document.getElementById('firstName').value,
+                    last_name: document.getElementById('lastName').value,
+                    company: document.getElementById('company').value,
+                    phone: document.getElementById('phone').value,
+                    status: document.getElementById('status').value,
+                    address_line1: document.getElementById('addressLine1').value,
+                    address_line2: document.getElementById('addressLine2').value,
+                    city: document.getElementById('city').value,
+                    state: document.getElementById('state').value,
+                    postal_code: document.getElementById('postalCode').value,
+                    country: document.getElementById('country').value
+                };
+
+                // Only include role if not editing self
+                if (!isEditingSelf) {
+                    updates.role = document.getElementById('role').value;
+                }
+
+                const response = await fetch(getApiUrl(`/users/${userId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(updates)
+                });
+
+                if (!response.ok) throw new Error('Failed to update user');
+
+                alert('User updated successfully!');
+                loadUser(); // Reload to show updated data
+            } catch (error) {
+                console.error('Error updating user:', error);
+                alert('Failed to update user');
+            }
+        }
+
+        // Reset password
+        async function resetPassword() {
+            if (!confirm(`Send password reset email to ${userData.email}?`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/auth/forgot-password'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ email: userData.email })
+                });
+
+                if (!response.ok) throw new Error('Failed to send reset email');
+
+                alert('Password reset email sent successfully!');
+            } catch (error) {
+                console.error('Error resetting password:', error);
+                alert('Failed to send password reset email');
+            }
+        }
+
+        // Delete user
+        async function deleteUser() {
+            if (!confirm(`⚠️ DELETE USER?\n\nEmail: ${userData.email}\nName: ${userData.first_name} ${userData.last_name}\n\nThis action CANNOT be undone!\nAll their projects and data will be permanently deleted.`)) {
+                return;
+            }
+
+            const confirmation = prompt('Type DELETE in capital letters to confirm:');
+            if (confirmation !== 'DELETE') {
+                alert('Deletion cancelled');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${userId}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete user');
+
+                alert('User deleted successfully!');
+                window.location.href = '/admin/users.html';
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Failed to delete user: ' + error.message);
+            }
+        }
+
+        // Initialize
+        loadUser();
+    </script>
+
+    <script>
+        // Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { name: 'Admin', email: '', role: 'admin' };
+
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    name: payload.name || 'Admin',
+                    email: payload.email || '',
+                    role: payload.role || 'admin'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { name: 'Admin', email: '', role: 'admin' };
+            }
+        }
+
+        // Insert header and breadcrumb
+        const user = getUserDataFromToken();
+        const headerHTML = await createHeader(user.name, user.email, user.role);
+        document.body.insertAdjacentHTML('afterbegin', headerHTML);
+        initHeader();
+
+        document.addEventListener('DOMContentLoaded', () => {
+            const breadcrumbHTML = createBreadcrumb('admin-user-details', user.role);
+            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+        });
+    </script>
+</body>
+</html>

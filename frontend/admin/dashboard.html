@@ -199,6 +199,13 @@
         
         const configModules = [
             {
+                name: 'AI Configuration',
+                description: 'Configure AI providers, API keys, and model selection',
+                icon: 'fa-brain',
+                url: '/admin/ai-config.html',
+                status: 'active'
+            },
+            {
                 name: 'Settings',
                 description: 'Configure platform settings and preferences',
                 icon: 'fa-gear',
@@ -211,14 +218,21 @@
                 icon: 'fa-coins',
                 url: '/admin/monetization.html',
                 status: 'active'
+            },
+            {
+                name: 'Advertising Settings',
+                description: 'Configure advertising and affiliate marketing for deployed tools',
+                icon: 'fa-ad',
+                url: '/admin/advertising-settings.html',
+                status: 'active'
             }
         ];
         
         async function initializeDashboard() {
             const userData = getUserData();
             if (!userData) return;
-            
-            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+
+            const headerHTML = await createHeader(userData.userName, userData.userEmail, userData.userRole);
             document.getElementById('headerContainer').innerHTML = headerHTML;
             initHeader();
             

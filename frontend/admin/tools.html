@@ -125,7 +125,8 @@
     
     <!-- Frontend Configuration -->
     <script src="/frontend-config.js"></script>
-    
+    <script src="/js/csrf-helper.js"></script>
+
     <script>
         let tools = [];
         let allExpertise = [];
@@ -181,8 +182,8 @@
         
         function updateStats() {
             document.getElementById('totalTools').textContent = tools.length;
-            document.getElementById('deployedTools').textContent = tools.filter(t => t.is_deployed).length;
-            document.getElementById('marketplaceTools').textContent = tools.filter(t => t.is_public).length;
+            document.getElementById('deployedTools').textContent = tools.filter(t => t.deployment_count > 0 || t.active_subdomain).length;
+            document.getElementById('marketplaceTools').textContent = tools.filter(t => t.is_public || t.is_published).length;
             document.getElementById('totalExecutions').textContent = tools.reduce((sum, t) => sum + (t.execution_count || 0), 0);
         }
         
@@ -226,7 +227,7 @@
                             <i class="fas fa-user mr-2"></i>
                             ${tool.user_email || 'Unknown'}
                         </div>
-                        ${tool.is_deployed ? 
+                        ${(tool.deployment_count > 0 || tool.active_subdomain) ?
                             '<span class="text-green-600"><i class="fas fa-check-circle"></i> Deployed</span>' :
                             '<span class="text-gray-400"><i class="fas fa-circle"></i> Not deployed</span>'
                         }
@@ -237,11 +238,30 @@
                         <span><i class="fas fa-clock mr-1"></i> ${new Date(tool.created_at).toLocaleDateString()}</span>
                     </div>
                     
-                    <div class="flex space-x-2">
-                        <button onclick="viewTool('${tool.id}')" class="flex-1 px-3 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700">
-                            <i class="fas fa-eye mr-1"></i> View
+                    ${(tool.deployment_count > 0 || tool.active_subdomain) && tool.active_subdomain ? `
+                        <div class="mb-2 grid grid-cols-2 gap-2">
+                            <button onclick="openTool('${tool.active_subdomain}')" class="px-3 py-2 bg-purple-600 text-white text-sm rounded hover:bg-purple-700" title="Open Tool in New Window">
+                                <i class="fas fa-external-link-alt mr-1"></i> Open Tool
+                            </button>
+                            <button onclick="configureAds('${tool.id}')" class="px-3 py-2 bg-indigo-600 text-white text-sm rounded hover:bg-indigo-700" title="Configure Advertising">
+                                <i class="fas fa-ad mr-1"></i> Configure Ads
+                            </button>
+                        </div>
+                    ` : ''}
+
+                    <div class="flex gap-2">
+                        <button onclick="editTool('${tool.id}')" class="flex-1 px-3 py-2 bg-blue-600 text-white text-sm rounded hover:bg-blue-700" title="Edit Tool">
+                            <i class="fas fa-edit mr-1"></i> Edit
                         </button>
-                        <button onclick="deleteTool('${tool.id}')" class="px-3 py-2 bg-red-100 text-red-600 text-sm rounded hover:bg-red-200">
+                        ${!(tool.deployment_count > 0 || tool.active_subdomain) ?
+                            `<button onclick="deployTool('${tool.id}')" class="flex-1 px-3 py-2 bg-green-600 text-white text-sm rounded hover:bg-green-700" title="Deploy Tool">
+                                <i class="fas fa-rocket mr-1"></i> Deploy
+                            </button>` :
+                            `<button onclick="deactivateTool('${tool.id}')" class="flex-1 px-3 py-2 bg-orange-600 text-white text-sm rounded hover:bg-orange-700" title="Deactivate Deployment">
+                                <i class="fas fa-power-off mr-1"></i> Deactivate
+                            </button>`
+                        }
+                        <button onclick="deleteTool('${tool.id}')" class="px-3 py-2 bg-red-100 text-red-600 text-sm rounded hover:bg-red-200" title="Delete Tool">
                             <i class="fas fa-trash"></i>
                         </button>
                     </div>
@@ -290,14 +310,177 @@
             tools = originalTools;
         }
         
-        function viewTool(id) {
-            window.location.href = `/user/tool-details.html?id=${id}`;
+        async function viewTool(id) {
+            window.location.href = `/admin/tool-details.html?id=${id}`;
         }
-        
-        function deleteTool(id) {
-            if (confirm('Are you sure you want to delete this tool? This action cannot be undone.')) {
-                alert(`Delete tool: ${id} (Feature in development)`);
+
+        function openTool(subdomain) {
+            // Construct the full URL from the subdomain
+            const url = `https://${subdomain}`;
+            window.open(url, '_blank', 'noopener,noreferrer');
+        }
+
+        function configureAds(toolId) {
+            // Navigate to advertising settings page with tool pre-selected
+            window.location.href = `/admin/advertising-settings.html?toolId=${toolId}`;
+        }
+
+        async function editTool(id) {
+            window.location.href = `/user/create-tool.html?edit=${id}`;
+        }
+
+        async function deployTool(id) {
+            const tool = tools.find(t => t.id === id);
+            if (!tool) {
+                showNotification('Tool not found', 'error');
+                return;
             }
+
+            // Prompt for subdomain
+            const subdomain = prompt('Enter subdomain for deployment (e.g., "mytool" for mytool.tool.prompt-machine.ca):', tool.slug);
+            if (!subdomain) return;
+
+            try {
+                const token = localStorage.getItem('token');
+                showNotification('Deploying tool...', 'info');
+
+                const response = await fetchWithCSRF(getApiUrl(`/tools/${id}/deploy`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ subdomain })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Deployment failed');
+                }
+
+                const data = await response.json();
+                showNotification(`Tool deployed successfully! Visit: ${data.deployment.url}`, 'success');
+
+                // Reload tools to show updated deployment status
+                await loadTools();
+
+            } catch (error) {
+                console.error('Deploy tool error:', error);
+                showNotification(error.message || 'Failed to deploy tool', 'error');
+            }
+        }
+
+        async function deactivateTool(id) {
+            const tool = tools.find(t => t.id === id);
+            if (!tool) {
+                showNotification('Tool not found', 'error');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to deactivate "${tool.name}"? This will remove the live deployment and make the tool inaccessible at its subdomain.`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                showNotification('Deactivating deployment...', 'info');
+
+                // First, get the active deployment ID for this tool
+                const deploymentsResponse = await fetch(getApiUrl('/deployments'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!deploymentsResponse.ok) {
+                    throw new Error('Failed to fetch deployments');
+                }
+
+                const deploymentsData = await deploymentsResponse.json();
+                const activeDeployment = deploymentsData.deployments.find(d =>
+                    d.project_id === id && d.status === 'active'
+                );
+
+                if (!activeDeployment) {
+                    showNotification('No active deployment found', 'warning');
+                    await loadTools();
+                    return;
+                }
+
+                // Deactivate the deployment
+                const response = await fetchWithCSRF(getApiUrl(`/deployments/${activeDeployment.id}/deactivate`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Deactivation failed');
+                }
+
+                showNotification('Deployment deactivated successfully', 'success');
+
+                // Reload tools to show updated status
+                await loadTools();
+
+            } catch (error) {
+                console.error('Deactivate tool error:', error);
+                showNotification(error.message || 'Failed to deactivate deployment', 'error');
+            }
+        }
+
+        async function deleteTool(id) {
+            const tool = tools.find(t => t.id === id);
+            if (!tool) {
+                showNotification('Tool not found', 'error');
+                return;
+            }
+
+            if (!confirm(`Are you sure you want to delete "${tool.name}"? This action cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                showNotification('Deleting tool...', 'info');
+
+                const response = await fetchWithCSRF(getApiUrl(`/tools/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Delete failed');
+                }
+
+                showNotification('Tool deleted successfully', 'success');
+
+                // Reload tools
+                await loadTools();
+
+            } catch (error) {
+                console.error('Delete tool error:', error);
+                showNotification(error.message || 'Failed to delete tool', 'error');
+            }
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 ${
+                type === 'error' ? 'bg-red-500' : type === 'success' ? 'bg-green-500' : 'bg-blue-500'
+            } text-white`;
+            notification.textContent = message;
+
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.remove();
+            }, 5000);
         }
         
         function logout() {
@@ -336,14 +519,17 @@
         }
 
         // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
-        document.body.insertAdjacentHTML('afterbegin', headerHTML);
-        initHeader();
-        
-        document.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async function() {
+            const user = getUserDataFromToken();
+            const headerHTML = await createHeader(user.name, user.email, user.role);
+            document.body.insertAdjacentHTML('afterbegin', headerHTML);
+            initHeader();
+
             const breadcrumbHTML = createBreadcrumb('admin-tools', user.role);
-            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            const mainElement = document.querySelector('main');
+            if (mainElement) {
+                mainElement.insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            }
         });
     </script>
 </body>

@@ -4,10 +4,13 @@
 // Flag to track if global document listener is attached
 let documentListenerAttached = false;
 
+// Cache for platform name
+let cachedPlatformName = null;
+
 function getUserDataFromToken() {
     const token = localStorage.getItem('token');
     if (!token) return { userName: 'User', userEmail: '', userRole: 'user' };
-    
+
     try {
         const payload = JSON.parse(atob(token.split('.')[1]));
         return {
@@ -21,78 +24,85 @@ function getUserDataFromToken() {
     }
 }
 
-function getViewMode() {
-    const userData = getUserDataFromToken();
-    const actualRole = userData.userRole;
-    const storedViewMode = localStorage.getItem('viewMode');
-    
-    if (storedViewMode && (actualRole === 'admin' || actualRole === 'superadmin')) {
-        return storedViewMode;
+// Fetch platform name from settings API
+async function getPlatformName() {
+    // Return cached value if available
+    if (cachedPlatformName) {
+        return cachedPlatformName;
     }
-    
-    if (actualRole === 'admin' || actualRole === 'superadmin') {
-        return 'admin';
+
+    try {
+        const token = localStorage.getItem('token');
+        if (!token) return 'Prompt Machine';
+
+        const response = await fetch(getApiUrl('/settings'), {
+            headers: {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            }
+        });
+
+        if (!response.ok) {
+            return 'Prompt Machine';
+        }
+
+        const data = await response.json();
+        if (data.settings && Array.isArray(data.settings)) {
+            const platformNameSetting = data.settings.find(s => s.key === 'platform_name');
+            if (platformNameSetting && platformNameSetting.value) {
+                cachedPlatformName = platformNameSetting.value;
+                return platformNameSetting.value;
+            }
+        }
+
+        return 'Prompt Machine';
+    } catch (error) {
+        console.error('Error fetching platform name:', error);
+        return 'Prompt Machine';
     }
-    
-    return 'client';
 }
 
-function setViewMode(mode) {
-    localStorage.setItem('viewMode', mode);
+// Clear cached platform name (call after settings update)
+function clearPlatformNameCache() {
+    cachedPlatformName = null;
 }
 
-function switchToClientView() {
-    setViewMode('client');
-    window.location.href = '/user/dashboard.html';
-}
-
-function switchToAdminView() {
-    setViewMode('admin');
-    window.location.href = '/admin/dashboard.html';
-}
+// View mode switching removed - unified dashboard handles both user and admin views
 
 function logout() {
     localStorage.removeItem('token');
-    localStorage.removeItem('viewMode');
     window.location.href = '/login.html';
 }
 
-function createHeader(userName, userEmail, userRole) {
+async function createHeader(userName, userEmail, userRole, fetchPlatformName = false) {
     const userData = getUserDataFromToken();
-    const displayName = userName || userData.userName;
-    const displayEmail = userEmail || userData.userEmail;
-    
-    const actualRole = userRole || userData.userRole;
-    const isActualAdmin = actualRole === 'admin' || actualRole === 'superadmin';
-    
-    const viewMode = getViewMode();
-    const effectiveRole = isActualAdmin ? viewMode : 'client';
-    
-    const roleLabel = effectiveRole === 'admin' ? 'Admin' : 'User';
-    const roleColor = effectiveRole === 'admin' ? 'bg-purple-500' : 'bg-blue-500';
-    
-    const hubPath = effectiveRole === 'admin' ? '/admin' : '/user';
-    const dashboardUrl = `${hubPath}/dashboard.html`;
-    const profileUrl = '/user/profile.html'; // User Profile always goes to personal profile
-    const settingsUrl = `${hubPath}/settings.html`; // Settings goes to role-appropriate settings page
-    
-    let roleSwitchLink = '';
-    if (isActualAdmin && effectiveRole === 'admin') {
-        roleSwitchLink = `
-            <a href="#" onclick="switchToClientView(); return false;" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
-                <i class="fas fa-user mr-3 text-purple-600"></i>
-                View as Client
-            </a>
-        `;
-    } else if (isActualAdmin && effectiveRole === 'client') {
-        roleSwitchLink = `
-            <a href="#" onclick="switchToAdminView(); return false;" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
-                <i class="fas fa-tools mr-3 text-purple-600"></i>
-                View as Admin
-            </a>
-        `;
+    // Support both property name conventions: userName/name, userEmail/email, userRole/role
+    const displayName = userName || userData.userName || userData.name || 'User';
+    const displayEmail = userEmail || userData.userEmail || userData.email || '';
+
+    const actualRole = userRole || userData.userRole || userData.role || 'user';
+    const isAdmin = actualRole === 'admin' || actualRole === 'superadmin';
+
+    // Map roles to display labels
+    const roleLabels = {
+        'superadmin': 'Super Admin',
+        'admin': 'Admin',
+        'user': 'User'
+    };
+    const roleLabel = roleLabels[actualRole] || 'User';
+    const roleColor = isAdmin ? 'bg-purple-500' : 'bg-blue-500';
+
+    // Unified dashboard for everyone
+    const dashboardUrl = '/dashboard.html';
+    const profileUrl = '/user/profile.html';
+    const settingsUrl = '/user/settings.html';
+
+    // Only fetch platform name from API if explicitly requested (e.g., after save)
+    let platformName = 'Prompt Machine';
+    if (fetchPlatformName) {
+        platformName = await getPlatformName();
     }
-    
+
     const headerHTML = `
         <header class="bg-gradient-to-r from-purple-900 to-purple-800 shadow-lg sticky top-0 z-50">
             <div class="max-w-full mx-auto px-4 sm:px-6 lg:px-8">
@@ -101,7 +111,7 @@ function createHeader(userName, userEmail, userRole) {
                     <div class="flex items-center">
                         <a href="${dashboardUrl}" class="flex items-center space-x-2 text-white hover:text-purple-200 transition">
                             <i class="fas fa-magic text-2xl"></i>
-                            <span class="text-xl font-bold hidden sm:inline">Prompt Machine</span>
+                            <span class="text-xl font-bold hidden sm:inline" id="headerPlatformName">${platformName}</span>
                         </a>
                     </div>
                     
@@ -137,7 +147,6 @@ function createHeader(userName, userEmail, userRole) {
                                     <i class="fas fa-cog mr-3 text-purple-600"></i>
                                     Settings
                                 </a>
-                                ${roleSwitchLink}
                             </div>
                             
                             <div class="border-t border-gray-200">
@@ -190,9 +199,39 @@ function initHeader() {
     }
 }
 
+// Function to reload the header (useful after settings changes)
+async function reloadHeader() {
+    clearPlatformNameCache();
+    const userData = getUserDataFromToken();
+    // Explicitly fetch platform name when reloading (e.g., after settings save)
+    const headerHTML = await createHeader(userData.userName, userData.userEmail, userData.userRole, true);
+
+    // Find and replace the header element
+    const existingHeader = document.querySelector('header');
+    if (existingHeader) {
+        const tempDiv = document.createElement('div');
+        tempDiv.innerHTML = headerHTML;
+        existingHeader.replaceWith(tempDiv.firstElementChild);
+        initHeader();
+    }
+}
+
+// Function to load header (async wrapper for backward compatibility)
+async function loadHeader() {
+    const userData = getUserDataFromToken();
+    // Don't fetch platform name on initial load, use default
+    const headerHTML = await createHeader(userData.userName, userData.userEmail, userData.userRole, false);
+    const headerContainer = document.getElementById('header-container');
+    if (headerContainer) {
+        headerContainer.innerHTML = headerHTML;
+        initHeader();
+    }
+}
+
 // Export functions for global use
 window.initHeader = initHeader;
-window.switchToClientView = switchToClientView;
-window.switchToAdminView = switchToAdminView;
+window.loadHeader = loadHeader;
+window.reloadHeader = reloadHeader;
+window.clearPlatformNameCache = clearPlatformNameCache;
 
 document.addEventListener('DOMContentLoaded', initHeader);

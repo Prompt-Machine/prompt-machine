@@ -34,7 +34,7 @@
 
         // Insert header and breadcrumb
         const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
+        const headerHTML = await createHeader(user.name, user.email, user.role);
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         

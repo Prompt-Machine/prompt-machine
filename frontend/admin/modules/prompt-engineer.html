@@ -32,12 +32,12 @@
         }
 
         // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
-        document.body.insertAdjacentHTML('afterbegin', headerHTML);
-        initHeader();
-        
-        document.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async function() {
+            const user = getUserDataFromToken();
+            const headerHTML = await createHeader(user.name, user.email, user.role);
+            document.body.insertAdjacentHTML('afterbegin', headerHTML);
+            initHeader();
+
             const breadcrumbHTML = createBreadcrumb('admin-module-prompt-engineer', user.role);
             document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
         });

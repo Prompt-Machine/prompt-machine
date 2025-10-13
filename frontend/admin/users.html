@@ -27,6 +27,10 @@
                         <p class="text-sm text-gray-500 mt-1">Manage all users and their accounts</p>
                     </div>
                     <div class="flex items-center space-x-4">
+                        <button onclick="showCreateUserModal()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700">
+                            <i class="fas fa-user-plus mr-2"></i>
+                            Create User
+                        </button>
                         <button onclick="refreshUsers()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
                             <i class="fas fa-sync-alt mr-2"></i>
                             Refresh
@@ -146,7 +150,66 @@
             </div>
         </main>
     </div>
-    
+
+    <!-- Create User Modal -->
+    <div id="createUserModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full m-4">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">Create New User</h3>
+                    <button onclick="hideCreateUserModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="createUserForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                        <input type="email" id="newUserEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password *</label>
+                        <input type="password" id="newUserPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <p class="text-xs text-gray-500 mt-1">Min 8 characters, at least 1 uppercase, 1 lowercase, 1 number</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                            <input type="text" id="newUserFirstName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                            <input type="text" id="newUserLastName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                        <select id="newUserRole" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="newUserStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-user-plus mr-2"></i>Create User
+                        </button>
+                        <button type="button" onclick="hideCreateUserModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
     <!-- Frontend Configuration -->
     <script src="/frontend-config.js"></script>
     
@@ -242,20 +305,20 @@
                         ${new Date(user.created_at).toLocaleDateString()}
                     </td>
                     <td class="px-6 py-4 whitespace-nowrap text-sm font-medium">
-                        <button onclick="viewUser('${user.id}')" class="text-purple-600 hover:text-purple-900 mr-3">
-                            <i class="fas fa-eye"></i>
-                        </button>
-                        <button onclick="editUser('${user.id}')" class="text-blue-600 hover:text-blue-900 mr-3">
+                        <button onclick="editUser('${user.id}')" class="text-blue-600 hover:text-blue-900 mr-3" title="Edit User">
                             <i class="fas fa-edit"></i>
                         </button>
-                        ${user.status === 'active' ? 
-                            `<button onclick="suspendUser('${user.id}')" class="text-red-600 hover:text-red-900">
+                        ${user.status === 'active' ?
+                            `<button onclick="suspendUser('${user.id}')" class="text-orange-600 hover:text-orange-900 mr-3" title="Suspend User">
                                 <i class="fas fa-ban"></i>
                             </button>` :
-                            `<button onclick="activateUser('${user.id}')" class="text-green-600 hover:text-green-900">
-                                <i class="fas fa-check"></i>
+                            `<button onclick="activateUser('${user.id}')" class="text-green-600 hover:text-green-900 mr-3" title="Activate User">
+                                <i class="fas fa-check-circle"></i>
                             </button>`
                         }
+                        <button onclick="deleteUser('${user.id}')" class="text-red-600 hover:text-red-900" title="Delete User">
+                            <i class="fas fa-trash"></i>
+                        </button>
                     </td>
                 </tr>
             `).join('');
@@ -280,24 +343,151 @@
         function refreshUsers() {
             loadUsers();
         }
-        
-        function viewUser(id) {
-            alert(`View user: ${id} (Feature in development)`);
-        }
-        
+
         function editUser(id) {
-            alert(`Edit user: ${id} (Feature in development)`);
+            window.location.href = `/admin/user-details.html?id=${id}`;
         }
-        
-        function suspendUser(id) {
-            if (confirm('Are you sure you want to suspend this user?')) {
-                alert(`Suspend user: ${id} (Feature in development)`);
+
+        function showCreateUserModal() {
+            document.getElementById('createUserModal').classList.remove('hidden');
+        }
+
+        function hideCreateUserModal() {
+            document.getElementById('createUserModal').classList.add('hidden');
+            document.getElementById('createUserForm').reset();
+        }
+
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('newUserEmail').value;
+            const password = document.getElementById('newUserPassword').value;
+            const firstName = document.getElementById('newUserFirstName').value;
+            const lastName = document.getElementById('newUserLastName').value;
+            const role = document.getElementById('newUserRole').value;
+            const status = document.getElementById('newUserStatus').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/users'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email,
+                        password,
+                        first_name: firstName,
+                        last_name: lastName,
+                        role,
+                        status
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to create user');
+                }
+
+                alert('User created successfully!');
+                hideCreateUserModal();
+                loadUsers();
+            } catch (error) {
+                console.error('Error creating user:', error);
+                alert('Failed to create user: ' + error.message);
+            }
+        });
+
+        async function suspendUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`Are you sure you want to suspend ${user.email}?\n\nThis will prevent them from logging in.`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'suspended' })
+                });
+
+                if (!response.ok) throw new Error('Failed to suspend user');
+
+                alert('User suspended successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error suspending user:', error);
+                alert('Failed to suspend user');
             }
         }
-        
-        function activateUser(id) {
-            if (confirm('Activate this user?')) {
-                alert(`Activate user: ${id} (Feature in development)`);
+
+        async function activateUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`Activate ${user.email}?`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'active' })
+                });
+
+                if (!response.ok) throw new Error('Failed to activate user');
+
+                alert('User activated successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error activating user:', error);
+                alert('Failed to activate user');
+            }
+        }
+
+        async function deleteUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`⚠️ DELETE USER?\n\nEmail: ${user.email}\nName: ${user.first_name} ${user.last_name}\n\nThis action CANNOT be undone!\nAll their projects and data will be permanently deleted.\n\nType DELETE to confirm:`)) {
+                return;
+            }
+
+            const confirmation = prompt('Type DELETE in capital letters to confirm:');
+            if (confirmation !== 'DELETE') {
+                alert('Deletion cancelled');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete user');
+
+                alert('User deleted successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Failed to delete user: ' + error.message);
             }
         }
         
@@ -340,7 +530,7 @@
 
         // Insert header and breadcrumb
         const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
+        const headerHTML = await createHeader(user.name, user.email, user.role);
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         

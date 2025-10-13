@@ -202,12 +202,12 @@
         document.addEventListener('DOMContentLoaded', async () => {
             const userData = getUserDataFromToken();
             const userRole = userData.userRole;
-            
-            document.getElementById('app-header').innerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+
+            document.getElementById('app-header').innerHTML = await createHeader(userData.userName, userData.userEmail, userData.userRole);
             document.getElementById('app-breadcrumb').innerHTML = createBreadcrumb('admin-prompt-engineer', userRole);
-            
+
             initHeader();
-            
+
             await loadDashboardData();
         });
 

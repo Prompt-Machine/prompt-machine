@@ -186,11 +186,11 @@
             }
         }
         
-        function initializeHeader() {
+        async function initializeHeader() {
             const userData = getUserData();
             if (!userData) return;
             
-            const headerHTML = createHeader(userData.userName, userData.userEmail, userData.userRole);
+            const headerHTML = await createHeader(userData.userName, userData.userEmail, userData.userRole);
             document.getElementById('headerContainer').innerHTML = headerHTML;
             initHeader();
         }
@@ -312,8 +312,8 @@
             document.getElementById('lockedModulesGrid').innerHTML = gridHTML;
         }
         
-        document.addEventListener('DOMContentLoaded', function() {
-            initializeHeader();
+        document.addEventListener('DOMContentLoaded', async function() {
+            await initializeHeader();
             initializeBreadcrumb();
             checkAuth();
             loadDashboard();

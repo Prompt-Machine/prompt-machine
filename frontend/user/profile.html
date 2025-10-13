@@ -24,7 +24,7 @@
                 <div class="bg-white rounded-lg shadow p-6">
                     <h3 class="text-lg font-semibold text-gray-800 mb-4">Profile Picture</h3>
                     <div class="flex flex-col items-center">
-                        <img id="profileAvatar" src="/assets/avatar.png" alt="Profile" class="w-32 h-32 rounded-full mb-4">
+                        <img id="profileAvatar" src="/assets/avatar.svg" alt="Profile" class="w-32 h-32 rounded-full mb-4">
                         <button onclick="uploadAvatar()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
                             <i class="fas fa-upload mr-2"></i>
                             Change Picture
@@ -92,7 +92,44 @@
                             <label class="block text-sm font-medium text-gray-700 mb-2">Bio (Optional)</label>
                             <textarea id="bio" rows="4" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Tell us about yourself..."></textarea>
                         </div>
-                        
+
+                        <!-- Address Section -->
+                        <div class="pt-6 border-t border-gray-200">
+                            <h4 class="text-md font-semibold text-gray-800 mb-4">Address Information</h4>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Street Address</label>
+                                <input type="text" id="addressLine1" autocomplete="address-line1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="123 Main Street">
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Apartment, suite, etc. (Optional)</label>
+                                <input type="text" id="addressLine2" autocomplete="address-line2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Apt 4B">
+                            </div>
+
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mt-4">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">City</label>
+                                    <input type="text" id="city" autocomplete="address-level2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="New York">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">State / Province</label>
+                                    <input type="text" id="state" autocomplete="address-level1" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="NY">
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">ZIP / Postal Code</label>
+                                    <input type="text" id="postalCode" autocomplete="postal-code" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="10001">
+                                </div>
+                            </div>
+
+                            <div class="mt-4">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Country</label>
+                                <input type="text" id="country" autocomplete="country-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="United States" value="United States">
+                            </div>
+                        </div>
+
                         <div class="flex justify-end space-x-3 pt-4">
                             <button type="button" onclick="cancelEdit()" class="px-4 py-2 border border-gray-300 text-gray-700 rounded-lg hover:bg-gray-50">
                                 Cancel
@@ -216,12 +253,12 @@
         }
 
         // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
-        document.body.insertAdjacentHTML('afterbegin', headerHTML);
-        initHeader();
-        
-        document.addEventListener('DOMContentLoaded', () => {
+        window.addEventListener('DOMContentLoaded', async function() {
+            const user = getUserDataFromToken();
+            const headerHTML = await createHeader(user.name, user.email, user.role);
+            document.body.insertAdjacentHTML('afterbegin', headerHTML);
+            initHeader();
+
             const breadcrumbHTML = createBreadcrumb('user-profile', user.role);
             document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
         });
@@ -234,11 +271,18 @@
                 const response = await fetch(getApiUrl('/users/profile'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
-                    }
+                    },
+                    credentials: 'include' // Include cookies for CSRF token
                 });
-                
+
+                // Capture CSRF token from response header
+                const newCsrfToken = response.headers.get('x-csrf-token');
+                if (newCsrfToken) {
+                    csrfToken = newCsrfToken;
+                }
+
                 if (!response.ok) throw new Error('Failed to load profile');
-                
+
                 const data = await response.json();
                 userData = data.user;
                 
@@ -247,6 +291,12 @@
                 document.getElementById('email').value = userData.email || '';
                 document.getElementById('company').value = userData.company || '';
                 document.getElementById('bio').value = userData.bio || '';
+                document.getElementById('addressLine1').value = userData.address_line1 || '';
+                document.getElementById('addressLine2').value = userData.address_line2 || '';
+                document.getElementById('city').value = userData.city || '';
+                document.getElementById('state').value = userData.state || '';
+                document.getElementById('postalCode').value = userData.postal_code || '';
+                document.getElementById('country').value = userData.country || 'United States';
                 
                 const accountTypeEl = document.getElementById('accountType');
                 if (accountTypeEl) {
@@ -275,32 +325,59 @@
             }
         }
         
+        // Store CSRF token from response headers
+        let csrfToken = null;
+
         document.getElementById('profileForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             try {
                 const token = localStorage.getItem('token');
+
+                const headers = {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                };
+
+                // Include CSRF token if we have it
+                if (csrfToken) {
+                    headers['x-csrf-token'] = csrfToken;
+                }
+
                 const response = await fetch(getApiUrl('/users/profile'), {
                     method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
+                    headers: headers,
+                    credentials: 'include', // Important for cookies
                     body: JSON.stringify({
                         first_name: document.getElementById('firstName').value,
                         last_name: document.getElementById('lastName').value,
                         company: document.getElementById('company').value,
-                        bio: document.getElementById('bio').value
+                        bio: document.getElementById('bio').value,
+                        address_line1: document.getElementById('addressLine1').value,
+                        address_line2: document.getElementById('addressLine2').value,
+                        city: document.getElementById('city').value,
+                        state: document.getElementById('state').value,
+                        postal_code: document.getElementById('postalCode').value,
+                        country: document.getElementById('country').value
                     })
                 });
-                
-                if (!response.ok) throw new Error('Failed to update profile');
-                
+
+                // Update CSRF token from response
+                const newCsrfToken = response.headers.get('x-csrf-token');
+                if (newCsrfToken) {
+                    csrfToken = newCsrfToken;
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Failed to update profile');
+                }
+
                 alert('Profile updated successfully!');
                 loadProfile();
             } catch (error) {
                 console.error('Error updating profile:', error);
-                alert('Failed to update profile');
+                alert('Failed to update profile: ' + error.message);
             }
         });
         
@@ -311,6 +388,71 @@
         function uploadAvatar() {
             document.getElementById('avatarInput').click();
         }
+
+        // Handle avatar upload
+        document.getElementById('avatarInput').addEventListener('change', async (e) => {
+            const file = e.target.files[0];
+            if (!file) return;
+
+            // Validate file type
+            if (!file.type.startsWith('image/')) {
+                alert('Please select an image file');
+                return;
+            }
+
+            // Validate file size (max 5MB)
+            if (file.size > 5 * 1024 * 1024) {
+                alert('File size must be less than 5MB');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+
+                const formData = new FormData();
+                formData.append('avatar', file);
+
+                const headers = {
+                    'Authorization': `Bearer ${token}`
+                };
+
+                // Include CSRF token if we have it
+                if (csrfToken) {
+                    headers['x-csrf-token'] = csrfToken;
+                }
+
+                const response = await fetch(getApiUrl('/users/avatar'), {
+                    method: 'POST',
+                    headers: headers,
+                    credentials: 'include',
+                    body: formData
+                });
+
+                // Update CSRF token from response
+                const newCsrfToken = response.headers.get('x-csrf-token');
+                if (newCsrfToken) {
+                    csrfToken = newCsrfToken;
+                }
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Failed to upload avatar');
+                }
+
+                const data = await response.json();
+
+                // Update avatar image
+                const profileAvatar = document.getElementById('profileAvatar');
+                if (profileAvatar && data.avatar_url) {
+                    profileAvatar.src = data.avatar_url + '?t=' + Date.now(); // Cache bust
+                }
+
+                alert('Profile picture updated successfully!');
+            } catch (error) {
+                console.error('Error uploading avatar:', error);
+                alert('Failed to upload avatar: ' + error.message);
+            }
+        });
         
         function changePassword() {
             document.getElementById('passwordModal').classList.remove('hidden');
@@ -327,49 +469,64 @@
         
         document.getElementById('passwordForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const currentPassword = document.getElementById('currentPassword').value;
             const newPassword = document.getElementById('newPassword').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
-            
+
             const errorDiv = document.getElementById('passwordError');
             const successDiv = document.getElementById('passwordSuccess');
-            
+
             errorDiv.classList.add('hidden');
             successDiv.classList.add('hidden');
-            
+
             if (newPassword !== confirmPassword) {
                 errorDiv.textContent = 'New passwords do not match';
                 errorDiv.classList.remove('hidden');
                 return;
             }
-            
+
             if (newPassword.length < 8) {
                 errorDiv.textContent = 'Password must be at least 8 characters long';
                 errorDiv.classList.remove('hidden');
                 return;
             }
-            
+
             try {
                 const token = localStorage.getItem('token');
+
+                const headers = {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                };
+
+                // Include CSRF token if we have it
+                if (csrfToken) {
+                    headers['x-csrf-token'] = csrfToken;
+                }
+
                 const response = await fetch(getApiUrl('/users/password'), {
                     method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
+                    headers: headers,
+                    credentials: 'include',
                     body: JSON.stringify({
                         current_password: currentPassword,
                         new_password: newPassword
                     })
                 });
-                
+
+                // Update CSRF token from response
+                const newCsrfToken = response.headers.get('x-csrf-token');
+                if (newCsrfToken) {
+                    csrfToken = newCsrfToken;
+                }
+
                 const data = await response.json();
-                
+
                 if (response.ok) {
                     successDiv.textContent = 'Password changed successfully!';
                     successDiv.classList.remove('hidden');
-                    
+
                     setTimeout(() => {
                         closePasswordModal();
                     }, 2000);
@@ -405,7 +562,7 @@
         
         document.addEventListener('click', (e) => {
             const menu = document.getElementById('userMenu');
-            if (!e.target.closest('[onclick*="toggleUserMenu"]') && !menu.classList.contains('hidden')) {
+            if (menu && !e.target.closest('[onclick*="toggleUserMenu"]') && !menu.classList.contains('hidden')) {
                 menu.classList.add('hidden');
             }
         });

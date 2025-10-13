@@ -1,0 +1,591 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Configuration - Prompt Machine Admin</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+</head>
+<body class="bg-gray-100">
+    <!-- Header container -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb container -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="mb-6 hidden"></div>
+
+        <!-- Current Configuration Summary -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-check-circle text-purple-600 mr-2"></i>
+                Current Active Configuration
+            </h2>
+            <div id="currentConfig" class="text-gray-600">
+                <div class="flex items-center">
+                    <div class="animate-spin w-5 h-5 border-2 border-purple-600 border-t-transparent rounded-full mr-3"></div>
+                    Loading configuration...
+                </div>
+            </div>
+        </div>
+
+        <!-- AI Providers -->
+        <div class="bg-white rounded-lg shadow p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-brain text-purple-600 mr-2"></i>
+                AI Providers
+            </h2>
+            <div id="providersGrid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
+                <!-- Provider cards will be dynamically generated here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Configure Provider Modal -->
+    <div id="providerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 class="text-lg font-semibold mb-4" id="modalTitle">Configure AI Provider</h3>
+
+            <form id="providerForm">
+                <input type="hidden" id="providerId" name="providerId">
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Provider</label>
+                    <div id="providerName" class="text-gray-900 font-medium"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="apiKey" class="block text-sm font-medium text-gray-700 mb-2">API Key</label>
+                    <div class="relative">
+                        <input type="password" id="apiKey" name="apiKey"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            placeholder="Enter your API key" required>
+                        <button type="button" onclick="toggleApiKeyVisibility()"
+                            class="absolute right-3 top-2.5 text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-eye" id="eyeIcon"></i>
+                        </button>
+                    </div>
+                    <div id="keyFormat" class="text-xs text-gray-500 mt-1"></div>
+                </div>
+
+                <div class="mb-4">
+                    <button type="button" onclick="testApiKey()" id="testButton"
+                        class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700 focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <i class="fas fa-vial mr-2"></i>Test API Key & Discover Models
+                    </button>
+                </div>
+
+                <div id="testResult" class="mb-4 hidden"></div>
+
+                <div id="modelSelection" class="mb-4 hidden">
+                    <label for="selectedModel" class="block text-sm font-medium text-gray-700 mb-2">Select Model</label>
+                    <select id="selectedModel" name="selectedModel"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="">Choose a model...</option>
+                    </select>
+                    <div class="text-xs text-gray-500 mt-1">Models discovered from your API key</div>
+                </div>
+
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal()"
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveButton"
+                        class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700">
+                        <i class="fas fa-save mr-2"></i>Save & Restart
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <script>
+        let currentProviders = {};
+        let availableModels = [];
+
+        // Load configuration on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Initialize header and breadcrumb
+            const user = getUserDataFromToken();
+            const headerHTML = await createHeader(user.name, user.email, user.role);
+            document.getElementById('header-container').insertAdjacentHTML('beforeend', headerHTML);
+            initHeader();
+
+            const breadcrumbHTML = createBreadcrumb('admin-ai-config', user.role);
+            document.getElementById('breadcrumb-container').innerHTML = breadcrumbHTML;
+
+            // Load AI configuration
+            await loadConfiguration();
+        });
+
+        // Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return { name: 'Admin', email: '', role: 'admin' };
+            }
+
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    name: payload.name || 'Admin',
+                    email: payload.email || '',
+                    role: payload.role || 'admin'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { name: 'Admin', email: '', role: 'admin' };
+            }
+        }
+
+        // Load current AI configuration
+        async function loadConfiguration() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                const response = await fetch(getApiUrl('/api-config'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    if (response.status === 401) {
+                        window.location.href = '/login.html';
+                        return;
+                    }
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    currentProviders = data.aiProviders || {};
+                    displayCurrentConfig(data.aiProviders);
+                    displayProviders(data.aiProviders);
+                } else {
+                    showStatus('Error loading configuration: ' + (data.error || 'Unknown error'), 'error');
+                }
+
+            } catch (error) {
+                console.error('Load config error:', error);
+                showStatus('Failed to load AI configuration: ' + error.message, 'error');
+                document.getElementById('currentConfig').innerHTML = `
+                    <div class="text-red-600">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>
+                        Failed to load configuration
+                    </div>
+                `;
+            }
+        }
+
+        // Display current active configuration
+        function displayCurrentConfig(providers) {
+            const configDiv = document.getElementById('currentConfig');
+
+            // Find active provider
+            let activeProvider = null;
+            let activeModel = null;
+
+            for (const [id, provider] of Object.entries(providers)) {
+                if (provider.isActive) {
+                    activeProvider = { id, ...provider };
+                    activeModel = provider.selectedModel;
+                    break;
+                }
+            }
+
+            // Fallback: if no active provider but one is configured, show first configured one
+            if (!activeProvider) {
+                for (const [id, provider] of Object.entries(providers)) {
+                    if (provider.hasKey && provider.selectedModel) {
+                        activeProvider = { id, ...provider };
+                        activeModel = provider.selectedModel;
+                        break;
+                    }
+                }
+            }
+
+            if (!activeProvider) {
+                configDiv.innerHTML = `
+                    <div class="flex items-center text-orange-600">
+                        <i class="fas fa-exclamation-triangle mr-3 text-xl"></i>
+                        <div>
+                            <div class="font-medium">No AI provider is currently configured</div>
+                            <div class="text-sm mt-1">Please configure an AI provider below to enable AI features</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            configDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center">
+                        <i class="fas fa-check-circle text-green-500 mr-3 text-2xl"></i>
+                        <div>
+                            <div class="font-medium text-gray-900">${activeProvider.name}</div>
+                            <div class="text-sm text-gray-500 mt-1">
+                                Model: <span class="font-mono text-purple-600">${activeModel}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="text-sm">
+                        <span class="px-3 py-1 bg-green-100 text-green-800 rounded-full font-medium">
+                            <i class="fas fa-circle text-xs mr-1"></i>Active
+                        </span>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Display provider cards
+        function displayProviders(providers) {
+            const container = document.getElementById('providersGrid');
+            container.innerHTML = '';
+
+            const providerIcons = {
+                anthropic: 'fa-brain',
+                openai: 'fa-robot',
+                google: 'fa-google'
+            };
+
+            for (const [id, provider] of Object.entries(providers)) {
+                const card = document.createElement('div');
+                const isActive = provider.isActive;
+                card.className = `bg-gray-50 rounded-lg p-6 border-2 ${isActive ? 'border-green-500 bg-green-50' : 'border-gray-200'}`;
+
+                const hasKey = provider.hasKey;
+                const statusColor = hasKey ? 'text-green-600' : 'text-gray-400';
+                const statusIcon = hasKey ? 'fa-check-circle' : 'fa-circle';
+                const statusText = hasKey ? 'Configured' : 'Not Configured';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-4">
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-900 flex items-center">
+                                <i class="fas ${providerIcons[id] || 'fa-cog'} text-purple-600 mr-2"></i>
+                                ${provider.name}
+                                ${isActive ? '<span class="ml-2 px-2 py-1 text-xs bg-green-500 text-white rounded-full">ACTIVE</span>' : ''}
+                            </h3>
+                            <div class="flex items-center mt-2">
+                                <i class="fas ${statusIcon} ${statusColor} mr-2"></i>
+                                <span class="text-sm ${statusColor} font-medium">${statusText}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    ${hasKey ? `
+                        <div class="mb-4 bg-white p-3 rounded border border-gray-200">
+                            <div class="text-xs text-gray-500 mb-1">API Key</div>
+                            <div class="font-mono text-xs text-gray-700">${provider.keyPreview}</div>
+                            ${provider.selectedModel ? `
+                                <div class="text-xs text-gray-500 mt-2 mb-1">Model</div>
+                                <div class="font-mono text-xs text-purple-600">${provider.selectedModel}</div>
+                            ` : ''}
+                        </div>
+                    ` : `
+                        <div class="mb-4 text-sm text-gray-500">
+                            No API key configured for this provider
+                        </div>
+                    `}
+
+                    <div class="space-y-2">
+                        ${hasKey && provider.selectedModel && !isActive ? `
+                            <button onclick="setActiveProvider('${id}')"
+                                class="w-full bg-green-600 hover:bg-green-700 text-white py-2 px-4 rounded-md text-sm font-medium">
+                                <i class="fas fa-check-circle mr-2"></i>Set as Active Provider
+                            </button>
+                        ` : ''}
+                        ${isActive ? `
+                            <div class="w-full bg-green-100 text-green-800 py-2 px-4 rounded-md text-sm font-medium text-center border border-green-300">
+                                <i class="fas fa-check-circle mr-2"></i>Currently Active
+                            </div>
+                        ` : ''}
+                        <button onclick="configureProvider('${id}')"
+                            class="w-full ${hasKey ? 'bg-blue-600 hover:bg-blue-700' : 'bg-purple-600 hover:bg-purple-700'} text-white py-2 px-4 rounded-md text-sm font-medium">
+                            <i class="fas ${hasKey ? 'fa-edit' : 'fa-plus'} mr-2"></i>${hasKey ? 'Update Configuration' : 'Configure Provider'}
+                        </button>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            }
+        }
+
+        // Set provider as active
+        async function setActiveProvider(providerId) {
+            const provider = currentProviders[providerId];
+
+            if (!provider.hasKey || !provider.selectedModel) {
+                showStatus('Please configure this provider first', 'error');
+                return;
+            }
+
+            // Confirm with user
+            if (!confirm(`Set ${provider.name} with model ${provider.selectedModel} as the active AI provider? This will restart the API server.`)) {
+                return;
+            }
+
+            try {
+                showStatus(`Setting ${provider.name} as active provider...`, 'info');
+
+                const token = localStorage.getItem('token');
+                const response = await fetchWithCSRF(getApiUrl('/api-config/set-active-provider'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ providerId })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(`✓ ${provider.name} is now your active AI provider! Server restarted.`, 'success');
+
+                    // Reload configuration after a delay for server restart
+                    setTimeout(() => loadConfiguration(), 3000);
+                } else {
+                    showStatus(`✗ ${data.error || 'Failed to set active provider'}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Set active provider error:', error);
+                showStatus('Failed to set active provider', 'error');
+            }
+        }
+
+        // Configure provider
+        function configureProvider(providerId) {
+            const provider = currentProviders[providerId];
+
+            document.getElementById('providerId').value = providerId;
+            document.getElementById('modalTitle').textContent = `Configure ${provider.name}`;
+            document.getElementById('providerName').textContent = provider.name;
+            document.getElementById('keyFormat').textContent = `Expected format: ${provider.keyFormat}`;
+
+            // Clear previous values
+            document.getElementById('apiKey').value = '';
+            document.getElementById('testResult').classList.add('hidden');
+            document.getElementById('modelSelection').classList.add('hidden');
+
+            // Show default models if provider already has key
+            if (provider.hasKey && provider.defaultModels) {
+                populateModelSelection(provider.defaultModels);
+                document.getElementById('modelSelection').classList.remove('hidden');
+
+                // Pre-select current model if available
+                if (provider.selectedModel) {
+                    document.getElementById('selectedModel').value = provider.selectedModel;
+                }
+            }
+
+            document.getElementById('providerModal').classList.remove('hidden');
+            document.getElementById('providerModal').classList.add('flex');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('providerModal').classList.add('hidden');
+            document.getElementById('providerModal').classList.remove('flex');
+        }
+
+        // Toggle API key visibility
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const icon = document.getElementById('eyeIcon');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Test API key
+        async function testApiKey() {
+            const providerId = document.getElementById('providerId').value;
+            const apiKey = document.getElementById('apiKey').value;
+
+            if (!apiKey.trim()) {
+                showTestResult('Please enter an API key', 'error');
+                return;
+            }
+
+            const testButton = document.getElementById('testButton');
+            testButton.disabled = true;
+            testButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetchWithCSRF(getApiUrl('/api-config/test-ai-provider'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ providerId, apiKey })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showTestResult(`✓ API key is valid! Discovered ${data.models.length} models.`, 'success');
+                    availableModels = data.models;
+                    populateModelSelection(data.models);
+                    document.getElementById('modelSelection').classList.remove('hidden');
+                } else {
+                    showTestResult(`✗ ${data.error || 'API key test failed'}`, 'error');
+                    document.getElementById('modelSelection').classList.add('hidden');
+                }
+
+            } catch (error) {
+                console.error('Test API key error:', error);
+                showTestResult('✗ Failed to test API key', 'error');
+            } finally {
+                testButton.disabled = false;
+                testButton.innerHTML = '<i class="fas fa-vial mr-2"></i>Test API Key & Discover Models';
+            }
+        }
+
+        // Show test result
+        function showTestResult(message, type) {
+            const resultDiv = document.getElementById('testResult');
+            resultDiv.className = `mb-4 p-3 rounded ${type === 'success' ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`;
+            resultDiv.textContent = message;
+            resultDiv.classList.remove('hidden');
+        }
+
+        // Populate model selection
+        function populateModelSelection(models) {
+            const select = document.getElementById('selectedModel');
+            select.innerHTML = '<option value="">Choose a model...</option>';
+
+            models.forEach(model => {
+                const option = document.createElement('option');
+                option.value = model;
+                option.textContent = model;
+                select.appendChild(option);
+            });
+
+            // Select first model by default
+            if (models.length > 0 && !select.value) {
+                select.value = models[0];
+            }
+        }
+
+        // Save provider configuration
+        document.getElementById('providerForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const providerId = document.getElementById('providerId').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const selectedModel = document.getElementById('selectedModel').value;
+
+            if (!apiKey.trim()) {
+                showStatus('Please enter an API key', 'error');
+                return;
+            }
+
+            if (!selectedModel) {
+                showStatus('Please select a model', 'error');
+                return;
+            }
+
+            const saveButton = document.getElementById('saveButton');
+            saveButton.disabled = true;
+            saveButton.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving & Restarting...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetchWithCSRF(getApiUrl(`/api-config/ai-provider/${providerId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ apiKey, selectedModel })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(`✓ Configuration saved! Server is restarting...`, 'success');
+                    closeModal();
+
+                    // Reload configuration after a delay for server restart
+                    setTimeout(() => loadConfiguration(), 3000);
+                } else {
+                    showStatus(`✗ ${data.error || 'Failed to save configuration'}`, 'error');
+                }
+
+            } catch (error) {
+                console.error('Save configuration error:', error);
+                showStatus('Failed to save configuration', 'error');
+            } finally {
+                saveButton.disabled = false;
+                saveButton.innerHTML = '<i class="fas fa-save mr-2"></i>Save & Restart';
+            }
+        });
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            let className;
+
+            switch (type) {
+                case 'success':
+                    className = 'mb-6 p-4 rounded-lg bg-green-100 text-green-800 border border-green-200';
+                    break;
+                case 'error':
+                    className = 'mb-6 p-4 rounded-lg bg-red-100 text-red-800 border border-red-200';
+                    break;
+                case 'warning':
+                    className = 'mb-6 p-4 rounded-lg bg-yellow-100 text-yellow-800 border border-yellow-200';
+                    break;
+                case 'info':
+                    className = 'mb-6 p-4 rounded-lg bg-blue-100 text-blue-800 border border-blue-200';
+                    break;
+                default:
+                    className = 'mb-6 p-4 rounded-lg bg-gray-100 text-gray-800 border border-gray-200';
+            }
+
+            statusDiv.className = className;
+            statusDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            statusDiv.classList.remove('hidden');
+
+            // Auto hide after delay
+            const hideTimeout = (type === 'success' || type === 'info') ? 8000 : 10000;
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, hideTimeout);
+        }
+    </script>
+</body>
+</html>

@@ -69,56 +69,7 @@
                         </div>
                     </div>
                 </div>
-                
-                <!-- API Keys -->
-                <div class="bg-white rounded-lg shadow p-6 mb-6">
-                    <h3 class="text-lg font-semibold text-gray-800 mb-4">
-                        <i class="fas fa-key mr-2 text-purple-600"></i>
-                        API Keys & Integrations
-                    </h3>
-                    
-                    <div class="space-y-4">
-                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center">
-                                <i class="fas fa-brain text-2xl text-purple-600 mr-4"></i>
-                                <div>
-                                    <p class="font-medium text-gray-900">Anthropic API</p>
-                                    <p class="text-sm text-gray-500">For AI tool execution</p>
-                                </div>
-                            </div>
-                            <span class="px-3 py-1 text-sm font-semibold rounded-full bg-green-100 text-green-800">
-                                <i class="fas fa-check-circle mr-1"></i> Connected
-                            </span>
-                        </div>
-                        
-                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center">
-                                <i class="fab fa-stripe text-2xl text-blue-600 mr-4"></i>
-                                <div>
-                                    <p class="font-medium text-gray-900">Stripe</p>
-                                    <p class="text-sm text-gray-500">Payment processing</p>
-                                </div>
-                            </div>
-                            <span class="px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                <i class="fas fa-exclamation-triangle mr-1"></i> Not Configured
-                            </span>
-                        </div>
-                        
-                        <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg">
-                            <div class="flex items-center">
-                                <i class="fas fa-envelope text-2xl text-red-600 mr-4"></i>
-                                <div>
-                                    <p class="font-medium text-gray-900">SMTP Email</p>
-                                    <p class="text-sm text-gray-500">Email notifications</p>
-                                </div>
-                            </div>
-                            <span class="px-3 py-1 text-sm font-semibold rounded-full bg-yellow-100 text-yellow-800">
-                                <i class="fas fa-exclamation-triangle mr-1"></i> Not Configured
-                            </span>
-                        </div>
-                    </div>
-                </div>
-                
+
                 <!-- Feature Toggles -->
                 <div class="bg-white rounded-lg shadow p-6 mb-6">
                     <h3 class="text-lg font-semibold text-gray-800 mb-4">
@@ -195,7 +146,7 @@
             </div>
         </main>
     </div>
-    
+
     <script>
         // Show notification message
         function showNotification(message, type = 'success') {
@@ -318,28 +269,47 @@
                     { key: 'maintenance_mode', value: document.getElementById('maintenanceMode').checked, type: 'boolean' }
                 ];
 
-                // Save each setting
-                const savePromises = settings.map(setting => 
-                    fetchWithCSRF(getApiUrl(`/settings/${setting.key}`), {
+                // Save each setting sequentially, fetching a fresh CSRF token for each request
+                // (CSRF token rotates after each request - server returns new token in response header)
+                const responses = [];
+                let csrfToken = await fetchCSRFToken(); // Get initial token
+
+                for (const setting of settings) {
+                    const response = await fetch(getApiUrl(`/settings/${setting.key}`), {
                         method: 'PUT',
                         headers: {
                             'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
+                            'Content-Type': 'application/json',
+                            'x-csrf-token': csrfToken
                         },
+                        credentials: 'include',
                         body: JSON.stringify({
                             value: setting.value,
                             type: setting.type
                         })
-                    })
-                );
+                    });
 
-                const responses = await Promise.all(savePromises);
-                
+                    responses.push(response);
+
+                    // If successful, extract the new CSRF token from response header for next request
+                    if (response.ok) {
+                        const newToken = response.headers.get('X-CSRF-Token');
+                        if (newToken) {
+                            csrfToken = newToken;
+                        }
+                    }
+                }
+
                 // Check if all requests succeeded
                 const allSucceeded = responses.every(response => response.ok);
-                
+
                 if (allSucceeded) {
                     showNotification('Settings saved successfully!', 'success');
+
+                    // Reload the header to reflect platform name change
+                    if (typeof window.reloadHeader === 'function') {
+                        await window.reloadHeader();
+                    }
                 } else {
                     throw new Error('Some settings failed to save');
                 }
@@ -361,37 +331,24 @@
         }
 
         // Load settings when page loads
-        document.addEventListener('DOMContentLoaded', loadSettings);
+        document.addEventListener('DOMContentLoaded', () => {
+            loadSettings();
+        });
     </script>
     
     <script>
-        // Get user data from token
-        function getUserDataFromToken() {
-            const token = localStorage.getItem('token');
-            if (!token) return { name: 'Admin', email: '', role: 'admin' };
-            
-            try {
-                const payload = JSON.parse(atob(token.split('.')[1]));
-                return {
-                    name: payload.name || 'Admin',
-                    email: payload.email || '',
-                    role: payload.role || 'admin'
-                };
-            } catch (error) {
-                console.error('Error decoding token:', error);
-                return { name: 'Admin', email: '', role: 'admin' };
-            }
-        }
+        // Wait for all scripts to load
+        window.addEventListener('DOMContentLoaded', async function() {
+            const user = getUserDataFromToken();
+            const headerHTML = await createHeader(user.name, user.email, user.role, false);
+            document.body.insertAdjacentHTML('afterbegin', headerHTML);
+            initHeader();
 
-        // Insert header and breadcrumb
-        const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
-        document.body.insertAdjacentHTML('afterbegin', headerHTML);
-        initHeader();
-        
-        document.addEventListener('DOMContentLoaded', () => {
             const breadcrumbHTML = createBreadcrumb('admin-settings', user.role);
-            document.querySelector('main').insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            const mainElement = document.querySelector('main');
+            if (mainElement) {
+                mainElement.insertAdjacentHTML('afterbegin', breadcrumbHTML);
+            }
         });
     </script>
 </body>

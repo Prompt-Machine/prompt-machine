@@ -322,7 +322,7 @@
 
         // Insert header and breadcrumb
         const user = getUserDataFromToken();
-        const headerHTML = createHeader(user.name, user.email, user.role);
+        const headerHTML = await createHeader(user.name, user.email, user.role);
         document.body.insertAdjacentHTML('afterbegin', headerHTML);
         initHeader();
         
@@ -336,7 +336,7 @@
         let stripe = null;
         
         // Initialize
-        document.addEventListener('DOMContentLoaded', function() {
+        document.addEventListener('DOMContentLoaded', async function() {
             checkAuth();
             loadCurrentPlan();
             loadPaymentMethods();
@@ -350,7 +350,7 @@
         
         // Check authentication
         function checkAuth() {
-            const token = localStorage.getItem('authToken');
+            const token = localStorage.getItem('token');
             if (!token) {
                 window.location.href = '/login.html';
             }
@@ -359,7 +359,7 @@
         // Load current plan
         async function loadCurrentPlan() {
             try {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 const response = await fetch(getApiUrl('/subscriptions/current'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -444,8 +444,8 @@
         // Pay with Stripe
         async function payWithStripe() {
             try {
-                const token = localStorage.getItem('authToken');
-                
+                const token = localStorage.getItem('token');
+
                 showNotification('Processing payment...', 'info');
                 
                 const response = await fetch(getApiUrl('/billing/subscribe'), {
@@ -478,7 +478,7 @@
         // Load payment methods
         async function loadPaymentMethods() {
             try {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 const response = await fetch(getApiUrl('/billing/payment-methods'), {
                     headers: {
                         'Authorization': `Bearer ${token}`
@@ -529,7 +529,7 @@
         // Load billing history
         async function loadBillingHistory() {
             try {
-                const token = localStorage.getItem('authToken');
+                const token = localStorage.getItem('token');
                 const response = await fetch(getApiUrl('/billing/invoices'), {
                     headers: {
                         'Authorization': `Bearer ${token}`

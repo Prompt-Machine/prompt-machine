@@ -59,11 +59,16 @@ pm2 logs
 
 ### Database Setup
 ```bash
+# CRITICAL: ALL database configuration MUST come from /opt/prompt-machine/.env
+# NEVER use hardcoded database names or connection strings
+# Load environment variables first
+source .env  # Or: export $(cat .env | grep -v '^#' | xargs)
+
 # Run schema and seed data (PostgreSQL must be configured in .env)
 psql -h $DB_HOST -U $DB_USER -d $DB_NAME -f database/schema.sql
 psql -h $DB_HOST -U $DB_USER -d $DB_NAME -f database/seed.sql
 
-# Test connection
+# Test connection (always use variables from .env)
 psql -h $DB_HOST -U $DB_USER -d $DB_NAME
 ```
 
@@ -258,8 +263,11 @@ Routes follow RESTful conventions:
 
 ## Important Patterns
 
-### User Hierarchy System (5 Tiers)
+### User Hierarchy System & Multi-Tenancy
 
+**IMPORTANT**: See `ROLE_HIERARCHY.md` for detailed multi-tenancy architecture and future roadmap.
+
+**Current Implementation (v3.5.0rc)**:
 ```javascript
 // Permission levels (in ascending order of access):
 1. Anonymous Public - Can use published tools at *.tool.prompt-machine.com
@@ -273,12 +281,21 @@ if (req.user.role === 'superadmin') {
     return next(); // Skip ALL permission checks
 }
 
-// Role-based page access
-- Superadmins: Full access to /admin/* and /user/* pages
-- Admins: Access to /admin/* pages only
+// Role-based page access (CURRENT - will change with multi-tenancy)
+- Superadmins: Full access to /admin/* pages (platform-wide)
+- Admins: Access to /admin/* pages (will become client-scoped)
 - Users: Access to /user/* pages based on subscription
 - Public: Can use deployed tools without login
 ```
+
+**Critical Rule**: Admins and Superadmins should NEVER see `/user/` paths. All routing must be dynamic and role-aware.
+
+**Future Multi-Tenancy Model**:
+- **Superadmin** → `/superadmin/*` (platform administration)
+- **Admin** (Client) → `/admin/*` (organization administration, client-scoped)
+- **User** → `/user/*` (end user functionality)
+
+Each client organization will have complete data isolation via `client_id` foreign keys.
 
 ### Authentication Flow
 
@@ -294,15 +311,56 @@ Trust proxy configuration:
 - Replit environment (detected via REPL_ID): trusts 1 hop
 - Local development: doesn't trust proxy headers (prevents spoofing)
 
+### Database Connection Configuration
+
+**CRITICAL: Database connection information comes from ONE SOURCE ONLY: `/opt/prompt-machine/.env`**
+
+The database configuration parameters are:
+- `DB_HOST` - Database server hostname
+- `DB_NAME` - Database name (e.g., `promptmachine_dbbeta`)
+- `DB_USER` - Database username
+- `DB_PASSWORD` - Database password
+- `DB_PORT` - Database port (default 5432)
+- `DB_SSL` - Enable SSL connection (true/false)
+
+**Rules for Database Connections:**
+1. **ALWAYS** read database configuration from `.env` file
+2. **NEVER** use hardcoded database names anywhere in code
+3. **NEVER** create fallback database names (like `|| 'promptmachine'`)
+4. **ALWAYS** throw an error if `DB_NAME` is not set in environment
+5. **NEVER** connect to databases not specified in `.env`
+6. When running manual SQL commands, **ALWAYS** source variables from `.env` first
+
+**Example: Correct way to run manual database commands:**
+```bash
+# Load environment variables
+cd /opt/prompt-machine
+source .env  # Or: export $(cat .env | grep -v '^#' | xargs)
+
+# Now use the variables
+PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -U $DB_USER -d $DB_NAME -c "SELECT COUNT(*) FROM users;"
+```
+
+**Example: WRONG way (never do this):**
+```bash
+# WRONG - hardcoded database name
+psql -h localhost -U postgres -d promptmachine
+
+# WRONG - using wrong database name
+psql -h mtlsql.llnet-inc.ca -U postgres -d prompt_machine
+```
+
 ### Database Queries
 
 Use `query()` from config/database.js for automatic connection handling and logging. Use `transaction()` for multi-step operations. The `db` object provides common operations like `findUserByEmail()`, `createProject()`, `getDashboardStats()`, etc.
 
 **CRITICAL Database Rules:**
+- **ALWAYS** use database configuration from `.env` file ONLY
 - NEVER change ID column types (serial ↔ varchar UUID)
 - Always use parameterized queries to prevent SQL injection
 - Use transactions for operations that modify multiple tables
 - Back up database before schema changes
+- NEVER hardcode database names in any code or configuration
 
 ```javascript
 // Standard query pattern
@@ -569,32 +627,44 @@ VALUES ('Expert Name', 'expert-slug', 'Description', 'icon-name', false);
 ## Critical Warnings
 
 ### NEVER Do These:
-1. Change ID column types (serial ↔ varchar UUID) - causes migration disasters
-2. Expose API keys or secrets in frontend code
-3. Modify production database without backups
-4. Skip input validation on user-provided data
-5. Use www subdomain (not configured in DNS)
-6. Manually write SQL migrations (use Drizzle or schema.sql patterns)
-7. Log sensitive data (passwords, tokens, API keys)
+1. Use hardcoded database names or create fallback database values - ALWAYS read from `.env` file
+2. Connect to any database not specified in `/opt/prompt-machine/.env`
+3. Change ID column types (serial ↔ varchar UUID) - causes migration disasters
+4. Expose API keys or secrets in frontend code
+5. Modify production database without backups
+6. Skip input validation on user-provided data
+7. Use www subdomain (not configured in DNS)
+8. Manually write SQL migrations (use Drizzle or schema.sql patterns)
+9. Log sensitive data (passwords, tokens, API keys)
 
 ### ALWAYS Do These:
-1. Validate all user input with express-validator
-2. Use environment variables for secrets and configuration
-3. Test locally before deploying to production
-4. Maintain backward compatibility in API changes
-5. Follow existing code patterns and conventions
-6. Use parameterized queries for database operations
-7. Check superadmin bypass in new permission checks
+1. Read database configuration ONLY from `/opt/prompt-machine/.env` file
+2. Validate all user input with express-validator
+3. Use environment variables for secrets and configuration
+4. Test locally before deploying to production
+5. Maintain backward compatibility in API changes
+6. Follow existing code patterns and conventions
+7. Use parameterized queries for database operations
+8. Check superadmin bypass in new permission checks
+9. Source `.env` variables before running manual database commands
+10. **Use dynamic, role-aware routing** - NEVER hardcode `/user/` or `/admin/` paths in links
 
 ## Troubleshooting
 
 ### Database Connection Failed
 ```bash
-# Test connection
-psql -h $DB_HOST -U $DB_USER -d $DB_NAME
+# FIRST: Load environment variables from .env
+cd /opt/prompt-machine
+source .env
 
-# Check credentials in .env
+# Test connection using variables from .env
+PGPASSWORD=$DB_PASSWORD psql -h $DB_HOST -U $DB_USER -d $DB_NAME
+
+# Check credentials in .env (verify DB_NAME is correct)
 cat .env | grep DB_
+
+# Verify database name matches .env
+echo "Database name from .env: $DB_NAME"
 
 # Verify firewall allows PostgreSQL port 5432
 ```
