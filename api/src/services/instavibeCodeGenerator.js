@@ -840,7 +840,7 @@ function generateCoreWebVitalsTracking() {
                 }
             });
         } catch (e) {
-            logger.warn('Performance tracking not supported:', e);
+            console.warn('Performance tracking not supported:', e);
         }
     }
 
@@ -956,7 +956,7 @@ const socialSharing = {
             this.trackShare('copy_link');
             this.showCopyNotification();
         } catch (err) {
-            logger.error('Failed to copy link:', err);
+            console.error('Failed to copy link:', err);
         }
     },
 
@@ -1395,8 +1395,8 @@ ${generateSocialSharingCode(requirements.app_name, requirements.description, '')
         if ('serviceWorker' in navigator) {
             window.addEventListener('load', () => {
                 navigator.serviceWorker.register('/sw.js')
-                    .then(reg => logger.info('Service Worker registered'))
-                    .catch(err => logger.info('Service Worker registration failed'));
+                    .then(reg => console.log('Service Worker registered'))
+                    .catch(err => console.log('Service Worker registration failed'));
             });
         }
     </script>

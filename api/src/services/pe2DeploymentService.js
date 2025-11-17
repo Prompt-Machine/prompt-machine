@@ -760,7 +760,7 @@ document.addEventListener('DOMContentLoaded', function() {
             trackEvent('pe2_tool_execution', 'success');
 
         } catch (error) {
-            logger.error('Error:', error);
+            console.error('Error:', error);
             errorMessage.textContent = error.message || 'An error occurred. Please try again.';
             errorContainer.classList.remove('hidden');
 
@@ -872,7 +872,7 @@ async function shareResult() {
         }
 
     } catch (error) {
-        logger.error('Error sharing result:', error);
+        console.error('Error sharing result:', error);
         alert('Failed to prepare sharing. Please try again.');
     } finally {
         btn.disabled = false;
@@ -899,7 +899,7 @@ async function checkAuthentication() {
             document.getElementById('authNotice')?.classList.add('hidden');
         }
     } catch (error) {
-        logger.error('Auth check error:', error);
+        console.error('Auth check error:', error);
         isAuthenticated = false;
     }
 }
@@ -955,7 +955,7 @@ async function exportToPDF() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        logger.error('PDF export error:', error);
+        console.error('PDF export error:', error);
         showNotification('Failed to export PDF. Please try again.', 'error');
         event.target.disabled = false;
         event.target.innerHTML = '<i class="fas fa-file-pdf mr-2"></i>Download PDF';
@@ -1014,7 +1014,7 @@ async function savePDFToFiles() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        logger.error('PDF save error:', error);
+        console.error('PDF save error:', error);
         showNotification('Failed to save PDF. Please try again.', 'error');
         event.target.disabled = false;
         event.target.innerHTML = '<i class="fas fa-save mr-2"></i>Save PDF to Files';
@@ -1076,7 +1076,7 @@ async function generateImage() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        logger.error('Image generation error:', error);
+        console.error('Image generation error:', error);
         showNotification(error.message || 'Failed to generate image. Please try again.', 'error');
         const btn = document.getElementById('generateImageBtn');
         if (btn) {
@@ -1154,7 +1154,7 @@ async function saveImageToFiles() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        logger.error('Image save error:', error);
+        console.error('Image save error:', error);
         showNotification('Failed to save image. Please try again.', 'error');
         const btn = document.getElementById('saveImageBtn');
         if (btn) {
@@ -1240,7 +1240,7 @@ function trackEvent(action, status) {
                 timestamp: new Date().toISOString()
             }
         })
-    }).catch(err => logger.error('Analytics error:', err));
+    }).catch(err => console.error('Analytics error:', err));
 }
 
 async function loadGallery() {
@@ -1253,7 +1253,7 @@ async function loadGallery() {
             displayGalleryItems(data.outputs || []);
         }
     } catch (error) {
-        logger.error('Gallery load error:', error);
+        console.error('Gallery load error:', error);
     }
 }
 
