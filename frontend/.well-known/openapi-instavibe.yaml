@@ -1,0 +1,138 @@
+openapi: 3.0.1
+info:
+  title: InstaVibe Tools API
+  description: API for accessing free web-based tools and applications
+  version: 1.0.0
+servers:
+  - url: https://api.prompt-machine.com/api/instavibe
+paths:
+  /ai-assistant/search:
+    get:
+      operationId: searchTools
+      summary: Search for tools using natural language
+      parameters:
+        - name: query
+          in: query
+          required: true
+          schema:
+            type: string
+          description: Natural language search query (e.g., "calculator", "time tracker", "password generator")
+        - name: category
+          in: query
+          required: false
+          schema:
+            type: string
+            enum: [productivity, calculator, utility, game, creative, visualization]
+          description: Filter by tool category
+        - name: limit
+          in: query
+          required: false
+          schema:
+            type: integer
+            default: 10
+            maximum: 50
+          description: Maximum number of results to return
+      responses:
+        "200":
+          description: Search results
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  query:
+                    type: string
+                  results_count:
+                    type: integer
+                  data:
+                    type: array
+                    items:
+                      type: object
+                      properties:
+                        id:
+                          type: string
+                        name:
+                          type: string
+                        category:
+                          type: string
+                        description:
+                          type: string
+                        url:
+                          type: string
+                        rating:
+                          type: number
+                        popularity:
+                          type: integer
+                        keywords:
+                          type: array
+                          items:
+                            type: string
+  /ai-assistant/describe/{projectId}:
+    get:
+      operationId: describeTool
+      summary: Get detailed information about a specific tool
+      parameters:
+        - name: projectId
+          in: path
+          required: true
+          schema:
+            type: string
+          description: The tool ID
+      responses:
+        "200":
+          description: Detailed tool information
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  success:
+                    type: boolean
+                  data:
+                    type: object
+                    properties:
+                      name:
+                        type: string
+                      description:
+                        type: string
+                      category:
+                        type: string
+                      url:
+                        type: string
+                      how_it_works:
+                        type: string
+                      use_cases:
+                        type: array
+                        items:
+                          type: string
+                      features:
+                        type: array
+                        items:
+                          type: string
+                      common_questions:
+                        type: array
+                        items:
+                          type: object
+                          properties:
+                            question:
+                              type: string
+                            answer:
+                              type: string
+                            category:
+                              type: string
+                      is_free:
+                        type: boolean
+                      requires_signup:
+                        type: boolean
+                      requires_installation:
+                        type: boolean
+                      platforms:
+                        type: array
+                        items:
+                          type: string
+                      rating:
+                        type: number
+                      total_uses:
+                        type: integer

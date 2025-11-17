@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Marketplace - Prompt Machine</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#7c3aed">
+
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    
+    <style>
+        .tool-card {
+            transition: all 0.3s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-4px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50" data-page-type="marketplace">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    
+    <!-- Hero Section -->
+    <div class="bg-gradient-to-r from-purple-600 to-purple-800 text-white">
+        <div class="max-w-7xl mx-auto py-12 px-4 sm:px-6 lg:px-8">
+            <div class="text-center">
+                <h1 class="text-4xl font-bold mb-4">
+                    <i class="fas fa-store mr-3"></i>
+                    Tool Marketplace
+                </h1>
+                <p class="text-xl opacity-90">Discover and use AI-powered tools created by our community</p>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <!-- Search and Filters -->
+        <div class="px-4 py-6 sm:px-0">
+            <div class="bg-white rounded-lg shadow p-6 mb-6">
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                    <div class="md:col-span-2">
+                        <div class="relative">
+                            <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
+                                <i class="fas fa-search text-gray-400"></i>
+                            </div>
+                            <input type="text" id="searchTools" placeholder="Search tools..." 
+                                   class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                    </div>
+                    <select id="categoryFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">All Categories</option>
+                        <option value="content">Content Creation</option>
+                        <option value="analysis">Analysis</option>
+                        <option value="coding">Coding</option>
+                        <option value="marketing">Marketing</option>
+                        <option value="other">Other</option>
+                    </select>
+                    <select id="sortFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="created_at">Newest</option>
+                        <option value="views">Most Popular</option>
+                        <option value="rating">Highest Rated</option>
+                    </select>
+                </div>
+            </div>
+            
+            <!-- Stats Bar -->
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                <div class="bg-white rounded-lg shadow p-4">
+                    <p class="text-sm text-gray-500">Total Tools</p>
+                    <p class="text-2xl font-bold text-gray-900" id="totalTools">0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4">
+                    <p class="text-sm text-gray-500">Featured</p>
+                    <p class="text-2xl font-bold text-gray-900" id="featuredTools">0</p>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4">
+                    <p class="text-sm text-gray-500">Categories</p>
+                    <p class="text-2xl font-bold text-gray-900">5</p>
+                </div>
+                <div class="bg-white rounded-lg shadow p-4">
+                    <p class="text-sm text-gray-500">Total Uses</p>
+                    <p class="text-2xl font-bold text-gray-900" id="totalUses">0</p>
+                </div>
+            </div>
+            
+            <!-- Tools Grid -->
+            <div id="toolsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="col-span-full text-center py-12 text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-3xl"></i>
+                    <p class="mt-4">Loading marketplace...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+
+    <!-- Performance Enhancements -->
+    <script src="/js/offline-indicator.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/debounce-utils.js"></script>
+    <script src="/js/sw-register.js"></script>
+
+    </body>
+</html>

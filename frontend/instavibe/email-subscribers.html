@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>Email Subscribers - InstaVibe | Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/version-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe-email-subscribers">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                        <i class="fas fa-envelope mr-2"></i>Email Subscribers
+                    </h1>
+                    <p class="text-gray-600 mt-2">Manage your email list and grow your audience</p>
+                </div>
+                <button onclick="exportSubscribers()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition-opacity font-semibold">
+                    <i class="fas fa-download mr-2"></i>Export List
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Navigation (NEW in v1.0.0-rc) -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-semibold text-gray-700">
+                    <i class="fas fa-compass mr-2"></i>Dashboards
+                </h3>
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-semibold">
+                    <i class="fas fa-rocket mr-1"></i>v1.0.0-rc
+                </span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <a href="/instavibe/analytics.html" class="bg-white border-2 border-blue-200 text-blue-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-blue-400 hover:bg-blue-50 transition-all font-semibold">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/instavibe/achievements.html" class="bg-white border-2 border-purple-200 text-purple-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-purple-400 hover:bg-purple-50 transition-all font-semibold">
+                    <i class="fas fa-trophy"></i>
+                    <span>Achievements</span>
+                </a>
+                <a href="/instavibe/referrals.html" class="bg-white border-2 border-green-200 text-green-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-green-400 hover:bg-green-50 transition-all font-semibold">
+                    <i class="fas fa-share-nodes"></i>
+                    <span>Referrals</span>
+                </a>
+                <a href="/instavibe/email-subscribers.html" class="bg-gradient-to-br from-orange-500 to-red-500 text-white rounded-lg p-3 flex items-center justify-center gap-2 hover:shadow-lg transition-all font-semibold">
+                    <i class="fas fa-envelope"></i>
+                    <span>Email Lists</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-users text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Total Subscribers</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="total-subscribers">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Confirmed</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="confirmed-subscribers">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-clock text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Pending</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="pending-subscribers">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-percentage text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Confirmation Rate</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="confirmation-rate">0%</p>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-filter text-purple-600 mr-2"></i>Filter Subscribers
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="status-filter" onchange="applyFilters()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="all">All Statuses</option>
+                        <option value="confirmed">Confirmed</option>
+                        <option value="pending">Pending</option>
+                        <option value="unsubscribed">Unsubscribed</option>
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">App/Project</label>
+                    <select id="project-filter" onchange="applyFilters()" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="all">All Apps</option>
+                        <option value="platform">Platform-wide</option>
+                        <!-- Will be populated dynamically -->
+                    </select>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search</label>
+                    <input type="text" id="search-filter" onkeyup="applyFilters()" placeholder="Search by email..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscribers List -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <i class="fas fa-list text-purple-600 mr-2"></i>Subscriber List
+            </h2>
+
+            <div id="subscribers-list">
+                <!-- Subscribers will be loaded here -->
+            </div>
+
+            <!-- Pagination -->
+            <div id="pagination" class="hidden mt-6 flex justify-center gap-2">
+                <!-- Pagination buttons will be added here -->
+            </div>
+        </div>
+    </main>
+
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+
+    <script>
+        let stats = {};
+        let subscribers = [];
+        let filteredSubscribers = [];
+        let userProjects = [];
+        let currentPage = 1;
+        const perPage = 20;
+
+        async function loadData() {
+            try {
+                // Load stats
+                const statsResponse = await smartFetch(`${getApiUrl()}/instavibe/email-subscribers/stats`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (statsResponse.success) {
+                    stats = statsResponse.stats;
+                    renderStats();
+                }
+
+                // Load subscribers
+                const subscribersResponse = await smartFetch(`${getApiUrl()}/instavibe/email-subscribers`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (subscribersResponse.success) {
+                    subscribers = subscribersResponse.subscribers || [];
+                    filteredSubscribers = subscribers;
+                    renderSubscribers();
+                }
+
+                // Load user projects for filter dropdown
+                const projectsResponse = await smartFetch(`${getApiUrl()}/instavibe/projects?limit=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (projectsResponse.success) {
+                    userProjects = projectsResponse.projects || [];
+                    populateProjectFilter();
+                }
+
+            } catch (error) {
+                console.error('Failed to load data:', error);
+                showNotification('Failed to load subscriber data', 'error');
+            }
+        }
+
+        function renderStats() {
+            document.getElementById('total-subscribers').textContent = stats.total_subscribers || 0;
+            document.getElementById('confirmed-subscribers').textContent = stats.confirmed_subscribers || 0;
+            document.getElementById('pending-subscribers').textContent = stats.pending_subscribers || 0;
+
+            const confirmationRate = stats.total_subscribers > 0
+                ? ((stats.confirmed_subscribers / stats.total_subscribers) * 100).toFixed(1)
+                : 0;
+            document.getElementById('confirmation-rate').textContent = confirmationRate + '%';
+        }
+
+        function populateProjectFilter() {
+            const projectFilter = document.getElementById('project-filter');
+            const currentOptions = projectFilter.innerHTML;
+            const projectOptions = userProjects.map(p =>
+                `<option value="${p.id}">${p.name}</option>`
+            ).join('');
+            projectFilter.innerHTML = currentOptions + projectOptions;
+        }
+
+        function applyFilters() {
+            const statusFilter = document.getElementById('status-filter').value;
+            const projectFilter = document.getElementById('project-filter').value;
+            const searchFilter = document.getElementById('search-filter').value.toLowerCase();
+
+            filteredSubscribers = subscribers.filter(sub => {
+                // Status filter
+                if (statusFilter !== 'all' && sub.status !== statusFilter) {
+                    return false;
+                }
+
+                // Project filter
+                if (projectFilter === 'platform' && sub.project_id !== null) {
+                    return false;
+                }
+                if (projectFilter !== 'all' && projectFilter !== 'platform' && sub.project_id !== projectFilter) {
+                    return false;
+                }
+
+                // Search filter
+                if (searchFilter && !sub.email.toLowerCase().includes(searchFilter)) {
+                    return false;
+                }
+
+                return true;
+            });
+
+            currentPage = 1;
+            renderSubscribers();
+        }
+
+        function renderSubscribers() {
+            const container = document.getElementById('subscribers-list');
+
+            if (filteredSubscribers.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fas fa-envelope-open text-gray-300 text-5xl mb-4"></i>
+                        <p class="text-gray-600 mb-2">No subscribers found</p>
+                        <p class="text-sm text-gray-500">Email subscribers will appear here as they sign up</p>
+                    </div>
+                `;
+                document.getElementById('pagination').classList.add('hidden');
+                return;
+            }
+
+            // Paginate
+            const totalPages = Math.ceil(filteredSubscribers.length / perPage);
+            const start = (currentPage - 1) * perPage;
+            const end = start + perPage;
+            const pageSubscribers = filteredSubscribers.slice(start, end);
+
+            // Render table
+            container.innerHTML = `
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead>
+                            <tr class="border-b border-gray-200">
+                                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Email</th>
+                                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Status</th>
+                                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Source</th>
+                                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Subscribed</th>
+                                <th class="text-left py-3 px-4 text-sm font-semibold text-gray-700">Confirmed</th>
+                            </tr>
+                        </thead>
+                        <tbody>
+                            ${pageSubscribers.map(sub => renderSubscriberRow(sub)).join('')}
+                        </tbody>
+                    </table>
+                </div>
+            `;
+
+            // Render pagination
+            if (totalPages > 1) {
+                renderPagination(totalPages);
+            } else {
+                document.getElementById('pagination').classList.add('hidden');
+            }
+        }
+
+        function renderSubscriberRow(subscriber) {
+            const statusColors = {
+                'confirmed': 'bg-green-100 text-green-800',
+                'pending': 'bg-yellow-100 text-yellow-800',
+                'unsubscribed': 'bg-red-100 text-red-800'
+            };
+            const statusColor = statusColors[subscriber.status] || 'bg-gray-100 text-gray-800';
+
+            const subscribedDate = new Date(subscriber.subscribed_at).toLocaleDateString();
+            const confirmedDate = subscriber.confirmed_at
+                ? new Date(subscriber.confirmed_at).toLocaleDateString()
+                : '-';
+
+            const projectName = subscriber.project_name || 'Platform-wide';
+
+            return `
+                <tr class="border-b border-gray-100 hover:bg-gray-50 transition-colors">
+                    <td class="py-3 px-4">
+                        <div class="flex items-center">
+                            <i class="fas fa-envelope text-gray-400 mr-2"></i>
+                            <span class="text-gray-900">${subscriber.email}</span>
+                        </div>
+                    </td>
+                    <td class="py-3 px-4">
+                        <span class="inline-block px-2 py-1 text-xs font-medium rounded ${statusColor}">
+                            ${subscriber.status}
+                        </span>
+                    </td>
+                    <td class="py-3 px-4 text-sm text-gray-600">
+                        ${projectName}
+                    </td>
+                    <td class="py-3 px-4 text-sm text-gray-600">
+                        ${subscribedDate}
+                    </td>
+                    <td class="py-3 px-4 text-sm text-gray-600">
+                        ${confirmedDate}
+                    </td>
+                </tr>
+            `;
+        }
+
+        function renderPagination(totalPages) {
+            const pagination = document.getElementById('pagination');
+            pagination.classList.remove('hidden');
+
+            let buttons = [];
+
+            // Previous button
+            if (currentPage > 1) {
+                buttons.push(`<button onclick="goToPage(${currentPage - 1})" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                    <i class="fas fa-chevron-left"></i>
+                </button>`);
+            }
+
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 2 && i <= currentPage + 2)) {
+                    const isActive = i === currentPage;
+                    buttons.push(`<button onclick="goToPage(${i})" class="px-4 py-2 ${isActive ? 'bg-purple-600 text-white' : 'bg-white border border-gray-300 hover:bg-gray-50'} rounded-lg">
+                        ${i}
+                    </button>`);
+                } else if (i === currentPage - 3 || i === currentPage + 3) {
+                    buttons.push(`<span class="px-2">...</span>`);
+                }
+            }
+
+            // Next button
+            if (currentPage < totalPages) {
+                buttons.push(`<button onclick="goToPage(${currentPage + 1})" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50">
+                    <i class="fas fa-chevron-right"></i>
+                </button>`);
+            }
+
+            pagination.innerHTML = buttons.join('');
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            renderSubscribers();
+        }
+
+        async function exportSubscribers() {
+            try {
+                // Create CSV content
+                const csvContent = [
+                    ['Email', 'Status', 'Source', 'Subscribed Date', 'Confirmed Date'].join(','),
+                    ...filteredSubscribers.map(sub => [
+                        sub.email,
+                        sub.status,
+                        sub.project_name || 'Platform-wide',
+                        new Date(sub.subscribed_at).toLocaleDateString(),
+                        sub.confirmed_at ? new Date(sub.confirmed_at).toLocaleDateString() : ''
+                    ].join(','))
+                ].join('\n');
+
+                // Create download
+                const blob = new Blob([csvContent], { type: 'text/csv' });
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = `email-subscribers-${new Date().toISOString().split('T')[0]}.csv`;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                window.URL.revokeObjectURL(url);
+
+                showNotification('Subscriber list exported successfully!', 'success');
+            } catch (error) {
+                console.error('Export failed:', error);
+                showNotification('Failed to export subscriber list', 'error');
+            }
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

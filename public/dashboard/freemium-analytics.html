@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freemium Analytics Dashboard</title>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            background: #f5f7fa;
+            color: #2d3748;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: 250px 1fr;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .sidebar {
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+        }
+
+        .logo {
+            font-size: 24px;
+            font-weight: 700;
+            margin-bottom: 40px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .nav-item {
+            padding: 12px 16px;
+            margin-bottom: 8px;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .nav-item:hover {
+            background: rgba(255, 255, 255, 0.1);
+        }
+
+        .nav-item.active {
+            background: rgba(255, 255, 255, 0.2);
+        }
+
+        /* Main Content */
+        .main-content {
+            padding: 32px;
+            overflow-y: auto;
+        }
+
+        .header {
+            margin-bottom: 32px;
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .header p {
+            color: #718096;
+        }
+
+        /* Stats Grid */
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .stat-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            transition: transform 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 24px;
+            margin-bottom: 16px;
+        }
+
+        .stat-icon.purple {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .stat-icon.green {
+            background: linear-gradient(135deg, #48bb78 0%, #38a169 100%);
+        }
+
+        .stat-icon.blue {
+            background: linear-gradient(135deg, #4299e1 0%, #3182ce 100%);
+        }
+
+        .stat-icon.orange {
+            background: linear-gradient(135deg, #ed8936 0%, #dd6b20 100%);
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #718096;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            margin-bottom: 8px;
+        }
+
+        .stat-change {
+            font-size: 14px;
+            font-weight: 600;
+        }
+
+        .stat-change.positive {
+            color: #48bb78;
+        }
+
+        .stat-change.negative {
+            color: #f56565;
+        }
+
+        /* Chart Cards */
+        .chart-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(500px, 1fr));
+            gap: 24px;
+            margin-bottom: 32px;
+        }
+
+        .chart-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+        }
+
+        .chart-card h2 {
+            font-size: 20px;
+            margin-bottom: 24px;
+            color: #2d3748;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        /* Funnel Chart */
+        .funnel-container {
+            margin-top: 24px;
+        }
+
+        .funnel-step {
+            background: #f7fafc;
+            border-radius: 12px;
+            padding: 20px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .funnel-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            bottom: 0;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            opacity: 0.1;
+            transition: width 0.3s;
+        }
+
+        .funnel-content {
+            position: relative;
+            z-index: 1;
+            display: flex;
+            align-items: center;
+            gap: 16px;
+            flex: 1;
+        }
+
+        .funnel-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 8px;
+            background: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 20px;
+        }
+
+        .funnel-label {
+            font-weight: 600;
+            color: #2d3748;
+        }
+
+        .funnel-value {
+            font-size: 24px;
+            font-weight: 700;
+            color: #667eea;
+            z-index: 1;
+        }
+
+        .funnel-rate {
+            font-size: 14px;
+            color: #718096;
+            z-index: 1;
+        }
+
+        /* Table */
+        .table-card {
+            background: white;
+            border-radius: 16px;
+            padding: 24px;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.05);
+            margin-bottom: 32px;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th {
+            text-align: left;
+            padding: 12px;
+            border-bottom: 2px solid #e2e8f0;
+            font-weight: 600;
+            color: #4a5568;
+            font-size: 14px;
+        }
+
+        td {
+            padding: 16px 12px;
+            border-bottom: 1px solid #e2e8f0;
+        }
+
+        tr:hover {
+            background: #f7fafc;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .badge.free {
+            background: #e2e8f0;
+            color: #4a5568;
+        }
+
+        .badge.pro {
+            background: #bee3f8;
+            color: #2c5282;
+        }
+
+        .badge.enterprise {
+            background: #d6bcfa;
+            color: #553c9a;
+        }
+
+        /* Filters */
+        .filters {
+            display: flex;
+            gap: 16px;
+            margin-bottom: 24px;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .filter-group label {
+            font-size: 14px;
+            font-weight: 600;
+            color: #4a5568;
+        }
+
+        select, input[type="date"] {
+            padding: 10px 16px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 14px;
+            font-family: inherit;
+            background: white;
+            cursor: pointer;
+        }
+
+        select:focus, input:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+
+        .refresh-btn {
+            padding: 10px 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+            align-self: flex-end;
+        }
+
+        .refresh-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 40px;
+            color: #718096;
+        }
+
+        .spinner {
+            border: 3px solid #e2e8f0;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 16px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+    </style>
+</head>
+<body>
+    <div class="dashboard">
+        <!-- Sidebar -->
+        <div class="sidebar">
+            <div class="logo">
+                <span>📊</span>
+                <span>Analytics</span>
+            </div>
+            <nav>
+                <div class="nav-item active" data-view="overview">
+                    <span>📈</span>
+                    <span>Overview</span>
+                </div>
+                <div class="nav-item" data-view="funnel">
+                    <span>🎯</span>
+                    <span>Conversion Funnel</span>
+                </div>
+                <div class="nav-item" data-view="usage">
+                    <span>⚡</span>
+                    <span>Usage Stats</span>
+                </div>
+                <div class="nav-item" data-view="revenue">
+                    <span>💰</span>
+                    <span>Revenue</span>
+                </div>
+                <div class="nav-item" data-view="users">
+                    <span>👥</span>
+                    <span>Users</span>
+                </div>
+            </nav>
+        </div>
+
+        <!-- Main Content -->
+        <div class="main-content">
+            <div class="header">
+                <h1>Freemium Analytics Dashboard</h1>
+                <p>Monitor your tool's performance and conversion metrics</p>
+            </div>
+
+            <!-- Filters -->
+            <div class="filters">
+                <div class="filter-group">
+                    <label>Tool</label>
+                    <select id="tool-select">
+                        <option value="all">All Tools</option>
+                    </select>
+                </div>
+                <div class="filter-group">
+                    <label>Date Range</label>
+                    <select id="date-range">
+                        <option value="7">Last 7 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                        <option value="365">Last year</option>
+                    </select>
+                </div>
+                <button class="refresh-btn" onclick="loadDashboard()">↻ Refresh</button>
+            </div>
+
+            <!-- Stats Grid -->
+            <div class="stats-grid">
+                <div class="stat-card">
+                    <div class="stat-icon purple">📊</div>
+                    <div class="stat-label">Total Usage Events</div>
+                    <div class="stat-value" id="total-usage">0</div>
+                    <div class="stat-change positive" id="usage-change">+0%</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon green">🎯</div>
+                    <div class="stat-label">Conversion Rate</div>
+                    <div class="stat-value" id="conversion-rate">0%</div>
+                    <div class="stat-change positive" id="conversion-change">+0%</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon blue">👥</div>
+                    <div class="stat-label">Active Users</div>
+                    <div class="stat-value" id="active-users">0</div>
+                    <div class="stat-change positive" id="users-change">+0%</div>
+                </div>
+
+                <div class="stat-card">
+                    <div class="stat-icon orange">💰</div>
+                    <div class="stat-label">Est. Revenue</div>
+                    <div class="stat-value" id="revenue">$0</div>
+                    <div class="stat-change positive" id="revenue-change">+0%</div>
+                </div>
+            </div>
+
+            <!-- Charts Grid -->
+            <div class="chart-grid">
+                <div class="chart-card">
+                    <h2>Usage Over Time</h2>
+                    <div class="chart-container">
+                        <canvas id="usage-chart"></canvas>
+                    </div>
+                </div>
+
+                <div class="chart-card">
+                    <h2>User Tier Distribution</h2>
+                    <div class="chart-container">
+                        <canvas id="tier-chart"></canvas>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Conversion Funnel -->
+            <div class="chart-card">
+                <h2>Conversion Funnel</h2>
+                <div class="funnel-container" id="funnel-container">
+                    <!-- Populated dynamically -->
+                </div>
+            </div>
+
+            <!-- Top Tools Table -->
+            <div class="table-card">
+                <h2>Top Performing Tools</h2>
+                <table id="tools-table">
+                    <thead>
+                        <tr>
+                            <th>Tool Name</th>
+                            <th>Usage Events</th>
+                            <th>Conversions</th>
+                            <th>Conversion Rate</th>
+                            <th>Est. Revenue</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <!-- Populated dynamically -->
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading" class="loading" style="display: none;">
+                <div class="spinner"></div>
+                <p>Loading analytics data...</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // Dashboard state
+        let usageChart, tierChart;
+        let currentToolId = 'all';
+        let currentDays = 30;
+
+        // Initialize
+        window.addEventListener('load', () => {
+            loadDashboard();
+            setupEventListeners();
+        });
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('tool-select').addEventListener('change', (e) => {
+                currentToolId = e.target.value;
+                loadDashboard();
+            });
+
+            document.getElementById('date-range').addEventListener('change', (e) => {
+                currentDays = parseInt(e.target.value);
+                loadDashboard();
+            });
+
+            // Nav items
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.addEventListener('click', () => {
+                    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+                    item.classList.add('active');
+                    // You can implement view switching here
+                });
+            });
+        }
+
+        // Load dashboard data
+        async function loadDashboard() {
+            showLoading(true);
+
+            try {
+                // Load conversion funnel data
+                await loadConversionFunnel();
+
+                // Load usage data
+                await loadUsageData();
+
+                // Update stats
+                updateStats();
+
+                // Update charts
+                updateCharts();
+
+                showLoading(false);
+            } catch (error) {
+                console.error('Error loading dashboard:', error);
+                showLoading(false);
+            }
+        }
+
+        // Load conversion funnel
+        async function loadConversionFunnel() {
+            // Mock data for demo - replace with actual API call
+            const funnelData = {
+                limit_hits: 1250,
+                prompts_shown: 980,
+                prompts_clicked: 420,
+                conversions: 89
+            };
+
+            // Calculate rates
+            const promptShowRate = (funnelData.prompts_shown / funnelData.limit_hits * 100).toFixed(1);
+            const promptClickRate = (funnelData.prompts_clicked / funnelData.prompts_shown * 100).toFixed(1);
+            const conversionRate = (funnelData.conversions / funnelData.prompts_clicked * 100).toFixed(1);
+
+            // Render funnel
+            const container = document.getElementById('funnel-container');
+            container.innerHTML = `
+                <div class="funnel-step">
+                    <div class="funnel-fill" style="width: 100%"></div>
+                    <div class="funnel-content">
+                        <div class="funnel-icon">🚫</div>
+                        <div class="funnel-label">Limit Reached</div>
+                    </div>
+                    <div>
+                        <div class="funnel-value">${funnelData.limit_hits.toLocaleString()}</div>
+                    </div>
+                </div>
+
+                <div class="funnel-step">
+                    <div class="funnel-fill" style="width: ${promptShowRate}%"></div>
+                    <div class="funnel-content">
+                        <div class="funnel-icon">💬</div>
+                        <div class="funnel-label">Upgrade Prompt Shown</div>
+                    </div>
+                    <div>
+                        <div class="funnel-value">${funnelData.prompts_shown.toLocaleString()}</div>
+                        <div class="funnel-rate">${promptShowRate}%</div>
+                    </div>
+                </div>
+
+                <div class="funnel-step">
+                    <div class="funnel-fill" style="width: ${promptClickRate}%"></div>
+                    <div class="funnel-content">
+                        <div class="funnel-icon">🖱️</div>
+                        <div class="funnel-label">Upgrade Clicked</div>
+                    </div>
+                    <div>
+                        <div class="funnel-value">${funnelData.prompts_clicked.toLocaleString()}</div>
+                        <div class="funnel-rate">${promptClickRate}%</div>
+                    </div>
+                </div>
+
+                <div class="funnel-step">
+                    <div class="funnel-fill" style="width: ${conversionRate}%"></div>
+                    <div class="funnel-content">
+                        <div class="funnel-icon">✅</div>
+                        <div class="funnel-label">Converted to Paid</div>
+                    </div>
+                    <div>
+                        <div class="funnel-value">${funnelData.conversions.toLocaleString()}</div>
+                        <div class="funnel-rate">${conversionRate}%</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Load usage data
+        async function loadUsageData() {
+            // Mock data - replace with actual API call
+            // Example: const response = await fetch(`/api/freemium/analytics?days=${currentDays}`);
+        }
+
+        // Update stats cards
+        function updateStats() {
+            document.getElementById('total-usage').textContent = '12,459';
+            document.getElementById('usage-change').textContent = '+23%';
+
+            document.getElementById('conversion-rate').textContent = '21.2%';
+            document.getElementById('conversion-change').textContent = '+5.3%';
+
+            document.getElementById('active-users').textContent = '3,847';
+            document.getElementById('users-change').textContent = '+12%';
+
+            document.getElementById('revenue').textContent = '$4,450';
+            document.getElementById('revenue-change').textContent = '+18%';
+        }
+
+        // Update charts
+        function updateCharts() {
+            // Usage over time chart
+            const usageCtx = document.getElementById('usage-chart').getContext('2d');
+
+            if (usageChart) {
+                usageChart.destroy();
+            }
+
+            usageChart = new Chart(usageCtx, {
+                type: 'line',
+                data: {
+                    labels: ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'],
+                    datasets: [{
+                        label: 'Usage Events',
+                        data: [320, 450, 380, 520, 490, 610, 580],
+                        borderColor: '#667eea',
+                        backgroundColor: 'rgba(102, 126, 234, 0.1)',
+                        borderWidth: 3,
+                        fill: true,
+                        tension: 0.4
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            display: false
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+
+            // Tier distribution chart
+            const tierCtx = document.getElementById('tier-chart').getContext('2d');
+
+            if (tierChart) {
+                tierChart.destroy();
+            }
+
+            tierChart = new Chart(tierCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: ['Free', 'Pro', 'Enterprise'],
+                    datasets: [{
+                        data: [65, 28, 7],
+                        backgroundColor: [
+                            '#e2e8f0',
+                            '#667eea',
+                            '#764ba2'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    }
+                }
+            });
+        }
+
+        // Show/hide loading
+        function showLoading(show) {
+            document.getElementById('loading').style.display = show ? 'block' : 'none';
+        }
+    </script>
+</body>
+</html>

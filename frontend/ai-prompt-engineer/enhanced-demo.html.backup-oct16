@@ -1,0 +1,909 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>PM-Enhanced-Demo v3.5.0 - Advanced AI Tool Generation - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts -->
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/frontend-config.js"></script>
+
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .capability-card {
+            transition: all 0.3s ease;
+        }
+        .capability-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+        }
+        .step-indicator {
+            position: relative;
+        }
+        .step-indicator::after {
+            content: '';
+            position: absolute;
+            top: 40px;
+            left: 50%;
+            width: 2px;
+            height: calc(100% - 40px);
+            background: linear-gradient(180deg, #667eea 0%, #764ba2 100%);
+        }
+        .step-indicator:last-child::after {
+            display: none;
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(102, 126, 234, 0.8); }
+        }
+        .demo-badge {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        .layer-visualization {
+            position: relative;
+            padding: 20px;
+            margin: 10px 0;
+            border-left: 4px solid;
+            border-radius: 8px;
+        }
+        .layer-master { border-color: #667eea; background: rgba(102, 126, 234, 0.1); }
+        .layer-specialist { border-color: #764ba2; background: rgba(118, 75, 162, 0.1); }
+        .layer-synthesis { border-color: #48bb78; background: rgba(72, 187, 120, 0.1); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="enhanced-demo">
+
+    <!-- Header Container (auto-populated) -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container (auto-populated) -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Section -->
+        <div class="gradient-bg rounded-3xl shadow-2xl p-8 md:p-12 mb-12 text-white relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-10">
+                <i class="fas fa-brain" style="font-size: 200px;"></i>
+            </div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="demo-badge bg-yellow-400 text-purple-900 px-4 py-1 rounded-full text-sm font-bold">
+                        ADVANCED MODULE
+                    </span>
+                    <span class="bg-green-400 text-green-900 px-3 py-1 rounded-full text-xs font-semibold">
+                        v3.5.0 Production
+                    </span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                    <i class="fas fa-rocket mr-3"></i>
+                    PM-Enhanced-Demo
+                </h1>
+                <p class="text-xl md:text-2xl mb-6 text-purple-100">
+                    Revolutionary AI Tool Generation with Self-Optimization
+                </p>
+                <p class="text-lg text-purple-50 max-w-3xl mb-8">
+                    Experience the full power of advanced AI architecture: multi-layered prompts,
+                    self-optimization, field-level monetization, and comprehensive analytics.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <button onclick="scrollToBuilder()" class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-purple-50 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Start Building
+                    </button>
+                    <button onclick="showCapabilities()" class="bg-purple-800 bg-opacity-50 text-white px-8 py-3 rounded-lg font-semibold hover:bg-opacity-70 transition border-2 border-white border-opacity-50">
+                        <i class="fas fa-info-circle mr-2"></i>Learn More
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Capabilities Grid -->
+        <section id="capabilities" class="mb-16">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">
+                <i class="fas fa-star text-yellow-500 mr-3"></i>
+                Advanced Capabilities
+            </h2>
+            <div id="capabilitiesGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Capabilities will be loaded here -->
+                <div class="text-center py-12 col-span-full">
+                    <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                    <p class="text-gray-600">Loading advanced capabilities...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Tool Builder Section -->
+        <section id="builder" class="bg-white rounded-2xl shadow-xl p-8 md:p-12 mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8">
+                <i class="fas fa-tools text-purple-600 mr-3"></i>
+                Create Your Enhanced AI Tool
+            </h2>
+
+            <!-- Step Indicators -->
+            <div class="flex flex-wrap justify-between mb-12 relative">
+                <div class="step-indicator text-center flex-1 min-w-[120px] mb-4 md:mb-0">
+                    <div class="w-12 h-12 mx-auto bg-purple-600 text-white rounded-full flex items-center justify-center text-xl font-bold mb-2">
+                        1
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700">Describe</p>
+                </div>
+                <div class="step-indicator text-center flex-1 min-w-[120px] mb-4 md:mb-0">
+                    <div class="w-12 h-12 mx-auto bg-purple-400 text-white rounded-full flex items-center justify-center text-xl font-bold mb-2">
+                        2
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700">AI Analysis</p>
+                </div>
+                <div class="step-indicator text-center flex-1 min-w-[120px] mb-4 md:mb-0">
+                    <div class="w-12 h-12 mx-auto bg-purple-300 text-white rounded-full flex items-center justify-center text-xl font-bold mb-2">
+                        3
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700">Architecture</p>
+                </div>
+                <div class="step-indicator text-center flex-1 min-w-[120px]">
+                    <div class="w-12 h-12 mx-auto bg-purple-200 text-purple-900 rounded-full flex items-center justify-center text-xl font-bold mb-2">
+                        4
+                    </div>
+                    <p class="text-sm font-semibold text-gray-700">Deploy</p>
+                </div>
+            </div>
+
+            <!-- Form -->
+            <form id="toolForm" class="space-y-6">
+                <!-- Tool Name -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-signature text-purple-600 mr-2"></i>Tool Name
+                    </label>
+                    <input type="text" id="toolName" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="e.g., Professional Risk Assessment Tool">
+                </div>
+
+                <!-- Description -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-align-left text-purple-600 mr-2"></i>Tool Description
+                        <span class="text-gray-500 text-xs font-normal">(Be specific about what your tool should do)</span>
+                    </label>
+                    <textarea id="toolDescription" required rows="4"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="Describe your tool's purpose, target audience, and key features..."></textarea>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>
+                        Tip: More details = better AI analysis and architecture
+                    </p>
+                </div>
+
+                <!-- Advanced Options -->
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-sliders-h text-purple-600 mr-2"></i>Complexity Level
+                        </label>
+                        <select id="complexity" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="auto">Auto-detect (Recommended)</option>
+                            <option value="simple">Simple (1 layer)</option>
+                            <option value="moderate">Moderate (2-3 layers)</option>
+                            <option value="complex">Complex (3-4 layers)</option>
+                            <option value="expert">Expert (4-5 layers)</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-dollar-sign text-purple-600 mr-2"></i>Monetization
+                        </label>
+                        <select id="monetization" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="free">Free tool</option>
+                            <option value="premium">Include premium fields</option>
+                            <option value="freemium">Freemium model</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Features -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-3">
+                        <i class="fas fa-list-check text-purple-600 mr-2"></i>Key Features (Optional)
+                    </label>
+                    <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="calculations" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">Calculations</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="analytics" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">Analytics</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="export" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">Export Results</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="templates" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">Templates</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="collaboration" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">Collaboration</span>
+                        </label>
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" name="features" value="api" class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm">API Access</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex flex-wrap gap-4 pt-6">
+                    <button type="button" onclick="analyzeToolRequest()"
+                        class="flex-1 min-w-[200px] bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-4 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                        <i class="fas fa-brain mr-2"></i>AI Deep Analysis
+                    </button>
+                    <button type="button" onclick="generateTool()"
+                        class="flex-1 min-w-[200px] bg-green-600 text-white px-8 py-4 rounded-lg font-semibold hover:bg-green-700 transition shadow-lg">
+                        <i class="fas fa-rocket mr-2"></i>Generate Tool
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Analysis Results Section (Hidden initially) -->
+        <section id="analysisSection" class="hidden bg-white rounded-2xl shadow-xl p-8 md:p-12 mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8">
+                <i class="fas fa-chart-line text-purple-600 mr-3"></i>
+                AI Architecture Analysis
+            </h2>
+            <div id="analysisResults"></div>
+        </section>
+
+        <!-- Generated Tool Section (Hidden initially) -->
+        <section id="generatedSection" class="hidden bg-white rounded-2xl shadow-xl p-8 md:p-12 mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8">
+                <i class="fas fa-check-circle text-green-600 mr-3"></i>
+                Tool Generated Successfully!
+            </h2>
+            <div id="generatedResults"></div>
+        </section>
+
+    </main>
+
+    <!-- Scripts -->
+    <script>
+        let analysisData = null;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadCapabilities();
+        });
+
+        // Load capabilities from API
+        async function loadCapabilities() {
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load capabilities');
+
+                const data = await response.json();
+                displayCapabilities(data.data.capabilities);
+            } catch (error) {
+                console.error('Error loading capabilities:', error);
+                document.getElementById('capabilitiesGrid').innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <i class="fas fa-exclamation-triangle text-4xl text-red-600 mb-4"></i>
+                        <p class="text-gray-600">Failed to load capabilities. Please refresh the page.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Display capabilities grid
+        function displayCapabilities(capabilities) {
+            const grid = document.getElementById('capabilitiesGrid');
+            grid.innerHTML = capabilities.map(cap => `
+                <div class="capability-card bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-6 border border-purple-200">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-${cap.icon} text-white text-xl"></i>
+                        </div>
+                        ${cap.demo ? '<span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded-full font-semibold">DEMO</span>' : ''}
+                    </div>
+                    <h3 class="text-lg font-bold text-gray-900 mb-2">${cap.name}</h3>
+                    <p class="text-sm text-gray-600">${cap.description}</p>
+                </div>
+            `).join('');
+        }
+
+        // Scroll to builder section
+        function scrollToBuilder() {
+            document.getElementById('builder').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Show capabilities section
+        function showCapabilities() {
+            document.getElementById('capabilities').scrollIntoView({ behavior: 'smooth' });
+        }
+
+        // Analyze tool request with AI
+        async function analyzeToolRequest() {
+            const name = document.getElementById('toolName').value.trim();
+            const description = document.getElementById('toolDescription').value.trim();
+            const complexity = document.getElementById('complexity').value;
+            const monetization = document.getElementById('monetization').value !== 'free';
+
+            if (!description) {
+                alert('Please provide a tool description');
+                return;
+            }
+
+            // Get selected features
+            const features = Array.from(document.querySelectorAll('input[name="features"]:checked'))
+                .map(cb => cb.value);
+
+            // Show loading
+            showLoading('Analyzing your tool request with advanced AI...');
+
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/analyze-deep'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        description,
+                        complexity,
+                        features,
+                        monetization
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Analysis failed');
+                }
+
+                const data = await response.json();
+                analysisData = data.data.analysis;
+                displayAnalysisResults(analysisData, data.data);
+
+                // Scroll to results
+                document.getElementById('analysisSection').classList.remove('hidden');
+                document.getElementById('analysisSection').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error('Analysis error:', error);
+                alert('Analysis failed: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display analysis results
+        function displayAnalysisResults(analysis, meta) {
+            const resultsDiv = document.getElementById('analysisResults');
+
+            resultsDiv.innerHTML = `
+                <!-- Architecture Overview -->
+                <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-xl p-6 mb-6 border-2 border-purple-200">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-sitemap text-purple-600 mr-2"></i>
+                        Recommended Architecture
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-4">
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Approach</p>
+                            <p class="text-lg font-bold text-purple-600">${analysis.architecture.approach}</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Layers</p>
+                            <p class="text-lg font-bold text-purple-600">${analysis.architecture.layers}</p>
+                        </div>
+                        <div class="bg-white p-4 rounded-lg">
+                            <p class="text-sm text-gray-600 mb-1">Complexity</p>
+                            <p class="text-lg font-bold text-purple-600">${analysis.estimatedMetrics.complexity}/5</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-700 italic">${analysis.architecture.reasoning}</p>
+                </div>
+
+                <!-- Prompt Strategy -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-layer-group text-purple-600 mr-2"></i>
+                        Multi-Layered Prompt Strategy
+                    </h3>
+
+                    <div class="layer-visualization layer-master mb-3">
+                        <h4 class="font-bold text-purple-900 mb-2">
+                            <i class="fas fa-crown mr-2"></i>Master Layer
+                        </h4>
+                        <p class="text-sm text-gray-700">${analysis.promptStrategy.master.description}</p>
+                        <p class="text-xs text-gray-500 mt-1"><strong>Purpose:</strong> ${analysis.promptStrategy.master.purpose}</p>
+                    </div>
+
+                    ${analysis.promptStrategy.specialists.map((spec, i) => `
+                        <div class="layer-visualization layer-specialist mb-3">
+                            <h4 class="font-bold text-purple-900 mb-2">
+                                <i class="fas fa-user-graduate mr-2"></i>Specialist Layer ${i+1}: ${spec.role}
+                            </h4>
+                            <p class="text-sm text-gray-700">${spec.expertise}</p>
+                            <p class="text-xs text-gray-500 mt-1"><strong>Focus:</strong> ${spec.prompt_focus}</p>
+                        </div>
+                    `).join('')}
+
+                    ${analysis.promptStrategy.synthesis ? `
+                        <div class="layer-visualization layer-synthesis">
+                            <h4 class="font-bold text-green-900 mb-2">
+                                <i class="fas fa-compress-arrows-alt mr-2"></i>Synthesis Layer
+                            </h4>
+                            <p class="text-sm text-gray-700">${analysis.promptStrategy.synthesis.purpose}</p>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <!-- Field Design -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-wpforms text-purple-600 mr-2"></i>
+                        Input Fields (${analysis.fieldDesign.length})
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${analysis.fieldDesign.map(field => `
+                            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <div class="flex items-start justify-between mb-2">
+                                    <h4 class="font-semibold text-gray-900">${field.label}</h4>
+                                    ${field.isPremium ? '<span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-semibold">PREMIUM</span>' : ''}
+                                </div>
+                                <p class="text-xs text-gray-600 mb-1">${field.helpText}</p>
+                                <div class="flex items-center justify-between mt-2">
+                                    <span class="text-xs text-gray-500">${field.type}${field.required ? ' (required)' : ''}</span>
+                                    <span class="text-xs font-semibold text-purple-600">Weight: ${field.weight}</span>
+                                </div>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Monetization -->
+                ${analysis.monetizationOpportunities.length > 0 ? `
+                    <div class="bg-green-50 border border-green-200 rounded-xl p-6 mb-6">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">
+                            <i class="fas fa-dollar-sign text-green-600 mr-2"></i>
+                            Monetization Opportunities
+                        </h3>
+                        <div class="space-y-3">
+                            ${analysis.monetizationOpportunities.map(opp => `
+                                <div class="bg-white p-4 rounded-lg">
+                                    <div class="flex items-center justify-between">
+                                        <span class="font-semibold text-gray-900">${opp.field}</span>
+                                        <span class="text-green-600 font-bold">${opp.estimated_value}</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600 mt-1">${opp.strategy}</p>
+                                </div>
+                            `).join('')}
+                        </div>
+                    </div>
+                ` : ''}
+
+                <!-- Metrics -->
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <div class="bg-blue-50 p-4 rounded-lg text-center">
+                        <i class="fas fa-clock text-blue-600 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Dev Time</p>
+                        <p class="text-lg font-bold text-blue-600">${analysis.estimatedMetrics.developmentTime}</p>
+                    </div>
+                    <div class="bg-purple-50 p-4 rounded-lg text-center">
+                        <i class="fas fa-coins text-purple-600 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">AI Cost/Use</p>
+                        <p class="text-lg font-bold text-purple-600">${analysis.estimatedMetrics.aiCostPerExecution}</p>
+                    </div>
+                    <div class="bg-green-50 p-4 rounded-lg text-center">
+                        <i class="fas fa-tag text-green-600 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Pricing</p>
+                        <p class="text-lg font-bold text-green-600">${analysis.estimatedMetrics.recommendedPricing}</p>
+                    </div>
+                    <div class="bg-yellow-50 p-4 rounded-lg text-center">
+                        <i class="fas fa-gauge-high text-yellow-600 text-2xl mb-2"></i>
+                        <p class="text-sm text-gray-600">Optimization</p>
+                        <p class="text-lg font-bold text-yellow-600">${analysis.optimizationPotential.score}%</p>
+                    </div>
+                </div>
+
+                <!-- Generate Button -->
+                <div class="text-center">
+                    <button onclick="generateTool()" class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-12 py-4 rounded-lg font-bold text-lg hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                        <i class="fas fa-rocket mr-2"></i>Generate This Tool
+                    </button>
+                </div>
+
+                <!-- AI Info -->
+                <div class="mt-6 p-4 bg-gray-50 rounded-lg text-xs text-gray-600 text-center">
+                    <i class="fas fa-robot mr-1"></i>
+                    Analysis powered by ${meta.aiModel} | Tokens: ${meta.tokensUsed} | Cost: $${meta.estimatedCost.toFixed(4)}
+                </div>
+            `;
+        }
+
+        // Generate tool
+        async function generateTool() {
+            const name = document.getElementById('toolName').value.trim();
+            const description = document.getElementById('toolDescription').value.trim();
+            const complexity = document.getElementById('complexity').value;
+            const monetization = document.getElementById('monetization').value !== 'free';
+
+            if (!name || !description) {
+                alert('Please provide both tool name and description');
+                return;
+            }
+
+            // Get selected features
+            const features = Array.from(document.querySelectorAll('input[name="features"]:checked'))
+                .map(cb => cb.value);
+
+            const enableCalculations = features.includes('calculations');
+
+            showLoading('Generating your tool with multi-layered architecture...');
+
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/generate-layered'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        architecture: analysisData || { approach: 'multi-layered', layers: 3 },
+                        fields: analysisData?.fieldDesign || [],
+                        enableCalculations,
+                        enableMonetization: monetization
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Generation failed');
+                }
+
+                const data = await response.json();
+                displayGeneratedTool(data.data);
+
+                // Scroll to results
+                document.getElementById('generatedSection').classList.remove('hidden');
+                document.getElementById('generatedSection').scrollIntoView({ behavior: 'smooth' });
+            } catch (error) {
+                console.error('Generation error:', error);
+                alert('Tool generation failed: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display generated tool
+        function displayGeneratedTool(data) {
+            const resultsDiv = document.getElementById('generatedResults');
+
+            resultsDiv.innerHTML = `
+                <div class="bg-green-50 border-2 border-green-200 rounded-xl p-8 mb-8 text-center">
+                    <i class="fas fa-check-circle text-green-600 text-6xl mb-4"></i>
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">${data.project.name}</h3>
+                    <p class="text-gray-600 mb-4">Your enhanced AI tool has been successfully generated!</p>
+
+                    <!-- Tool Details -->
+                    <div class="bg-white rounded-lg p-4 mb-6 text-left">
+                        <div class="grid grid-cols-2 gap-4">
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Tool ID</p>
+                                <p class="text-sm font-mono text-gray-700">${data.project.id}</p>
+                            </div>
+                            <div>
+                                <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Slug</p>
+                                <p class="text-sm font-mono text-gray-700">${data.project.slug}</p>
+                            </div>
+                            <div class="col-span-2">
+                                <p class="text-xs text-gray-500 uppercase font-semibold mb-1">Tool URL (after deployment)</p>
+                                <p class="text-sm font-mono text-blue-600">https://${data.project.slug}.tool.prompt-machine.com/</p>
+                                <p class="text-xs text-yellow-600 mt-1">
+                                    <i class="fas fa-exclamation-triangle mr-1"></i>
+                                    Note: SSL certificate setup required for *.tool.prompt-machine.com
+                                </p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex flex-wrap justify-center gap-4">
+                        <button onclick="createAnotherTool()" class="bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Create Another Tool
+                        </button>
+                        <button onclick="viewToolArchitecture('${data.project.id}')" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                            <i class="fas fa-sitemap mr-2"></i>View Architecture
+                        </button>
+                        <a href="/ai-prompt-engineer/" class="bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-700 transition">
+                            <i class="fas fa-arrow-left mr-2"></i>Back to AI Tools
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Prompt Layers -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-layer-group text-purple-600 mr-2"></i>
+                        Generated Prompt Layers
+                    </h3>
+                    ${data.prompts.layers.map(layer => `
+                        <div class="bg-gray-50 border border-gray-200 rounded-lg p-4 mb-3">
+                            <div class="flex items-center justify-between mb-2">
+                                <h4 class="font-bold text-gray-900">
+                                    ${layer.name}
+                                    <span class="ml-2 text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">${layer.type}</span>
+                                </h4>
+                                <span class="text-xs text-gray-500">Order: ${layer.order}</span>
+                            </div>
+                            <p class="text-sm text-gray-600 mb-2">${layer.context}</p>
+                            <details class="text-xs text-gray-500">
+                                <summary class="cursor-pointer font-semibold">View Prompt</summary>
+                                <pre class="mt-2 p-3 bg-gray-100 rounded overflow-x-auto">${layer.prompt}</pre>
+                            </details>
+                        </div>
+                    `).join('')}
+                </div>
+
+                <!-- Fields -->
+                <div class="mb-6">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-wpforms text-purple-600 mr-2"></i>
+                        Input Fields (${data.fields.length})
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${data.fields.map(field => `
+                            <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                <div class="flex items-center justify-between">
+                                    <span class="font-semibold text-gray-900">${field.label}</span>
+                                    ${field.isPremium ? '<span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full font-semibold">PREMIUM</span>' : ''}
+                                </div>
+                                <p class="text-xs text-gray-600 mt-1">${field.type}${field.required ? ' (required)' : ''}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+
+                <!-- Success Message -->
+                <div class="text-center text-gray-600 mt-8">
+                    <p class="mb-2">${data.message}</p>
+                    <p class="text-sm">
+                        <i class="fas fa-info-circle mr-1"></i>
+                        Your tool is now ready to customize, test, and deploy!
+                    </p>
+                </div>
+            `;
+        }
+
+        // Loading overlay
+        function showLoading(message) {
+            const overlay = document.createElement('div');
+            overlay.id = 'loadingOverlay';
+            overlay.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center';
+            overlay.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 text-center max-w-md">
+                    <i class="fas fa-spinner fa-spin text-6xl text-purple-600 mb-4"></i>
+                    <p class="text-xl font-semibold text-gray-900">${message}</p>
+                    <p class="text-sm text-gray-600 mt-2">This may take a moment...</p>
+                </div>
+            `;
+            document.body.appendChild(overlay);
+        }
+
+        function hideLoading() {
+            const overlay = document.getElementById('loadingOverlay');
+            if (overlay) overlay.remove();
+        }
+
+        // Create another tool - reset form and scroll to top
+        function createAnotherTool() {
+            // Reset form
+            document.getElementById('toolForm').reset();
+            analysisData = null;
+
+            // Hide results sections
+            document.getElementById('analysisSection').classList.add('hidden');
+            document.getElementById('generatedSection').classList.add('hidden');
+
+            // Scroll to builder
+            scrollToBuilder();
+        }
+
+        // View tool architecture - load and display complete tool details
+        async function viewToolArchitecture(projectId) {
+            showLoading('Loading tool architecture...');
+
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/project/${projectId}/architecture`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Failed to load architecture');
+                }
+
+                const result = await response.json();
+                const data = result.data;
+
+                // Display architecture details in the generated section
+                const resultsDiv = document.getElementById('generatedResults');
+
+                resultsDiv.innerHTML = `
+                    <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-8 mb-8">
+                        <div class="flex items-center justify-between mb-6">
+                            <h3 class="text-2xl font-bold text-gray-900">
+                                <i class="fas fa-sitemap text-blue-600 mr-3"></i>
+                                ${data.project.name} - Architecture
+                            </h3>
+                            <button onclick="document.getElementById('generatedSection').classList.add('hidden'); scrollToBuilder();"
+                                    class="text-gray-600 hover:text-gray-900">
+                                <i class="fas fa-times text-2xl"></i>
+                            </button>
+                        </div>
+
+                        <!-- Project Info -->
+                        <div class="bg-white rounded-lg p-6 mb-6">
+                            <h4 class="font-bold text-gray-900 mb-4">Project Information</h4>
+                            <div class="grid grid-cols-2 md:grid-cols-3 gap-4 text-sm">
+                                <div>
+                                    <p class="text-gray-500">ID</p>
+                                    <p class="font-mono text-xs">${data.project.id}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Slug</p>
+                                    <p class="font-mono">${data.project.slug}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Version</p>
+                                    <p class="font-semibold">${data.project.version}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Category</p>
+                                    <p class="capitalize">${data.project.category || 'N/A'}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Created</p>
+                                    <p>${new Date(data.project.created_at).toLocaleDateString()}</p>
+                                </div>
+                                <div>
+                                    <p class="text-gray-500">Updated</p>
+                                    <p>${new Date(data.project.updated_at).toLocaleDateString()}</p>
+                                </div>
+                            </div>
+                            <div class="mt-4">
+                                <p class="text-gray-500 mb-2">Description</p>
+                                <p class="text-gray-700">${data.project.description || 'No description'}</p>
+                            </div>
+                        </div>
+
+                        <!-- Layered Prompts -->
+                        ${data.prompts.layers && data.prompts.layers.length > 0 ? `
+                            <div class="bg-white rounded-lg p-6 mb-6">
+                                <h4 class="font-bold text-gray-900 mb-4">
+                                    <i class="fas fa-layer-group text-purple-600 mr-2"></i>
+                                    Layered Prompts (${data.prompts.layers.length})
+                                </h4>
+                                ${data.prompts.layers.map(layer => `
+                                    <div class="layer-visualization ${layer.layer_type === 'master' ? 'layer-master' : layer.layer_type === 'synthesis' ? 'layer-synthesis' : 'layer-specialist'} mb-3">
+                                        <div class="flex items-center justify-between mb-2">
+                                            <h5 class="font-bold">${layer.layer_name}</h5>
+                                            <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded-full">${layer.layer_type}</span>
+                                        </div>
+                                        <p class="text-sm text-gray-600 mb-2">${layer.system_context || 'No context'}</p>
+                                        <div class="grid grid-cols-3 gap-2 mb-2 text-xs">
+                                            <div><strong>Order:</strong> ${layer.layer_order}</div>
+                                            <div><strong>Temperature:</strong> ${layer.temperature}</div>
+                                            <div><strong>Max Tokens:</strong> ${layer.max_tokens}</div>
+                                        </div>
+                                        <details class="text-xs">
+                                            <summary class="cursor-pointer font-semibold text-blue-600">View Full Prompt</summary>
+                                            <pre class="mt-2 p-3 bg-gray-100 rounded overflow-x-auto text-xs">${layer.prompt_text}</pre>
+                                        </details>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        ` : ''}
+
+                        <!-- Fields -->
+                        ${data.fields && data.fields.length > 0 ? `
+                            <div class="bg-white rounded-lg p-6 mb-6">
+                                <h4 class="font-bold text-gray-900 mb-4">
+                                    <i class="fas fa-wpforms text-green-600 mr-2"></i>
+                                    Input Fields (${data.fields.length})
+                                </h4>
+                                <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                    ${data.fields.map(field => `
+                                        <div class="bg-gray-50 p-4 rounded-lg border border-gray-200">
+                                            <div class="flex items-center justify-between mb-2">
+                                                <span class="font-semibold">${field.field_label}</span>
+                                                ${field.access_level === 'premium' ? '<span class="bg-yellow-100 text-yellow-800 text-xs px-2 py-1 rounded-full">PREMIUM</span>' : ''}
+                                            </div>
+                                            <div class="text-xs text-gray-600 space-y-1">
+                                                <p><strong>Type:</strong> ${field.field_type}</p>
+                                                <p><strong>Name:</strong> ${field.field_name}</p>
+                                                <p><strong>Required:</strong> ${field.field_required ? 'Yes' : 'No'}</p>
+                                                ${field.field_description ? `<p class="text-gray-500 italic">${field.field_description}</p>` : ''}
+                                                ${field.upgrade_prompt ? `<p class="text-yellow-600 mt-2"><i class="fas fa-lock mr-1"></i>${field.upgrade_prompt}</p>` : ''}
+                                            </div>
+                                        </div>
+                                    `).join('')}
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Master Prompt -->
+                        ${data.prompts.master ? `
+                            <div class="bg-white rounded-lg p-6 mb-6">
+                                <h4 class="font-bold text-gray-900 mb-4">
+                                    <i class="fas fa-crown text-yellow-600 mr-2"></i>
+                                    Master System Prompt
+                                </h4>
+                                <pre class="p-4 bg-gray-100 rounded overflow-x-auto text-xs">${data.prompts.master}</pre>
+                            </div>
+                        ` : ''}
+
+                        <!-- Calculation Rules -->
+                        ${data.calculations ? `
+                            <div class="bg-white rounded-lg p-6 mb-6">
+                                <h4 class="font-bold text-gray-900 mb-4">
+                                    <i class="fas fa-calculator text-indigo-600 mr-2"></i>
+                                    Calculation Rules
+                                </h4>
+                                <div class="space-y-2 text-sm">
+                                    <p><strong>Rule Name:</strong> ${data.calculations.rule_name}</p>
+                                    <p><strong>Type:</strong> ${data.calculations.rule_type}</p>
+                                    <p><strong>Base Score:</strong> ${data.calculations.base_score}</p>
+                                </div>
+                            </div>
+                        ` : ''}
+
+                        <!-- Actions -->
+                        <div class="flex flex-wrap justify-center gap-4 mt-6">
+                            <button onclick="createAnotherTool()" class="bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Another Tool
+                            </button>
+                            <a href="/ai-prompt-engineer/" class="bg-gray-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-gray-700 transition">
+                                <i class="fas fa-arrow-left mr-2"></i>Back to AI Tools
+                            </a>
+                        </div>
+                    </div>
+                `;
+
+                // Show the section
+                document.getElementById('generatedSection').classList.remove('hidden');
+                document.getElementById('generatedSection').scrollIntoView({ behavior: 'smooth' });
+
+            } catch (error) {
+                console.error('Architecture load error:', error);
+                alert('Failed to load tool architecture: ' + error.message);
+            } finally {
+                hideLoading();
+            }
+        }
+    </script>
+</body>
+</html>

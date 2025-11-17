@@ -1,0 +1,341 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>My Files - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts -->
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/frontend-config.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="my-files">
+    <!-- Header component loads here -->
+    <div id="headerContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumbContainer"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-folder-open text-purple-600 mr-3"></i>My Files
+                    </h1>
+                    <p class="text-gray-600">Manage your saved PDFs and generated content</p>
+                </div>
+                <div class="text-right">
+                    <div id="storage-quota" class="text-sm">
+                        <div class="text-gray-600">Storage Used</div>
+                        <div class="text-2xl font-bold text-purple-600">
+                            <span id="used-space">--</span> / <span id="total-quota">--</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Storage Progress Bar -->
+            <div class="mt-4">
+                <div class="flex items-center justify-between mb-2">
+                    <span class="text-sm text-gray-600">Storage Quota</span>
+                    <span class="text-sm font-semibold" id="quota-percentage">0%</span>
+                </div>
+                <div class="w-full bg-gray-200 rounded-full h-3">
+                    <div id="quota-bar" class="bg-gradient-to-r from-purple-600 to-indigo-600 h-3 rounded-full transition-all duration-300" style="width: 0%"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Files Grid -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-6">
+                <h2 class="text-xl font-bold text-gray-900">
+                    <i class="fas fa-file-pdf text-red-600 mr-2"></i>Saved PDFs
+                    <span id="file-count" class="text-sm font-normal text-gray-500 ml-2">(0 files)</span>
+                </h2>
+                <button onclick="refreshFiles()" class="px-4 py-2 bg-purple-100 text-purple-700 rounded-lg hover:bg-purple-200 transition">
+                    <i class="fas fa-sync-alt mr-2"></i>Refresh
+                </button>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loading" class="text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-600">Loading your files...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="empty-state" class="hidden text-center py-12">
+                <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No Files Yet</h3>
+                <p class="text-gray-500 mb-6">PDFs you save from tools will appear here</p>
+                <a href="/marketplace" class="inline-block px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition">
+                    <i class="fas fa-store mr-2"></i>Browse Tools
+                </a>
+            </div>
+
+            <!-- Files by Tool -->
+            <div id="files-container" class="hidden space-y-6">
+                <!-- Files will be dynamically loaded here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        let filesData = [];
+
+        async function loadFiles() {
+            const loading = document.getElementById('loading');
+            const emptyState = document.getElementById('empty-state');
+            const filesContainer = document.getElementById('files-container');
+
+            loading.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            filesContainer.classList.add('hidden');
+
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html?redirect=/my-files.html';
+                    return;
+                }
+
+                // Load storage stats
+                const statsResponse = await fetch(getApiUrl('/pdf-storage/stats'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (statsResponse.ok) {
+                    const statsData = await statsResponse.json();
+                    if (statsData.success) {
+                        updateStorageStats(statsData.data);
+                    }
+                }
+
+                // Load files
+                const filesResponse = await fetch(getApiUrl('/pdf-storage/files'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await filesResponse.json();
+
+                if (filesResponse.ok && data.success) {
+                    filesData = data.data;
+                    displayFiles(filesData);
+                } else {
+                    throw new Error(data.message || 'Failed to load files');
+                }
+
+            } catch (error) {
+                console.error('Error loading files:', error);
+                alert('Failed to load files: ' + error.message);
+            } finally {
+                loading.classList.add('hidden');
+            }
+        }
+
+        function updateStorageStats(stats) {
+            document.getElementById('used-space').textContent = stats.usedSpaceMB;
+            document.getElementById('total-quota').textContent = stats.totalQuotaMB;
+            document.getElementById('quota-percentage').textContent = stats.percentageUsed + '%';
+
+            const quotaBar = document.getElementById('quota-bar');
+            quotaBar.style.width = stats.percentageUsed + '%';
+
+            // Change color based on usage
+            if (stats.percentageUsed >= 90) {
+                quotaBar.className = 'bg-gradient-to-r from-red-600 to-pink-600 h-3 rounded-full transition-all duration-300';
+            } else if (stats.percentageUsed >= 70) {
+                quotaBar.className = 'bg-gradient-to-r from-yellow-600 to-orange-600 h-3 rounded-full transition-all duration-300';
+            } else {
+                quotaBar.className = 'bg-gradient-to-r from-purple-600 to-indigo-600 h-3 rounded-full transition-all duration-300';
+            }
+        }
+
+        function displayFiles(data) {
+            const filesContainer = document.getElementById('files-container');
+            const emptyState = document.getElementById('empty-state');
+            const fileCount = document.getElementById('file-count');
+
+            if (!data.files || data.files.length === 0) {
+                emptyState.classList.remove('hidden');
+                filesContainer.classList.add('hidden');
+                fileCount.textContent = '(0 files)';
+                return;
+            }
+
+            fileCount.textContent = `(${data.files.length} files)`;
+            filesContainer.innerHTML = '';
+            filesContainer.classList.remove('hidden');
+
+            // Group files by tool
+            const filesByTool = {};
+            data.files.forEach(file => {
+                if (!filesByTool[file.tool_name]) {
+                    filesByTool[file.tool_name] = [];
+                }
+                filesByTool[file.tool_name].push(file);
+            });
+
+            // Render each tool section
+            Object.keys(filesByTool).forEach(toolName => {
+                const files = filesByTool[toolName];
+                const toolSection = createToolSection(toolName, files);
+                filesContainer.appendChild(toolSection);
+            });
+        }
+
+        function createToolSection(toolName, files) {
+            const section = document.createElement('div');
+            section.className = 'border-b border-gray-200 pb-6 last:border-b-0';
+
+            section.innerHTML = `
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fas fa-robot text-purple-600 mr-2"></i>${escapeHtml(toolName)}
+                    </h3>
+                    <button onclick="deleteAllForTool('${escapeHtml(files[0].tool_slug)}')"
+                            class="text-sm text-red-600 hover:text-red-700 transition">
+                        <i class="fas fa-trash mr-1"></i>Delete All
+                    </button>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4" id="files-${escapeHtml(files[0].tool_slug)}">
+                    ${files.map(file => createFileCard(file)).join('')}
+                </div>
+            `;
+
+            return section;
+        }
+
+        function createFileCard(file) {
+            const date = new Date(file.created_at).toLocaleString();
+            return `
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition">
+                    <div class="flex items-start justify-between mb-2">
+                        <i class="fas fa-file-pdf text-3xl text-red-600"></i>
+                        <div class="flex gap-2">
+                            <button onclick="downloadFile('${file.id}')"
+                                    class="text-purple-600 hover:text-purple-700 transition"
+                                    title="Download">
+                                <i class="fas fa-download"></i>
+                            </button>
+                            <button onclick="deleteFile('${file.id}')"
+                                    class="text-red-600 hover:text-red-700 transition"
+                                    title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                    <h4 class="font-semibold text-gray-900 text-sm mb-1 truncate" title="${escapeHtml(file.file_name)}">
+                        ${escapeHtml(file.file_name)}
+                    </h4>
+                    <div class="text-xs text-gray-500 space-y-1">
+                        <div><i class="fas fa-weight mr-1"></i>${file.file_size_mb} MB</div>
+                        <div><i class="fas fa-clock mr-1"></i>${date}</div>
+                    </div>
+                </div>
+            `;
+        }
+
+        async function downloadFile(fileId) {
+            try {
+                const token = localStorage.getItem('token');
+                window.open(getApiUrl(`/pdf-storage/download/${fileId}?token=${encodeURIComponent(token)}`), '_blank');
+            } catch (error) {
+                console.error('Error downloading file:', error);
+                alert('Failed to download file');
+            }
+        }
+
+        async function deleteFile(fileId) {
+            if (!confirm('Are you sure you want to delete this file?')) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/pdf-storage/delete/${fileId}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    alert('File deleted successfully');
+                    loadFiles(); // Refresh the list
+                } else {
+                    throw new Error(data.message || 'Failed to delete file');
+                }
+
+            } catch (error) {
+                console.error('Error deleting file:', error);
+                alert('Failed to delete file: ' + error.message);
+            }
+        }
+
+        async function deleteAllForTool(toolSlug) {
+            if (!confirm('Are you sure you want to delete ALL files for this tool? This cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/pdf-storage/delete-by-tool/${toolSlug}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    alert(`Deleted ${data.data.deletedCount} files`);
+                    loadFiles(); // Refresh the list
+                } else {
+                    throw new Error(data.message || 'Failed to delete files');
+                }
+
+            } catch (error) {
+                console.error('Error deleting files:', error);
+                alert('Failed to delete files: ' + error.message);
+            }
+        }
+
+        function refreshFiles() {
+            loadFiles();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Load files on page load
+        document.addEventListener('DOMContentLoaded', loadFiles);
+    </script>
+</body>
+</html>

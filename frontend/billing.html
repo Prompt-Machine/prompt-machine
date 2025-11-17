@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Billing - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="billing">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-credit-card text-purple-600 mr-2"></i>
+                Billing & Subscription
+            </h1>
+
+            <!-- Current Plan -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Current Plan</h2>
+                <div class="bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg p-6 text-white">
+                    <div class="flex items-center justify-between">
+                        <div>
+                            <h3 class="text-2xl font-bold mb-2" id="planName">Free Plan</h3>
+                            <p class="text-purple-100 mb-4" id="planDescription">Basic features for getting started</p>
+                            <div class="flex items-center space-x-4">
+                                <span class="text-3xl font-bold">$<span id="planPrice">0</span></span>
+                                <span class="text-purple-100">/ month</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <div class="bg-white bg-opacity-20 rounded-lg px-4 py-2 mb-2">
+                                <p class="text-sm text-purple-100">Status</p>
+                                <p class="text-lg font-bold" id="planStatus">Active</p>
+                            </div>
+                            <button onclick="window.location.href='/marketplace/index.html'" class="mt-2 px-4 py-2 bg-white text-purple-600 rounded-lg hover:bg-purple-50 transition font-semibold">
+                                <i class="fas fa-arrow-up mr-2"></i>Upgrade Plan
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Usage Stats -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Current Usage</h2>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">AI Requests</span>
+                            <i class="fas fa-robot text-purple-600"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900"><span id="aiRequests">0</span> / <span id="aiLimit">100</span></p>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                            <div id="aiProgress" class="bg-purple-600 h-2 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Active Tools</span>
+                            <i class="fas fa-tools text-green-600"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900"><span id="toolsCount">0</span> / <span id="toolsLimit">5</span></p>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                            <div id="toolsProgress" class="bg-green-600 h-2 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-600">Storage</span>
+                            <i class="fas fa-database text-blue-600"></i>
+                        </div>
+                        <p class="text-2xl font-bold text-gray-900"><span id="storageUsed">0</span> MB / <span id="storageLimit">100</span> MB</p>
+                        <div class="w-full bg-gray-200 rounded-full h-2 mt-2">
+                            <div id="storageProgress" class="bg-blue-600 h-2 rounded-full" style="width: 0%"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Payment Methods -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Payment Methods</h2>
+                <div id="paymentMethods" class="space-y-3">
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
+                        <i class="fas fa-credit-card text-4xl text-gray-300 mb-3"></i>
+                        <p class="text-gray-500 mb-4">No payment method on file</p>
+                        <button onclick="addPaymentMethod()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                            <i class="fas fa-plus mr-2"></i>Add Payment Method
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Billing History -->
+            <div class="mb-8">
+                <h2 class="text-xl font-semibold text-gray-800 mb-4">Billing History</h2>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50 border-b border-gray-200">
+                            <tr>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Date</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Description</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Amount</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                                <th class="px-4 py-3 text-left text-xs font-medium text-gray-500 uppercase">Invoice</th>
+                            </tr>
+                        </thead>
+                        <tbody id="billingHistory" class="divide-y divide-gray-200">
+                            <tr>
+                                <td colspan="5" class="px-4 py-8 text-center text-gray-500">
+                                    <i class="fas fa-file-invoice text-4xl text-gray-300 mb-3"></i>
+                                    <p>No billing history yet</p>
+                                </td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <!-- Notification Toast -->
+        <div id="notification" class="hidden fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg transition-all duration-300"></div>
+    </main>
+
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+
+    <script>
+        async function loadBillingInfo() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                // Get user from token
+                const payload = JSON.parse(atob(token.split('.')[1]));
+
+                // Load billing data (placeholder - would come from API)
+                // For now, show free plan
+                document.getElementById('planName').textContent = 'Free Plan';
+                document.getElementById('planDescription').textContent = 'Basic features for getting started';
+                document.getElementById('planPrice').textContent = '0';
+                document.getElementById('planStatus').textContent = 'Active';
+
+            } catch (error) {
+                console.error('Failed to load billing info:', error);
+                showNotification('Failed to load billing information', 'error');
+            }
+        }
+
+        function addPaymentMethod() {
+            showNotification('Payment method management coming soon', 'info');
+        }
+
+        function showNotification(message, type = 'info') {
+            const notification = document.getElementById('notification');
+
+            const colors = {
+                success: 'bg-green-50 border border-green-200 text-green-800',
+                error: 'bg-red-50 border border-red-200 text-red-800',
+                info: 'bg-blue-50 border border-blue-200 text-blue-800'
+            };
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            notification.className = `${colors[type]} fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg transition-all duration-300`;
+            notification.innerHTML = `
+                <div class="flex items-start">
+                    <i class="fas ${icons[type]} mt-0.5 mr-3"></i>
+                    <div class="flex-1">
+                        <p class="font-medium">${message}</p>
+                    </div>
+                    <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="ml-4 text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            `;
+
+            notification.classList.remove('hidden');
+
+            setTimeout(() => {
+                notification.classList.add('hidden');
+            }, 5000);
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Check permissions (any authenticated user can access billing)
+            const hasAccess = await checkPageAccess([]);
+            if (!hasAccess) {
+                return;
+            }
+
+            await loadBillingInfo();
+        });
+    </script>
+</body>
+</html>

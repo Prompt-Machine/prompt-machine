@@ -1,0 +1,441 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Performance Enhancements Demo - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .demo-card {
+            transition: all 0.3s ease;
+        }
+        .demo-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(0,0,0,0.1);
+        }
+        .validating { border-color: #f59e0b !important; }
+        .valid { border-color: #10b981 !important; }
+        .invalid { border-color: #ef4444 !important; }
+        .validation-message {
+            font-size: 0.875rem;
+            margin-top: 0.25rem;
+        }
+        .validation-message.valid { color: #10b981; }
+        .validation-message.invalid { color: #ef4444; }
+        .validation-message.validating { color: #f59e0b; }
+        .searching { border-color: #f59e0b; }
+        .search-result {
+            padding: 0.75rem;
+            border-bottom: 1px solid #e5e7eb;
+            cursor: pointer;
+        }
+        .search-result:hover {
+            background: #f3f4f6;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen p-8">
+    <div class="max-w-6xl mx-auto">
+        <!-- Header -->
+        <div class="bg-white rounded-xl shadow-lg p-8 mb-8">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">
+                <i class="fas fa-bolt text-yellow-500 mr-3"></i>
+                Performance Enhancements Demo
+            </h1>
+            <p class="text-gray-600">Test all new performance and reliability features</p>
+        </div>
+
+        <!-- Status Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-8">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <i class="fas fa-wifi text-2xl text-blue-600"></i>
+                    <span id="connection-badge" class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
+                        Online
+                    </span>
+                </div>
+                <div class="text-sm text-gray-600">Connection Status</div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <i class="fas fa-database text-2xl text-purple-600"></i>
+                    <span id="cache-badge" class="px-3 py-1 bg-purple-100 text-purple-800 rounded-full text-xs font-semibold">
+                        0 items
+                    </span>
+                </div>
+                <div class="text-sm text-gray-600">Cached Requests</div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <i class="fas fa-clock text-2xl text-green-600"></i>
+                    <span id="debounce-badge" class="px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold">
+                        0 pending
+                    </span>
+                </div>
+                <div class="text-sm text-gray-600">Debounced Requests</div>
+            </div>
+        </div>
+
+        <!-- Demo Grid -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- 1. Debounced Search -->
+            <div class="demo-card bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold mb-4">
+                    <i class="fas fa-search text-blue-600 mr-2"></i>
+                    Debounced Search
+                </h3>
+                <p class="text-sm text-gray-600 mb-4">
+                    Type to search. API call only fires 300ms after you stop typing.
+                </p>
+
+                <input
+                    type="text"
+                    id="search-input"
+                    placeholder="Search tools..."
+                    class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                />
+
+                <div id="search-results" class="mt-4 border border-gray-200 rounded-lg max-h-64 overflow-y-auto"></div>
+
+                <div class="mt-4 text-xs text-gray-500">
+                    <div>Search calls: <span id="search-count" class="font-semibold">0</span></div>
+                    <div>Keystrokes: <span id="keystroke-count" class="font-semibold">0</span></div>
+                    <div>Saved calls: <span id="saved-calls" class="font-semibold">0</span></div>
+                </div>
+            </div>
+
+            <!-- 2. Form Validation -->
+            <div class="demo-card bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold mb-4">
+                    <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                    Debounced Validation
+                </h3>
+                <p class="text-sm text-gray-600 mb-4">
+                    Validation happens 500ms after you stop typing.
+                </p>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Username (check availability)
+                    </label>
+                    <input
+                        type="text"
+                        id="username-input"
+                        placeholder="Enter username"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                    />
+                    <div class="validation-message"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Email (format validation)
+                    </label>
+                    <input
+                        type="email"
+                        id="email-input"
+                        placeholder="your@email.com"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-600 focus:border-transparent"
+                    />
+                    <div class="validation-message"></div>
+                </div>
+
+                <div class="text-xs text-gray-500">
+                    <div>Validation calls: <span id="validation-count" class="font-semibold">0</span></div>
+                </div>
+            </div>
+
+            <!-- 3. Rate Limit Bypass -->
+            <div class="demo-card bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold mb-4">
+                    <i class="fas fa-shield-alt text-red-600 mr-2"></i>
+                    Rate Limit Bypass
+                </h3>
+                <p class="text-sm text-gray-600 mb-4">
+                    Simulates rate limiting. Cached responses served automatically.
+                </p>
+
+                <button onclick="simulateRateLimit()" class="w-full mb-4 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 font-semibold">
+                    <i class="fas fa-ban mr-2"></i>
+                    Trigger Rate Limit (429)
+                </button>
+
+                <button onclick="fetchWithBypass()" class="w-full mb-4 px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 font-semibold">
+                    <i class="fas fa-sync mr-2"></i>
+                    Fetch with Smart Bypass
+                </button>
+
+                <div id="rate-limit-log" class="bg-gray-50 rounded-lg p-4 text-xs font-mono max-h-48 overflow-y-auto"></div>
+            </div>
+
+            <!-- 4. Offline Indicator -->
+            <div class="demo-card bg-white rounded-xl shadow-md p-6">
+                <h3 class="text-xl font-bold mb-4">
+                    <i class="fas fa-wifi-slash text-orange-600 mr-2"></i>
+                    Offline Indicator
+                </h3>
+                <p class="text-sm text-gray-600 mb-4">
+                    Test the offline banner. Works automatically when connection is lost.
+                </p>
+
+                <button onclick="simulateOffline()" class="w-full mb-4 px-6 py-3 bg-orange-600 text-white rounded-lg hover:bg-orange-700 font-semibold">
+                    <i class="fas fa-power-off mr-2"></i>
+                    Simulate Offline
+                </button>
+
+                <button onclick="simulateOnline()" class="w-full mb-4 px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 font-semibold">
+                    <i class="fas fa-wifi mr-2"></i>
+                    Simulate Online
+                </button>
+
+                <div class="text-sm">
+                    <div class="mb-2">Status: <span id="offline-status" class="font-semibold">Online</span></div>
+                    <div class="text-xs text-gray-500">
+                        Open DevTools → Network → Set to "Offline" to test real offline mode
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Panel -->
+        <div class="mt-8 bg-white rounded-xl shadow-lg p-8">
+            <h2 class="text-2xl font-bold mb-6">
+                <i class="fas fa-chart-line text-purple-600 mr-2"></i>
+                Performance Statistics
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div>
+                    <div class="text-3xl font-bold text-purple-600" id="total-requests">0</div>
+                    <div class="text-sm text-gray-600">Total Requests</div>
+                </div>
+
+                <div>
+                    <div class="text-3xl font-bold text-green-600" id="cached-requests">0</div>
+                    <div class="text-sm text-gray-600">Cache Hits</div>
+                </div>
+
+                <div>
+                    <div class="text-3xl font-bold text-blue-600" id="debounced-requests">0</div>
+                    <div class="text-sm text-gray-600">Debounced Saves</div>
+                </div>
+
+                <div>
+                    <div class="text-3xl font-bold text-orange-600" id="rate-limited">0</div>
+                    <div class="text-sm text-gray-600">Rate Limits Bypassed</div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load all performance scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/offline-indicator.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/debounce-utils.js"></script>
+
+    <script>
+        // Statistics
+        let stats = {
+            searchCalls: 0,
+            keystrokes: 0,
+            validationCalls: 0,
+            totalRequests: 0,
+            cachedRequests: 0,
+            debouncedSaves: 0,
+            rateLimited: 0
+        };
+
+        function updateStats() {
+            document.getElementById('search-count').textContent = stats.searchCalls;
+            document.getElementById('keystroke-count').textContent = stats.keystrokes;
+            document.getElementById('saved-calls').textContent = stats.keystrokes - stats.searchCalls;
+            document.getElementById('validation-count').textContent = stats.validationCalls;
+            document.getElementById('total-requests').textContent = stats.totalRequests;
+            document.getElementById('cached-requests').textContent = stats.cachedRequests;
+            document.getElementById('debounced-requests').textContent = stats.debouncedSaves;
+            document.getElementById('rate-limited').textContent = stats.rateLimited;
+
+            // Update badges
+            if (window.smartFetch) {
+                const fetchStats = window.smartFetch.getCacheStats();
+                document.getElementById('cache-badge').textContent = `${fetchStats.memoryCacheSize} items`;
+            }
+
+            if (window.debouncedFetch) {
+                const fetchStats = window.debouncedFetch.getStats();
+                document.getElementById('debounce-badge').textContent = `${fetchStats.pendingDebounced} pending`;
+            }
+        }
+
+        // 1. Debounced Search Demo
+        const searchInput = document.getElementById('search-input');
+        const searchResults = document.getElementById('search-results');
+
+        const searchDebouncer = new SearchDebouncer(searchInput, async (query) => {
+            stats.searchCalls++;
+            stats.totalRequests++;
+            updateStats();
+
+            // Simulate API call
+            await new Promise(resolve => setTimeout(resolve, 500));
+
+            // Return mock results
+            return [
+                { title: `Result for "${query}" - Tool 1` },
+                { title: `Result for "${query}" - Tool 2` },
+                { title: `Result for "${query}" - Tool 3` }
+            ];
+        }, {
+            delay: 300,
+            minLength: 2,
+            resultsContainer: searchResults
+        });
+
+        searchInput.addEventListener('input', () => {
+            stats.keystrokes++;
+            updateStats();
+        });
+
+        // 2. Form Validation Demo
+        const validator = new DebouncedValidator(document.body, { delay: 500 });
+
+        validator.addField('username-input', async (value) => {
+            stats.validationCalls++;
+            stats.totalRequests++;
+            updateStats();
+
+            // Simulate API check
+            await new Promise(resolve => setTimeout(resolve, 800));
+
+            // Mock validation
+            const taken = ['admin', 'user', 'test'];
+            if (taken.includes(value.toLowerCase())) {
+                return { valid: false, message: 'Username is already taken' };
+            }
+
+            return { valid: true, message: 'Username is available' };
+        }, { minLength: 3 });
+
+        validator.addField('email-input', async (value) => {
+            stats.validationCalls++;
+            updateStats();
+
+            // Simple email validation
+            const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+            const valid = emailRegex.test(value);
+
+            return {
+                valid,
+                message: valid ? 'Email format is valid' : 'Invalid email format'
+            };
+        }, { minLength: 5 });
+
+        // 3. Rate Limit Bypass Demo
+        function logToRateLimitLog(message, type = 'info') {
+            const log = document.getElementById('rate-limit-log');
+            const color = type === 'success' ? 'text-green-600' :
+                         type === 'error' ? 'text-red-600' :
+                         type === 'warning' ? 'text-yellow-600' :
+                         'text-gray-600';
+
+            log.innerHTML += `<div class="${color}">[${new Date().toLocaleTimeString()}] ${message}</div>`;
+            log.scrollTop = log.scrollHeight;
+        }
+
+        async function simulateRateLimit() {
+            logToRateLimitLog('Simulating 429 Rate Limit...', 'warning');
+
+            // First, make a successful request to cache it
+            try {
+                const response = await fetch('/api/settings/public');
+                if (response.ok) {
+                    logToRateLimitLog('✓ Response cached successfully', 'success');
+                }
+            } catch (e) {
+                logToRateLimitLog('Note: Real API not available, using mock', 'info');
+            }
+
+            stats.totalRequests++;
+            stats.cachedRequests++;
+            updateStats();
+        }
+
+        async function fetchWithBypass() {
+            logToRateLimitLog('Fetching with SmartFetch bypass...', 'info');
+            stats.totalRequests++;
+
+            try {
+                // SmartFetch will automatically handle 429 and serve from cache
+                const response = await window.smartFetch.fetch('/api/settings/public');
+
+                if (response.headers.get('X-Served-From-Cache') === 'rate-limited') {
+                    logToRateLimitLog('✓ Rate limit bypassed! Served from cache', 'success');
+                    stats.rateLimited++;
+                    stats.cachedRequests++;
+                } else if (response.ok) {
+                    logToRateLimitLog('✓ Fresh response received', 'success');
+                } else {
+                    logToRateLimitLog(`Response: ${response.status}`, 'warning');
+                }
+            } catch (error) {
+                logToRateLimitLog(`Error: ${error.message}`, 'error');
+            }
+
+            updateStats();
+        }
+
+        // 4. Offline Indicator Demo
+        function simulateOffline() {
+            if (window.offlineIndicator) {
+                window.offlineIndicator.handleOffline();
+                document.getElementById('offline-status').textContent = 'Offline (Simulated)';
+                document.getElementById('connection-badge').className = 'px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold';
+                document.getElementById('connection-badge').textContent = 'Offline';
+            }
+        }
+
+        function simulateOnline() {
+            if (window.offlineIndicator) {
+                window.offlineIndicator.handleOnline();
+                document.getElementById('offline-status').textContent = 'Online';
+                document.getElementById('connection-badge').className = 'px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold';
+                document.getElementById('connection-badge').textContent = 'Online';
+            }
+        }
+
+        // Listen for real online/offline events
+        window.addEventListener('app-offline', () => {
+            document.getElementById('offline-status').textContent = 'Offline';
+            document.getElementById('connection-badge').className = 'px-3 py-1 bg-red-100 text-red-800 rounded-full text-xs font-semibold';
+            document.getElementById('connection-badge').textContent = 'Offline';
+        });
+
+        window.addEventListener('app-online', () => {
+            document.getElementById('offline-status').textContent = 'Online';
+            document.getElementById('connection-badge').className = 'px-3 py-1 bg-green-100 text-green-800 rounded-full text-xs font-semibold';
+            document.getElementById('connection-badge').textContent = 'Online';
+        });
+
+        // Update stats periodically
+        setInterval(updateStats, 1000);
+
+        // Initial stats
+        updateStats();
+
+        console.log('Performance demo loaded!');
+        console.log('SmartFetch:', window.smartFetch);
+        console.log('DebouncedFetch:', window.debouncedFetch);
+        console.log('OfflineIndicator:', window.offlineIndicator);
+    </script>
+</body>
+</html>

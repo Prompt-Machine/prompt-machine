@@ -1,0 +1,488 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>API Keys - Prompt Machine</title>
+    <meta name="description" content="Manage your API keys for programmatic access to Prompt Machine">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-key text-purple-600 mr-2"></i>
+                        API Keys
+                    </h1>
+                    <p class="text-gray-600">Manage programmatic access to your tools and resources</p>
+                </div>
+                <button id="createKeyBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    Create API Key
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Keys</p>
+                        <p id="totalKeys" class="text-2xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-lg">
+                        <i class="fas fa-key text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Active Keys</p>
+                        <p id="activeKeys" class="text-2xl font-bold text-green-600">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Requests Today</p>
+                        <p id="requestsToday" class="text-2xl font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <i class="fas fa-chart-line text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Rate Limit</p>
+                        <p id="rateLimit" class="text-2xl font-bold text-orange-600">1K/hr</p>
+                    </div>
+                    <div class="bg-orange-100 p-3 rounded-lg">
+                        <i class="fas fa-tachometer-alt text-orange-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- API Keys List -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">Your API Keys</h2>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-600">Loading API keys...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i class="fas fa-key text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No API Keys Yet</h3>
+                <p class="text-gray-600 mb-6">Create your first API key to enable programmatic access</p>
+                <button onclick="document.getElementById('createKeyBtn').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    Create API Key
+                </button>
+            </div>
+
+            <!-- Keys Table -->
+            <div id="keysTable" class="hidden overflow-x-auto">
+                <table class="w-full">
+                    <thead class="bg-gray-50 border-b border-gray-200">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Name</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Key</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Rate Limit</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Expires</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="keysTableBody" class="bg-white divide-y divide-gray-200">
+                        <!-- Keys will be inserted here -->
+                    </tbody>
+                </table>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create API Key Modal -->
+    <div id="createKeyModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-800">Create API Key</h3>
+                    <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="createKeyForm" class="p-6 space-y-6">
+                <!-- Key Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Key Name *</label>
+                    <input type="text" id="keyName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Production Server Key">
+                    <p class="text-sm text-gray-500 mt-1">A descriptive name to identify this key</p>
+                </div>
+
+                <!-- Permissions -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Permissions</label>
+                    <div class="space-y-2">
+                        <label class="flex items-center">
+                            <input type="checkbox" name="permissions" value="tools:execute" checked class="rounded text-purple-600 focus:ring-purple-500 mr-2">
+                            <span class="text-gray-700">Execute Tools</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" name="permissions" value="tools:read" class="rounded text-purple-600 focus:ring-purple-500 mr-2">
+                            <span class="text-gray-700">Read Tools</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" name="permissions" value="batch:create" class="rounded text-purple-600 focus:ring-purple-500 mr-2">
+                            <span class="text-gray-700">Create Batch Jobs</span>
+                        </label>
+                        <label class="flex items-center">
+                            <input type="checkbox" name="permissions" value="analytics:read" class="rounded text-purple-600 focus:ring-purple-500 mr-2">
+                            <span class="text-gray-700">Read Analytics</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Expiration -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Expiration</label>
+                    <select id="expiresInDays" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Never</option>
+                        <option value="30">30 days</option>
+                        <option value="90" selected>90 days</option>
+                        <option value="180">180 days</option>
+                        <option value="365">1 year</option>
+                    </select>
+                </div>
+
+                <!-- Rate Limit -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Requests per Hour</label>
+                        <input type="number" id="requestsPerHour" value="1000" min="10" max="10000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Requests per Day</label>
+                        <input type="number" id="requestsPerDay" value="10000" min="100" max="100000" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                    <button type="button" onclick="closeCreateModal()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Create Key
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- New Key Success Modal -->
+    <div id="newKeyModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-2xl mx-4">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-check-circle text-green-500 mr-2"></i>
+                        API Key Created
+                    </h3>
+                </div>
+            </div>
+
+            <div class="p-6 space-y-6">
+                <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                    <div class="flex">
+                        <i class="fas fa-exclamation-triangle text-yellow-600 mt-1 mr-3"></i>
+                        <div>
+                            <h4 class="font-semibold text-yellow-800">Important!</h4>
+                            <p class="text-yellow-700 text-sm">Copy this key now. You won't be able to see it again!</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Your API Key</label>
+                    <div class="flex space-x-2">
+                        <input type="text" id="newKeyValue" readonly class="flex-1 px-4 py-2 border border-gray-300 rounded-lg bg-gray-50 font-mono text-sm">
+                        <button onclick="copyNewKey()" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                            <i class="fas fa-copy mr-2"></i>
+                            Copy
+                        </button>
+                    </div>
+                </div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                    <h4 class="font-semibold text-blue-800 mb-2">Usage Example</h4>
+                    <pre class="text-sm text-blue-700 overflow-x-auto"><code>curl https://api.prompt-machine.com/api/tools/execute \
+  -H "Authorization: Bearer YOUR_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{"projectId": "...", "inputs": {...}}'</code></pre>
+                </div>
+
+                <div class="flex justify-end pt-4 border-t border-gray-200">
+                    <button onclick="closeNewKeyModal()" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let apiKeys = [];
+
+        // Initialize page
+        async function init() {
+            setupBreadcrumb([
+                { label: 'Dashboard', url: '/dashboard.html' },
+                { label: 'API Keys', url: '/api-keys.html' }
+            ]);
+
+            await loadAPIKeys();
+        }
+
+        // Load API keys
+        async function loadAPIKeys() {
+            try {
+                const response = await fetch(getApiUrl('/api-keys'), {
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    apiKeys = data.data;
+                    renderAPIKeys();
+                    updateStats();
+                } else {
+                    showError('Failed to load API keys');
+                }
+            } catch (error) {
+                console.error('Error loading API keys:', error);
+                showError('Network error loading API keys');
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        }
+
+        // Render API keys
+        function renderAPIKeys() {
+            const tbody = document.getElementById('keysTableBody');
+            const emptyState = document.getElementById('emptyState');
+            const keysTable = document.getElementById('keysTable');
+
+            if (apiKeys.length === 0) {
+                emptyState.classList.remove('hidden');
+                keysTable.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            keysTable.classList.remove('hidden');
+
+            tbody.innerHTML = apiKeys.map(key => {
+                const isActive = !key.revoked_at && (!key.expires_at || new Date(key.expires_at) > new Date());
+                const statusClass = isActive ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800';
+                const statusText = isActive ? 'Active' : key.revoked_at ? 'Revoked' : 'Expired';
+
+                return `
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-6 py-4">
+                            <div class="font-medium text-gray-900">${escapeHtml(key.name)}</div>
+                        </td>
+                        <td class="px-6 py-4">
+                            <code class="text-sm text-gray-600 bg-gray-100 px-2 py-1 rounded">
+                                ${key.key_prefix}...
+                            </code>
+                        </td>
+                        <td class="px-6 py-4">
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusClass}">
+                                ${statusText}
+                            </span>
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            ${key.requests_per_hour || 1000}/hr
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            ${key.expires_at ? new Date(key.expires_at).toLocaleDateString() : 'Never'}
+                        </td>
+                        <td class="px-6 py-4 text-sm text-gray-600">
+                            ${new Date(key.created_at).toLocaleDateString()}
+                        </td>
+                        <td class="px-6 py-4">
+                            <div class="flex space-x-2">
+                                <button onclick="viewKeyStats('${key.id}')" class="text-blue-600 hover:text-blue-800" title="View Stats">
+                                    <i class="fas fa-chart-line"></i>
+                                </button>
+                                ${isActive ? `
+                                    <button onclick="revokeKey('${key.id}')" class="text-red-600 hover:text-red-800" title="Revoke">
+                                        <i class="fas fa-ban"></i>
+                                    </button>
+                                ` : ''}
+                            </div>
+                        </td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            const activeCount = apiKeys.filter(k => !k.revoked_at && (!k.expires_at || new Date(k.expires_at) > new Date())).length;
+
+            document.getElementById('totalKeys').textContent = apiKeys.length;
+            document.getElementById('activeKeys').textContent = activeCount;
+        }
+
+        // Create API key
+        document.getElementById('createKeyBtn').addEventListener('click', () => {
+            document.getElementById('createKeyModal').classList.remove('hidden');
+        });
+
+        document.getElementById('createKeyForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('keyName').value;
+            const permissions = Array.from(document.querySelectorAll('input[name="permissions"]:checked')).map(cb => cb.value);
+            const expiresInDays = document.getElementById('expiresInDays').value;
+            const requestsPerHour = parseInt(document.getElementById('requestsPerHour').value);
+            const requestsPerDay = parseInt(document.getElementById('requestsPerDay').value);
+
+            try {
+                const response = await fetch(getApiUrl('/api-keys'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        name,
+                        permissions,
+                        expiresInDays: expiresInDays ? parseInt(expiresInDays) : null,
+                        rateLimit: {
+                            requestsPerHour,
+                            requestsPerDay
+                        }
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    closeCreateModal();
+                    document.getElementById('newKeyValue').value = data.data.apiKey;
+                    document.getElementById('newKeyModal').classList.remove('hidden');
+                    await loadAPIKeys();
+                } else {
+                    showError(data.message || 'Failed to create API key');
+                }
+            } catch (error) {
+                console.error('Error creating API key:', error);
+                showError('Network error creating API key');
+            }
+        });
+
+        function closeCreateModal() {
+            document.getElementById('createKeyModal').classList.add('hidden');
+            document.getElementById('createKeyForm').reset();
+        }
+
+        function closeNewKeyModal() {
+            document.getElementById('newKeyModal').classList.add('hidden');
+        }
+
+        function copyNewKey() {
+            const input = document.getElementById('newKeyValue');
+            input.select();
+            document.execCommand('copy');
+            showSuccess('API key copied to clipboard!');
+        }
+
+        async function revokeKey(keyId) {
+            if (!confirm('Are you sure you want to revoke this API key? This action cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/api-keys/${keyId}`), {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess('API key revoked successfully');
+                    await loadAPIKeys();
+                } else {
+                    showError(data.message || 'Failed to revoke API key');
+                }
+            } catch (error) {
+                console.error('Error revoking API key:', error);
+                showError('Network error revoking API key');
+            }
+        }
+
+        function viewKeyStats(keyId) {
+            window.location.href = `/api-key-stats.html?keyId=${keyId}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+
+        function showSuccess(message) {
+            alert(message);
+        }
+
+        // Initialize on page load
+        init();
+    </script>
+</body>
+</html>

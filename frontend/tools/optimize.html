@@ -1,0 +1,755 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>AI Optimization - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Chart.js for visualizations -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        .card-hover {
+            transition: all 0.2s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .model-card {
+            transition: all 0.3s ease;
+        }
+        .model-card.selected {
+            border: 2px solid #7c3aed;
+            background: linear-gradient(135deg, #f3f4f6 0%, #e0e7ff 100%);
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s ease-in-out infinite;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .badge-fast { background: linear-gradient(135deg, #10b981 0%, #059669 100%); }
+        .badge-balanced { background: linear-gradient(135deg, #3b82f6 0%, #2563eb 100%); }
+        .badge-premium { background: linear-gradient(135deg, #8b5cf6 0%, #7c3aed 100%); }
+        .badge-unavailable { background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-tachometer-alt text-purple-600 mr-3"></i>
+                        AI Model Optimization
+                    </h1>
+                    <p class="text-gray-600" id="toolName">Find the fastest, cheapest, and best model for your tool</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="window.history.back()" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                        <i class="fas fa-arrow-left mr-2"></i>Back
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Configuration Card -->
+        <div id="testConfigCard" class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                <i class="fas fa-flask text-blue-600 mr-2"></i>
+                Test Configuration
+            </h2>
+            <p class="text-gray-600 mb-6">Provide sample inputs to test which AI model works best for your tool. We'll measure speed, cost, and availability.</p>
+
+            <!-- Test Inputs Form -->
+            <div id="testInputsForm" class="space-y-4 mb-6">
+                <!-- Dynamic fields loaded here -->
+            </div>
+
+            <!-- Test Actions -->
+            <div class="flex gap-3">
+                <button id="runTestBtn" onclick="runOptimizationTest()" class="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                    <i class="fas fa-play-circle mr-2"></i>Run Optimization Test
+                </button>
+                <button id="loadCachedBtn" onclick="loadCachedResults()" class="px-8 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    <i class="fas fa-history mr-2"></i>Load Previous Results
+                </button>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="hidden bg-white rounded-xl shadow-md p-12 text-center">
+            <i class="fas fa-spinner fa-spin text-6xl text-purple-600 mb-4"></i>
+            <h3 class="text-2xl font-bold text-gray-900 mb-2">Testing AI Models...</h3>
+            <p class="text-gray-600 mb-4">This may take a minute. We're testing multiple models to find the best one for your tool.</p>
+            <div class="max-w-md mx-auto bg-gray-200 rounded-full h-2 overflow-hidden">
+                <div id="progressBar" class="bg-gradient-to-r from-purple-600 to-indigo-600 h-full rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+            <p id="progressText" class="text-sm text-gray-500 mt-2">Starting tests...</p>
+        </div>
+
+        <!-- Results Container -->
+        <div id="resultsContainer" class="hidden space-y-8">
+
+            <!-- Recommendations Cards -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+                <!-- Fastest Model -->
+                <div id="fastestCard" class="card-hover bg-gradient-to-br from-green-500 to-green-700 rounded-xl shadow-lg p-6 text-white cursor-pointer" onclick="selectRecommendation('fastest')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-semibold opacity-90">FASTEST MODEL</p>
+                            <p class="text-2xl font-bold mt-1" id="fastestModel">-</p>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                            <i class="fas fa-bolt text-2xl"></i>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-sm"><i class="fas fa-clock mr-2"></i><span id="fastestSpeed">-</span>ms avg</p>
+                        <p class="text-sm"><i class="fas fa-dollar-sign mr-2"></i><span id="fastestCost">-</span> per run</p>
+                        <p class="text-sm opacity-75" id="fastestImprovement">-</p>
+                    </div>
+                </div>
+
+                <!-- Best Balance -->
+                <div id="balanceCard" class="card-hover bg-gradient-to-br from-purple-600 to-indigo-700 rounded-xl shadow-lg p-6 text-white cursor-pointer" onclick="selectRecommendation('balance')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-semibold opacity-90">RECOMMENDED</p>
+                            <p class="text-2xl font-bold mt-1" id="balanceModel">-</p>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                            <i class="fas fa-balance-scale text-2xl"></i>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-sm"><i class="fas fa-star mr-2"></i>Score: <span id="balanceScore">-</span>/10</p>
+                        <p class="text-sm"><i class="fas fa-clock mr-2"></i><span id="balanceSpeed">-</span>ms</p>
+                        <p class="text-sm"><i class="fas fa-dollar-sign mr-2"></i><span id="balanceCost">-</span></p>
+                    </div>
+                </div>
+
+                <!-- Cheapest Model -->
+                <div id="cheapestCard" class="card-hover bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl shadow-lg p-6 text-white cursor-pointer" onclick="selectRecommendation('cheapest')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div>
+                            <p class="text-sm font-semibold opacity-90">CHEAPEST MODEL</p>
+                            <p class="text-2xl font-bold mt-1" id="cheapestModel">-</p>
+                        </div>
+                        <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                            <i class="fas fa-piggy-bank text-2xl"></i>
+                        </div>
+                    </div>
+                    <div class="space-y-2">
+                        <p class="text-sm"><i class="fas fa-dollar-sign mr-2"></i><span id="cheapestCost">-</span> per run</p>
+                        <p class="text-sm"><i class="fas fa-clock mr-2"></i><span id="cheapestSpeed">-</span>ms avg</p>
+                        <p class="text-sm opacity-75" id="cheapestSavings">-</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Detailed Comparison Table -->
+            <div class="bg-white rounded-xl shadow-md overflow-hidden">
+                <div class="p-6 border-b border-gray-200">
+                    <h2 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-table text-purple-600 mr-2"></i>
+                        Detailed Model Comparison
+                    </h2>
+                </div>
+                <div class="overflow-x-auto">
+                    <table class="w-full">
+                        <thead class="bg-gray-50">
+                            <tr>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Model</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Tier</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Speed</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Cost</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Balance Score</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Action</th>
+                            </tr>
+                        </thead>
+                        <tbody id="comparisonTable" class="bg-white divide-y divide-gray-200">
+                            <!-- Rows loaded here -->
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+
+            <!-- Unavailable Models -->
+            <div id="unavailableSection" class="hidden bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-lock text-orange-600 mr-2"></i>
+                    Unavailable Models
+                </h2>
+                <p class="text-gray-600 mb-4">These models aren't available with your current API configuration. Enable them to see if they perform better:</p>
+                <div id="unavailableList" class="space-y-4">
+                    <!-- Unavailable models loaded here -->
+                </div>
+            </div>
+
+            <!-- Apply Changes -->
+            <div class="bg-gradient-to-r from-purple-100 to-indigo-100 rounded-xl p-6 border-2 border-purple-300">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                    <div>
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">
+                            <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                            Apply Optimization
+                        </h3>
+                        <p class="text-gray-600">
+                            Selected: <span id="selectedModelName" class="font-bold text-purple-700">None</span>
+                        </p>
+                    </div>
+                    <div class="flex gap-3">
+                        <button onclick="applyOptimization()" class="px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                            <i class="fas fa-save mr-2"></i>Apply to Tool
+                        </button>
+                        <button onclick="resetToGlobal()" class="px-8 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                            <i class="fas fa-undo mr-2"></i>Use Global Settings
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+    </main>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let toolId = null;
+        let toolData = null;
+        let testResults = null;
+        let recommendations = null;
+        let selectedModel = null;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Get tool ID from URL
+            const urlParams = new URLSearchParams(window.location.search);
+            toolId = urlParams.get('tool');
+
+            if (!toolId) {
+                alert('No tool specified');
+                window.location.href = '/system-tool-manager.html';
+                return;
+            }
+
+            // Load header component if available
+            if (typeof loadHeader === 'function') {
+                await loadHeader();
+            }
+
+            // Load breadcrumb if component is available
+            if (typeof createBreadcrumb === 'function') {
+                const breadcrumbHTML = createBreadcrumb('system-tool-manager');
+                const container = document.getElementById('breadcrumbContainer');
+                if (container) {
+                    container.innerHTML = breadcrumbHTML;
+                }
+            }
+
+            await loadTool();
+        });
+
+        // Load tool data
+        async function loadTool() {
+            try {
+                console.log('Loading tool:', toolId);
+                const response = await fetch(getApiUrl(`/tools/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                console.log('Response status:', response.status);
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('API Error:', errorData);
+                    throw new Error(errorData.message || 'Failed to load tool');
+                }
+
+                const data = await response.json();
+                console.log('Tool data received:', data);
+
+                if (!data.tool) {
+                    throw new Error('Tool data is missing from response');
+                }
+
+                toolData = data.tool;
+
+                document.querySelector('#toolName').textContent = `Optimizing: ${toolData.name}`;
+
+                // Load input fields
+                loadInputFields();
+
+            } catch (error) {
+                console.error('Error loading tool:', error);
+                alert(`Failed to load tool: ${error.message}`);
+                window.history.back();
+            }
+        }
+
+        // Load input fields for test configuration
+        function loadInputFields() {
+            const form = document.getElementById('testInputsForm');
+
+            if (!toolData) {
+                console.error('toolData is null in loadInputFields');
+                form.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                        <p class="text-red-800">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            Error: Tool data not loaded. Please refresh the page.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            if (!toolData.fields || toolData.fields.length === 0) {
+                form.innerHTML = `
+                    <div class="bg-yellow-50 border border-yellow-200 rounded-lg p-4">
+                        <p class="text-yellow-800">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            This tool has no input fields. Using default test inputs.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            form.innerHTML = toolData.fields.map(field => {
+                let fieldHtml = '';
+                const fieldId = `input_${field.field_name}`;
+                const baseClasses = 'w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent';
+
+                // Render field based on type
+                if (field.field_type === 'textarea') {
+                    fieldHtml = `<textarea id="${fieldId}" placeholder="${field.field_placeholder || ''}" class="${baseClasses}" rows="3">${field.field_default_value || ''}</textarea>`;
+                } else if (field.field_type === 'select' && field.choices && field.choices.length > 0) {
+                    // Render select dropdown with choices
+                    fieldHtml = `
+                        <select id="${fieldId}" class="${baseClasses}">
+                            <option value="">Select an option</option>
+                            ${field.choices.map(choice => `
+                                <option value="${choice.choice_value}" ${choice.choice_value === field.field_default_value ? 'selected' : ''}>
+                                    ${choice.choice_label}
+                                </option>
+                            `).join('')}
+                        </select>
+                    `;
+                } else if (field.field_type === 'checkbox') {
+                    // Render checkboxes for multiple choices
+                    if (field.choices && field.choices.length > 0) {
+                        fieldHtml = `
+                            <div class="space-y-2">
+                                ${field.choices.map(choice => `
+                                    <label class="flex items-center">
+                                        <input type="checkbox" name="${fieldId}" value="${choice.choice_value}" class="mr-2 rounded text-purple-600 focus:ring-purple-500">
+                                        ${choice.choice_label}
+                                    </label>
+                                `).join('')}
+                            </div>
+                        `;
+                    } else {
+                        fieldHtml = `
+                            <label class="flex items-center">
+                                <input type="checkbox" id="${fieldId}" class="mr-2 rounded text-purple-600 focus:ring-purple-500">
+                                ${field.field_label}
+                            </label>
+                        `;
+                    }
+                } else if (field.field_type === 'radio' && field.choices && field.choices.length > 0) {
+                    // Render radio buttons
+                    fieldHtml = `
+                        <div class="space-y-2">
+                            ${field.choices.map(choice => `
+                                <label class="flex items-center">
+                                    <input type="radio" name="${fieldId}" value="${choice.choice_value}" class="mr-2 text-purple-600 focus:ring-purple-500" ${choice.choice_value === field.field_default_value ? 'checked' : ''}>
+                                    ${choice.choice_label}
+                                </label>
+                            `).join('')}
+                        </div>
+                    `;
+                } else if (field.field_type === 'number') {
+                    fieldHtml = `<input type="number" id="${fieldId}" placeholder="${field.field_placeholder || ''}" value="${field.field_default_value || ''}" class="${baseClasses}">`;
+                } else if (field.field_type === 'email') {
+                    fieldHtml = `<input type="email" id="${fieldId}" placeholder="${field.field_placeholder || ''}" value="${field.field_default_value || ''}" class="${baseClasses}">`;
+                } else if (field.field_type === 'url') {
+                    fieldHtml = `<input type="url" id="${fieldId}" placeholder="${field.field_placeholder || ''}" value="${field.field_default_value || ''}" class="${baseClasses}">`;
+                } else if (field.field_type === 'date') {
+                    fieldHtml = `<input type="date" id="${fieldId}" value="${field.field_default_value || ''}" class="${baseClasses}">`;
+                } else {
+                    // Default to text input
+                    fieldHtml = `<input type="text" id="${fieldId}" placeholder="${field.field_placeholder || ''}" value="${field.field_default_value || ''}" class="${baseClasses}">`;
+                }
+
+                // Add help text if available
+                const helpText = field.field_help_text ? `<p class="text-sm text-gray-500 mt-1">${field.field_help_text}</p>` : '';
+
+                return `
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            ${field.field_label}
+                            ${field.field_required ? '<span class="text-red-500">*</span>' : ''}
+                        </label>
+                        ${fieldHtml}
+                        ${helpText}
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Get test inputs from form
+        function getTestInputs() {
+            const inputs = {};
+
+            if (!toolData || !toolData.fields || toolData.fields.length === 0) {
+                // Default test input
+                return { test: 'Sample input for testing' };
+            }
+
+            toolData.fields.forEach(field => {
+                const fieldId = `input_${field.field_name}`;
+                let value = '';
+
+                if (field.field_type === 'checkbox') {
+                    // For checkboxes, collect all checked values
+                    const checkboxes = document.querySelectorAll(`input[name="${fieldId}"]:checked`);
+                    if (checkboxes.length > 0) {
+                        value = Array.from(checkboxes).map(cb => cb.value).join(', ');
+                    } else {
+                        // Single checkbox
+                        const singleCheckbox = document.getElementById(fieldId);
+                        value = singleCheckbox?.checked ? 'true' : 'false';
+                    }
+                } else if (field.field_type === 'radio') {
+                    // For radio buttons, get the selected value
+                    const selectedRadio = document.querySelector(`input[name="${fieldId}"]:checked`);
+                    value = selectedRadio?.value || field.field_default_value || '';
+                } else {
+                    // For all other field types (text, textarea, select, number, email, url, date)
+                    const element = document.getElementById(fieldId);
+                    value = element?.value || field.field_default_value || field.field_placeholder || '';
+                }
+
+                inputs[field.field_name] = value;
+            });
+
+            return inputs;
+        }
+
+        // Run optimization test
+        async function runOptimizationTest() {
+            try {
+                const testInputs = getTestInputs();
+
+                // Hide test config, show loading
+                document.getElementById('testConfigCard').classList.add('hidden');
+                document.getElementById('loadingState').classList.remove('hidden');
+
+                // Simulate progress
+                let progress = 0;
+                const progressInterval = setInterval(() => {
+                    progress += Math.random() * 15;
+                    if (progress > 90) progress = 90;
+                    document.getElementById('progressBar').style.width = `${progress}%`;
+
+                    const messages = [
+                        'Testing model availability...',
+                        'Running speed tests...',
+                        'Calculating costs...',
+                        'Analyzing performance...',
+                        'Generating recommendations...'
+                    ];
+                    const messageIndex = Math.floor(progress / 20);
+                    document.getElementById('progressText').textContent = messages[messageIndex] || messages[messages.length - 1];
+                }, 500);
+
+                // Run actual test
+                const response = await fetch(getApiUrl(`/tools/${toolId}/optimize/test`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ testInputs })
+                });
+
+                clearInterval(progressInterval);
+
+                if (!response.ok) throw new Error('Test failed');
+
+                const data = await response.json();
+
+                // Complete progress
+                document.getElementById('progressBar').style.width = '100%';
+                document.getElementById('progressText').textContent = 'Complete!';
+
+                // Show results
+                setTimeout(() => {
+                    testResults = data.data.testResults;
+                    recommendations = data.data.recommendations;
+
+                    displayResults();
+
+                    document.getElementById('loadingState').classList.add('hidden');
+                    document.getElementById('resultsContainer').classList.remove('hidden');
+                }, 500);
+
+            } catch (error) {
+                console.error('Test failed:', error);
+                alert('Optimization test failed: ' + error.message);
+
+                // Reset UI
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('testConfigCard').classList.remove('hidden');
+            }
+        }
+
+        // Load cached results
+        async function loadCachedResults() {
+            try {
+                const response = await fetch(getApiUrl(`/tools/${toolId}/optimize/results`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    alert('No cached results found. Please run a test first.');
+                    return;
+                }
+
+                const data = await response.json();
+                testResults = data.data.testResults;
+                recommendations = data.data.recommendations;
+
+                displayResults();
+
+                document.getElementById('testConfigCard').classList.add('hidden');
+                document.getElementById('resultsContainer').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Failed to load cached results:', error);
+                alert('No previous test results found. Please run a new test.');
+            }
+        }
+
+        // Display results
+        function displayResults() {
+            // Recommendations cards
+            const fastest = recommendations.fastest;
+            document.getElementById('fastestModel').textContent = fastest.model;
+            document.getElementById('fastestSpeed').textContent = fastest.speed_ms;
+            document.getElementById('fastestCost').textContent = `$${fastest.cost.toFixed(4)}`;
+            document.getElementById('fastestImprovement').textContent = fastest.speedImprovement.description;
+
+            const balance = recommendations.bestBalance;
+            document.getElementById('balanceModel').textContent = balance.model;
+            document.getElementById('balanceScore').textContent = balance.balanceScore.toFixed(1);
+            document.getElementById('balanceSpeed').textContent = balance.speed_ms;
+            document.getElementById('balanceCost').textContent = `$${balance.cost.toFixed(4)}`;
+
+            const cheapest = recommendations.cheapest;
+            document.getElementById('cheapestModel').textContent = cheapest.model;
+            document.getElementById('cheapestCost').textContent = `$${cheapest.cost.toFixed(4)}`;
+            document.getElementById('cheapestSpeed').textContent = cheapest.speed_ms;
+            document.getElementById('cheapestSavings').textContent = cheapest.costSavings.description;
+
+            // Comparison table
+            const tableBody = document.getElementById('comparisonTable');
+            tableBody.innerHTML = recommendations.allModels.map(model => `
+                <tr class="hover:bg-gray-50 cursor-pointer" onclick="selectModel('${model.model}', '${model.provider}')">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="font-medium text-gray-900">${model.model}</div>
+                        <div class="text-sm text-gray-500">${model.provider}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="badge-${model.tier} text-white px-3 py-1 rounded-full text-xs font-semibold uppercase">
+                            ${model.tier}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">${model.speed_ms}ms</td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-900">$${model.cost.toFixed(4)}</td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <span class="text-sm font-medium text-gray-900">${model.balanceScore.toFixed(1)}/10</span>
+                            <div class="ml-2 w-16 bg-gray-200 rounded-full h-2">
+                                <div class="bg-purple-600 h-2 rounded-full" style="width: ${model.balanceScore * 10}%"></div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="text-green-600 text-sm"><i class="fas fa-check-circle mr-1"></i>Available</span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <button onclick="event.stopPropagation(); selectModel('${model.model}', '${model.provider}')" class="text-purple-600 hover:text-purple-700 font-semibold text-sm">
+                            Select <i class="fas fa-arrow-right ml-1"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Unavailable models
+            if (recommendations.unavailable && recommendations.unavailable.length > 0) {
+                document.getElementById('unavailableSection').classList.remove('hidden');
+                document.getElementById('unavailableList').innerHTML = recommendations.unavailable.map(model => `
+                    <div class="bg-gray-50 border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <h4 class="font-bold text-gray-900 mb-1">${model.model}</h4>
+                                <p class="text-sm text-gray-600 mb-3">${model.error || 'Not available with current API configuration'}</p>
+                                ${model.howToEnable ? `
+                                    <div class="text-sm text-gray-700">
+                                        <p class="font-semibold mb-2">How to enable:</p>
+                                        <ol class="list-decimal list-inside space-y-1">
+                                            ${model.howToEnable.steps.map(step => `<li>${step}</li>`).join('')}
+                                        </ol>
+                                    </div>
+                                ` : ''}
+                            </div>
+                            ${model.howToEnable?.url && model.howToEnable.url !== '#' ? `
+                                <a href="${model.howToEnable.url}" target="_blank" class="ml-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-semibold whitespace-nowrap">
+                                    <i class="fas fa-external-link-alt mr-1"></i>Enable
+                                </a>
+                            ` : ''}
+                        </div>
+                    </div>
+                `).join('');
+            }
+
+            // Auto-select best balance
+            selectModel(balance.model, balance.provider);
+        }
+
+        // Select recommendation
+        function selectRecommendation(type) {
+            const model = recommendations[type === 'balance' ? 'bestBalance' : type];
+            selectModel(model.model, model.provider);
+        }
+
+        // Select model
+        function selectModel(modelName, provider) {
+            selectedModel = { model: modelName, provider };
+            document.getElementById('selectedModelName').textContent = modelName;
+
+            // Visual feedback - highlight selected card
+            document.querySelectorAll('.model-card').forEach(card => card.classList.remove('selected'));
+
+            // Update recommendation cards
+            ['fastestCard', 'balanceCard', 'cheapestCard'].forEach(cardId => {
+                const card = document.getElementById(cardId);
+                card.classList.remove('ring-4', 'ring-purple-400');
+            });
+
+            if (modelName === recommendations.fastest.model) {
+                document.getElementById('fastestCard').classList.add('ring-4', 'ring-purple-400');
+            } else if (modelName === recommendations.bestBalance.model) {
+                document.getElementById('balanceCard').classList.add('ring-4', 'ring-purple-400');
+            } else if (modelName === recommendations.cheapest.model) {
+                document.getElementById('cheapestCard').classList.add('ring-4', 'ring-purple-400');
+            }
+        }
+
+        // Apply optimization
+        async function applyOptimization() {
+            if (!selectedModel) {
+                alert('Please select a model first');
+                return;
+            }
+
+            if (!confirm(`Apply ${selectedModel.model} to this tool?`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/tools/${toolId}/optimize/apply`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        model: selectedModel.model,
+                        provider: selectedModel.provider,
+                        overrideGlobal: true
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to apply optimization');
+
+                alert('✅ Optimization applied successfully! This tool will now use ' + selectedModel.model);
+                window.location.href = '/system-tool-manager.html';
+
+            } catch (error) {
+                console.error('Failed to apply optimization:', error);
+                alert('Failed to apply optimization: ' + error.message);
+            }
+        }
+
+        // Reset to global settings
+        async function resetToGlobal() {
+            if (!confirm('Remove tool-specific optimization and use global AI settings?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/tools/${toolId}/optimize`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to reset settings');
+
+                alert('✅ Tool will now use global AI settings');
+                window.location.href = '/system-tool-manager.html';
+
+            } catch (error) {
+                console.error('Failed to reset settings:', error);
+                alert('Failed to reset settings: ' + error.message);
+            }
+        }
+
+        // Utility function
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+    </script>
+</body>
+</html>

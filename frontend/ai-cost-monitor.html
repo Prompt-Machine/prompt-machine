@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Cost Monitor - Prompt Machine</title>
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/module-card.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <style>
+        .cost-monitor-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .dashboard-header {
+            margin-bottom: 2rem;
+        }
+
+        .dashboard-header h1 {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        .dashboard-header .subtitle {
+            color: var(--text-secondary);
+            font-size: 0.95rem;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--card-background, #ffffff);
+            border: 1px solid var(--border-color, #e5e7eb);
+            border-radius: 12px;
+            padding: 1.5rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .stat-card .label {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+            font-weight: 500;
+            margin-bottom: 0.5rem;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .stat-card .value {
+            color: var(--text-primary);
+            font-size: 2rem;
+            font-weight: 700;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-card .value.cost {
+            color: #10b981;
+        }
+
+        .stat-card .subtext {
+            color: var(--text-tertiary);
+            font-size: 0.75rem;
+        }
+
+        .section {
+            background: var(--card-background, #ffffff);
+            border: 1px solid var(--border-color, #e5e7eb);
+            border-radius: 12px;
+            padding: 1.5rem;
+            margin-bottom: 2rem;
+            box-shadow: 0 1px 3px rgba(0, 0, 0, 0.1);
+        }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+            padding-bottom: 1rem;
+            border-bottom: 1px solid var(--border-color, #e5e7eb);
+        }
+
+        .section-header h2 {
+            color: var(--text-primary);
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin: 0;
+        }
+
+        .section-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn-secondary {
+            padding: 0.5rem 1rem;
+            background: var(--button-secondary-bg, #f3f4f6);
+            color: var(--button-secondary-text, #374151);
+            border: 1px solid var(--border-color, #d1d5db);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .btn-secondary:hover {
+            background: var(--button-secondary-hover, #e5e7eb);
+        }
+
+        .data-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .data-table thead {
+            background: var(--table-header-bg, #f9fafb);
+        }
+
+        .data-table th {
+            text-align: left;
+            padding: 0.75rem 1rem;
+            font-size: 0.875rem;
+            font-weight: 600;
+            color: var(--text-secondary);
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            border-bottom: 1px solid var(--border-color, #e5e7eb);
+        }
+
+        .data-table td {
+            padding: 1rem;
+            border-bottom: 1px solid var(--border-color, #f3f4f6);
+            color: var(--text-primary);
+        }
+
+        .data-table tr:hover {
+            background: var(--table-row-hover, #f9fafb);
+        }
+
+        .cost-value {
+            font-weight: 600;
+            color: #10b981;
+        }
+
+        .token-count {
+            color: var(--text-secondary);
+            font-size: 0.875rem;
+        }
+
+        .client-name {
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .owner-info {
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+            margin-top: 0.25rem;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge.superadmin {
+            background: #fef3c7;
+            color: #92400e;
+        }
+
+        .badge.admin {
+            background: #dbeafe;
+            color: #1e40af;
+        }
+
+        .badge.user {
+            background: #f3f4f6;
+            color: #4b5563;
+        }
+
+        .filters {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+            flex-wrap: wrap;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+
+        .filter-group label {
+            font-size: 0.875rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .filter-group input,
+        .filter-group select {
+            padding: 0.5rem 0.75rem;
+            border: 1px solid var(--border-color, #d1d5db);
+            border-radius: 6px;
+            font-size: 0.875rem;
+            background: var(--input-bg, #ffffff);
+            color: var(--text-primary);
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 3rem 1rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state-icon {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.3;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 2rem;
+            color: var(--text-secondary);
+        }
+
+        .spinner {
+            border: 3px solid var(--border-color, #f3f4f6);
+            border-top: 3px solid var(--primary-color, #8b5cf6);
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .tabs {
+            display: flex;
+            gap: 0.5rem;
+            margin-bottom: 1.5rem;
+            border-bottom: 2px solid var(--border-color, #e5e7eb);
+        }
+
+        .tab {
+            padding: 0.75rem 1.5rem;
+            background: transparent;
+            border: none;
+            border-bottom: 2px solid transparent;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-weight: 500;
+            transition: all 0.2s;
+            margin-bottom: -2px;
+        }
+
+        .tab:hover {
+            color: var(--text-primary);
+        }
+
+        .tab.active {
+            color: var(--primary-color, #8b5cf6);
+            border-bottom-color: var(--primary-color, #8b5cf6);
+        }
+
+        .tab-content {
+            display: none;
+        }
+
+        .tab-content.active {
+            display: block;
+        }
+
+        .refresh-indicator {
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            color: var(--text-secondary);
+        }
+
+        .refresh-indicator .dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: #10b981;
+            animation: pulse 2s ease-in-out infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+    </style>
+</head>
+<body data-page-type="ai-cost-monitor" data-auth-required="true">
+    <div id="headerContainer"></div>
+
+    <div class="cost-monitor-container">
+        <div class="dashboard-header">
+            <div style="margin-bottom: 1rem;">
+                <a href="/analytics.html" class="text-purple-600 hover:text-purple-800 text-sm font-medium" style="text-decoration: none;">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Analytics
+                </a>
+            </div>
+            <h1>AI Cost Monitor</h1>
+            <p class="subtitle">Real-time monitoring of all LLM usage and costs across the platform</p>
+            <div class="refresh-indicator">
+                <span class="dot"></span>
+                <span>Auto-refreshing every 30 seconds</span>
+            </div>
+        </div>
+
+        <!-- Real-time Stats -->
+        <div class="stats-grid" id="statsGrid">
+            <div class="stat-card">
+                <div class="label">Total Cost (24h)</div>
+                <div class="value cost" id="stat-cost">$0.0000</div>
+                <div class="subtext">Last 24 hours</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">API Requests</div>
+                <div class="value" id="stat-requests">0</div>
+                <div class="subtext">Total LLM calls</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Active Users</div>
+                <div class="value" id="stat-users">0</div>
+                <div class="subtext">Unique users (24h)</div>
+            </div>
+            <div class="stat-card">
+                <div class="label">Active Clients</div>
+                <div class="value" id="stat-clients">0</div>
+                <div class="subtext">Clients with usage</div>
+            </div>
+        </div>
+
+        <!-- Tabs -->
+        <div class="tabs">
+            <button class="tab active" data-tab="hierarchy">Client Hierarchy</button>
+            <button class="tab" data-tab="users">Users</button>
+            <button class="tab" data-tab="modules">Modules</button>
+            <button class="tab" data-tab="models">Models</button>
+            <button class="tab" data-tab="top-consumers">Top Consumers</button>
+        </div>
+
+        <!-- Tab: Client Hierarchy -->
+        <div class="tab-content active" id="tab-hierarchy">
+            <div class="section">
+                <div class="section-header">
+                    <h2>Client Cost Hierarchy</h2>
+                    <div class="section-actions">
+                        <button class="btn-secondary" onclick="aiCostMonitor.exportData('hierarchy')">Export CSV</button>
+                        <button class="btn-secondary" onclick="aiCostMonitor.refreshData()">Refresh</button>
+                    </div>
+                </div>
+
+                <div class="filters">
+                    <div class="filter-group">
+                        <label>Start Date</label>
+                        <input type="date" id="filter-start-date">
+                    </div>
+                    <div class="filter-group">
+                        <label>End Date</label>
+                        <input type="date" id="filter-end-date">
+                    </div>
+                    <div class="filter-group">
+                        <label>Module</label>
+                        <select id="filter-module">
+                            <option value="">All Modules</option>
+                            <option value="instavibe">InstaVibe</option>
+                            <option value="pe2">Prompt Engineer</option>
+                            <option value="gallery">Gallery</option>
+                            <option value="marketplace">Marketplace</option>
+                        </select>
+                    </div>
+                    <div class="filter-group" style="justify-content: flex-end;">
+                        <label>&nbsp;</label>
+                        <button class="btn-secondary" onclick="aiCostMonitor.applyFilters()">Apply Filters</button>
+                    </div>
+                </div>
+
+                <div id="hierarchy-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading client hierarchy...</p>
+                </div>
+
+                <div id="hierarchy-content" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Client</th>
+                                <th>Owner</th>
+                                <th>Users</th>
+                                <th>Projects</th>
+                                <th>Requests</th>
+                                <th>Total Tokens</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="hierarchy-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="hierarchy-empty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">📊</div>
+                    <p>No client usage data available for the selected filters.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Users -->
+        <div class="tab-content" id="tab-users">
+            <div class="section">
+                <div class="section-header">
+                    <h2>Cost by User</h2>
+                    <div class="section-actions">
+                        <button class="btn-secondary" onclick="aiCostMonitor.exportData('users')">Export CSV</button>
+                        <button class="btn-secondary" onclick="aiCostMonitor.loadUsers()">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="users-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading user costs...</p>
+                </div>
+
+                <div id="users-content" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>User</th>
+                                <th>Role</th>
+                                <th>Client</th>
+                                <th>Requests</th>
+                                <th>Total Tokens</th>
+                                <th>Avg Latency</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="users-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="users-empty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">👥</div>
+                    <p>No user cost data available.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Modules -->
+        <div class="tab-content" id="tab-modules">
+            <div class="section">
+                <div class="section-header">
+                    <h2>Cost by Module</h2>
+                    <div class="section-actions">
+                        <button class="btn-secondary" onclick="aiCostMonitor.exportData('modules')">Export CSV</button>
+                        <button class="btn-secondary" onclick="aiCostMonitor.loadModules()">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="modules-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading module costs...</p>
+                </div>
+
+                <div id="modules-content" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Module</th>
+                                <th>Users</th>
+                                <th>Clients</th>
+                                <th>Projects</th>
+                                <th>Requests</th>
+                                <th>Total Tokens</th>
+                                <th>Cache Hits</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="modules-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="modules-empty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">🧩</div>
+                    <p>No module cost data available.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Models -->
+        <div class="tab-content" id="tab-models">
+            <div class="section">
+                <div class="section-header">
+                    <h2>Cost by AI Model</h2>
+                    <div class="section-actions">
+                        <button class="btn-secondary" onclick="aiCostMonitor.exportData('models')">Export CSV</button>
+                        <button class="btn-secondary" onclick="aiCostMonitor.loadModels()">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="models-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading model costs...</p>
+                </div>
+
+                <div id="models-content" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Model</th>
+                                <th>Provider</th>
+                                <th>Users</th>
+                                <th>Requests</th>
+                                <th>Total Tokens</th>
+                                <th>Avg Latency</th>
+                                <th>Cache Hits</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="models-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="models-empty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">🤖</div>
+                    <p>No model cost data available.</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tab: Top Consumers -->
+        <div class="tab-content" id="tab-top-consumers">
+            <div class="section">
+                <div class="section-header">
+                    <h2>Top Cost Consumers (Last 30 Days)</h2>
+                    <div class="section-actions">
+                        <button class="btn-secondary" onclick="aiCostMonitor.exportData('top-consumers')">Export CSV</button>
+                        <button class="btn-secondary" onclick="aiCostMonitor.loadTopConsumers()">Refresh</button>
+                    </div>
+                </div>
+
+                <div id="top-consumers-loading" class="loading">
+                    <div class="spinner"></div>
+                    <p>Loading top consumers...</p>
+                </div>
+
+                <div id="top-consumers-content" style="display: none;">
+                    <table class="data-table">
+                        <thead>
+                            <tr>
+                                <th>Type</th>
+                                <th>Name</th>
+                                <th>Requests</th>
+                                <th>Total Tokens</th>
+                                <th>Total Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody id="top-consumers-table-body">
+                        </tbody>
+                    </table>
+                </div>
+
+                <div id="top-consumers-empty" class="empty-state" style="display: none;">
+                    <div class="empty-state-icon">🏆</div>
+                    <p>No consumer data available.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/ai-cost-monitor.js"></script>
+</body>
+</html>

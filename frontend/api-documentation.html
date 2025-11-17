@@ -1,0 +1,654 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>API Documentation - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Highlight.js for code syntax highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/github-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+
+    <style>
+        .nav-link {
+            transition: all 0.2s ease;
+        }
+        .nav-link:hover {
+            color: #9333ea;
+        }
+        .nav-link.active {
+            color: #9333ea;
+            font-weight: 600;
+        }
+        .code-block {
+            position: relative;
+        }
+        .copy-btn {
+            position: absolute;
+            top: 8px;
+            right: 8px;
+            opacity: 0;
+            transition: opacity 0.2s;
+        }
+        .code-block:hover .copy-btn {
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumb-container"></div>
+
+        <div class="grid grid-cols-1 lg:grid-cols-4 gap-6">
+            <!-- Sidebar Navigation -->
+            <div class="lg:col-span-1">
+                <div class="bg-white rounded-lg shadow-md p-6 sticky top-4">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-4">Documentation</h3>
+                    <nav class="space-y-2">
+                        <a href="#overview" class="nav-link block text-sm text-gray-600">Overview</a>
+                        <a href="#authentication" class="nav-link block text-sm text-gray-600">Authentication</a>
+                        <a href="#api-keys" class="nav-link block text-sm text-gray-600">API Keys</a>
+                        <a href="#scheduled-jobs" class="nav-link block text-sm text-gray-600">Scheduled Jobs</a>
+                        <a href="#batch-processing" class="nav-link block text-sm text-gray-600">Batch Processing</a>
+                        <a href="#workflows" class="nav-link block text-sm text-gray-600">Workflows</a>
+                        <a href="#model-router" class="nav-link block text-sm text-gray-600">Model Router</a>
+                        <a href="#marketplace" class="nav-link block text-sm text-gray-600">Marketplace</a>
+                        <a href="#rate-limits" class="nav-link block text-sm text-gray-600">Rate Limits</a>
+                        <a href="#errors" class="nav-link block text-sm text-gray-600">Error Handling</a>
+                    </nav>
+                </div>
+            </div>
+
+            <!-- Main Content -->
+            <div class="lg:col-span-3 space-y-8">
+                <!-- Overview -->
+                <section id="overview" class="bg-white rounded-lg shadow-md p-8">
+                    <h1 class="text-3xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-book text-purple-600 mr-2"></i>
+                        Prompt Machine API Documentation
+                    </h1>
+                    <p class="text-gray-600 mb-6">
+                        Complete API reference for Prompt Machine v1.7.0. Build AI-powered tools, automate workflows, and integrate with your applications.
+                    </p>
+
+                    <div class="bg-purple-50 border-l-4 border-purple-600 p-4 mb-6">
+                        <p class="text-sm text-purple-900">
+                            <i class="fas fa-info-circle mr-2"></i>
+                            <strong>Base URL:</strong> <code class="bg-purple-100 px-2 py-1 rounded">https://api.prompt-machine.com/api</code>
+                        </p>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Quick Start</h3>
+                    <div class="code-block">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">curl https://api.prompt-machine.com/api/health</code></pre>
+                    </div>
+                </section>
+
+                <!-- Authentication -->
+                <section id="authentication" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Authentication</h2>
+                    <p class="text-gray-600 mb-6">
+                        Prompt Machine supports two authentication methods: JWT tokens and API keys.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">JWT Token (Web Applications)</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
+     https://api.prompt-machine.com/api/tools</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">API Key (Programmatic Access)</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">curl -H "Authorization: Bearer pm_your_api_key_here" \
+     https://api.prompt-machine.com/api/tools
+
+# Or use X-API-Key header
+curl -H "X-API-Key: pm_your_api_key_here" \
+     https://api.prompt-machine.com/api/tools</code></pre>
+                    </div>
+                </section>
+
+                <!-- API Keys -->
+                <section id="api-keys" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-key text-purple-600 mr-2"></i>
+                        API Keys
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Create and manage API keys for programmatic access to your tools.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Create API Key</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">POST /api/api-keys
+
+{
+  "name": "Production API Key",
+  "expiresAt": "2025-12-31T23:59:59Z",
+  "rateLimit": 1000,
+  "permissions": ["tools:execute", "tools:read"]
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">List API Keys</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">GET /api/api-keys</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Revoke API Key</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">DELETE /api/api-keys/{keyId}</code></pre>
+                    </div>
+
+                    <div class="bg-yellow-50 border-l-4 border-yellow-600 p-4">
+                        <p class="text-sm text-yellow-900">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            <strong>Security:</strong> API keys are shown only once during creation. Store them securely.
+                        </p>
+                    </div>
+                </section>
+
+                <!-- Scheduled Jobs -->
+                <section id="scheduled-jobs" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-clock text-purple-600 mr-2"></i>
+                        Scheduled Jobs
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Automate tool execution with cron-style scheduling.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Create Scheduled Job</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/scheduled-jobs
+
+{
+  "name": "Daily Report Generation",
+  "toolId": "tool-uuid",
+  "cronExpression": "0 9 * * *",  // Every day at 9 AM
+  "inputs": {
+    "date": "{{today}}",
+    "format": "pdf"
+  },
+  "notifications": {
+    "email": true,
+    "webhook": "https://your-app.com/webhook"
+  }
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Cron Expression Examples</h3>
+                    <table class="w-full text-sm mb-6">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="text-left p-3">Expression</th>
+                                <th class="text-left p-3">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-3"><code>* * * * *</code></td>
+                                <td class="p-3">Every minute</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>0 * * * *</code></td>
+                                <td class="p-3">Every hour</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>0 9 * * *</code></td>
+                                <td class="p-3">Daily at 9 AM</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>0 9 * * 1</code></td>
+                                <td class="p-3">Every Monday at 9 AM</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>0 0 1 * *</code></td>
+                                <td class="p-3">First day of month at midnight</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Get Job History</h3>
+                    <div class="code-block">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">GET /api/scheduled-jobs/{jobId}/history</code></pre>
+                    </div>
+                </section>
+
+                <!-- Batch Processing -->
+                <section id="batch-processing" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-layer-group text-purple-600 mr-2"></i>
+                        Batch Processing
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Process hundreds of inputs in parallel with CSV upload and export.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Create Batch Job</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/batch
+
+{
+  "name": "Email Generation Batch",
+  "toolId": "tool-uuid",
+  "inputs": [
+    { "recipient": "John", "topic": "Product Launch" },
+    { "recipient": "Jane", "topic": "Feature Update" },
+    { "recipient": "Bob", "topic": "Maintenance Notice" }
+  ],
+  "concurrency": 10,
+  "settings": {
+    "speedTier": "fast"
+  }
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">CSV Upload Format</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-csv">recipient,topic
+John,Product Launch
+Jane,Feature Update
+Bob,Maintenance Notice</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Get Batch Status</h3>
+                    <div class="code-block">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">GET /api/batch/{batchId}</code></pre>
+                    </div>
+                </section>
+
+                <!-- Workflows -->
+                <section id="workflows" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-project-diagram text-purple-600 mr-2"></i>
+                        Workflows
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Chain tools together to create powerful automated workflows.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Create Workflow</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/workflows
+
+{
+  "name": "Content Creation Pipeline",
+  "description": "Generate, review, and publish content",
+  "steps": [
+    {
+      "name": "Generate Content",
+      "toolId": "content-generator-uuid",
+      "inputMapping": {
+        "topic": "$context.topic",
+        "audience": "$context.audience"
+      },
+      "outputKey": "generated_content"
+    },
+    {
+      "name": "Review Content",
+      "toolId": "content-reviewer-uuid",
+      "inputMapping": {
+        "content": "$step.0.output"
+      },
+      "condition": "generated_content contains 'draft'",
+      "outputKey": "reviewed_content"
+    }
+  ],
+  "settings": {
+    "continueOnError": false,
+    "speedTier": "balanced"
+  }
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Execute Workflow</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/workflows/{workflowId}/execute
+
+{
+  "inputs": {
+    "topic": "AI in Healthcare",
+    "audience": "Medical professionals"
+  }
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Input Mapping Syntax</h3>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="text-left p-3">Pattern</th>
+                                <th class="text-left p-3">Description</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-3"><code>$context.fieldName</code></td>
+                                <td class="p-3">Initial workflow inputs</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>$step.0.output</code></td>
+                                <td class="p-3">Output from step 0</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>"static value"</code></td>
+                                <td class="p-3">Hardcoded value</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Model Router -->
+                <section id="model-router" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-chart-line text-purple-600 mr-2"></i>
+                        Model Router
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Intelligent AI model selection for 60-80% cost savings.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Speed Tiers</h3>
+                    <table class="w-full text-sm mb-6">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="text-left p-3">Tier</th>
+                                <th class="text-left p-3">Model</th>
+                                <th class="text-left p-3">Use Case</th>
+                                <th class="text-left p-3">Cost</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-3"><span class="px-2 py-1 bg-green-100 text-green-800 rounded text-xs">Fast</span></td>
+                                <td class="p-3">Claude Haiku</td>
+                                <td class="p-3">Simple tasks, high volume</td>
+                                <td class="p-3">$$$</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><span class="px-2 py-1 bg-blue-100 text-blue-800 rounded text-xs">Balanced</span></td>
+                                <td class="p-3">Claude Sonnet</td>
+                                <td class="p-3">General purpose</td>
+                                <td class="p-3">$$$$</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><span class="px-2 py-1 bg-purple-100 text-purple-800 rounded text-xs">Best</span></td>
+                                <td class="p-3">Claude Opus</td>
+                                <td class="p-3">Complex reasoning</td>
+                                <td class="p-3">$$$$$</td>
+                            </tr>
+                        </tbody>
+                    </table>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Override Model Selection</h3>
+                    <div class="code-block">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/tools/{toolId}/execute
+
+{
+  "inputs": { "topic": "AI" },
+  "speedTier": "fast"  // or "balanced" or "best"
+}</code></pre>
+                    </div>
+                </section>
+
+                <!-- Marketplace -->
+                <section id="marketplace" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">
+                        <i class="fas fa-store text-purple-600 mr-2"></i>
+                        Marketplace
+                    </h2>
+                    <p class="text-gray-600 mb-6">
+                        Buy and sell tools in the marketplace.
+                    </p>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Record Purchase</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">POST /api/marketplace/purchases
+
+{
+  "toolId": "tool-uuid",
+  "sellerId": "seller-uuid",
+  "price": 29.99,
+  "paymentMethod": "stripe",
+  "transactionId": "txn_123456"
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Get Purchase History</h3>
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">GET /api/marketplace/purchases/history?limit=50&offset=0</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">Get Sales Analytics</h3>
+                    <div class="code-block">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-bash">GET /api/marketplace/analytics/seller?period=30d</code></pre>
+                    </div>
+                </section>
+
+                <!-- Rate Limits -->
+                <section id="rate-limits" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Rate Limits</h2>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="text-left p-3">Endpoint Type</th>
+                                <th class="text-left p-3">Limit</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-3">General API</td>
+                                <td class="p-3">100 requests / 15 minutes</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3">Authentication</td>
+                                <td class="p-3">5 attempts / 15 minutes</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3">API Keys (Custom)</td>
+                                <td class="p-3">Configurable per key</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+
+                <!-- Error Handling -->
+                <section id="errors" class="bg-white rounded-lg shadow-md p-8">
+                    <h2 class="text-2xl font-bold text-gray-800 mb-4">Error Handling</h2>
+                    <p class="text-gray-600 mb-6">
+                        All errors return JSON with a consistent structure.
+                    </p>
+
+                    <div class="code-block mb-6">
+                        <button class="copy-btn bg-gray-700 text-white px-3 py-1 rounded text-sm" onclick="copyCode(this)">
+                            <i class="fas fa-copy"></i> Copy
+                        </button>
+                        <pre><code class="language-javascript">{
+  "success": false,
+  "error": "Validation error",
+  "message": "Tool ID is required"
+}</code></pre>
+                    </div>
+
+                    <h3 class="text-xl font-semibold text-gray-800 mb-3">HTTP Status Codes</h3>
+                    <table class="w-full text-sm">
+                        <thead class="bg-gray-100">
+                            <tr>
+                                <th class="text-left p-3">Code</th>
+                                <th class="text-left p-3">Meaning</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-200">
+                            <tr>
+                                <td class="p-3"><code>200</code></td>
+                                <td class="p-3">Success</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>201</code></td>
+                                <td class="p-3">Resource created</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>400</code></td>
+                                <td class="p-3">Bad request / Validation error</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>401</code></td>
+                                <td class="p-3">Unauthorized</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>403</code></td>
+                                <td class="p-3">Forbidden</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>404</code></td>
+                                <td class="p-3">Not found</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>429</code></td>
+                                <td class="p-3">Rate limit exceeded</td>
+                            </tr>
+                            <tr>
+                                <td class="p-3"><code>500</code></td>
+                                <td class="p-3">Internal server error</td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </section>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        // Initialize syntax highlighting
+        document.addEventListener('DOMContentLoaded', () => {
+            hljs.highlightAll();
+
+            // Smooth scroll for navigation links
+            document.querySelectorAll('.nav-link').forEach(link => {
+                link.addEventListener('click', (e) => {
+                    e.preventDefault();
+                    const targetId = link.getAttribute('href').substring(1);
+                    const target = document.getElementById(targetId);
+                    if (target) {
+                        target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        // Update active state
+                        document.querySelectorAll('.nav-link').forEach(l => l.classList.remove('active'));
+                        link.classList.add('active');
+                    }
+                });
+            });
+
+            // Set active link based on scroll position
+            window.addEventListener('scroll', () => {
+                const sections = document.querySelectorAll('section[id]');
+                let currentSection = '';
+
+                sections.forEach(section => {
+                    const sectionTop = section.offsetTop;
+                    const sectionHeight = section.clientHeight;
+                    if (window.scrollY >= sectionTop - 100) {
+                        currentSection = section.getAttribute('id');
+                    }
+                });
+
+                document.querySelectorAll('.nav-link').forEach(link => {
+                    link.classList.remove('active');
+                    if (link.getAttribute('href') === `#${currentSection}`) {
+                        link.classList.add('active');
+                    }
+                });
+            });
+        });
+
+        // Copy code to clipboard
+        function copyCode(button) {
+            const codeBlock = button.closest('.code-block');
+            const code = codeBlock.querySelector('code').textContent;
+
+            navigator.clipboard.writeText(code).then(() => {
+                const originalText = button.innerHTML;
+                button.innerHTML = '<i class="fas fa-check"></i> Copied!';
+                setTimeout(() => {
+                    button.innerHTML = originalText;
+                }, 2000);
+            }).catch(err => {
+                console.error('Failed to copy:', err);
+                alert('Failed to copy code');
+            });
+        }
+    </script>
+</body>
+</html>

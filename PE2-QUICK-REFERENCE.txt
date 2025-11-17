@@ -1,0 +1,144 @@
+╔═══════════════════════════════════════════════════════════════════════════╗
+║                    PE2 DEPLOYMENT - QUICK REFERENCE                       ║
+╚═══════════════════════════════════════════════════════════════════════════╝
+
+📁 KEY LOCATIONS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Deployed Tools:      /opt/prompt-machine/deployed-tools/{subdomain}/
+Deployment Service:  /opt/prompt-machine/api/src/services/pe2DeploymentService.js
+Runtime API:         /opt/prompt-machine/api/src/routes/pe2-runtime.js
+Nginx Config:        /etc/nginx/sites-available/prompt-machine
+Diagnostic Script:   /opt/prompt-machine/diagnose-deployment.js
+Test Script:         /opt/prompt-machine/test-deployment-flow.js
+
+🔧 QUICK COMMANDS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Check System Status:
+  $ node /opt/prompt-machine/diagnose-deployment.js
+
+List Deployed Tools:
+  $ ls -la /opt/prompt-machine/deployed-tools/
+
+View API Logs:
+  $ pm2 logs prompt-machine-api --lines 100
+
+View Deployment Logs:
+  $ pm2 logs prompt-machine-api | grep -i "deploy\|pe2"
+
+Check Nginx:
+  $ nginx -t
+  $ systemctl status nginx
+  $ tail -f /var/log/nginx/tool-error.log
+
+Restart API:
+  $ pm2 restart prompt-machine-api
+
+🌐 DEPLOYMENT FLOW
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+1. Create Project → PE2 Builder
+2. Click Deploy → POST /api/pe2/deploy
+3. Files Generated → /opt/prompt-machine/deployed-tools/{subdomain}/
+   - index.html (Tool interface)
+   - tool.js (Frontend logic)
+   - tool.css (Styling)
+4. Tool Live → https://{subdomain}.tool.prompt-machine.com
+
+📊 DATABASE QUERIES
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+List Active Deployments:
+  SELECT d.subdomain, p.name, d.deployed_at, d.status
+  FROM deployments d
+  JOIN pe2_deployments pd ON pd.deployment_id = d.id
+  JOIN pe2_projects p ON p.id = pd.project_id
+  WHERE d.status = 'active'
+  ORDER BY d.created_at DESC;
+
+Check Failed Deployments:
+  SELECT subdomain, error_log, created_at
+  FROM deployments
+  WHERE status = 'failed'
+  ORDER BY created_at DESC;
+
+Project Execution Stats:
+  SELECT name, total_executions, created_at
+  FROM pe2_projects
+  WHERE status = 'published'
+  ORDER BY total_executions DESC;
+
+🔍 TROUBLESHOOTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Files Not Created?
+  1. Check: ls /opt/prompt-machine/deployed-tools/
+  2. Check logs: pm2 logs prompt-machine-api
+  3. Verify path in: api/src/services/pe2DeploymentService.js line 18
+  4. Should be: path.join(__dirname, '../../../deployed-tools')
+
+Tool 404 Error?
+  1. Verify files exist: ls /opt/prompt-machine/deployed-tools/{subdomain}/
+  2. Check nginx: nginx -t
+  3. Check nginx logs: tail -f /var/log/nginx/tool-error.log
+  4. Verify DNS points to server
+
+Runtime API Fails?
+  1. Test: curl -X POST http://localhost:3001/api/pe2-runtime/execute \
+           -H "Content-Type: application/json" \
+           -d '{"tool_id":1,"inputs":{}}'
+  2. Check endpoint registered in: api/src/index.js line 355
+  3. Check logs: pm2 logs | grep pe2-runtime
+
+🧪 TESTING
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Run Diagnostics:
+  $ node /opt/prompt-machine/diagnose-deployment.js
+
+Run Full Test:
+  $ node /opt/prompt-machine/test-deployment-flow.js
+
+Test Individual Deployment:
+  1. Create PE2 project via UI
+  2. Click Deploy
+  3. Check: ls /opt/prompt-machine/deployed-tools/{subdomain}/
+  4. Verify 3 files: index.html, tool.js, tool.css
+
+📝 KEY FILES GENERATED
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+index.html  (~7.4 KB) - Main tool interface with form fields
+tool.js     (~12 KB)  - Frontend logic, AI execution, result display
+tool.css    (~2.3 KB) - Custom styling and responsive design
+
+🔐 API ENDPOINTS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+Deploy Tool:
+  POST /api/pe2/deploy
+  Body: { projectId, subdomain, customDomain? }
+  Auth: Required
+
+Execute Tool:
+  POST /api/pe2-runtime/execute
+  Body: { tool_id, subdomain, inputs: {} }
+  Auth: Public
+
+✅ SYSTEM STATUS
+━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+✅ Database records creating correctly
+✅ Files being generated in correct location
+✅ Nginx serving *.tool.prompt-machine.com
+✅ Runtime API functional
+✅ Comprehensive logging enabled
+✅ 16+ tools successfully deployed
+
+Last Updated: 2025-11-01
+Status: FULLY OPERATIONAL
+
+╔═══════════════════════════════════════════════════════════════════════════╗
+║  For detailed information, see: PE2-DEPLOYMENT-GUIDE.md                   ║
+╚═══════════════════════════════════════════════════════════════════════════╝

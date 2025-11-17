@@ -1,0 +1,126 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>NotificationSettings Test</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <h1 class="text-3xl font-bold mb-6">NotificationSettings Test</h1>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-bold mb-4">Loading Status</h2>
+            <div id="status" class="space-y-2"></div>
+        </div>
+
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-bold mb-4">Notification Settings</h2>
+            <div id="notification-settings-container"></div>
+        </div>
+    </div>
+
+    <script>
+        const statusDiv = document.getElementById('status');
+
+        function logStatus(message, type = 'info') {
+            const color = type === 'success' ? 'text-green-600' :
+                         type === 'error' ? 'text-red-600' :
+                         'text-blue-600';
+
+            const div = document.createElement('div');
+            div.className = color;
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            statusDiv.appendChild(div);
+        }
+
+        logStatus('Starting test...');
+
+        // Load sw-register first (for service worker support)
+        const swScript = document.createElement('script');
+        swScript.src = '/js/sw-register.js';
+        swScript.onload = () => {
+            logStatus('✓ sw-register.js loaded', 'success');
+            loadNotificationSettings();
+        };
+        swScript.onerror = (e) => {
+            logStatus('✗ sw-register.js failed to load', 'error');
+            logStatus('Continuing without service worker...', 'info');
+            loadNotificationSettings();
+        };
+        document.head.appendChild(swScript);
+
+        function loadNotificationSettings() {
+            logStatus('Loading notification-settings.js...');
+
+            const script = document.createElement('script');
+            script.src = '/js/notification-settings.js';
+
+            script.onload = () => {
+                logStatus('✓ notification-settings.js loaded', 'success');
+                checkIfDefined();
+            };
+
+            script.onerror = (error) => {
+                logStatus('✗ notification-settings.js failed to load', 'error');
+                logStatus(`Error: ${error}`, 'error');
+            };
+
+            document.head.appendChild(script);
+        }
+
+        function checkIfDefined() {
+            logStatus('Checking if NotificationSettings is defined...');
+
+            let attempts = 0;
+            const maxAttempts = 10;
+
+            const checkInterval = setInterval(() => {
+                attempts++;
+
+                logStatus(`Attempt ${attempts}/${maxAttempts}...`, 'info');
+
+                if (typeof NotificationSettings !== 'undefined') {
+                    clearInterval(checkInterval);
+                    logStatus('✓ NotificationSettings is defined!', 'success');
+                    logStatus(`Type: ${typeof NotificationSettings}`, 'info');
+                    initializeSettings();
+                } else if (attempts >= maxAttempts) {
+                    clearInterval(checkInterval);
+                    logStatus('✗ NotificationSettings never became defined', 'error');
+
+                    // Debug info
+                    logStatus('Debug: Checking window object...', 'info');
+                    logStatus(`window.NotificationSettings: ${typeof window.NotificationSettings}`, 'info');
+
+                    // Try to see what's in the global scope
+                    const globals = Object.keys(window).filter(key =>
+                        key.toLowerCase().includes('notification')
+                    );
+                    logStatus(`Notification-related globals: ${globals.join(', ') || 'none'}`, 'info');
+                }
+            }, 500);
+        }
+
+        function initializeSettings() {
+            logStatus('Attempting to create NotificationSettings instance...');
+
+            try {
+                const settings = new NotificationSettings('notification-settings-container');
+                logStatus('✓ NotificationSettings instance created successfully!', 'success');
+                logStatus('Settings UI should now be visible above.', 'success');
+            } catch (error) {
+                logStatus('✗ Failed to create instance', 'error');
+                logStatus(`Error: ${error.message}`, 'error');
+                logStatus(`Stack: ${error.stack}`, 'error');
+            }
+        }
+    </script>
+</body>
+</html>

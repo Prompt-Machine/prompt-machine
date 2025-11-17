@@ -1,0 +1,7 @@
+<svg width="72" height="72" xmlns="http://www.w3.org/2000/svg">
+  <!-- Monochrome badge for notification tray -->
+  <circle cx="36" cy="36" r="34" fill="#7c3aed"/>
+
+  <!-- Simple "P" letter -->
+  <text x="36" y="53" font-family="Arial, sans-serif" font-size="40" font-weight="bold" fill="white" text-anchor="middle">P</text>
+</svg>

@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Script Loading Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            padding: 20px;
+            background: #1e1e1e;
+            color: #0f0;
+        }
+        .test { margin: 10px 0; padding: 10px; border: 1px solid #333; }
+        .pass { background: #1a3a1a; border-color: #0f0; }
+        .fail { background: #3a1a1a; border-color: #f00; color: #f00; }
+        .pending { background: #3a3a1a; border-color: #ff0; color: #ff0; }
+    </style>
+</head>
+<body>
+    <h1>Script Loading Test</h1>
+    <div id="results"></div>
+
+    <script>
+        const results = document.getElementById('results');
+
+        function addResult(name, status, message) {
+            const div = document.createElement('div');
+            div.className = `test ${status}`;
+            div.innerHTML = `
+                <strong>${status === 'pass' ? '✓' : status === 'fail' ? '✗' : '⏳'} ${name}</strong><br>
+                ${message}
+            `;
+            results.appendChild(div);
+        }
+
+        // Test 1: Check file existence
+        addResult('Test 1: File Access', 'pending', 'Checking if scripts exist...');
+
+        const files = [
+            '/frontend-config.js',
+            '/js/ab-testing.js',
+            '/js/notification-settings.js',
+            '/js/sw-register.js'
+        ];
+
+        let fileChecksDone = 0;
+        files.forEach(file => {
+            fetch(file)
+                .then(response => {
+                    fileChecksDone++;
+                    if (response.ok) {
+                        addResult(`File: ${file}`, 'pass', `Status: ${response.status} ${response.statusText}`);
+                    } else {
+                        addResult(`File: ${file}`, 'fail', `Status: ${response.status} ${response.statusText}`);
+                    }
+
+                    if (fileChecksDone === files.length) {
+                        // All file checks done, now test loading
+                        setTimeout(testScriptLoading, 1000);
+                    }
+                })
+                .catch(error => {
+                    fileChecksDone++;
+                    addResult(`File: ${file}`, 'fail', `Error: ${error.message}`);
+
+                    if (fileChecksDone === files.length) {
+                        setTimeout(testScriptLoading, 1000);
+                    }
+                });
+        });
+
+        function testScriptLoading() {
+            addResult('Test 2: Script Loading', 'pending', 'Loading scripts...');
+
+            // Create script elements
+            const scriptUrls = [
+                '/frontend-config.js',
+                '/js/ab-testing.js',
+                '/js/notification-settings.js'
+            ];
+
+            let loaded = 0;
+            let errors = 0;
+
+            scriptUrls.forEach((url, index) => {
+                const script = document.createElement('script');
+                script.src = url;
+
+                script.onload = () => {
+                    loaded++;
+                    addResult(`Script loaded: ${url}`, 'pass', 'Loaded successfully');
+
+                    if (loaded + errors === scriptUrls.length) {
+                        setTimeout(testGlobals, 500);
+                    }
+                };
+
+                script.onerror = (error) => {
+                    errors++;
+                    addResult(`Script error: ${url}`, 'fail', `Failed to load: ${error}`);
+
+                    if (loaded + errors === scriptUrls.length) {
+                        setTimeout(testGlobals, 500);
+                    }
+                };
+
+                document.head.appendChild(script);
+            });
+        }
+
+        function testGlobals() {
+            addResult('Test 3: Global Variables', 'pending', 'Checking if classes are defined...');
+
+            const tests = [
+                { name: 'getApiUrl', check: () => typeof getApiUrl },
+                { name: 'ABTest', check: () => typeof ABTest },
+                { name: 'NotificationSettings', check: () => typeof NotificationSettings },
+                { name: 'window.ABTest', check: () => typeof window.ABTest },
+                { name: 'window.NotificationSettings', check: () => typeof window.NotificationSettings }
+            ];
+
+            tests.forEach(test => {
+                const type = test.check();
+                if (type !== 'undefined') {
+                    addResult(test.name, 'pass', `Type: ${type}`);
+                } else {
+                    addResult(test.name, 'fail', 'undefined');
+                }
+            });
+
+            // Test instantiation
+            setTimeout(testInstantiation, 500);
+        }
+
+        function testInstantiation() {
+            addResult('Test 4: Instantiation', 'pending', 'Trying to create instances...');
+
+            // Test ABTest
+            try {
+                if (typeof ABTest !== 'undefined') {
+                    const test = ABTest.create('test-1', {
+                        variants: ['a', 'b']
+                    });
+                    addResult('ABTest.create()', 'pass', `Created test, variant: ${test.getVariant()}`);
+                } else {
+                    addResult('ABTest.create()', 'fail', 'ABTest is undefined');
+                }
+            } catch (error) {
+                addResult('ABTest.create()', 'fail', `Error: ${error.message}`);
+            }
+
+            // Test NotificationSettings
+            try {
+                if (typeof NotificationSettings !== 'undefined') {
+                    // Create a container
+                    const container = document.createElement('div');
+                    container.id = 'test-settings';
+                    document.body.appendChild(container);
+
+                    const settings = new NotificationSettings('test-settings');
+                    addResult('new NotificationSettings()', 'pass', 'Instance created successfully');
+                } else {
+                    addResult('new NotificationSettings()', 'fail', 'NotificationSettings is undefined');
+                }
+            } catch (error) {
+                addResult('new NotificationSettings()', 'fail', `Error: ${error.message}`);
+            }
+
+            // Final summary
+            setTimeout(() => {
+                addResult('Complete', 'pass', 'All tests completed. Check results above.');
+            }, 500);
+        }
+    </script>
+</body>
+</html>

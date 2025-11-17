@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Short Term Property Rental Agreement - Powered by Prompt Machine PE2</title>
+    <meta name="description" content="This tool will help the end user create a legally binding Short Term Property Rental Agreement. The agreement will be between the property owner, and one or multiple tenants. The rental agreement will outline the payment agreement what the payment covers, and the frequency of payment. It will include the agreed date of arrival and departure. It will also include several rules which must be followed. It will include expectations for pet ownership. It will include a clear description of consequences should the agreement be broken by the tenants.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="tool.css">
+
+    <!-- Tool Configuration -->
+    <script>
+        window.pe2Config = {
+            id: 26,
+            name: 'Short Term Property Rental Agreement',
+            slug: 'short-term-property-rental-agreement-hgta74',
+            subdomain: 'stpra1',
+            apiUrl: 'https://api.prompt-machine.com',
+            version: 1,
+            isMultiStep: false,
+            enableGallery: false,
+            enablePdfExport: false,
+            enableImageGeneration: false,
+            outputStyle: 'detailed'
+        };
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- PE2 Branded Header -->
+    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2 shadow-md">
+        <div class="container mx-auto px-4 flex items-center justify-between">
+            <div class="flex items-center gap-2 text-sm">
+                <i class="fas fa-brain"></i>
+                <span class="font-semibold">Powered by</span>
+                <a href="https://app.prompt-machine.com" target="_blank" class="hover:underline font-bold">Prompt Machine PE2</a>
+            </div>
+            <a href="https://app.prompt-machine.com/pe2/builder.html" target="_blank" class="text-xs hover:underline flex items-center gap-1">
+                <span>Create Your Own AI Tool</span>
+                <i class="fas fa-arrow-right text-xs"></i>
+            </a>
+        </div>
+    </div>
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Short Term Property Rental Agreement</h1>
+            <p class="text-lg text-gray-600">This tool will help the end user create a legally binding Short Term Property Rental Agreement. The agreement will be between the property owner, and one or multiple tenants. The rental agreement will outline the payment agreement what the payment covers, and the frequency of payment. It will include the agreed date of arrival and departure. It will also include several rules which must be followed. It will include expectations for pet ownership. It will include a clear description of consequences should the agreement be broken by the tenants.</p>
+            <div class="mt-4 flex justify-center gap-3">
+                <span class="inline-block px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">
+                    <i class="fas fa-layer-group mr-1"></i>moderate
+                </span>
+                <span class="inline-block px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-sm">
+                    <i class="fas fa-users mr-1"></i>professional
+                </span>
+            </div>
+        </header>
+
+        <!-- Main Form -->
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            
+        <form id="pe2Form" class="space-y-6">
+            
+    <div class="field-group">
+        <label for="property_owner_name" class="block text-sm font-medium text-gray-700 mb-2">
+            Property Owner Name
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the full name of the property owner</p><input type="text" id="property_owner_name" name="property_owner_name"
+                     placeholder="" required
+                     
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="tenant_names" class="block text-sm font-medium text-gray-700 mb-2">
+            Tenant Names
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the full names of all tenants, separated by a new line</p><textarea id="tenant_names" name="tenant_names"
+                     placeholder=""
+                     rows="4" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="rental_amount" class="block text-sm font-medium text-gray-700 mb-2">
+            Rental Amount
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the agreed-upon rental amount per payment period</p><input type="number" id="rental_amount" name="rental_amount"
+                     placeholder="" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="payment_frequency" class="block text-sm font-medium text-gray-700 mb-2">
+            Payment Frequency
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Select the frequency of rental payments</p><select id="payment_frequency" name="payment_frequency" required
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                     <option value="">Select an option</option>
+                     <option value="Daily" >Daily</option><option value="Weekly" >Weekly</option><option value="Bi-Weekly" >Bi-Weekly</option><option value="Monthly" >Monthly</option>
+                     </select></div>
+
+    <div class="field-group">
+        <label for="arrival_date" class="block text-sm font-medium text-gray-700 mb-2">
+            Arrival Date
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the agreed-upon date of tenant arrival</p><input type="text" id="arrival_date" name="arrival_date"
+                     placeholder="" required
+                     
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="departure_date" class="block text-sm font-medium text-gray-700 mb-2">
+            Departure Date
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the agreed-upon date of tenant departure</p><input type="text" id="departure_date" name="departure_date"
+                     placeholder="" required
+                     
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="rules" class="block text-sm font-medium text-gray-700 mb-2">
+            Rules
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the rules that tenants must follow during their stay</p><textarea id="rules" name="rules"
+                     placeholder=""
+                     rows="4" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="pet_policy" class="block text-sm font-medium text-gray-700 mb-2">
+            Pet Policy
+            
+        </label><p class="text-sm text-gray-500 mb-2">Enter the agreed-upon pet policy for the rental</p><textarea id="pet_policy" name="pet_policy"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="consequences" class="block text-sm font-medium text-gray-700 mb-2">
+            Consequences
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Enter the consequences if the rental agreement is broken by the tenants</p><textarea id="consequences" name="consequences"
+                     placeholder=""
+                     rows="4" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="property_address" class="block text-sm font-medium text-gray-700 mb-2">
+            Property Address
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">The physical address of the property being rented</p><input type="text" id="property_address" name="property_address"
+                     placeholder="" required
+                     
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="cleaning_fee" class="block text-sm font-medium text-gray-700 mb-2">
+            Cleaning Fee
+            
+        </label><p class="text-sm text-gray-500 mb-2">The amount the tenant will be charged for cleaning the property after their stay</p><input type="number" id="cleaning_fee" name="cleaning_fee"
+                     placeholder="" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="security_deposit" class="block text-sm font-medium text-gray-700 mb-2">
+            Security Deposit
+            
+        </label><p class="text-sm text-gray-500 mb-2">The amount the tenant will pay as a deposit, which may be refundable upon check-out if the property is left in satisfactory condition</p><input type="number" id="security_deposit" name="security_deposit"
+                     placeholder="" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="cancellation_policy" class="block text-sm font-medium text-gray-700 mb-2">
+            Cancellation Policy
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Outline the terms under which the tenant can cancel the rental and any associated fees or penalties</p><textarea id="cancellation_policy" name="cancellation_policy"
+                     placeholder=""
+                     rows="4" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="emergency_contact" class="block text-sm font-medium text-gray-700 mb-2">
+            Emergency Contact
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">The name and phone number of a person the tenant can contact in case of an emergency during their stay</p><input type="text" id="emergency_contact" name="emergency_contact"
+                     placeholder="" required
+                     
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="occupancy_limit" class="block text-sm font-medium text-gray-700 mb-2">
+            Occupancy Limit
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">The maximum number of guests allowed to stay at the property at one time.</p><input type="number" id="occupancy_limit" name="occupancy_limit"
+                     placeholder="" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+
+    <div class="field-group">
+        <label for="parking_details" class="block text-sm font-medium text-gray-700 mb-2">
+            Parking Details
+            
+        </label><p class="text-sm text-gray-500 mb-2">Provide information about the available parking at the property, such as the number of spots, any restrictions, or fees.</p><textarea id="parking_details" name="parking_details"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="damage_policy" class="block text-sm font-medium text-gray-700 mb-2">
+            Damage Policy
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Outline the protocol for reporting and handling any damages to the property caused by the tenants.</p><textarea id="damage_policy" name="damage_policy"
+                     placeholder=""
+                     rows="4" required
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="amenities" class="block text-sm font-medium text-gray-700 mb-2">
+            Amenities
+            
+        </label><p class="text-sm text-gray-500 mb-2">List of amenities provided at the rental property (e.g., Wi-Fi, pool, gym, etc.)</p><textarea id="amenities" name="amenities"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="property_description" class="block text-sm font-medium text-gray-700 mb-2">
+            Property Description
+            
+        </label><p class="text-sm text-gray-500 mb-2">Provide a detailed description of the property, its features, and amenities</p><textarea id="property_description" name="property_description"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="house_rules" class="block text-sm font-medium text-gray-700 mb-2">
+            House Rules
+            
+        </label><p class="text-sm text-gray-500 mb-2">Outline any additional rules or expectations for the tenants during their stay</p><textarea id="house_rules" name="house_rules"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+    <div class="field-group">
+        <label for="refund_policy" class="block text-sm font-medium text-gray-700 mb-2">
+            Refund Policy
+            
+        </label><p class="text-sm text-gray-500 mb-2">Outline the conditions under which a refund may be provided to the tenant</p><textarea id="refund_policy" name="refund_policy"
+                     placeholder=""
+                     rows="4" 
+                     
+                     
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+
+            <!-- Submit Button -->
+            <div class="pt-6">
+                <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
+                    <i class="fas fa-magic mr-2"></i>Generate Result
+                </button>
+            </div>
+        </form>
+    
+
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden mt-8 text-center">
+                <div class="inline-flex items-center">
+                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-gray-600">AI is generating your result...</span>
+                </div>
+            </div>
+
+            <!-- Result Container -->
+            <div id="resultContainer" class="hidden mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4 flex items-center">
+                    <i class="fas fa-sparkles text-yellow-500 mr-2"></i>
+                    Result:
+                </h2>
+                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
+
+                <!-- Generated Image (if enabled and generated) -->
+                <div id="generatedImageContainer" class="hidden mt-6">
+                    <h3 class="text-lg font-semibold text-gray-800 mb-3 flex items-center">
+                        <i class="fas fa-image text-blue-500 mr-2"></i>
+                        Generated Image:
+                    </h3>
+                    <div class="bg-white rounded-lg border-2 border-gray-200 p-4">
+                        <img id="generatedImage" src="" alt="Generated Image" class="w-full rounded-lg shadow-md">
+                        <div class="mt-3 flex space-x-3">
+                            <button onclick="downloadImage()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition text-sm">
+                                <i class="fas fa-download mr-2"></i>Download Image
+                            </button>
+                            <button id="saveImageBtn" onclick="saveImageToFiles()" class="hidden flex-1 bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition text-sm">
+                                <i class="fas fa-save mr-2"></i>Save to My Files
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="mt-6 flex flex-wrap gap-3">
+                    
+                    
+                    <button onclick="shareResult()" class="flex-1 bg-indigo-600 text-white py-2 px-4 rounded-lg hover:bg-indigo-700 transition min-w-[150px]" id="shareResultBtn">
+                        <i class="fas fa-share-alt mr-2"></i>Share Result
+                    </button>
+                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition min-w-[150px]">
+                        <i class="fas fa-redo mr-2"></i>Generate Another
+                    </button>
+                </div>
+
+                <!-- User Authentication Notice (for save features) -->
+                <div id="authNotice" class="hidden mt-4 bg-blue-50 border border-blue-200 text-blue-800 px-4 py-3 rounded-lg text-sm">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    <a href="https://app.prompt-machine.com/login" class="font-semibold underline">Log in</a> to save results to your files and access them anytime!
+                </div>
+            </div>
+
+            <!-- Error Container -->
+            <div id="errorContainer" class="hidden mt-8">
+                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    <p class="font-semibold">Error:</p>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+
+        
+    </div>
+
+    <!-- PE2 Footer -->
+    <footer class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-6 mt-12">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
+                <div class="flex items-center gap-3">
+                    <i class="fas fa-brain text-2xl"></i>
+                    <div>
+                        <div class="font-bold text-lg">Powered by Prompt Machine PE2</div>
+                        <div class="text-sm text-purple-200">Advanced AI Tool Builder</div>
+                    </div>
+                </div>
+                <div class="flex gap-4">
+                    <a href="https://app.prompt-machine.com/pe2/gallery.html" target="_blank" class="hover:text-purple-200 transition text-sm">
+                        <i class="fas fa-images mr-1"></i>PE2 Gallery
+                    </a>
+                    <a href="https://app.prompt-machine.com/pe2/builder.html" target="_blank" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-purple-50 transition text-sm">
+                        <i class="fas fa-plus-circle mr-1"></i>Create Your Tool
+                    </a>
+                </div>
+            </div>
+            <div class="text-center text-purple-200 text-xs mt-4">
+                © 2025 Prompt Machine PE2. All rights reserved.
+            </div>
+        </div>
+    </footer>
+
+    <!-- Tool JavaScript -->
+    <script src="tool.js"></script>
+</body>
+</html>

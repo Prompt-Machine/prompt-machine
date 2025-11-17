@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <!-- SEO Meta Tags - Dynamic content injected by JavaScript -->
+    <title id="page-title">AI-Generated Output - Prompt Machine</title>
+    <meta name="description" id="page-description" content="Discover amazing AI-generated content created with Prompt Machine. Explore creative outputs from our community of AI tool builders and creators.">
+    <meta name="keywords" content="AI generated content, AI tools, prompt machine, AI output, creative AI, AI content generator">
+    <meta name="author" content="Prompt Machine">
+
+    <!-- Canonical URL - will be updated dynamically -->
+    <link rel="canonical" id="canonical-url" href="https://app.prompt-machine.com/o/">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="article">
+    <meta property="og:url" id="og-url" content="https://app.prompt-machine.com/o/">
+    <meta property="og:title" id="og-title" content="AI-Generated Output - Prompt Machine">
+    <meta property="og:description" id="og-description" content="Discover amazing AI-generated content created with Prompt Machine">
+    <meta property="og:image" id="og-image" content="https://app.prompt-machine.com/images/og-default.jpg">
+    <meta property="og:site_name" content="Prompt Machine">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" id="twitter-url" content="https://app.prompt-machine.com/o/">
+    <meta name="twitter:title" id="twitter-title" content="AI-Generated Output - Prompt Machine">
+    <meta name="twitter:description" id="twitter-description" content="Discover amazing AI-generated content created with Prompt Machine">
+    <meta name="twitter:image" id="twitter-image" content="https://app.prompt-machine.com/images/og-default.jpg">
+    <meta name="twitter:site" content="@PromptMachine">
+    <meta name="twitter:creator" content="@PromptMachine">
+
+    <!-- Schema.org markup - will be updated dynamically -->
+    <script type="application/ld+json" id="schema-data">
+    {
+        "@context": "https://schema.org",
+        "@type": "CreativeWork",
+        "name": "AI-Generated Output",
+        "description": "Discover amazing AI-generated content created with Prompt Machine",
+        "url": "https://app.prompt-machine.com/o/",
+        "creator": {
+            "@type": "Organization",
+            "name": "Prompt Machine",
+            "url": "https://prompt-machine.com"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "Prompt Machine",
+            "url": "https://prompt-machine.com"
+        }
+    }
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .output-content {
+            line-height: 1.8;
+            font-size: 1.125rem;
+        }
+
+        .output-content p {
+            margin-bottom: 1rem;
+        }
+
+        /* Like animation */
+        @keyframes likeAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .like-animation {
+            animation: likeAnimation 0.3s ease-out;
+        }
+
+        /* Copy feedback */
+        .copy-feedback {
+            position: fixed;
+            bottom: 20px;
+            right: 20px;
+            background: rgba(16, 185, 129, 0.9);
+            color: white;
+            padding: 12px 20px;
+            border-radius: 8px;
+            font-weight: 600;
+            transform: translateY(100px);
+            opacity: 0;
+            transition: all 0.3s;
+            z-index: 1000;
+        }
+
+        .copy-feedback.show {
+            transform: translateY(0);
+            opacity: 1;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-sm sticky top-0 z-40">
+        <div class="container mx-auto px-4 py-4 flex items-center justify-between">
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-sparkles text-purple-600 text-xl"></i>
+                <span class="font-bold text-lg text-gray-800">Prompt Machine</span>
+            </a>
+
+            <div class="flex items-center space-x-3">
+                <a href="/gallery" class="px-4 py-2 text-gray-700 hover:bg-gray-100 rounded-lg transition-all">
+                    <i class="fas fa-th mr-2"></i>Gallery
+                </a>
+                <a href="/ai-prompt-engineer/" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-all font-semibold">
+                    Create Tool
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Loading State -->
+        <div id="loading-state" class="text-center py-20">
+            <div class="inline-block animate-spin rounded-full h-12 w-12 border-4 border-purple-600 border-t-transparent"></div>
+            <p class="mt-4 text-gray-600">Loading output...</p>
+        </div>
+
+        <!-- Error State -->
+        <div id="error-state" class="hidden bg-white rounded-lg shadow-md p-8 text-center">
+            <i class="fas fa-exclamation-circle text-red-500 text-5xl mb-4"></i>
+            <h2 class="text-2xl font-bold text-gray-800 mb-2">Output Not Found</h2>
+            <p class="text-gray-600 mb-6">This output doesn't exist or has been removed.</p>
+            <a href="/gallery" class="inline-block px-6 py-3 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-all font-semibold">
+                Browse Gallery
+            </a>
+        </div>
+
+        <!-- Output Content -->
+        <div id="output-container" class="hidden">
+            <!-- Tool Attribution Card -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between">
+                    <div class="flex items-center space-x-4">
+                        <div id="tool-icon" class="w-12 h-12 bg-purple-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-magic text-white text-xl"></i>
+                        </div>
+                        <div>
+                            <h2 id="tool-name" class="text-xl font-bold text-gray-800">Tool Name</h2>
+                            <p id="tool-description" class="text-sm text-gray-600"></p>
+                        </div>
+                    </div>
+                    <span id="time-ago" class="text-sm text-gray-500"></span>
+                </div>
+            </div>
+
+            <!-- Output Card -->
+            <div class="bg-white rounded-lg shadow-md p-8 mb-6">
+                <div id="output-text" class="output-content text-gray-800 whitespace-pre-wrap"></div>
+            </div>
+
+            <!-- Engagement & Actions -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between">
+                    <!-- Stats -->
+                    <div class="flex items-center space-x-6 text-gray-600">
+                        <span><i class="fas fa-heart mr-2 text-red-500"></i><span id="vote-count">0</span> likes</span>
+                        <span><i class="fas fa-share mr-2 text-blue-500"></i><span id="share-count">0</span> shares</span>
+                        <span><i class="fas fa-eye mr-2 text-gray-500"></i><span id="view-count">0</span> views</span>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex items-center space-x-2">
+                        <button id="btn-vote" class="p-3 hover:bg-gray-100 rounded-full transition-all" title="Like">
+                            <i class="far fa-heart text-2xl text-gray-600"></i>
+                        </button>
+                        <button id="btn-favorite" class="hidden p-3 hover:bg-gray-100 rounded-full transition-all" title="Save">
+                            <i class="far fa-bookmark text-2xl text-gray-600"></i>
+                        </button>
+                        <button id="btn-copy" class="p-3 hover:bg-gray-100 rounded-full transition-all" title="Copy">
+                            <i class="fas fa-copy text-2xl text-gray-600"></i>
+                        </button>
+                        <button id="btn-share" class="p-3 hover:bg-gray-100 rounded-full transition-all" title="Share">
+                            <i class="fas fa-share-alt text-2xl text-gray-600"></i>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Call to Action -->
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-md p-8 text-center text-white">
+                <h3 class="text-2xl font-bold mb-2">Create Your Own</h3>
+                <p class="mb-6 opacity-90">Generate amazing content with AI tools from Prompt Machine</p>
+                <a id="try-tool-btn" href="#" class="inline-block px-8 py-3 bg-white text-purple-600 hover:bg-gray-100 rounded-lg transition-all font-bold">
+                    <i class="fas fa-magic mr-2"></i>Try This Tool
+                </a>
+            </div>
+
+            <!-- Related Outputs -->
+            <div id="related-container" class="mt-8">
+                <h3 class="text-xl font-bold text-gray-800 mb-4">More from this tool</h3>
+                <div id="related-outputs" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <!-- Related outputs will be inserted here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Copy Feedback Toast -->
+    <div id="copy-feedback" class="copy-feedback">
+        <i class="fas fa-check-circle mr-2"></i>Copied to clipboard!
+    </div>
+
+    <!-- Share Modal -->
+    <div id="share-modal-container"></div>
+
+    <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/share-modal.js"></script>
+
+    <script>
+        // Get share token from URL
+        const pathParts = window.location.pathname.split('/');
+        const shareToken = pathParts[pathParts.length - 1];
+
+        let currentOutput = null;
+
+        // API Helper
+        async function apiCall(endpoint, options = {}) {
+            const url = `${getApiUrl()}${endpoint}`;
+            const response = await fetch(url, {
+                ...options,
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`API call failed: ${response.statusText}`);
+            }
+
+            return response.json();
+        }
+
+        // Load output data
+        async function loadOutput() {
+            try {
+                const data = await apiCall(`/api/output-gallery/output/${shareToken}?track_view=true`);
+
+                if (data.success && data.output) {
+                    currentOutput = data.output;
+                    displayOutput(data.output);
+                    updateMetaTags(data.output);
+                    loadRelatedOutputs(data.output.tool_slug);
+                } else {
+                    showError();
+                }
+            } catch (error) {
+                console.error('Failed to load output:', error);
+                showError();
+            }
+        }
+
+        // Display output
+        function displayOutput(output) {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('output-container').classList.remove('hidden');
+
+            // Tool info
+            document.getElementById('tool-name').textContent = output.tool_name;
+            document.getElementById('tool-description').textContent = output.tool_description || '';
+            if (output.tool_icon) {
+                document.querySelector('#tool-icon i').className = `${output.tool_icon} text-white text-xl`;
+            }
+
+            // Output text
+            document.getElementById('output-text').textContent = output.output;
+
+            // Time ago
+            const timeAgo = getTimeAgo(new Date(output.created_at));
+            document.getElementById('time-ago').textContent = timeAgo;
+
+            // Stats
+            document.getElementById('vote-count').textContent = output.vote_count || 0;
+            document.getElementById('share-count').textContent = output.share_count || 0;
+            document.getElementById('view-count').textContent = output.view_count || 0;
+
+            // Vote status
+            if (output.user_has_voted) {
+                const voteIcon = document.querySelector('#btn-vote i');
+                voteIcon.classList.remove('far');
+                voteIcon.classList.add('fas', 'text-red-500');
+            }
+
+            // CTA button
+            const tryToolBtn = document.getElementById('try-tool-btn');
+            tryToolBtn.href = `/gallery/${output.tool_slug}`;
+        }
+
+        // Update meta tags for SEO and social sharing
+        function updateMetaTags(output) {
+            // Truncate output preview for title (50-60 chars optimal for SEO)
+            const outputPreview = output.output.substring(0, 50).trim();
+            const title = `${outputPreview}... - ${output.tool_name} | Prompt Machine`;
+
+            // Meta description (150-160 chars optimal for SEO)
+            const description = output.output.substring(0, 155).trim() + '...';
+
+            // URLs
+            const url = window.location.href;
+            const canonicalUrl = `https://app.prompt-machine.com/o/${output.share_token}`;
+
+            // OG Image - use dynamic image if available, fallback to default
+            const imageUrl = `${window.location.origin}/api/output-gallery/og-image/${output.share_token}`;
+
+            // Update page title and meta description
+            document.getElementById('page-title').textContent = title;
+            document.title = title; // Also update document.title directly
+            document.getElementById('page-description').setAttribute('content', description);
+
+            // Update canonical URL
+            document.getElementById('canonical-url').setAttribute('href', canonicalUrl);
+
+            // Update Open Graph tags
+            document.getElementById('og-url').setAttribute('content', url);
+            document.getElementById('og-title').setAttribute('content', title);
+            document.getElementById('og-description').setAttribute('content', description);
+            document.getElementById('og-image').setAttribute('content', imageUrl);
+
+            // Update Twitter Card tags
+            document.getElementById('twitter-url').setAttribute('content', url);
+            document.getElementById('twitter-title').setAttribute('content', title);
+            document.getElementById('twitter-description').setAttribute('content', description);
+            document.getElementById('twitter-image').setAttribute('content', imageUrl);
+
+            // Update Schema.org JSON-LD
+            const schemaData = {
+                "@context": "https://schema.org",
+                "@type": "CreativeWork",
+                "name": title,
+                "headline": `${output.tool_name} Output`,
+                "description": description,
+                "text": output.output,
+                "url": canonicalUrl,
+                "dateCreated": output.created_at,
+                "datePublished": output.created_at,
+                "inLanguage": "en-US",
+                "creator": {
+                    "@type": "Organization",
+                    "name": "Prompt Machine",
+                    "url": "https://prompt-machine.com"
+                },
+                "publisher": {
+                    "@type": "Organization",
+                    "name": "Prompt Machine",
+                    "url": "https://prompt-machine.com"
+                },
+                "isPartOf": {
+                    "@type": "WebSite",
+                    "name": "Prompt Machine",
+                    "url": "https://app.prompt-machine.com"
+                },
+                "tool": {
+                    "@type": "SoftwareApplication",
+                    "name": output.tool_name,
+                    "description": output.tool_description || "AI tool created with Prompt Machine",
+                    "applicationCategory": "AI Tool",
+                    "operatingSystem": "Web"
+                },
+                "interactionStatistic": [
+                    {
+                        "@type": "InteractionCounter",
+                        "interactionType": "https://schema.org/LikeAction",
+                        "userInteractionCount": output.vote_count || 0
+                    },
+                    {
+                        "@type": "InteractionCounter",
+                        "interactionType": "https://schema.org/ShareAction",
+                        "userInteractionCount": output.share_count || 0
+                    },
+                    {
+                        "@type": "InteractionCounter",
+                        "interactionType": "https://schema.org/ViewAction",
+                        "userInteractionCount": output.view_count || 0
+                    }
+                ]
+            };
+            document.getElementById('schema-data').textContent = JSON.stringify(schemaData, null, 2);
+        }
+
+        // Load related outputs
+        async function loadRelatedOutputs(toolSlug) {
+            try {
+                const data = await apiCall(`/api/output-gallery/tool/${toolSlug}?limit=4`);
+
+                if (data.success && data.outputs.length > 0) {
+                    const relatedHtml = data.outputs
+                        .filter(o => o.share_token !== shareToken) // Exclude current output
+                        .slice(0, 3)
+                        .map(o => `
+                            <a href="/o/${o.share_token}" class="block bg-white rounded-lg shadow-md p-4 hover:shadow-lg transition-all">
+                                <p class="text-gray-800 line-clamp-3">${escapeHtml(o.output.substring(0, 150))}...</p>
+                                <div class="flex items-center justify-between mt-3 text-sm text-gray-500">
+                                    <span>${getTimeAgo(new Date(o.created_at))}</span>
+                                    <span><i class="fas fa-heart mr-1"></i>${o.vote_count || 0}</span>
+                                </div>
+                            </a>
+                        `).join('');
+
+                    document.getElementById('related-outputs').innerHTML = relatedHtml;
+                }
+            } catch (error) {
+                console.error('Failed to load related outputs:', error);
+            }
+        }
+
+        // Show error state
+        function showError() {
+            document.getElementById('loading-state').classList.add('hidden');
+            document.getElementById('error-state').classList.remove('hidden');
+        }
+
+        // Event handlers
+        document.getElementById('btn-vote').addEventListener('click', async () => {
+            if (!currentOutput) return;
+
+            try {
+                const data = await apiCall(`/api/output-gallery/vote/${currentOutput.id}`, {
+                    method: 'POST'
+                });
+
+                if (data.success) {
+                    const icon = document.querySelector('#btn-vote i');
+                    const btn = document.getElementById('btn-vote');
+
+                    if (data.voted) {
+                        icon.classList.remove('far');
+                        icon.classList.add('fas', 'text-red-500');
+                        btn.classList.add('like-animation');
+                    } else {
+                        icon.classList.remove('fas', 'text-red-500');
+                        icon.classList.add('far');
+                    }
+
+                    document.getElementById('vote-count').textContent = data.voteCount;
+
+                    setTimeout(() => btn.classList.remove('like-animation'), 300);
+                }
+            } catch (error) {
+                console.error('Vote failed:', error);
+            }
+        });
+
+        document.getElementById('btn-copy').addEventListener('click', () => {
+            if (!currentOutput) return;
+
+            navigator.clipboard.writeText(currentOutput.output);
+
+            // Show feedback
+            const feedback = document.getElementById('copy-feedback');
+            feedback.classList.add('show');
+            setTimeout(() => feedback.classList.remove('show'), 2000);
+        });
+
+        document.getElementById('btn-share').addEventListener('click', async () => {
+            if (!currentOutput) return;
+
+            // Track share
+            try {
+                await apiCall(`/api/output-gallery/share/${currentOutput.id}`, {
+                    method: 'POST',
+                    body: JSON.stringify({ platform: 'button_click' })
+                });
+            } catch (error) {
+                // Ignore tracking errors
+            }
+
+            // Open share modal
+            const shareUrl = window.location.href;
+            const shareText = `Check out this amazing output from ${currentOutput.tool_name}: "${currentOutput.output.substring(0, 100)}..."`;
+
+            if (window.ShareModal) {
+                window.ShareModal.open(shareUrl, shareText);
+            } else if (navigator.share) {
+                // Native share API fallback
+                navigator.share({
+                    title: currentOutput.tool_name,
+                    text: shareText,
+                    url: shareUrl
+                });
+            } else {
+                // Copy to clipboard fallback
+                navigator.clipboard.writeText(shareUrl);
+                alert('Link copied to clipboard!');
+            }
+        });
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return Math.floor(seconds / 60) + ' minutes ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + ' hours ago';
+            if (seconds < 604800) return Math.floor(seconds / 86400) + ' days ago';
+            return Math.floor(seconds / 604800) + ' weeks ago';
+        }
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadOutput);
+    </script>
+</body>
+</html>

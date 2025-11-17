@@ -1,0 +1,638 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Batch Processing - Prompt Machine</title>
+    <meta name="description" content="Process hundreds of inputs through your AI tools in parallel">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-layer-group text-purple-600 mr-2"></i>
+                        Batch Processing
+                    </h1>
+                    <p class="text-gray-600">Process multiple inputs through your AI tools in parallel</p>
+                </div>
+                <button id="createBatchBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    New Batch Job
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Batches</p>
+                        <p id="totalBatches" class="text-2xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-lg">
+                        <i class="fas fa-layer-group text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Processing</p>
+                        <p id="processingBatches" class="text-2xl font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <i class="fas fa-spinner text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Items Processed</p>
+                        <p id="totalItems" class="text-2xl font-bold text-green-600">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Success Rate</p>
+                        <p id="successRate" class="text-2xl font-bold text-emerald-600">100%</p>
+                    </div>
+                    <div class="bg-emerald-100 p-3 rounded-lg">
+                        <i class="fas fa-chart-line text-emerald-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Batch Jobs List -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Your Batch Jobs</h2>
+                <div class="flex space-x-2">
+                    <button onclick="filterBatches('all')" class="filter-btn active px-4 py-2 rounded-lg text-sm font-medium">All</button>
+                    <button onclick="filterBatches('processing')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium">Processing</button>
+                    <button onclick="filterBatches('completed')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium">Completed</button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-600">Loading batch jobs...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i class="fas fa-layer-group text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No Batch Jobs Yet</h3>
+                <p class="text-gray-600 mb-6">Create your first batch job to process multiple inputs at once</p>
+                <button onclick="document.getElementById('createBatchBtn').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    New Batch Job
+                </button>
+            </div>
+
+            <!-- Batches Grid -->
+            <div id="batchesGrid" class="hidden space-y-4">
+                <!-- Batches will be inserted here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Batch Modal -->
+    <div id="createBatchModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-800">Create Batch Job</h3>
+                    <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="createBatchForm" class="p-6 space-y-6">
+                <!-- Batch Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Batch Name *</label>
+                    <input type="text" id="batchName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Customer Feedback Analysis">
+                </div>
+
+                <!-- Select Tool -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Tool *</label>
+                    <select id="projectId" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Loading tools...</option>
+                    </select>
+                </div>
+
+                <!-- Input Method -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Input Method *</label>
+                    <div class="grid grid-cols-2 gap-4">
+                        <button type="button" onclick="selectInputMethod('csv')" class="input-method-btn px-4 py-3 border-2 border-gray-300 rounded-lg hover:border-purple-500 text-left transition-colors">
+                            <i class="fas fa-file-csv text-green-600 text-2xl mb-2"></i>
+                            <div class="font-medium text-gray-900">CSV Upload</div>
+                            <div class="text-sm text-gray-500">Upload a CSV file</div>
+                        </button>
+                        <button type="button" onclick="selectInputMethod('json')" class="input-method-btn px-4 py-3 border-2 border-gray-300 rounded-lg hover:border-purple-500 text-left transition-colors">
+                            <i class="fas fa-code text-blue-600 text-2xl mb-2"></i>
+                            <div class="font-medium text-gray-900">JSON Array</div>
+                            <div class="text-sm text-gray-500">Paste JSON data</div>
+                        </button>
+                    </div>
+                </div>
+
+                <!-- CSV Upload -->
+                <div id="csvUploadSection" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Upload CSV File</label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center">
+                        <i class="fas fa-cloud-upload-alt text-4xl text-gray-400 mb-3"></i>
+                        <input type="file" id="csvFile" accept=".csv" class="hidden" onchange="handleCSVUpload(event)">
+                        <button type="button" onclick="document.getElementById('csvFile').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-2 rounded-lg transition-colors">
+                            Choose CSV File
+                        </button>
+                        <p class="text-sm text-gray-500 mt-2">CSV should have headers matching your tool's input fields</p>
+                    </div>
+                    <div id="csvPreview" class="hidden mt-4 p-4 bg-gray-50 rounded-lg">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="text-sm font-medium text-gray-700">Preview:</span>
+                            <span id="csvRowCount" class="text-sm text-gray-600"></span>
+                        </div>
+                        <pre id="csvPreviewContent" class="text-xs text-gray-600 overflow-x-auto"></pre>
+                    </div>
+                </div>
+
+                <!-- JSON Input -->
+                <div id="jsonInputSection" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">JSON Array of Inputs</label>
+                    <textarea id="jsonInput" rows="10" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm" placeholder='[
+  {"field1": "value1", "field2": "value2"},
+  {"field1": "value3", "field2": "value4"}
+]'></textarea>
+                    <p class="text-sm text-gray-500 mt-1">Each object should have keys matching your tool's input fields</p>
+                </div>
+
+                <!-- Concurrency -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Concurrency: <span id="concurrencyValue">5</span> parallel executions
+                    </label>
+                    <input type="range" id="concurrency" min="1" max="20" value="5" class="w-full" oninput="updateConcurrencyLabel()">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>Slower (1)</span>
+                        <span>Balanced (5)</span>
+                        <span>Faster (20)</span>
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                    <button type="button" onclick="closeCreateModal()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                        <i class="fas fa-play mr-2"></i>
+                        Start Batch
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let batches = [];
+        let tools = [];
+        let currentFilter = 'all';
+        let selectedInputMethod = null;
+        let parsedItems = [];
+
+        // Initialize page
+        async function init() {
+            setupBreadcrumb([
+                { label: 'Dashboard', url: '/dashboard.html' },
+                { label: 'Batch Processing', url: '/batch-processing.html' }
+            ]);
+
+            await Promise.all([
+                loadBatches(),
+                loadTools()
+            ]);
+
+            // Auto-refresh processing batches
+            setInterval(() => {
+                const hasProcessing = batches.some(b => b.status === 'processing');
+                if (hasProcessing) {
+                    loadBatches();
+                }
+            }, 5000);
+        }
+
+        // Load batches
+        async function loadBatches() {
+            try {
+                const response = await fetch(getApiUrl('/batch'), {
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    batches = data.data;
+                    renderBatches();
+                    updateStats();
+                }
+            } catch (error) {
+                console.error('Error loading batches:', error);
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        }
+
+        // Load tools
+        async function loadTools() {
+            try {
+                const response = await fetch(getApiUrl('/tools'), {
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    tools = data.data;
+                    const select = document.getElementById('projectId');
+                    select.innerHTML = '<option value="">Select a tool...</option>' +
+                        tools.map(tool => `<option value="${tool.id}">${escapeHtml(tool.name)}</option>`).join('');
+                }
+            } catch (error) {
+                console.error('Error loading tools:', error);
+            }
+        }
+
+        // Render batches
+        function renderBatches() {
+            const grid = document.getElementById('batchesGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            const filteredBatches = batches.filter(batch => {
+                if (currentFilter === 'all') return true;
+                return batch.status === currentFilter;
+            });
+
+            if (filteredBatches.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filteredBatches.map(batch => {
+                const progress = batch.total_items > 0 ? (batch.processed_items / batch.total_items) * 100 : 0;
+                const statusColors = {
+                    pending: 'bg-gray-100 text-gray-800',
+                    processing: 'bg-blue-100 text-blue-800',
+                    completed: 'bg-green-100 text-green-800',
+                    failed: 'bg-red-100 text-red-800',
+                    paused: 'bg-yellow-100 text-yellow-800',
+                    cancelled: 'bg-gray-100 text-gray-600'
+                };
+
+                return `
+                    <div class="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">${escapeHtml(batch.name)}</h3>
+                                <p class="text-sm text-gray-600">${batch.total_items} items</p>
+                            </div>
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusColors[batch.status]}">
+                                ${batch.status.toUpperCase()}
+                            </span>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mb-4">
+                            <div class="flex justify-between text-sm text-gray-600 mb-1">
+                                <span>${batch.processed_items || 0} / ${batch.total_items}</span>
+                                <span>${progress.toFixed(1)}%</span>
+                            </div>
+                            <div class="w-full bg-gray-200 rounded-full h-2">
+                                <div class="bg-purple-600 h-2 rounded-full transition-all" style="width: ${progress}%"></div>
+                            </div>
+                        </div>
+
+                        <!-- Stats -->
+                        <div class="grid grid-cols-3 gap-4 mb-4 text-center">
+                            <div>
+                                <div class="text-2xl font-bold text-green-600">${batch.successful_items || 0}</div>
+                                <div class="text-xs text-gray-500">Success</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-red-600">${batch.failed_items || 0}</div>
+                                <div class="text-xs text-gray-500">Failed</div>
+                            </div>
+                            <div>
+                                <div class="text-2xl font-bold text-gray-600">${batch.concurrency || 5}</div>
+                                <div class="text-xs text-gray-500">Concurrency</div>
+                            </div>
+                        </div>
+
+                        <!-- Actions -->
+                        <div class="flex space-x-2 pt-4 border-t border-gray-200">
+                            <button onclick="viewBatchDetails('${batch.id}')" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium">
+                                <i class="fas fa-eye mr-2"></i>
+                                View Details
+                            </button>
+                            ${batch.status === 'processing' ? `
+                                <button onclick="pauseBatch('${batch.id}')" class="px-4 py-2 border border-yellow-600 text-yellow-600 rounded-lg hover:bg-yellow-50 text-sm font-medium" title="Pause">
+                                    <i class="fas fa-pause"></i>
+                                </button>
+                            ` : ''}
+                            ${batch.status === 'paused' ? `
+                                <button onclick="resumeBatch('${batch.id}')" class="px-4 py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50 text-sm font-medium" title="Resume">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            ` : ''}
+                            ${batch.status === 'completed' ? `
+                                <button onclick="exportBatch('${batch.id}')" class="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 text-sm font-medium" title="Export">
+                                    <i class="fas fa-download"></i>
+                                </button>
+                            ` : ''}
+                            ${batch.status !== 'processing' && batch.status !== 'completed' ? `
+                                <button onclick="deleteBatch('${batch.id}')" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 text-sm font-medium" title="Delete">
+                                    <i class="fas fa-trash"></i>
+                                </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            const processingCount = batches.filter(b => b.status === 'processing').length;
+            const totalItems = batches.reduce((sum, b) => sum + (b.processed_items || 0), 0);
+            const totalSuccess = batches.reduce((sum, b) => sum + (b.successful_items || 0), 0);
+            const totalProcessed = batches.reduce((sum, b) => sum + (b.processed_items || 0), 0);
+            const successRate = totalProcessed > 0 ? (totalSuccess / totalProcessed) * 100 : 100;
+
+            document.getElementById('totalBatches').textContent = batches.length;
+            document.getElementById('processingBatches').textContent = processingCount;
+            document.getElementById('totalItems').textContent = totalItems;
+            document.getElementById('successRate').textContent = successRate.toFixed(1) + '%';
+        }
+
+        // Filter batches
+        function filterBatches(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-purple-100', 'text-purple-700');
+                btn.classList.add('text-gray-600');
+            });
+            event.target.classList.add('active', 'bg-purple-100', 'text-purple-700');
+            event.target.classList.remove('text-gray-600');
+            renderBatches();
+        }
+
+        // Create batch
+        document.getElementById('createBatchBtn').addEventListener('click', () => {
+            document.getElementById('createBatchModal').classList.remove('hidden');
+        });
+
+        function selectInputMethod(method) {
+            selectedInputMethod = method;
+            document.querySelectorAll('.input-method-btn').forEach(btn => {
+                btn.classList.remove('border-purple-500', 'bg-purple-50');
+            });
+            event.target.closest('.input-method-btn').classList.add('border-purple-500', 'bg-purple-50');
+
+            document.getElementById('csvUploadSection').classList.toggle('hidden', method !== 'csv');
+            document.getElementById('jsonInputSection').classList.toggle('hidden', method !== 'json');
+        }
+
+        function handleCSVUpload(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                const csv = e.target.result;
+                const lines = csv.split('\n').filter(line => line.trim());
+                const headers = lines[0].split(',').map(h => h.trim());
+
+                parsedItems = lines.slice(1).map(line => {
+                    const values = line.split(',').map(v => v.trim());
+                    const item = {};
+                    headers.forEach((header, i) => {
+                        item[header] = values[i] || '';
+                    });
+                    return item;
+                });
+
+                document.getElementById('csvPreview').classList.remove('hidden');
+                document.getElementById('csvRowCount').textContent = `${parsedItems.length} rows`;
+                document.getElementById('csvPreviewContent').textContent = JSON.stringify(parsedItems.slice(0, 3), null, 2) + '\n...';
+            };
+            reader.readAsText(file);
+        }
+
+        function updateConcurrencyLabel() {
+            const value = document.getElementById('concurrency').value;
+            document.getElementById('concurrencyValue').textContent = value;
+        }
+
+        document.getElementById('createBatchForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('batchName').value;
+            const projectId = document.getElementById('projectId').value;
+            const concurrency = parseInt(document.getElementById('concurrency').value);
+
+            let items = [];
+            if (selectedInputMethod === 'csv') {
+                items = parsedItems;
+            } else if (selectedInputMethod === 'json') {
+                try {
+                    items = JSON.parse(document.getElementById('jsonInput').value);
+                } catch (error) {
+                    return showError('Invalid JSON format');
+                }
+            }
+
+            if (!items || items.length === 0) {
+                return showError('Please provide input data');
+            }
+
+            try {
+                const response = await fetch(getApiUrl('/batch'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        name,
+                        projectId,
+                        items,
+                        concurrency
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const batchId = data.data.id;
+
+                    // Start the batch
+                    const startResponse = await fetch(getApiUrl(`/batch/${batchId}/start`), {
+                        method: 'POST',
+                        credentials: 'include'
+                    });
+
+                    const startData = await startResponse.json();
+
+                    if (startData.success) {
+                        showSuccess('Batch job created and started!');
+                        closeCreateModal();
+                        await loadBatches();
+                    } else {
+                        showError('Batch created but failed to start');
+                    }
+                } else {
+                    showError(data.message || 'Failed to create batch');
+                }
+            } catch (error) {
+                console.error('Error creating batch:', error);
+                showError('Network error creating batch');
+            }
+        });
+
+        function closeCreateModal() {
+            document.getElementById('createBatchModal').classList.add('hidden');
+            document.getElementById('createBatchForm').reset();
+            selectedInputMethod = null;
+            parsedItems = [];
+            document.getElementById('csvPreview').classList.add('hidden');
+            document.querySelectorAll('.input-method-btn').forEach(btn => {
+                btn.classList.remove('border-purple-500', 'bg-purple-50');
+            });
+        }
+
+        async function pauseBatch(batchId) {
+            try {
+                const response = await fetch(getApiUrl(`/batch/${batchId}/pause`), {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showSuccess('Batch paused');
+                    await loadBatches();
+                }
+            } catch (error) {
+                showError('Failed to pause batch');
+            }
+        }
+
+        async function resumeBatch(batchId) {
+            try {
+                const response = await fetch(getApiUrl(`/batch/${batchId}/resume`), {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showSuccess('Batch resumed');
+                    await loadBatches();
+                }
+            } catch (error) {
+                showError('Failed to resume batch');
+            }
+        }
+
+        async function deleteBatch(batchId) {
+            if (!confirm('Are you sure you want to delete this batch?')) return;
+
+            try {
+                const response = await fetch(getApiUrl(`/batch/${batchId}`), {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showSuccess('Batch deleted');
+                    await loadBatches();
+                }
+            } catch (error) {
+                showError('Failed to delete batch');
+            }
+        }
+
+        async function exportBatch(batchId) {
+            window.location.href = getApiUrl(`/batch/${batchId}/export?format=json`);
+        }
+
+        function viewBatchDetails(batchId) {
+            window.location.href = `/batch-details.html?batchId=${batchId}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+
+        function showSuccess(message) {
+            alert(message);
+        }
+
+        // Initialize
+        init();
+    </script>
+
+    <style>
+        .filter-btn.active {
+            background-color: rgb(243 232 255);
+            color: rgb(126 34 206);
+        }
+    </style>
+</body>
+</html>

@@ -1,0 +1,923 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Monetization Management - Admin - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="admin-monetization">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Tab Navigation -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="-mb-px flex space-x-8 px-6" aria-label="Tabs">
+                    <button onclick="switchTab('packages')" id="tab-packages" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        <i class="fas fa-box mr-2"></i>
+                        Packages
+                    </button>
+                    <button onclick="switchTab('modules')" id="tab-modules" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        <i class="fas fa-puzzle-piece mr-2"></i>
+                        Modules
+                    </button>
+                    <button onclick="switchTab('features')" id="tab-features" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        <i class="fas fa-sliders-h mr-2"></i>
+                        Features
+                    </button>
+                    <button onclick="switchTab('plans')" id="tab-plans" class="border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm">
+                        <i class="fas fa-credit-card mr-2"></i>
+                        Subscription Plans
+                    </button>
+                </nav>
+            </div>
+        </div>
+
+        <!-- Packages Tab -->
+        <div id="content-packages" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-box text-purple-600 mr-2"></i>
+                        Monetization Packages
+                    </h2>
+                    <button onclick="openPackageModal()" class="bg-purple-600 hover:bg-purple-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                        <i class="fas fa-plus mr-2"></i>
+                        Create Package
+                    </button>
+                </div>
+
+                <!-- Packages Grid -->
+                <div id="packages-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Loading skeleton -->
+                    <div class="animate-pulse">
+                        <div class="bg-gray-200 h-64 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Modules Tab -->
+        <div id="content-modules" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-puzzle-piece text-purple-600 mr-2"></i>
+                        Platform Modules
+                    </h2>
+                </div>
+
+                <!-- Modules List -->
+                <div id="modules-list" class="space-y-4">
+                    <!-- Loading skeleton -->
+                    <div class="animate-pulse space-y-4">
+                        <div class="bg-gray-200 h-24 rounded-lg"></div>
+                        <div class="bg-gray-200 h-24 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features Tab -->
+        <div id="content-features" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-sliders-h text-purple-600 mr-2"></i>
+                        Module Features
+                    </h2>
+                </div>
+
+                <!-- Module Selector -->
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Module</label>
+                    <select id="features-module-select" onchange="loadModuleFeatures(this.value)" class="w-full md:w-1/2 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">Choose a module...</option>
+                    </select>
+                </div>
+
+                <!-- Features List -->
+                <div id="features-list" class="space-y-4">
+                    <p class="text-gray-500 text-center py-8">Select a module to view its features</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Subscription Plans Tab -->
+        <div id="content-plans" class="tab-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-credit-card text-purple-600 mr-2"></i>
+                        Traditional Subscription Plans
+                    </h2>
+                </div>
+
+                <!-- Plans Grid -->
+                <div id="plans-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                    <!-- Loading skeleton -->
+                    <div class="animate-pulse">
+                        <div class="bg-gray-200 h-64 rounded-lg"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Package Modal -->
+    <div id="package-modal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-8 max-w-3xl w-full mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex justify-between items-center mb-6">
+                <h3 class="text-2xl font-bold text-gray-800" id="package-modal-title">Create Package</h3>
+                <button onclick="closePackageModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <form id="package-form" onsubmit="savePackage(event)">
+                <input type="hidden" id="package-id" name="package_id">
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Package Name*</label>
+                        <input type="text" id="package-name" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Slug*</label>
+                        <input type="text" id="package-slug" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Monthly Price ($)</label>
+                        <input type="number" id="package-price-monthly" step="0.01" min="0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Yearly Price ($)</label>
+                        <input type="number" id="package-price-yearly" step="0.01" min="0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Trial Days</label>
+                        <input type="number" id="package-trial-days" min="0" value="0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Sort Order</label>
+                        <input type="number" id="package-sort-order" min="0" value="0" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                    <textarea id="package-description" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"></textarea>
+                </div>
+
+                <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
+                    <label class="flex items-center">
+                        <input type="checkbox" id="package-is-active" class="mr-2">
+                        <span class="text-sm">Active</span>
+                    </label>
+
+                    <label class="flex items-center">
+                        <input type="checkbox" id="package-is-default" class="mr-2">
+                        <span class="text-sm">Default</span>
+                    </label>
+
+                    <label class="flex items-center">
+                        <input type="checkbox" id="package-is-customizable" class="mr-2">
+                        <span class="text-sm">Customizable</span>
+                    </label>
+
+                    <label class="flex items-center">
+                        <input type="checkbox" id="package-allow-modules" class="mr-2">
+                        <span class="text-sm">Module Selection</span>
+                    </label>
+                </div>
+
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Included Modules & Features</label>
+                    <div id="package-modules-list" class="border border-gray-300 rounded-lg p-4 max-h-96 overflow-y-auto space-y-3">
+                        <!-- Modules will be loaded here -->
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-4">
+                    <button type="button" onclick="closePackageModal()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors duration-200">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors duration-200">
+                        <i class="fas fa-save mr-2"></i>
+                        Save Package
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg hidden transition-all duration-300 z-50">
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- Load Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+    <script>
+        let currentTab = 'packages';
+        let allModules = [];
+        let allPackages = [];
+
+        // Wait for DOM to load
+        window.addEventListener('DOMContentLoaded', async function() {
+            // Check permissions using permission-based routing
+            const hasAccess = await checkPageAccess(['packages:manage', 'packages:view', 'admin:access']);
+            if (!hasAccess) {
+                return; // checkPageAccess will handle redirect
+            }
+
+            // Initialize the page
+            await loadPackages();
+            await loadModules();
+
+            // Show packages tab by default
+            switchTab('packages');
+        });
+
+        // Tab switching
+        function switchTab(tab) {
+            currentTab = tab;
+
+            // Hide all tab contents
+            document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
+
+            // Remove active styling from all tabs
+            document.querySelectorAll('nav button').forEach(btn => {
+                btn.classList.remove('border-purple-600', 'text-purple-600');
+                btn.classList.add('border-transparent', 'text-gray-500');
+            });
+
+            // Show selected tab content
+            const content = document.getElementById(`content-${tab}`);
+            if (content) content.classList.remove('hidden');
+
+            // Add active styling to selected tab
+            const tabBtn = document.getElementById(`tab-${tab}`);
+            if (tabBtn) {
+                tabBtn.classList.remove('border-transparent', 'text-gray-500');
+                tabBtn.classList.add('border-purple-600', 'text-purple-600');
+            }
+
+            // Load data for tab if needed
+            if (tab === 'packages' && allPackages.length === 0) {
+                loadPackages();
+            } else if (tab === 'modules' && allModules.length === 0) {
+                loadModules();
+            } else if (tab === 'plans') {
+                loadSubscriptionPlans();
+            }
+        }
+
+        // Load packages
+        async function loadPackages() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/packages?include_features=true'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load packages');
+
+                const data = await response.json();
+                allPackages = data.packages || [];
+                renderPackages();
+
+            } catch (error) {
+                console.error('Error loading packages:', error);
+                showToast('Failed to load packages', 'error');
+            }
+        }
+
+        // Render packages grid
+        function renderPackages() {
+            const grid = document.getElementById('packages-grid');
+            if (!grid) return;
+
+            if (allPackages.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-box text-gray-300 text-6xl mb-4"></i>
+                        <p class="text-gray-500 text-lg">No packages created yet</p>
+                        <button onclick="openPackageModal()" class="mt-4 text-purple-600 hover:text-purple-700">
+                            <i class="fas fa-plus mr-2"></i>Create your first package
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = allPackages.map(pkg => `
+                <div class="bg-white border-2 ${pkg.is_default ? 'border-purple-600' : 'border-gray-200'} rounded-lg p-6 hover:shadow-lg transition-shadow duration-200">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-xl font-bold text-gray-800">${pkg.name}</h3>
+                        ${pkg.is_default ? '<span class="bg-purple-100 text-purple-800 text-xs px-2 py-1 rounded">Default</span>' : ''}
+                    </div>
+
+                    <p class="text-gray-600 text-sm mb-4">${pkg.description || 'No description'}</p>
+
+                    <div class="space-y-2 mb-4">
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Monthly:</span>
+                            <span class="font-semibold">${pkg.price_monthly ? '$' + pkg.price_monthly : 'N/A'}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Yearly:</span>
+                            <span class="font-semibold">${pkg.price_yearly ? '$' + pkg.price_yearly : 'N/A'}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Modules:</span>
+                            <span class="font-semibold">${pkg.module_count || 0}</span>
+                        </div>
+                        <div class="flex justify-between text-sm">
+                            <span class="text-gray-600">Features:</span>
+                            <span class="font-semibold">${pkg.feature_count || 0}</span>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center justify-between pt-4 border-t border-gray-200">
+                        <span class="text-sm ${pkg.is_active ? 'text-green-600' : 'text-red-600'}">
+                            <i class="fas fa-circle text-xs mr-1"></i>
+                            ${pkg.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                        <div class="space-x-2">
+                            <button onclick='editPackage(${JSON.stringify(pkg).replace(/'/g, "\\'")})'  class="text-purple-600 hover:text-purple-700">
+                                <i class="fas fa-edit"></i>
+                            </button>
+                            <button onclick="deletePackage('${pkg.id}', '${pkg.name}')" class="text-red-600 hover:text-red-700">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Load modules
+        async function loadModules() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/modules'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load modules');
+
+                const data = await response.json();
+                allModules = data.modules || [];
+                renderModules();
+                populateModuleSelects();
+
+            } catch (error) {
+                console.error('Error loading modules:', error);
+                showToast('Failed to load modules', 'error');
+            }
+        }
+
+        // Render modules list
+        function renderModules() {
+            const list = document.getElementById('modules-list');
+            if (!list) return;
+
+            list.innerHTML = allModules.map(module => `
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200">
+                    <div class="flex justify-between items-start">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-2">
+                                <i class="${module.icon || 'fas fa-puzzle-piece'} text-purple-600 mr-3"></i>
+                                <h4 class="text-lg font-semibold text-gray-800">${module.name}</h4>
+                                ${module.is_core ? '<span class="ml-2 bg-indigo-100 text-indigo-800 text-xs px-2 py-1 rounded">Core</span>' : ''}
+                                ${!module.is_active ? '<span class="ml-2 bg-red-100 text-red-800 text-xs px-2 py-1 rounded">Inactive</span>' : ''}
+                            </div>
+                            <p class="text-gray-600 text-sm mb-2">${module.description || 'No description'}</p>
+                            <div class="flex space-x-4 text-sm text-gray-500">
+                                <span><i class="fas fa-code-branch mr-1"></i>${module.version || 'N/A'}</span>
+                                <span><i class="fas fa-sliders-h mr-1"></i>${module.feature_count || 0} features</span>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            ${module.price_monthly ? `<div class="text-sm text-gray-600">$${module.price_monthly}/mo</div>` : ''}
+                            ${module.price_yearly ? `<div class="text-sm text-gray-600">$${module.price_yearly}/yr</div>` : ''}
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Store module features
+        let moduleFeatures = {};
+
+        // Populate module selects (for package modal and features tab)
+        function populateModuleSelects() {
+            // Features tab select
+            const featuresSelect = document.getElementById('features-module-select');
+            if (featuresSelect) {
+                featuresSelect.innerHTML = '<option value="">Choose a module...</option>' +
+                    allModules.map(m => `<option value="${m.id}">${m.name}</option>`).join('');
+            }
+
+            // Package modal modules list with expandable features
+            const modalList = document.getElementById('package-modules-list');
+            if (modalList) {
+                modalList.innerHTML = allModules.map(m => `
+                    <div class="module-item border-b border-gray-200 pb-3 last:border-0" data-module-id="${m.id}">
+                        <div class="flex items-start">
+                            <input type="checkbox"
+                                   name="package-module"
+                                   value="${m.id}"
+                                   id="module-${m.id}"
+                                   onchange="toggleModuleFeatures('${m.id}', this.checked)"
+                                   class="mt-1 mr-3">
+                            <label for="module-${m.id}" class="flex-1 cursor-pointer">
+                                <div class="font-medium text-gray-900">${m.name}</div>
+                                <div class="text-sm text-gray-500">${m.description || ''}</div>
+                            </label>
+                        </div>
+                        <div id="features-${m.id}" class="hidden ml-7 mt-3 p-4 bg-gray-50 rounded-lg">
+                            <div class="text-sm text-gray-600 mb-2">Loading features...</div>
+                        </div>
+                    </div>
+                `).join('');
+            }
+        }
+
+        // Toggle module features display
+        async function toggleModuleFeatures(moduleId, isChecked) {
+            const featuresContainer = document.getElementById(`features-${moduleId}`);
+
+            if (isChecked) {
+                featuresContainer.classList.remove('hidden');
+
+                // Load features if not already loaded
+                if (!moduleFeatures[moduleId]) {
+                    await loadModuleFeaturesForPackage(moduleId);
+                } else {
+                    renderModuleFeatures(moduleId);
+                }
+            } else {
+                featuresContainer.classList.add('hidden');
+            }
+        }
+
+        // Load features for a module
+        async function loadModuleFeaturesForPackage(moduleId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/modules/${moduleId}/features`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load features');
+
+                const data = await response.json();
+                moduleFeatures[moduleId] = data.features || [];
+                renderModuleFeatures(moduleId);
+
+            } catch (error) {
+                console.error('Error loading module features:', error);
+                document.getElementById(`features-${moduleId}`).innerHTML =
+                    '<div class="text-sm text-red-600">Failed to load features</div>';
+            }
+        }
+
+        // Render features for a module
+        function renderModuleFeatures(moduleId) {
+            const features = moduleFeatures[moduleId] || [];
+            const container = document.getElementById(`features-${moduleId}`);
+
+            if (features.length === 0) {
+                container.innerHTML = '<div class="text-sm text-gray-500">No features available</div>';
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="text-sm font-semibold text-gray-700 mb-3">Configure Features:</div>
+                <div class="space-y-3">
+                    ${features.map(f => renderFeatureInput(f, moduleId)).join('')}
+                </div>
+            `;
+        }
+
+        // Render appropriate input for feature type
+        function renderFeatureInput(feature, moduleId) {
+            const inputId = `feature-${moduleId}-${feature.slug}`;
+            const settings = feature.settings || {};
+            const isPremium = settings.is_premium ? '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-2">Premium</span>' : '';
+
+            // Determine input type based on feature settings
+            let input = '';
+
+            // Check if it's a boolean feature
+            if (typeof settings.default === 'boolean' || feature.feature_type === 'boolean') {
+                const defaultValue = settings.default || false;
+                input = `
+                    <label class="flex items-center">
+                        <input type="checkbox"
+                               id="${inputId}"
+                               name="${inputId}"
+                               ${defaultValue ? 'checked' : ''}
+                               class="mr-2">
+                        <span class="flex-1">${feature.name}${isPremium}</span>
+                    </label>
+                `;
+            }
+            // Check if it's a numeric feature (like limits)
+            else if (typeof settings.default === 'number' ||
+                     settings.free !== undefined ||
+                     settings.pro !== undefined ||
+                     feature.slug.includes('limit') ||
+                     feature.feature_type === 'numeric') {
+                const defaultValue = settings.default || settings.free || 0;
+                input = `
+                    <div>
+                        <label for="${inputId}" class="block text-sm font-medium text-gray-700 mb-1">
+                            ${feature.name}${isPremium}
+                        </label>
+                        <input type="number"
+                               id="${inputId}"
+                               name="${inputId}"
+                               value="${defaultValue}"
+                               min="-1"
+                               placeholder="Enter limit (-1 for unlimited)"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <div class="text-xs text-gray-500 mt-1">${feature.description || 'Use -1 for unlimited'}</div>
+                    </div>
+                `;
+            }
+            // Default to text input for other types
+            else {
+                input = `
+                    <div>
+                        <label for="${inputId}" class="block text-sm font-medium text-gray-700 mb-1">
+                            ${feature.name}${isPremium}
+                        </label>
+                        <input type="text"
+                               id="${inputId}"
+                               name="${inputId}"
+                               value="${settings.default || ''}"
+                               placeholder="${feature.description || ''}"
+                               class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                `;
+            }
+
+            return input;
+        }
+
+        // Load module features
+        async function loadModuleFeatures(moduleId) {
+            if (!moduleId) {
+                document.getElementById('features-list').innerHTML = '<p class="text-gray-500 text-center py-8">Select a module to view its features</p>';
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/modules/${moduleId}/features`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load features');
+
+                const data = await response.json();
+                const features = data.features || [];
+
+                const list = document.getElementById('features-list');
+                if (features.length === 0) {
+                    list.innerHTML = '<p class="text-gray-500 text-center py-8">No features defined for this module</p>';
+                } else {
+                    list.innerHTML = features.map(f => `
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex justify-between items-start">
+                                <div class="flex-1">
+                                    <h5 class="font-semibold text-gray-800 mb-1">${f.name}</h5>
+                                    <p class="text-sm text-gray-600 mb-2">${f.description || ''}</p>
+                                    <div class="flex space-x-4 text-sm">
+                                        <span class="text-gray-500">Type: <span class="font-medium">${f.feature_type}</span></span>
+                                        ${f.price_monthly ? `<span class="text-gray-500">$${f.price_monthly}/mo</span>` : ''}
+                                    </div>
+                                </div>
+                                <span class="text-sm ${f.is_active ? 'text-green-600' : 'text-red-600'}">
+                                    ${f.is_active ? 'Active' : 'Inactive'}
+                                </span>
+                            </div>
+                        </div>
+                    `).join('');
+                }
+
+            } catch (error) {
+                console.error('Error loading features:', error);
+                showToast('Failed to load features', 'error');
+            }
+        }
+
+        // Load subscription plans
+        async function loadSubscriptionPlans() {
+            const grid = document.getElementById('plans-grid');
+            if (!grid) return;
+
+            grid.innerHTML = `
+                <div class="col-span-full text-center py-12">
+                    <i class="fas fa-credit-card text-gray-300 text-6xl mb-4"></i>
+                    <p class="text-gray-500 text-lg">Traditional subscription plans managed separately</p>
+                    <p class="text-sm text-gray-400 mt-2">Use the Billing/Subscriptions module to manage traditional plans</p>
+                </div>
+            `;
+        }
+
+        // Package modal functions
+        async function openPackageModal(pkg = null) {
+            const modal = document.getElementById('package-modal');
+            const form = document.getElementById('package-form');
+
+            form.reset();
+            moduleFeatures = {}; // Clear cached features
+
+            if (pkg) {
+                // Edit mode
+                document.getElementById('package-modal-title').textContent = 'Edit Package';
+                document.getElementById('package-id').value = pkg.id;
+                document.getElementById('package-name').value = pkg.name;
+                document.getElementById('package-slug').value = pkg.slug;
+                document.getElementById('package-description').value = pkg.description || '';
+                document.getElementById('package-price-monthly').value = pkg.price_monthly || '';
+                document.getElementById('package-price-yearly').value = pkg.price_yearly || '';
+                document.getElementById('package-trial-days').value = pkg.trial_days || 0;
+                document.getElementById('package-sort-order').value = pkg.sort_order || 0;
+                document.getElementById('package-is-active').checked = pkg.is_active;
+                document.getElementById('package-is-default').checked = pkg.is_default;
+                document.getElementById('package-is-customizable').checked = pkg.is_customizable;
+                document.getElementById('package-allow-modules').checked = pkg.allow_module_selection;
+
+                // Load full package details with modules and features
+                await loadPackageDetails(pkg.id);
+            } else {
+                // Create mode
+                document.getElementById('package-modal-title').textContent = 'Create Package';
+                document.getElementById('package-is-active').checked = true;
+            }
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Load full package details for editing
+        async function loadPackageDetails(packageId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/packages/${packageId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load package details');
+
+                const data = await response.json();
+                const pkg = data.package;
+
+                // Check modules that are in this package
+                if (pkg.modules && pkg.modules.length > 0) {
+                    for (const module of pkg.modules) {
+                        const checkbox = document.querySelector(`input[name="package-module"][value="${module.id}"]`);
+                        if (checkbox) {
+                            checkbox.checked = true;
+                            // Load features for this module
+                            await toggleModuleFeatures(module.id, true);
+
+                            // Pre-populate feature values
+                            if (module.features && module.features.length > 0) {
+                                setTimeout(() => {
+                                    module.features.forEach(feature => {
+                                        const inputId = `feature-${module.id}-${feature.slug}`;
+                                        const input = document.getElementById(inputId);
+
+                                        if (input) {
+                                            // Parse feature value from JSON string
+                                            let value = feature.feature_value;
+                                            if (typeof value === 'string') {
+                                                try {
+                                                    value = JSON.parse(value);
+                                                } catch (e) {
+                                                    // Value is already a primitive
+                                                }
+                                            }
+
+                                            if (input.type === 'checkbox') {
+                                                input.checked = !!value;
+                                            } else if (input.type === 'number') {
+                                                input.value = value || 0;
+                                            } else {
+                                                input.value = value || '';
+                                            }
+                                        }
+                                    });
+                                }, 300); // Wait for features to render
+                            }
+                        }
+                    }
+                }
+
+            } catch (error) {
+                console.error('Error loading package details:', error);
+                showToast('Failed to load package details', 'error');
+            }
+        }
+
+        function closePackageModal() {
+            const modal = document.getElementById('package-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function editPackage(pkg) {
+            openPackageModal(pkg);
+        }
+
+        // Save package
+        async function savePackage(event) {
+            event.preventDefault();
+
+            const packageId = document.getElementById('package-id').value;
+            const isEdit = !!packageId;
+
+            // Get selected modules
+            const selectedModules = Array.from(document.querySelectorAll('input[name="package-module"]:checked'))
+                .map(input => input.value);
+
+            // Collect feature values for selected modules
+            const features = {};
+            selectedModules.forEach(moduleId => {
+                const module = allModules.find(m => m.id === moduleId);
+                if (!module) return;
+
+                const moduleSlug = module.slug;
+                const moduleFeaturesData = moduleFeatures[moduleId] || [];
+
+                features[moduleSlug] = {};
+
+                moduleFeaturesData.forEach(feature => {
+                    const inputId = `feature-${moduleId}-${feature.slug}`;
+                    const input = document.getElementById(inputId);
+
+                    if (input) {
+                        let value;
+                        if (input.type === 'checkbox') {
+                            value = input.checked;
+                        } else if (input.type === 'number') {
+                            value = parseInt(input.value);
+                        } else {
+                            value = input.value;
+                        }
+
+                        features[moduleSlug][feature.slug] = value;
+                    }
+                });
+            });
+
+            const packageData = {
+                name: document.getElementById('package-name').value,
+                slug: document.getElementById('package-slug').value,
+                description: document.getElementById('package-description').value,
+                price_monthly: parseFloat(document.getElementById('package-price-monthly').value) || null,
+                price_yearly: parseFloat(document.getElementById('package-price-yearly').value) || null,
+                trial_days: parseInt(document.getElementById('package-trial-days').value) || 0,
+                sort_order: parseInt(document.getElementById('package-sort-order').value) || 0,
+                is_active: document.getElementById('package-is-active').checked,
+                is_default: document.getElementById('package-is-default').checked,
+                is_customizable: document.getElementById('package-is-customizable').checked,
+                allow_module_selection: document.getElementById('package-allow-modules').checked,
+                modules: selectedModules,
+                features: features
+            };
+
+            try {
+                const token = localStorage.getItem('token');
+                const url = isEdit ? getApiUrl(`/packages/${packageId}`) : getApiUrl('/packages');
+                const method = isEdit ? 'PUT' : 'POST';
+
+                const response = await fetch(url, {
+                    method,
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(packageData)
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Failed to save package');
+                }
+
+                showToast(`Package ${isEdit ? 'updated' : 'created'} successfully`, 'success');
+                closePackageModal();
+                await loadPackages();
+
+            } catch (error) {
+                console.error('Error saving package:', error);
+                showToast(error.message || 'Failed to save package', 'error');
+            }
+        }
+
+        // Delete package
+        async function deletePackage(id, name) {
+            if (!confirm(`Are you sure you want to delete the package "${name}"?`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/packages/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Failed to delete package');
+                }
+
+                showToast('Package deleted successfully', 'success');
+                await loadPackages();
+
+            } catch (error) {
+                console.error('Error deleting package:', error);
+                showToast(error.message || 'Failed to delete package', 'error');
+            }
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            const colors = {
+                success: 'bg-green-500 text-white',
+                error: 'bg-red-500 text-white',
+                info: 'bg-blue-500 text-white'
+            };
+
+            toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50 ${colors[type]}`;
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+
+        // Auto-generate slug from name
+        document.getElementById('package-name')?.addEventListener('input', function(e) {
+            const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/(^-|-$)/g, '');
+            const slugInput = document.getElementById('package-slug');
+            if (slugInput && !slugInput.value) {
+                slugInput.value = slug;
+            }
+        });
+    </script>
+</body>
+</html>

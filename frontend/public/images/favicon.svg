@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512" width="512" height="512">
+  <!-- Purple gradient background -->
+  <defs>
+    <linearGradient id="purpleGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" style="stop-color:#9333ea;stop-opacity:1" />
+      <stop offset="100%" style="stop-color:#db2777;stop-opacity:1" />
+    </linearGradient>
+  </defs>
+
+  <!-- Background circle -->
+  <circle cx="256" cy="256" r="256" fill="url(#purpleGrad)"/>
+
+  <!-- Brain icon (Font Awesome fa-brain simplified) -->
+  <path d="M256 96c-35.3 0-64 28.7-64 64v16c-17.7 0-32 14.3-32 32s14.3 32 32 32v16c0 35.3 28.7 64 64 64s64-28.7 64-64v-16c17.7 0 32-14.3 32-32s-14.3-32-32-32v-16c0-35.3-28.7-64-64-64zm-80 144c-8.8 0-16-7.2-16-16v-48c0-8.8 7.2-16 16-16s16 7.2 16 16v48c0 8.8-7.2 16-16 16zm160 0c-8.8 0-16-7.2-16-16v-48c0-8.8 7.2-16 16-16s16 7.2 16 16v48c0 8.8-7.2 16-16 16zM256 352c-44.2 0-80-35.8-80-80v-96c0-44.2 35.8-80 80-80s80 35.8 80 80v96c0 44.2-35.8 80-80 80z"
+        fill="white"
+        opacity="0.95"/>
+
+  <!-- Additional brain details -->
+  <ellipse cx="220" cy="200" rx="12" ry="16" fill="white" opacity="0.4"/>
+  <ellipse cx="292" cy="200" rx="12" ry="16" fill="white" opacity="0.4"/>
+  <path d="M256 240 Q240 260 256 280 Q272 260 256 240" fill="white" opacity="0.3"/>
+</svg>

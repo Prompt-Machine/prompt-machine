@@ -1,0 +1,1043 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <!-- SEO Meta Tags -->
+    <title>Prompt Engineer - AI-Powered Tools at Your Fingertips | AI Prompt Machine</title>
+    <meta name="description" content="Discover powerful AI tools built with Prompt Engineer. Generate content, solve problems, and boost productivity with our growing collection of free and premium AI tools.">
+    <meta name="keywords" content="AI tools, prompt engineering, AI content generation, productivity tools, AI assistant, ChatGPT tools, Claude AI, AI automation">
+    <meta name="author" content="AI Prompt Machine">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://app.prompt-machine.com/frontend/prompt-engineer-public.html">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://app.prompt-machine.com/frontend/prompt-engineer-public.html">
+    <meta property="og:site_name" content="Prompt Engineer">
+    <meta property="og:title" content="Prompt Engineer - AI-Powered Tools at Your Fingertips">
+    <meta property="og:description" content="Discover powerful AI tools built with Prompt Engineer. Free and premium AI tools for content generation, productivity, and more.">
+    <meta property="og:image" content="https://app.prompt-machine.com/images/og-prompt-engineer.jpg">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+    <meta property="og:locale" content="en_US">
+
+    <!-- Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://app.prompt-machine.com/frontend/prompt-engineer-public.html">
+    <meta name="twitter:title" content="Prompt Engineer - AI-Powered Tools">
+    <meta name="twitter:description" content="Discover powerful AI tools. Free and premium tools for everyone.">
+    <meta name="twitter:image" content="https://app.prompt-machine.com/images/og-prompt-engineer.jpg">
+
+    <!-- Additional Meta -->
+    <meta name="theme-color" content="#7c3aed">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+
+    <!-- Structured Data (JSON-LD) -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "WebApplication",
+        "name": "Prompt Engineer",
+        "description": "Discover powerful AI tools built with Prompt Engineer. Generate content, solve problems, and boost productivity with our growing collection of free and premium AI tools.",
+        "url": "https://app.prompt-machine.com/frontend/prompt-engineer-public.html",
+        "applicationCategory": "ProductivityApplication",
+        "operatingSystem": "Web Browser",
+        "offers": {
+            "@type": "Offer",
+            "price": "0",
+            "priceCurrency": "USD",
+            "availability": "https://schema.org/InStock"
+        },
+        "provider": {
+            "@type": "Organization",
+            "name": "AI Prompt Machine",
+            "url": "https://prompt-machine.com"
+        },
+        "aggregateRating": {
+            "@type": "AggregateRating",
+            "ratingValue": "4.8",
+            "ratingCount": "127",
+            "bestRating": "5",
+            "worstRating": "1"
+        },
+        "featureList": [
+            "AI-Powered Content Generation",
+            "Instant Results",
+            "Mobile-Friendly Interface",
+            "Free and Premium Tools",
+            "Community Gallery",
+            "Secure and Private"
+        ]
+    }
+    </script>
+
+    <!-- Tailwind CSS -->
+    <!-- NOTE: cdn.tailwindcss.com should not be used in production. For production, use a build step with PostCSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <style>
+        /* Custom animations */
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-20px); }
+        }
+
+        @keyframes gradient-shift {
+            0%, 100% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+        }
+
+        .animate-float {
+            animation: float 6s ease-in-out infinite;
+        }
+
+        .gradient-animate {
+            background-size: 200% 200%;
+            animation: gradient-shift 15s ease infinite;
+        }
+
+        .tool-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tool-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        .feature-icon {
+            transition: all 0.3s ease;
+        }
+
+        .feature-card:hover .feature-icon {
+            transform: scale(1.1) rotate(5deg);
+        }
+
+        /* Scroll animations */
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+            }
+            to {
+                opacity: 1;
+            }
+        }
+
+        .fade-in-up {
+            opacity: 0;
+            animation: fadeInUp 0.6s ease-out forwards;
+        }
+
+        .fade-in {
+            opacity: 0;
+            animation: fadeIn 0.6s ease-out forwards;
+        }
+
+        .scroll-animate {
+            opacity: 0;
+            transform: translateY(30px);
+            transition: opacity 0.6s ease-out, transform 0.6s ease-out;
+        }
+
+        .scroll-animate.visible {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* Stagger animations */
+        .stagger-1 { animation-delay: 0.1s; }
+        .stagger-2 { animation-delay: 0.2s; }
+        .stagger-3 { animation-delay: 0.3s; }
+        .stagger-4 { animation-delay: 0.4s; }
+        .stagger-5 { animation-delay: 0.5s; }
+        .stagger-6 { animation-delay: 0.6s; }
+
+        /* Smooth scroll */
+        html {
+            scroll-behavior: smooth;
+        }
+
+        /* Glassmorphism */
+        .glass {
+            background: rgba(255, 255, 255, 0.1);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="fixed top-0 left-0 right-0 z-50 bg-white/90 backdrop-blur-md border-b border-gray-200 shadow-sm" role="navigation" aria-label="Main navigation">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <!-- Logo -->
+                <a href="#" class="flex items-center space-x-3" aria-label="Prompt Engineer Home">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center" aria-hidden="true">
+                        <i class="fas fa-brain text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-gray-900 text-lg">Prompt Engineer</div>
+                        <div class="text-xs text-gray-500">Developed by AI Prompt Machine v4.0</div>
+                    </div>
+                </a>
+
+                <!-- Desktop Navigation -->
+                <div class="hidden md:flex items-center space-x-8" role="menubar">
+                    <a href="#tools" class="text-gray-700 hover:text-purple-600 transition font-medium" role="menuitem">Tools</a>
+                    <a href="#gallery" class="text-gray-700 hover:text-purple-600 transition font-medium" role="menuitem">Gallery</a>
+                    <a href="#features" class="text-gray-700 hover:text-purple-600 transition font-medium" role="menuitem">Features</a>
+                    <a href="#pricing" class="text-gray-700 hover:text-purple-600 transition font-medium" role="menuitem">Pricing</a>
+                    <button onclick="showAuthModal('login')" class="text-gray-700 hover:text-purple-600 transition font-medium" aria-label="Sign in to your account">
+                        Sign In
+                    </button>
+                    <button onclick="showAuthModal('register')" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-md" aria-label="Create a free account">
+                        Get Started Free
+                    </button>
+                </div>
+
+                <!-- Mobile Menu Button -->
+                <button id="mobileMenuBtn" class="md:hidden p-2 rounded-lg hover:bg-gray-100" aria-label="Toggle mobile menu" aria-expanded="false" aria-controls="mobileMenu">
+                    <i id="mobileMenuIcon" class="fas fa-bars" aria-hidden="true"></i>
+                </button>
+            </div>
+
+            <!-- Mobile Menu -->
+            <div id="mobileMenu" class="hidden md:hidden py-4 border-t border-gray-200" role="menu" aria-label="Mobile navigation">
+                <div class="flex flex-col space-y-4">
+                    <a href="#tools" class="text-gray-700 hover:text-purple-600 transition font-medium">Tools</a>
+                    <a href="#gallery" class="text-gray-700 hover:text-purple-600 transition font-medium">Gallery</a>
+                    <a href="#features" class="text-gray-700 hover:text-purple-600 transition font-medium">Features</a>
+                    <a href="#pricing" class="text-gray-700 hover:text-purple-600 transition font-medium">Pricing</a>
+                    <button onclick="showAuthModal('login')" class="text-left text-gray-700 hover:text-purple-600 transition font-medium">
+                        Sign In
+                    </button>
+                    <button onclick="showAuthModal('register')" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-md text-center">
+                        Get Started Free
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Hero Section -->
+    <section class="pt-32 pb-20 bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 gradient-animate text-white overflow-hidden">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-2 gap-12 items-center">
+                <!-- Hero Content -->
+                <div class="space-y-8">
+                    <div class="inline-block px-4 py-2 bg-white/20 backdrop-blur-md rounded-full text-sm font-semibold">
+                        <i class="fas fa-sparkles mr-2"></i>
+                        Powered by Advanced AI Technology
+                    </div>
+
+                    <h1 class="text-5xl md:text-6xl font-bold leading-tight">
+                        AI Tools That
+                        <span class="block text-yellow-300">Work For You</span>
+                    </h1>
+
+                    <p class="text-xl text-purple-100">
+                        Discover powerful AI tools built for creativity, productivity, and fun.
+                        Free tools to get started, premium features when you need them.
+                    </p>
+
+                    <div class="flex flex-col sm:flex-row gap-4">
+                        <button @click="showAuthModal('register')" class="px-8 py-4 bg-white text-purple-600 rounded-lg hover:bg-gray-100 transition font-bold text-lg shadow-xl">
+                            <i class="fas fa-rocket mr-2"></i>
+                            Start Free Now
+                        </button>
+                        <a href="#tools" class="px-8 py-4 bg-white/10 backdrop-blur-md border-2 border-white/30 text-white rounded-lg hover:bg-white/20 transition font-bold text-lg text-center">
+                            <i class="fas fa-tools mr-2"></i>
+                            Explore Tools
+                        </a>
+                    </div>
+
+                    <!-- Trust Indicators -->
+                    <div class="flex items-center space-x-8 pt-4">
+                        <div class="text-center">
+                            <div class="text-3xl font-bold" id="toolCount">50+</div>
+                            <div class="text-purple-200 text-sm">AI Tools</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold" id="userCount">10K+</div>
+                            <div class="text-purple-200 text-sm">Happy Users</div>
+                        </div>
+                        <div class="text-center">
+                            <div class="text-3xl font-bold">100%</div>
+                            <div class="text-purple-200 text-sm">Free Start</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Hero Visual -->
+                <div class="relative hidden md:block">
+                    <div class="animate-float">
+                        <div class="relative">
+                            <!-- Floating Cards -->
+                            <div class="absolute -top-10 -left-10 glass p-4 rounded-xl shadow-2xl transform rotate-6">
+                                <i class="fas fa-lightbulb text-yellow-300 text-3xl"></i>
+                                <div class="text-sm mt-2">Creative Ideas</div>
+                            </div>
+                            <div class="absolute top-20 -right-10 glass p-4 rounded-xl shadow-2xl transform -rotate-6">
+                                <i class="fas fa-chart-line text-green-300 text-3xl"></i>
+                                <div class="text-sm mt-2">Boost Productivity</div>
+                            </div>
+                            <div class="absolute bottom-0 left-10 glass p-4 rounded-xl shadow-2xl transform rotate-3">
+                                <i class="fas fa-magic text-pink-300 text-3xl"></i>
+                                <div class="text-sm mt-2">AI Magic</div>
+                            </div>
+
+                            <!-- Center Graphic -->
+                            <div class="w-64 h-64 mx-auto bg-white/10 backdrop-blur-lg rounded-3xl flex items-center justify-center border-2 border-white/30 shadow-2xl">
+                                <i class="fas fa-brain text-white text-8xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Featured Tools Section -->
+    <section id="tools" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <!-- Section Header -->
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Explore Our AI Tools
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    From content creation to problem-solving, find the perfect AI tool for your needs
+                </p>
+            </div>
+
+            <!-- Tool Categories -->
+            <div class="flex flex-wrap justify-center gap-4 mb-12">
+                <button onclick="setCategory('all')" data-category="all"
+                        class="category-btn px-6 py-3 rounded-lg font-semibold transition bg-purple-600 text-white">
+                    All Tools
+                </button>
+                <button onclick="setCategory('free')" data-category="free"
+                        class="category-btn px-6 py-3 rounded-lg font-semibold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
+                    <i class="fas fa-gift mr-2"></i>Free Tools
+                </button>
+                <button onclick="setCategory('content')" data-category="content"
+                        class="category-btn px-6 py-3 rounded-lg font-semibold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
+                    <i class="fas fa-pen mr-2"></i>Content Creation
+                </button>
+                <button onclick="setCategory('productivity')" data-category="productivity"
+                        class="category-btn px-6 py-3 rounded-lg font-semibold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
+                    <i class="fas fa-bolt mr-2"></i>Productivity
+                </button>
+                <button onclick="setCategory('fun')" data-category="fun"
+                        class="category-btn px-6 py-3 rounded-lg font-semibold transition bg-gray-100 text-gray-700 hover:bg-gray-200">
+                    <i class="fas fa-smile mr-2"></i>Fun & Creative
+                </button>
+            </div>
+
+            <!-- Search Bar -->
+            <div class="mb-8 max-w-2xl mx-auto">
+                <div class="relative">
+                    <input type="text" id="toolSearch" placeholder="Search tools by name or description..."
+                           class="w-full px-6 py-4 pl-14 border-2 border-gray-200 rounded-xl focus:border-purple-500 focus:outline-none text-lg">
+                    <i class="fas fa-search absolute left-5 top-1/2 transform -translate-y-1/2 text-gray-400 text-xl"></i>
+                </div>
+            </div>
+
+            <!-- Tools Grid -->
+            <div id="toolsGrid" class="grid md:grid-cols-2 lg:grid-cols-3 gap-8">
+                <!-- Skeleton Loading State -->
+                <div class="skeleton-card bg-white rounded-xl shadow-md overflow-hidden p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2 w-3/4"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4 w-full"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+                <div class="skeleton-card bg-white rounded-xl shadow-md overflow-hidden p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2 w-3/4"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4 w-full"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+                <div class="skeleton-card bg-white rounded-xl shadow-md overflow-hidden p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2 w-3/4"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4 w-full"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+            </div>
+
+            <!-- View All Button -->
+            <div class="text-center mt-12">
+                <a href="/gallery" class="inline-block px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                    <i class="fas fa-th mr-2"></i>
+                    View All Tools
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Gallery Preview Section -->
+    <section id="gallery" class="py-20 bg-gradient-to-br from-gray-50 to-purple-50">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Community Gallery
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    See what others are creating with our AI tools. Get inspired and share your own creations!
+                </p>
+            </div>
+
+            <!-- Gallery Grid -->
+            <div id="galleryPreview" class="grid md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+                <!-- Gallery items loaded here -->
+            </div>
+
+            <div class="text-center">
+                <a href="/gallery" class="inline-block px-8 py-4 bg-white text-purple-600 border-2 border-purple-600 rounded-lg hover:bg-purple-50 transition font-semibold">
+                    <i class="fas fa-images mr-2"></i>
+                    Explore Full Gallery
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Why Choose Prompt Engineer?
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Built with the latest AI technology to give you the best experience
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
+                <!-- Feature 1 -->
+                <div class="feature-card scroll-animate text-center p-8 rounded-xl hover:shadow-xl transition">
+                    <div class="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6 feature-icon">
+                        <i class="fas fa-rocket text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Instant Results</h3>
+                    <p class="text-gray-600">Get AI-powered results in seconds. No waiting, no hassle.</p>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="feature-card scroll-animate text-center p-8 rounded-xl hover:shadow-xl transition">
+                    <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6 feature-icon">
+                        <i class="fas fa-gift text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Free to Start</h3>
+                    <p class="text-gray-600">Access powerful tools for free. Upgrade only when you need more.</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="feature-card scroll-animate text-center p-8 rounded-xl hover:shadow-xl transition">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-6 feature-icon">
+                        <i class="fas fa-mobile-alt text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Works Anywhere</h3>
+                    <p class="text-gray-600">Mobile-friendly design works on any device, anytime.</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="feature-card scroll-animate text-center p-8 rounded-xl hover:shadow-xl transition">
+                    <div class="w-16 h-16 bg-gradient-to-br from-pink-500 to-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6 feature-icon">
+                        <i class="fas fa-shield-alt text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Secure & Private</h3>
+                    <p class="text-gray-600">Your data is safe and secure. We respect your privacy.</p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- How It Works Section -->
+    <section class="py-20 bg-gradient-to-br from-purple-600 to-indigo-600 text-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold mb-4">How It Works</h2>
+                <p class="text-xl text-purple-100 max-w-2xl mx-auto">
+                    Get started in three simple steps
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 max-w-5xl mx-auto">
+                <!-- Step 1 -->
+                <div class="text-center">
+                    <div class="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold">
+                        1
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Choose a Tool</h3>
+                    <p class="text-purple-100">
+                        Browse our collection and find the perfect AI tool for your task
+                    </p>
+                </div>
+
+                <!-- Step 2 -->
+                <div class="text-center">
+                    <div class="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold">
+                        2
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Enter Your Input</h3>
+                    <p class="text-purple-100">
+                        Provide your requirements and let AI do the heavy lifting
+                    </p>
+                </div>
+
+                <!-- Step 3 -->
+                <div class="text-center">
+                    <div class="w-20 h-20 bg-white/20 backdrop-blur-md rounded-full flex items-center justify-center mx-auto mb-6 text-3xl font-bold">
+                        3
+                    </div>
+                    <h3 class="text-2xl font-bold mb-3">Get Results</h3>
+                    <p class="text-purple-100">
+                        Receive instant AI-powered results, ready to use and share
+                    </p>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Testimonials/Social Proof Section -->
+    <section class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Loved by Creators Everywhere
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    See what people are saying about our AI tools
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Testimonial 1 -->
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-8 hover:shadow-xl transition">
+                    <div class="flex items-center mb-4">
+                        <div class="flex text-yellow-400">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-6 italic">
+                        "These AI tools have transformed how I create content. What used to take hours now takes minutes. Absolutely game-changing!"
+                    </p>
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
+                            SM
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">Sarah Mitchell</p>
+                            <p class="text-sm text-gray-600">Content Creator</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Testimonial 2 -->
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-8 hover:shadow-xl transition">
+                    <div class="flex items-center mb-4">
+                        <div class="flex text-yellow-400">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-6 italic">
+                        "The variety of tools is incredible. From marketing copy to creative writing, there's something for every project. Highly recommend!"
+                    </p>
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-green-500 to-emerald-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
+                            JC
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">James Chen</p>
+                            <p class="text-sm text-gray-600">Marketing Director</p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Testimonial 3 -->
+                <div class="bg-gradient-to-br from-purple-50 to-indigo-50 rounded-xl p-8 hover:shadow-xl transition">
+                    <div class="flex items-center mb-4">
+                        <div class="flex text-yellow-400">
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                            <i class="fas fa-star"></i>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-6 italic">
+                        "Simple, powerful, and effective. The free tier is generous, and the pro features are worth every penny. Best AI tool platform I've used."
+                    </p>
+                    <div class="flex items-center">
+                        <div class="w-12 h-12 bg-gradient-to-br from-blue-500 to-cyan-600 rounded-full flex items-center justify-center text-white font-bold mr-3">
+                            EP
+                        </div>
+                        <div>
+                            <p class="font-semibold text-gray-900">Emily Parker</p>
+                            <p class="text-sm text-gray-600">Small Business Owner</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- FAQ Section -->
+    <section class="py-20 bg-gradient-to-br from-gray-50 to-purple-50">
+        <div class="container mx-auto px-4 max-w-4xl">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Frequently Asked Questions
+                </h2>
+                <p class="text-xl text-gray-600">
+                    Everything you need to know about our AI tools
+                </p>
+            </div>
+
+            <div class="space-y-4">
+                <!-- FAQ 1 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(1)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">What are AI tools and how do they work?</span>
+                        <i id="faq-icon-1" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-1" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            Our AI tools use advanced language models to help you create content, solve problems, and boost productivity. Simply enter your requirements, and the AI generates instant results tailored to your needs. Each tool is designed for a specific purpose, from writing jokes to creating marketing copy.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ 2 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(2)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">Is there really a free tier?</span>
+                        <i id="faq-icon-2" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-2" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            Yes! Our free tier gives you access to all free tools with basic features. No credit card required. You can use free tools unlimited times. Upgrade to Pro when you need advanced features or premium tools.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ 3 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(3)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">What's the difference between free and premium tools?</span>
+                        <i id="faq-icon-3" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-3" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            Free tools offer core functionality perfect for casual use. Premium tools (Pro tier) include advanced features, more customization options, higher usage limits, and access to our newest AI models. Both deliver high-quality results.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ 4 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(4)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">Can I cancel my subscription anytime?</span>
+                        <i id="faq-icon-4" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-4" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            Absolutely! You can cancel your Pro subscription at any time with no penalties. Your access continues until the end of your billing period. You'll automatically return to the free tier after cancellation.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ 5 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(5)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">How do I get started?</span>
+                        <i id="faq-icon-5" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-5" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            Simply click "Get Started Free" to create your account. Browse our tool library, select a tool you like, enter your requirements, and get instant AI-powered results. It's that easy! No technical skills required.
+                        </p>
+                    </div>
+                </div>
+
+                <!-- FAQ 6 -->
+                <div class="faq-item bg-white rounded-xl shadow-md overflow-hidden">
+                    <button onclick="toggleFAQ(6)" class="w-full px-8 py-6 text-left flex items-center justify-between hover:bg-gray-50 transition">
+                        <span class="font-semibold text-lg text-gray-900">Do you offer refunds?</span>
+                        <i id="faq-icon-6" class="fas fa-chevron-down text-purple-600 transition-transform"></i>
+                    </button>
+                    <div id="faq-content-6" class="hidden px-8 pb-6">
+                        <p class="text-gray-600 leading-relaxed">
+                            We offer a 14-day money-back guarantee for Pro subscriptions. If you're not satisfied within the first 14 days, contact our support team for a full refund. We're confident you'll love our tools!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pricing Section -->
+    <section id="pricing" class="py-20 bg-white">
+        <div class="container mx-auto px-4">
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Simple, Transparent Pricing
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Start free, upgrade when you're ready
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-3 gap-8 max-w-6xl mx-auto">
+                <!-- Free Tier -->
+                <div class="border-2 border-gray-200 rounded-2xl p-8 hover:shadow-xl transition">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Free</h3>
+                        <div class="text-5xl font-bold text-gray-900 mb-2">$0</div>
+                        <p class="text-gray-600">Forever free</p>
+                    </div>
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Access to all free tools</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Basic features</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Community gallery access</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Save favorite tools</span>
+                        </li>
+                    </ul>
+                    <button @click="showAuthModal('register')" class="w-full px-6 py-3 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition font-semibold">
+                        Get Started
+                    </button>
+                </div>
+
+                <!-- Pro Tier -->
+                <div class="border-2 border-purple-600 rounded-2xl p-8 relative hover:shadow-2xl transition transform md:-translate-y-4">
+                    <div class="absolute -top-4 left-1/2 transform -translate-x-1/2 px-4 py-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-full text-sm font-semibold">
+                        Most Popular
+                    </div>
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Pro</h3>
+                        <div class="text-5xl font-bold text-gray-900 mb-2">$9</div>
+                        <p class="text-gray-600">per month</p>
+                    </div>
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700"><strong>Everything in Free</strong></span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">All premium tools</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Advanced features</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Priority support</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Unlimited generations</span>
+                        </li>
+                    </ul>
+                    <button @click="showAuthModal('register')" class="w-full px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                        Start Free Trial
+                    </button>
+                </div>
+
+                <!-- Enterprise Tier -->
+                <div class="border-2 border-gray-200 rounded-2xl p-8 hover:shadow-xl transition">
+                    <div class="text-center mb-8">
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Enterprise</h3>
+                        <div class="text-5xl font-bold text-gray-900 mb-2">Custom</div>
+                        <p class="text-gray-600">For teams</p>
+                    </div>
+                    <ul class="space-y-4 mb-8">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700"><strong>Everything in Pro</strong></span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Custom tool creation</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Team collaboration</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">Dedicated support</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-500 mr-3 mt-1"></i>
+                            <span class="text-gray-700">White-label options</span>
+                        </li>
+                    </ul>
+                    <button class="w-full px-6 py-3 bg-gray-200 text-gray-900 rounded-lg hover:bg-gray-300 transition font-semibold">
+                        Contact Sales
+                    </button>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Newsletter Section -->
+    <section class="py-20 bg-gradient-to-br from-indigo-600 via-purple-600 to-pink-600 text-white">
+        <div class="container mx-auto px-4">
+            <div class="max-w-4xl mx-auto">
+                <div class="text-center mb-12">
+                    <div class="inline-flex items-center justify-center w-16 h-16 bg-white/20 rounded-2xl mb-6">
+                        <i class="fas fa-envelope-open-text text-3xl"></i>
+                    </div>
+                    <h2 class="text-4xl md:text-5xl font-bold mb-4">
+                        Stay Updated with AI Innovations
+                    </h2>
+                    <p class="text-xl text-purple-100 max-w-2xl mx-auto">
+                        Get weekly updates on new AI tools, tips & tricks, and exclusive early access to premium features
+                    </p>
+                </div>
+
+                <form id="newsletterForm" class="max-w-2xl mx-auto">
+                    <div class="flex flex-col md:flex-row gap-4">
+                        <div class="flex-1">
+                            <label for="newsletter-email" class="sr-only">Email address</label>
+                            <input
+                                type="email"
+                                id="newsletter-email"
+                                name="email"
+                                required
+                                placeholder="Enter your email address"
+                                class="w-full px-6 py-4 rounded-lg text-gray-900 placeholder-gray-500 focus:ring-4 focus:ring-white/50 focus:outline-none text-lg"
+                                aria-label="Email address for newsletter"
+                            >
+                        </div>
+                        <button
+                            type="submit"
+                            class="px-8 py-4 bg-white text-purple-600 rounded-lg hover:bg-gray-100 transition font-bold text-lg shadow-xl whitespace-nowrap"
+                            aria-label="Subscribe to newsletter"
+                        >
+                            <i class="fas fa-paper-plane mr-2"></i>
+                            Subscribe
+                        </button>
+                    </div>
+                    <div class="mt-4 text-center">
+                        <p class="text-sm text-purple-100">
+                            <i class="fas fa-lock mr-1"></i>
+                            We respect your privacy. Unsubscribe anytime.
+                        </p>
+                    </div>
+                    <div id="newsletter-message" class="mt-4 text-center hidden"></div>
+                </form>
+
+                <!-- Newsletter Benefits -->
+                <div class="grid md:grid-cols-3 gap-6 mt-12">
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 bg-white/20 rounded-xl mb-3">
+                            <i class="fas fa-star text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold mb-2">Early Access</h4>
+                        <p class="text-sm text-purple-100">Be first to try new tools</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 bg-white/20 rounded-xl mb-3">
+                            <i class="fas fa-lightbulb text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold mb-2">Expert Tips</h4>
+                        <p class="text-sm text-purple-100">Master AI tool usage</p>
+                    </div>
+                    <div class="text-center">
+                        <div class="inline-flex items-center justify-center w-12 h-12 bg-white/20 rounded-xl mb-3">
+                            <i class="fas fa-gift text-xl"></i>
+                        </div>
+                        <h4 class="font-semibold mb-2">Exclusive Offers</h4>
+                        <p class="text-sm text-purple-100">Subscriber-only discounts</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- CTA Section -->
+    <section class="py-20 bg-gradient-to-br from-purple-600 via-indigo-600 to-blue-600 text-white">
+        <div class="container mx-auto px-4 text-center">
+            <h2 class="text-4xl md:text-5xl font-bold mb-6">
+                Ready to Experience AI Magic?
+            </h2>
+            <p class="text-xl text-purple-100 mb-8 max-w-2xl mx-auto">
+                Join thousands of users already using our AI tools to boost creativity and productivity
+            </p>
+            <button onclick="showAuthModal('register')" class="px-10 py-5 bg-white text-purple-600 rounded-lg hover:bg-gray-100 transition font-bold text-xl shadow-2xl">
+                <i class="fas fa-rocket mr-2"></i>
+                Get Started Free - No Credit Card Required
+            </button>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-300 py-12" role="contentinfo">
+        <div class="container mx-auto px-4">
+            <div class="grid md:grid-cols-4 gap-8 mb-8">
+                <!-- About -->
+                <div>
+                    <div class="flex items-center space-x-2 mb-4">
+                        <div class="w-8 h-8 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-brain text-white text-sm"></i>
+                        </div>
+                        <h4 class="text-white font-bold text-lg">Prompt Engineer</h4>
+                    </div>
+                    <p class="text-sm text-gray-400 mb-4">
+                        Powerful AI tools built with cutting-edge technology, developed by AI Prompt Machine v4.0.
+                    </p>
+                    <!-- Social Links -->
+                    <div class="flex space-x-4 mt-4">
+                        <a href="https://twitter.com/promptmachine" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-gray-800 hover:bg-purple-600 rounded-lg flex items-center justify-center transition" aria-label="Twitter">
+                            <i class="fab fa-twitter"></i>
+                        </a>
+                        <a href="https://github.com/promptmachine" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-gray-800 hover:bg-purple-600 rounded-lg flex items-center justify-center transition" aria-label="GitHub">
+                            <i class="fab fa-github"></i>
+                        </a>
+                        <a href="https://linkedin.com/company/promptmachine" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-gray-800 hover:bg-purple-600 rounded-lg flex items-center justify-center transition" aria-label="LinkedIn">
+                            <i class="fab fa-linkedin-in"></i>
+                        </a>
+                        <a href="https://discord.gg/promptmachine" target="_blank" rel="noopener noreferrer" class="w-10 h-10 bg-gray-800 hover:bg-purple-600 rounded-lg flex items-center justify-center transition" aria-label="Discord">
+                            <i class="fab fa-discord"></i>
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Product Links -->
+                <div>
+                    <h4 class="text-white font-bold mb-4">Product</h4>
+                    <ul class="space-y-2">
+                        <li><a href="#tools" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-tools w-4 mr-2 text-purple-400"></i>Browse Tools</a></li>
+                        <li><a href="/tools-catalog.html" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-th w-4 mr-2 text-purple-400"></i>All Tools</a></li>
+                        <li><a href="#gallery" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-images w-4 mr-2 text-purple-400"></i>Gallery</a></li>
+                        <li><a href="#features" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-star w-4 mr-2 text-purple-400"></i>Features</a></li>
+                        <li><a href="#pricing" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-tag w-4 mr-2 text-purple-400"></i>Pricing</a></li>
+                    </ul>
+                </div>
+
+                <!-- Resources -->
+                <div>
+                    <h4 class="text-white font-bold mb-4">Resources</h4>
+                    <ul class="space-y-2">
+                        <li><a href="/docs" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-book w-4 mr-2 text-purple-400"></i>Documentation</a></li>
+                        <li><a href="/blog" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-blog w-4 mr-2 text-purple-400"></i>Blog</a></li>
+                        <li><a href="/api" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-code w-4 mr-2 text-purple-400"></i>API</a></li>
+                        <li><a href="/changelog" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-history w-4 mr-2 text-purple-400"></i>Changelog</a></li>
+                        <li><a href="/status" class="text-sm hover:text-white transition flex items-center"><i class="fas fa-heartbeat w-4 mr-2 text-green-400"></i>System Status</a></li>
+                    </ul>
+                </div>
+
+                <!-- Company & Legal -->
+                <div>
+                    <h4 class="text-white font-bold mb-4">Company</h4>
+                    <ul class="space-y-2 mb-4">
+                        <li><a href="/about" class="text-sm hover:text-white transition">About Us</a></li>
+                        <li><a href="/contact" class="text-sm hover:text-white transition">Contact</a></li>
+                        <li><a href="/careers" class="text-sm hover:text-white transition">Careers</a></li>
+                    </ul>
+                    <h4 class="text-white font-bold mb-4 mt-6">Legal</h4>
+                    <ul class="space-y-2">
+                        <li><a href="/privacy.html" class="text-sm hover:text-white transition">Privacy Policy</a></li>
+                        <li><a href="/terms.html" class="text-sm hover:text-white transition">Terms of Service</a></li>
+                        <li><a href="/cookies" class="text-sm hover:text-white transition">Cookie Policy</a></li>
+                    </ul>
+                </div>
+            </div>
+
+            <div class="border-t border-gray-800 pt-8">
+                <div class="flex flex-col md:flex-row justify-between items-center text-sm text-gray-400">
+                    <p>&copy; 2025 Prompt Engineer. Developed by <a href="https://prompt-machine.com" class="text-purple-400 hover:text-purple-300">AI Prompt Machine</a> v4.0.0. All rights reserved.</p>
+                    <div class="flex items-center space-x-4 mt-4 md:mt-0">
+                        <span class="flex items-center">
+                            <i class="fas fa-heart text-red-500 mr-1"></i>
+                            Made with AI
+                        </span>
+                        <span class="flex items-center">
+                            <i class="fas fa-globe mr-1"></i>
+                            English
+                        </span>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Authentication Modal -->
+    <div id="authModal" class="hidden fixed inset-0 bg-black/50 backdrop-blur-sm z-50 flex items-center justify-center p-4" @click.self="hideAuthModal()">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-md w-full p-8" @click.stop>
+            <div id="authModalContent">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <!-- Performance Enhancements -->
+    <script src="/js/offline-indicator.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/debounce-utils.js"></script>
+    <script src="/js/sw-register.js"></script>
+
+    <script src="/js/prompt-engineer-public.js"></script>
+</body>
+</html>

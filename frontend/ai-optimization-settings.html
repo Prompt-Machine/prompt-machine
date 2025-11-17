@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>AI Optimization Settings - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .setting-card {
+            transition: all 0.2s ease;
+        }
+        .setting-card:hover {
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #ccc;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        input:checked + .slider {
+            background-color: #7c3aed;
+        }
+        input:checked + .slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="ai-optimization-settings">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-brain text-purple-600 mr-3"></i>
+                        AI Optimization Settings
+                    </h1>
+                    <p class="text-gray-600">Configure global AI optimization behavior for all tools</p>
+                </div>
+                <div class="flex gap-3">
+                    <button onclick="saveSettings()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                        <i class="fas fa-save mr-2"></i>Save Changes
+                    </button>
+                    <button onclick="resetToDefaults()" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                        <i class="fas fa-undo mr-2"></i>Reset to Defaults
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+            <div class="setting-card bg-gradient-to-br from-blue-500 to-blue-700 rounded-xl shadow-md p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Tools Tested</p>
+                        <p class="text-3xl font-bold mt-2" id="statsToolsTested">-</p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-flask text-2xl"></i>
+                    </div>
+                </div>
+                <p class="text-sm opacity-75 mt-2">Last 30 days</p>
+            </div>
+
+            <div class="setting-card bg-gradient-to-br from-green-500 to-green-700 rounded-xl shadow-md p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Optimized Tools</p>
+                        <p class="text-3xl font-bold mt-2" id="statsOptimizedTools">-</p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-check-circle text-2xl"></i>
+                    </div>
+                </div>
+                <p class="text-sm opacity-75 mt-2">Using custom models</p>
+            </div>
+
+            <div class="setting-card bg-gradient-to-br from-purple-500 to-purple-700 rounded-xl shadow-md p-6 text-white">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm opacity-90">Avg. Speed</p>
+                        <p class="text-3xl font-bold mt-2" id="statsAvgSpeed">-</p>
+                    </div>
+                    <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                        <i class="fas fa-tachometer-alt text-2xl"></i>
+                    </div>
+                </div>
+                <p class="text-sm opacity-75 mt-2">Response time</p>
+            </div>
+        </div>
+
+        <!-- Settings Sections -->
+        <div class="space-y-6">
+
+            <!-- Optimizer Enable/Disable -->
+            <div class="setting-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">
+                            <i class="fas fa-power-off text-purple-600 mr-2"></i>
+                            Enable AI Optimization
+                        </h2>
+                        <p class="text-gray-600 mb-4">Automatically select the best AI model based on speed, cost, and quality. When disabled, all tools use the default provider and model.</p>
+                        <div id="optimizerStatus" class="inline-flex items-center px-4 py-2 rounded-lg text-sm font-semibold">
+                            <!-- Status loaded here -->
+                        </div>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="optimizerEnabled">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Default Provider -->
+            <div class="setting-card bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-2">
+                    <i class="fas fa-server text-blue-600 mr-2"></i>
+                    Default AI Provider
+                </h2>
+                <p class="text-gray-600 mb-4">Choose which AI provider to use by default. Tools can override this with their own settings.</p>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                        <input type="radio" name="provider" value="anthropic" id="providerAnthropic" class="mr-3">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-1">
+                                <span class="font-semibold text-gray-900">Anthropic (Claude)</span>
+                                <span class="ml-2 px-2 py-1 bg-purple-100 text-purple-600 text-xs rounded-full">Recommended</span>
+                            </div>
+                            <p class="text-sm text-gray-600">Fast, high-quality responses with good cost balance</p>
+                        </div>
+                    </label>
+                    <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                        <input type="radio" name="provider" value="openai" id="providerOpenAI" class="mr-3">
+                        <div class="flex-1">
+                            <div class="flex items-center mb-1">
+                                <span class="font-semibold text-gray-900">OpenAI (GPT)</span>
+                            </div>
+                            <p class="text-sm text-gray-600">Alternative provider with different model options</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Fallback Strategy -->
+            <div class="setting-card bg-white rounded-xl shadow-md p-6">
+                <h2 class="text-xl font-bold text-gray-900 mb-2">
+                    <i class="fas fa-shield-alt text-orange-600 mr-2"></i>
+                    Fallback Strategy
+                </h2>
+                <p class="text-gray-600 mb-4">What should happen when a selected model is unavailable?</p>
+                <div class="space-y-3">
+                    <label class="flex items-start p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                        <input type="radio" name="fallback" value="auto" id="fallbackAuto" class="mt-1 mr-3">
+                        <div>
+                            <span class="font-semibold text-gray-900">Auto Fallback</span>
+                            <p class="text-sm text-gray-600 mt-1">Automatically use the default model if the selected model fails</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                        <input type="radio" name="fallback" value="fail" id="fallbackFail" class="mt-1 mr-3">
+                        <div>
+                            <span class="font-semibold text-gray-900">Fail Fast</span>
+                            <p class="text-sm text-gray-600 mt-1">Return an error immediately if the selected model is unavailable</p>
+                        </div>
+                    </label>
+                    <label class="flex items-start p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                        <input type="radio" name="fallback" value="none" id="fallbackNone" class="mt-1 mr-3">
+                        <div>
+                            <span class="font-semibold text-gray-900">No Fallback</span>
+                            <p class="text-sm text-gray-600 mt-1">Disable fallback logic completely (advanced users only)</p>
+                        </div>
+                    </label>
+                </div>
+            </div>
+
+            <!-- Caching Settings -->
+            <div class="setting-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex-1">
+                        <h2 class="text-xl font-bold text-gray-900 mb-2">
+                            <i class="fas fa-database text-green-600 mr-2"></i>
+                            Response Caching
+                        </h2>
+                        <p class="text-gray-600">Cache AI responses to improve speed and reduce costs for repeated inputs</p>
+                    </div>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="cacheEnabled">
+                        <span class="slider"></span>
+                    </label>
+                </div>
+                <div id="cacheTTLSection" class="mt-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Cache Duration (seconds)</label>
+                    <div class="flex items-center gap-4">
+                        <input type="range" id="cacheTTL" min="300" max="86400" step="300" value="3600" class="flex-1">
+                        <span id="cacheTTLValue" class="px-4 py-2 bg-gray-100 rounded-lg font-semibold text-gray-900 min-w-[100px] text-center">1 hour</span>
+                    </div>
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>5 min</span>
+                        <span>24 hours</span>
+                    </div>
+                </div>
+            </div>
+
+        </div>
+
+        <!-- Save Button (Bottom) -->
+        <div class="mt-8 bg-gradient-to-r from-purple-100 to-indigo-100 rounded-xl p-6 border-2 border-purple-300 text-center">
+            <p class="text-gray-700 mb-4">
+                <i class="fas fa-info-circle text-purple-600 mr-2"></i>
+                Changes will apply to all tools using global settings. Tools with custom optimization settings will not be affected.
+            </p>
+            <button onclick="saveSettings()" class="px-12 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg text-lg">
+                <i class="fas fa-save mr-2"></i>Save All Settings
+            </button>
+        </div>
+
+    </main>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let currentSettings = {};
+        let isDirty = false;
+
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadHeader();
+            // Breadcrumb auto-loads via data-page-type attribute
+
+            await loadSettings();
+            await loadStats();
+            setupEventListeners();
+        });
+
+        // Load current settings
+        async function loadSettings() {
+            try {
+                // Show loading state
+                console.log('Loading AI optimization settings...');
+
+                const response = await fetch(getApiUrl('/ai-settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('Failed to load settings:', response.status, errorData);
+                    throw new Error(errorData.message || 'Failed to load settings');
+                }
+
+                const data = await response.json();
+                currentSettings = data.data;
+
+                console.log('Settings loaded:', currentSettings);
+
+                // Populate form - handle both boolean and string values
+                const optimizerEnabled = currentSettings.ai_optimizer_enabled?.value;
+                document.getElementById('optimizerEnabled').checked =
+                    optimizerEnabled === true || optimizerEnabled === 'true' || optimizerEnabled === '1';
+
+                const provider = currentSettings.ai_default_provider?.value || 'anthropic';
+                const providerElement = document.getElementById(`provider${provider.charAt(0).toUpperCase() + provider.slice(1)}`);
+                if (providerElement) {
+                    providerElement.checked = true;
+                } else {
+                    console.warn('Provider element not found for:', provider);
+                }
+
+                const fallback = currentSettings.ai_fallback_strategy?.value || 'auto';
+                const fallbackElement = document.getElementById(`fallback${fallback.charAt(0).toUpperCase() + fallback.slice(1)}`);
+                if (fallbackElement) {
+                    fallbackElement.checked = true;
+                } else {
+                    console.warn('Fallback element not found for:', fallback);
+                }
+
+                const cacheEnabled = currentSettings.ai_cache_enabled?.value;
+                document.getElementById('cacheEnabled').checked =
+                    cacheEnabled === true || cacheEnabled === 'true' || cacheEnabled === '1';
+
+                const cacheTTL = parseInt(currentSettings.ai_cache_ttl?.value) || 3600;
+                document.getElementById('cacheTTL').value = cacheTTL;
+                updateCacheTTLDisplay(cacheTTL);
+
+                updateOptimizerStatus();
+                updateCacheSection();
+
+                isDirty = false;
+
+                // Show success in console
+                console.log('✅ Settings loaded successfully');
+                console.log('Current configuration:', {
+                    optimizer_enabled: document.getElementById('optimizerEnabled').checked,
+                    provider: document.querySelector('input[name="provider"]:checked')?.value,
+                    fallback: document.querySelector('input[name="fallback"]:checked')?.value,
+                    cache_enabled: document.getElementById('cacheEnabled').checked,
+                    cache_ttl: document.getElementById('cacheTTL').value
+                });
+
+            } catch (error) {
+                console.error('❌ Failed to load settings:', error);
+                alert('Failed to load AI settings. Please check:\n\n1. You are logged in as an admin/superadmin\n2. Your session is still valid\n3. The API is running\n\nError: ' + error.message);
+            }
+        }
+
+        // Load statistics
+        async function loadStats() {
+            try {
+                const response = await fetch(getApiUrl('/ai-settings/stats'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load stats');
+
+                const data = await response.json();
+                const stats = data.data;
+
+                document.getElementById('statsToolsTested').textContent = stats.modelStats.tools_tested || 0;
+                document.getElementById('statsOptimizedTools').textContent = stats.customOptimizedTools || 0;
+                const avgSpeed = stats.modelStats.avg_speed ? Math.round(stats.modelStats.avg_speed) + 'ms' : '-';
+                document.getElementById('statsAvgSpeed').textContent = avgSpeed;
+
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+                // Non-critical, just show dashes
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Mark as dirty when anything changes
+            document.getElementById('optimizerEnabled').addEventListener('change', () => {
+                isDirty = true;
+                updateOptimizerStatus();
+            });
+
+            document.querySelectorAll('input[name="provider"]').forEach(radio => {
+                radio.addEventListener('change', () => isDirty = true);
+            });
+
+            document.querySelectorAll('input[name="fallback"]').forEach(radio => {
+                radio.addEventListener('change', () => isDirty = true);
+            });
+
+            document.getElementById('cacheEnabled').addEventListener('change', () => {
+                isDirty = true;
+                updateCacheSection();
+            });
+
+            document.getElementById('cacheTTL').addEventListener('input', (e) => {
+                isDirty = true;
+                updateCacheTTLDisplay(e.target.value);
+            });
+
+            // Warn before leaving with unsaved changes
+            window.addEventListener('beforeunload', (e) => {
+                if (isDirty) {
+                    e.preventDefault();
+                    e.returnValue = '';
+                }
+            });
+        }
+
+        // Update optimizer status display
+        function updateOptimizerStatus() {
+            const enabled = document.getElementById('optimizerEnabled').checked;
+            const statusDiv = document.getElementById('optimizerStatus');
+
+            if (enabled) {
+                statusDiv.className = 'inline-flex items-center px-4 py-2 bg-green-100 text-green-800 rounded-lg text-sm font-semibold';
+                statusDiv.innerHTML = '<i class="fas fa-check-circle mr-2"></i>Enabled';
+            } else {
+                statusDiv.className = 'inline-flex items-center px-4 py-2 bg-gray-100 text-gray-800 rounded-lg text-sm font-semibold';
+                statusDiv.innerHTML = '<i class="fas fa-times-circle mr-2"></i>Disabled';
+            }
+        }
+
+        // Update cache section visibility
+        function updateCacheSection() {
+            const enabled = document.getElementById('cacheEnabled').checked;
+            const section = document.getElementById('cacheTTLSection');
+            section.style.opacity = enabled ? '1' : '0.5';
+            section.style.pointerEvents = enabled ? 'auto' : 'none';
+        }
+
+        // Update cache TTL display
+        function updateCacheTTLDisplay(seconds) {
+            const value = parseInt(seconds);
+            let display = '';
+
+            if (value < 3600) {
+                display = Math.round(value / 60) + ' min';
+            } else if (value < 86400) {
+                display = Math.round(value / 3600) + ' hour' + (value >= 7200 ? 's' : '');
+            } else {
+                display = '24 hours';
+            }
+
+            document.getElementById('cacheTTLValue').textContent = display;
+        }
+
+        // Save settings
+        async function saveSettings() {
+            // Allow saving even if not dirty - it's harmless and confirms current settings
+            const confirmMessage = isDirty
+                ? 'Save AI optimization settings? This will affect all tools using global settings.'
+                : 'Confirm current AI optimization settings? (No changes detected, but this will confirm the current configuration)';
+
+            if (!confirm(confirmMessage)) {
+                return;
+            }
+
+            try {
+                const settings = {
+                    ai_optimizer_enabled: document.getElementById('optimizerEnabled').checked,
+                    ai_default_provider: document.querySelector('input[name="provider"]:checked').value,
+                    ai_fallback_strategy: document.querySelector('input[name="fallback"]:checked').value,
+                    ai_cache_enabled: document.getElementById('cacheEnabled').checked,
+                    ai_cache_ttl: parseInt(document.getElementById('cacheTTL').value)
+                };
+
+                const response = await fetch(getApiUrl('/ai-settings'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(settings)
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    console.error('Save failed:', response.status, errorData);
+                    throw new Error(errorData.message || 'Failed to save settings');
+                }
+
+                const result = await response.json();
+                console.log('Save successful:', result);
+
+                alert(`✅ AI optimization settings saved successfully!\n\nUpdated: ${result.updated?.join(', ') || 'All settings confirmed'}`);
+                isDirty = false;
+                await loadSettings(); // Reload to confirm
+
+            } catch (error) {
+                console.error('Failed to save settings:', error);
+                alert('Failed to save settings: ' + error.message);
+            }
+        }
+
+        // Reset to defaults
+        async function resetToDefaults() {
+            if (!confirm('Reset all AI optimization settings to defaults? This cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl('/ai-settings/reset'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to reset settings');
+
+                alert('✅ Settings reset to defaults');
+                isDirty = false;
+                await loadSettings(); // Reload
+
+            } catch (error) {
+                console.error('Failed to reset settings:', error);
+                alert('Failed to reset settings: ' + error.message);
+            }
+        }
+    </script>
+</body>
+</html>

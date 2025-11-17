@@ -1,0 +1,726 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>My Files - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .file-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 15px -3px rgba(0, 0, 0, 0.1);
+        }
+
+        .drag-drop-zone {
+            border: 2px dashed #D1D5DB;
+            transition: all 0.3s ease;
+        }
+
+        .drag-drop-zone.drag-over {
+            border-color: #7C3AED;
+            background-color: #F3E8FF;
+        }
+
+        .progress-bar {
+            transition: width 0.3s ease;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-folder-open text-purple-600 mr-3"></i>
+                        My Files
+                    </h1>
+                    <p class="text-gray-600">Manage your uploads and generated files</p>
+                </div>
+
+                <!-- Storage Usage -->
+                <div class="text-right">
+                    <div class="text-sm text-gray-600 mb-1">Storage Used</div>
+                    <div class="text-2xl font-bold text-purple-600" id="storage-used">0 MB</div>
+                    <div class="text-xs text-gray-500" id="storage-quota">of 100 MB</div>
+
+                    <!-- Progress Bar -->
+                    <div class="w-48 h-2 bg-gray-200 rounded-full mt-2">
+                        <div id="storage-progress" class="h-full bg-purple-600 rounded-full progress-bar" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- File Upload Zone -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6 drag-drop-zone" id="drop-zone">
+            <div class="text-center">
+                <i class="fas fa-cloud-upload-alt text-6xl text-purple-600 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-800 mb-2">Upload Files</h3>
+                <p class="text-gray-600 mb-4">Drag and drop files here or click to browse</p>
+
+                <input type="file" id="file-input" multiple class="hidden">
+                <button onclick="document.getElementById('file-input').click()"
+                        class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                    <i class="fas fa-file-upload mr-2"></i>
+                    Browse Files
+                </button>
+
+                <!-- Upload Progress -->
+                <div id="upload-progress" class="hidden mt-4">
+                    <div class="w-full h-2 bg-gray-200 rounded-full">
+                        <div id="upload-progress-bar" class="h-full bg-green-600 rounded-full progress-bar" style="width: 0%"></div>
+                    </div>
+                    <p class="text-sm text-gray-600 mt-2" id="upload-status">Uploading...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Actions -->
+        <div class="bg-white rounded-lg shadow-md p-4 mb-6">
+            <div class="flex flex-wrap gap-4 items-center justify-between">
+                <!-- Category Filter -->
+                <div class="flex gap-2">
+                    <button onclick="filterFiles('all')"
+                            class="filter-btn px-4 py-2 rounded-lg bg-purple-600 text-white">
+                        All Files
+                    </button>
+                    <button onclick="filterFiles('upload')"
+                            class="filter-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Uploads
+                    </button>
+                    <button onclick="filterFiles('generated')"
+                            class="filter-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Generated
+                    </button>
+                    <button onclick="filterFiles('download')"
+                            class="filter-btn px-4 py-2 rounded-lg bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Downloads
+                    </button>
+                </div>
+
+                <!-- Media Type Filter -->
+                <div class="flex gap-2">
+                    <select id="media-type-filter" onchange="filterByMediaType()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg">
+                        <option value="">All Types</option>
+                        <option value="image">Images</option>
+                        <option value="pdf">PDFs</option>
+                        <option value="video">Videos</option>
+                        <option value="document">Documents</option>
+                        <option value="data">Data Files</option>
+                    </select>
+
+                    <select id="sort-order" onchange="sortFiles()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg">
+                        <option value="created_at-DESC">Newest First</option>
+                        <option value="created_at-ASC">Oldest First</option>
+                        <option value="file_name-ASC">Name A-Z</option>
+                        <option value="file_name-DESC">Name Z-A</option>
+                        <option value="file_size-DESC">Largest First</option>
+                        <option value="file_size-ASC">Smallest First</option>
+                    </select>
+                </div>
+
+                <!-- View Toggle -->
+                <div class="flex gap-2">
+                    <button onclick="setView('grid')" id="grid-view-btn"
+                            class="px-4 py-2 bg-purple-600 text-white rounded-lg">
+                        <i class="fas fa-th"></i>
+                    </button>
+                    <button onclick="setView('list')" id="list-view-btn"
+                            class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg">
+                        <i class="fas fa-list"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Bulk Actions -->
+            <div id="bulk-actions" class="hidden mt-4 flex gap-2">
+                <button onclick="downloadSelected()"
+                        class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700">
+                    <i class="fas fa-download mr-2"></i>
+                    Download Selected
+                </button>
+                <button onclick="deleteSelected()"
+                        class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700">
+                    <i class="fas fa-trash mr-2"></i>
+                    Delete Selected
+                </button>
+                <button onclick="clearSelection()"
+                        class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                    Clear Selection
+                </button>
+            </div>
+        </div>
+
+        <!-- Files Grid/List -->
+        <div id="files-container" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4">
+            <!-- Files will be loaded here -->
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-center py-12 hidden">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+            <p class="text-gray-600">Loading files...</p>
+        </div>
+
+        <!-- Empty State -->
+        <div id="empty-state" class="text-center py-12 hidden">
+            <i class="fas fa-folder-open text-6xl text-gray-400 mb-4"></i>
+            <p class="text-gray-600 text-lg">No files found</p>
+            <p class="text-gray-500">Upload your first file to get started</p>
+        </div>
+    </main>
+
+    <!-- File Details Modal -->
+    <div id="file-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-2xl w-full mx-4 max-h-screen overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-start mb-4">
+                    <h2 class="text-2xl font-bold text-gray-800" id="modal-filename"></h2>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+
+                <div id="modal-content">
+                    <!-- File details will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        // State
+        let currentFiles = [];
+        let selectedFiles = new Set();
+        let currentFilter = 'all';
+        let currentMediaType = '';
+        let currentView = 'grid';
+
+        // Load files on page load
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadFiles();
+            await loadStats();
+            setupDragDrop();
+            setupFileInput();
+
+            // Setup breadcrumb
+            if (window.BreadcrumbComponent) {
+                window.BreadcrumbComponent.render('breadcrumb-container', [
+                    { label: 'Dashboard', href: '/dashboard' },
+                    { label: 'My Files', href: '/dashboard/my-files.html' }
+                ]);
+            }
+        });
+
+        // Load files from API
+        async function loadFiles() {
+            try {
+                showLoading(true);
+
+                const sortOrder = document.getElementById('sort-order').value.split('-');
+                const params = new URLSearchParams({
+                    category: currentFilter === 'all' ? '' : currentFilter,
+                    mediaType: currentMediaType,
+                    sortBy: sortOrder[0],
+                    sortOrder: sortOrder[1],
+                    limit: 100
+                });
+
+                const response = await fetch(`${getApiUrl()}/api/files?${params}`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load files');
+
+                const result = await response.json();
+                currentFiles = result.data.files;
+
+                renderFiles();
+                showLoading(false);
+            } catch (error) {
+                console.error('Error loading files:', error);
+                alert('Failed to load files. Please try again.');
+                showLoading(false);
+            }
+        }
+
+        // Load storage stats
+        async function loadStats() {
+            try {
+                const response = await fetch(`${getApiUrl()}/api/files/stats`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load stats');
+
+                const result = await response.json();
+                const stats = result.data;
+
+                document.getElementById('storage-used').textContent =
+                    `${stats.total_size_mb?.toFixed(2) || 0} MB`;
+                document.getElementById('storage-quota').textContent =
+                    `of ${stats.quota_mb || 100} MB`;
+
+                const percentage = Math.min(100, stats.quota_used_percent || 0);
+                document.getElementById('storage-progress').style.width = `${percentage}%`;
+
+                // Change color if near limit
+                const progressBar = document.getElementById('storage-progress');
+                if (percentage > 90) {
+                    progressBar.classList.remove('bg-purple-600');
+                    progressBar.classList.add('bg-red-600');
+                } else if (percentage > 75) {
+                    progressBar.classList.remove('bg-purple-600');
+                    progressBar.classList.add('bg-yellow-600');
+                }
+            } catch (error) {
+                console.error('Error loading stats:', error);
+            }
+        }
+
+        // Render files
+        function renderFiles() {
+            const container = document.getElementById('files-container');
+
+            if (currentFiles.length === 0) {
+                container.classList.add('hidden');
+                document.getElementById('empty-state').classList.remove('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            document.getElementById('empty-state').classList.add('hidden');
+
+            if (currentView === 'grid') {
+                container.className = 'grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-4';
+                container.innerHTML = currentFiles.map(file => createFileCard(file)).join('');
+            } else {
+                container.className = 'space-y-2';
+                container.innerHTML = currentFiles.map(file => createFileListItem(file)).join('');
+            }
+        }
+
+        // Create file card (grid view)
+        function createFileCard(file) {
+            const icon = getFileIcon(file.media_type);
+            const size = formatFileSize(file.file_size);
+            const date = new Date(file.created_at).toLocaleDateString();
+            const selected = selectedFiles.has(file.id);
+
+            return `
+                <div class="file-card bg-white rounded-lg shadow-md p-4 transition-all cursor-pointer ${selected ? 'ring-2 ring-purple-600' : ''}"
+                     onclick="toggleSelect('${file.id}', event)">
+                    <div class="flex justify-between items-start mb-3">
+                        <div class="flex-1">
+                            <i class="${icon} text-4xl ${getFileColor(file.media_type)} mb-2"></i>
+                        </div>
+                        <input type="checkbox" ${selected ? 'checked' : ''}
+                               onclick="event.stopPropagation(); toggleSelect('${file.id}')"
+                               class="w-5 h-5 text-purple-600 rounded">
+                    </div>
+
+                    <h3 class="font-semibold text-gray-800 mb-1 truncate" title="${file.file_name}">
+                        ${file.file_name}
+                    </h3>
+                    <p class="text-sm text-gray-600 mb-2">${size}</p>
+                    <p class="text-xs text-gray-500 mb-3">${date}</p>
+
+                    <div class="flex gap-2">
+                        <button onclick="event.stopPropagation(); downloadFile('${file.id}')"
+                                class="flex-1 px-3 py-2 bg-blue-600 text-white rounded hover:bg-blue-700 text-sm">
+                            <i class="fas fa-download"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); viewFile('${file.id}')"
+                                class="flex-1 px-3 py-2 bg-purple-600 text-white rounded hover:bg-purple-700 text-sm">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteFile('${file.id}')"
+                                class="flex-1 px-3 py-2 bg-red-600 text-white rounded hover:bg-red-700 text-sm">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Create file list item (list view)
+        function createFileListItem(file) {
+            const icon = getFileIcon(file.media_type);
+            const size = formatFileSize(file.file_size);
+            const date = new Date(file.created_at).toLocaleDateString();
+            const selected = selectedFiles.has(file.id);
+
+            return `
+                <div class="file-card bg-white rounded-lg shadow-sm p-4 flex items-center gap-4 ${selected ? 'ring-2 ring-purple-600' : ''}"
+                     onclick="toggleSelect('${file.id}', event)">
+                    <input type="checkbox" ${selected ? 'checked' : ''}
+                           onclick="event.stopPropagation(); toggleSelect('${file.id}')"
+                           class="w-5 h-5 text-purple-600 rounded">
+
+                    <i class="${icon} text-3xl ${getFileColor(file.media_type)}"></i>
+
+                    <div class="flex-1 min-w-0">
+                        <h3 class="font-semibold text-gray-800 truncate">${file.file_name}</h3>
+                        <p class="text-sm text-gray-600">${size} • ${date}</p>
+                    </div>
+
+                    <div class="flex gap-2">
+                        <button onclick="event.stopPropagation(); downloadFile('${file.id}')"
+                                class="px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                            <i class="fas fa-download mr-1"></i> Download
+                        </button>
+                        <button onclick="event.stopPropagation(); viewFile('${file.id}')"
+                                class="px-4 py-2 bg-purple-600 text-white rounded hover:bg-purple-700">
+                            <i class="fas fa-eye mr-1"></i> View
+                        </button>
+                        <button onclick="event.stopPropagation(); deleteFile('${file.id}')"
+                                class="px-4 py-2 bg-red-600 text-white rounded hover:bg-red-700">
+                            <i class="fas fa-trash mr-1"></i> Delete
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Helper functions
+        function getFileIcon(mediaType) {
+            const icons = {
+                image: 'fas fa-file-image',
+                pdf: 'fas fa-file-pdf',
+                video: 'fas fa-file-video',
+                document: 'fas fa-file-alt',
+                data: 'fas fa-file-csv',
+                gif: 'fas fa-file-image'
+            };
+            return icons[mediaType] || 'fas fa-file';
+        }
+
+        function getFileColor(mediaType) {
+            const colors = {
+                image: 'text-blue-600',
+                pdf: 'text-red-600',
+                video: 'text-purple-600',
+                document: 'text-yellow-600',
+                data: 'text-green-600',
+                gif: 'text-pink-600'
+            };
+            return colors[mediaType] || 'text-gray-600';
+        }
+
+        function formatFileSize(bytes) {
+            if (bytes === 0) return '0 Bytes';
+            const k = 1024;
+            const sizes = ['Bytes', 'KB', 'MB', 'GB'];
+            const i = Math.floor(Math.log(bytes) / Math.log(k));
+            return Math.round(bytes / Math.pow(k, i) * 100) / 100 + ' ' + sizes[i];
+        }
+
+        // Selection functions
+        function toggleSelect(fileId, event) {
+            if (event && event.target.tagName === 'BUTTON') return;
+
+            if (selectedFiles.has(fileId)) {
+                selectedFiles.delete(fileId);
+            } else {
+                selectedFiles.add(fileId);
+            }
+
+            renderFiles();
+            updateBulkActions();
+        }
+
+        function clearSelection() {
+            selectedFiles.clear();
+            renderFiles();
+            updateBulkActions();
+        }
+
+        function updateBulkActions() {
+            const bulkActions = document.getElementById('bulk-actions');
+            if (selectedFiles.size > 0) {
+                bulkActions.classList.remove('hidden');
+            } else {
+                bulkActions.classList.add('hidden');
+            }
+        }
+
+        // Filter functions
+        function filterFiles(category) {
+            currentFilter = category;
+
+            // Update button styles
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('bg-purple-600', 'text-white');
+                btn.classList.add('bg-gray-200', 'text-gray-700');
+            });
+            event.target.classList.remove('bg-gray-200', 'text-gray-700');
+            event.target.classList.add('bg-purple-600', 'text-white');
+
+            loadFiles();
+        }
+
+        function filterByMediaType() {
+            currentMediaType = document.getElementById('media-type-filter').value;
+            loadFiles();
+        }
+
+        function sortFiles() {
+            loadFiles();
+        }
+
+        function setView(view) {
+            currentView = view;
+
+            if (view === 'grid') {
+                document.getElementById('grid-view-btn').classList.add('bg-purple-600', 'text-white');
+                document.getElementById('grid-view-btn').classList.remove('bg-gray-200', 'text-gray-700');
+                document.getElementById('list-view-btn').classList.add('bg-gray-200', 'text-gray-700');
+                document.getElementById('list-view-btn').classList.remove('bg-purple-600', 'text-white');
+            } else {
+                document.getElementById('list-view-btn').classList.add('bg-purple-600', 'text-white');
+                document.getElementById('list-view-btn').classList.remove('bg-gray-200', 'text-gray-700');
+                document.getElementById('grid-view-btn').classList.add('bg-gray-200', 'text-gray-700');
+                document.getElementById('grid-view-btn').classList.remove('bg-purple-600', 'text-white');
+            }
+
+            renderFiles();
+        }
+
+        // File operations
+        async function downloadFile(fileId) {
+            window.open(`${getApiUrl()}/api/files/${fileId}/download`, '_blank');
+        }
+
+        async function viewFile(fileId) {
+            try {
+                const response = await fetch(`${getApiUrl()}/api/files/${fileId}`, {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load file details');
+
+                const result = await response.json();
+                showFileModal(result.data);
+            } catch (error) {
+                console.error('Error viewing file:', error);
+                alert('Failed to load file details');
+            }
+        }
+
+        async function deleteFile(fileId) {
+            if (!confirm('Are you sure you want to delete this file?')) return;
+
+            try {
+                const response = await fetch(`${getApiUrl()}/api/files/${fileId}`, {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to delete file');
+
+                await loadFiles();
+                await loadStats();
+            } catch (error) {
+                console.error('Error deleting file:', error);
+                alert('Failed to delete file');
+            }
+        }
+
+        async function downloadSelected() {
+            if (selectedFiles.size === 0) return;
+
+            try {
+                const response = await fetch(`${getApiUrl()}/api/files/bulk/download`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ fileIds: Array.from(selectedFiles) })
+                });
+
+                if (!response.ok) throw new Error('Failed to download files');
+
+                // Trigger download
+                const blob = await response.blob();
+                const url = window.URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.href = url;
+                a.download = 'files.zip';
+                a.click();
+            } catch (error) {
+                console.error('Error downloading files:', error);
+                alert('Failed to download files');
+            }
+        }
+
+        async function deleteSelected() {
+            if (selectedFiles.size === 0) return;
+            if (!confirm(`Are you sure you want to delete ${selectedFiles.size} file(s)?`)) return;
+
+            try {
+                const response = await fetch(`${getApiUrl()}/api/files/bulk/delete`, {
+                    method: 'DELETE',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ fileIds: Array.from(selectedFiles) })
+                });
+
+                if (!response.ok) throw new Error('Failed to delete files');
+
+                clearSelection();
+                await loadFiles();
+                await loadStats();
+            } catch (error) {
+                console.error('Error deleting files:', error);
+                alert('Failed to delete files');
+            }
+        }
+
+        // File upload
+        function setupDragDrop() {
+            const dropZone = document.getElementById('drop-zone');
+
+            dropZone.addEventListener('dragover', (e) => {
+                e.preventDefault();
+                dropZone.classList.add('drag-over');
+            });
+
+            dropZone.addEventListener('dragleave', () => {
+                dropZone.classList.remove('drag-over');
+            });
+
+            dropZone.addEventListener('drop', async (e) => {
+                e.preventDefault();
+                dropZone.classList.remove('drag-over');
+
+                const files = Array.from(e.dataTransfer.files);
+                await uploadFiles(files);
+            });
+        }
+
+        function setupFileInput() {
+            document.getElementById('file-input').addEventListener('change', async (e) => {
+                const files = Array.from(e.target.files);
+                await uploadFiles(files);
+                e.target.value = '';
+            });
+        }
+
+        async function uploadFiles(files) {
+            if (files.length === 0) return;
+
+            const formData = new FormData();
+            files.forEach(file => formData.append('files', file));
+            formData.append('category', 'upload');
+
+            try {
+                document.getElementById('upload-progress').classList.remove('hidden');
+                document.getElementById('upload-status').textContent = `Uploading ${files.length} file(s)...`;
+
+                const response = await fetch(`${getApiUrl()}/api/files/upload`, {
+                    method: 'POST',
+                    credentials: 'include',
+                    body: formData
+                });
+
+                if (!response.ok) throw new Error('Upload failed');
+
+                const result = await response.json();
+
+                document.getElementById('upload-status').textContent =
+                    `Successfully uploaded ${result.data.uploaded.length} file(s)!`;
+
+                setTimeout(() => {
+                    document.getElementById('upload-progress').classList.add('hidden');
+                }, 3000);
+
+                await loadFiles();
+                await loadStats();
+            } catch (error) {
+                console.error('Upload error:', error);
+                document.getElementById('upload-status').textContent = 'Upload failed';
+                alert('Failed to upload files. Please try again.');
+            }
+        }
+
+        // Modal functions
+        function showFileModal(file) {
+            document.getElementById('modal-filename').textContent = file.filename;
+            document.getElementById('modal-content').innerHTML = `
+                <div class="space-y-4">
+                    ${file.type === 'image' ? `
+                        <img src="${getApiUrl()}/api/files/${file.id}/download"
+                             class="w-full rounded-lg" alt="${file.filename}">
+                    ` : ''}
+
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="text-sm text-gray-600">Type</label>
+                            <p class="font-semibold">${file.type}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-600">Size</label>
+                            <p class="font-semibold">${formatFileSize(file.size)}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-600">Category</label>
+                            <p class="font-semibold">${file.category}</p>
+                        </div>
+                        <div>
+                            <label class="text-sm text-gray-600">Downloads</label>
+                            <p class="font-semibold">${file.downloadCount}</p>
+                        </div>
+                        <div class="col-span-2">
+                            <label class="text-sm text-gray-600">Created</label>
+                            <p class="font-semibold">${new Date(file.createdAt).toLocaleString()}</p>
+                        </div>
+                    </div>
+
+                    <div class="flex gap-2 pt-4">
+                        <button onclick="downloadFile('${file.id}')"
+                                class="flex-1 px-4 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                            <i class="fas fa-download mr-2"></i> Download
+                        </button>
+                        <button onclick="closeModal()"
+                                class="flex-1 px-4 py-2 bg-gray-200 text-gray-700 rounded hover:bg-gray-300">
+                            Close
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.getElementById('file-modal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('file-modal').classList.add('hidden');
+        }
+
+        function showLoading(show) {
+            document.getElementById('loading').classList.toggle('hidden', !show);
+            document.getElementById('files-container').classList.toggle('hidden', show);
+        }
+    </script>
+</body>
+</html>

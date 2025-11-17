@@ -1,0 +1,1210 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool Manager - Prompt Engineer v3.5.0 - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .tool-card {
+            transition: all 0.2s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .modal-backdrop {
+            backdrop-filter: blur(4px);
+        }
+        .badge-active {
+            background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+        }
+        .badge-inactive {
+            background: linear-gradient(135deg, #6b7280 0%, #4b5563 100%);
+        }
+        .skeleton {
+            background: linear-gradient(90deg, #f3f4f6 25%, #e5e7eb 50%, #f3f4f6 75%);
+            background-size: 200% 100%;
+            animation: skeleton-loading 1.5s ease-in-out infinite;
+        }
+        @keyframes skeleton-loading {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="ai-prompt-engineer-tool-manager">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-2xl shadow-lg p-6 md:p-8 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-folder-open text-purple-600 mr-3"></i>
+                        Tool Manager
+                    </h1>
+                    <p class="text-gray-600">Manage your Prompt Engineer v3.5.0 Enhanced Demo tools</p>
+                </div>
+                <div class="flex gap-3">
+                    <a href="/ai-prompt-engineer/pe-enhanced-landing.html"
+                       class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                        <i class="fas fa-arrow-left mr-2"></i>Back
+                    </a>
+                    <a href="/ai-prompt-engineer/enhanced-demo.html"
+                       class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                        <i class="fas fa-plus-circle mr-2"></i>Create New Tool
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filters and Search -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-4">
+                <!-- Search -->
+                <div class="md:col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search Tools</label>
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search by name or description..."
+                               class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Category Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Category</label>
+                    <select id="categoryFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">All Categories</option>
+                        <option value="assessment">Assessment</option>
+                        <option value="business">Business</option>
+                        <option value="creative">Creative</option>
+                        <option value="technical">Technical</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="statusFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">All Status</option>
+                        <option value="published">Published</option>
+                        <option value="unpublished">Unpublished</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Bulk Actions -->
+            <div id="bulkActionsBar" class="hidden mt-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
+                <div class="flex items-center justify-between flex-wrap gap-3">
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="selectAll" class="w-5 h-5 text-purple-600 rounded">
+                        <span class="text-sm font-medium text-gray-700">
+                            <span id="selectedCount">0</span> tools selected
+                        </span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="bulkEnable()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm font-semibold">
+                            <i class="fas fa-check-circle mr-1"></i>Enable
+                        </button>
+                        <button onclick="bulkDisable()" class="px-4 py-2 bg-yellow-600 text-white rounded-lg hover:bg-yellow-700 transition text-sm font-semibold">
+                            <i class="fas fa-ban mr-1"></i>Disable
+                        </button>
+                        <button onclick="bulkDelete()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm font-semibold">
+                            <i class="fas fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tools Grid -->
+        <div id="toolsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Loading skeletons (shown initially) -->
+            <div class="skeleton h-64 rounded-xl"></div>
+            <div class="skeleton h-64 rounded-xl"></div>
+            <div class="skeleton h-64 rounded-xl"></div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">No tools found</h3>
+            <p class="text-gray-600 mb-6">Create your first enhanced AI tool to get started</p>
+            <a href="/ai-prompt-engineer/enhanced-demo.html"
+               class="inline-block px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                <i class="fas fa-plus-circle mr-2"></i>Create New Tool
+            </a>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="hidden mt-8 flex justify-center">
+            <nav class="flex items-center gap-2">
+                <button id="prevPage" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+                <div id="pageNumbers" class="flex gap-2"></div>
+                <button id="nextPage" class="px-4 py-2 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition disabled:opacity-50 disabled:cursor-not-allowed">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            </nav>
+        </div>
+
+    </main>
+
+    <!-- Edit Tool Modal -->
+    <div id="editModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-edit text-purple-600 mr-2"></i>
+                    Edit Tool
+                </h3>
+                <button onclick="closeEditModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="editModalContent" class="p-6">
+                <!-- Dynamic content loaded here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Advertising Modal -->
+    <div id="editAdsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-white border-b border-gray-200 p-6 flex items-center justify-between">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-ad text-purple-600 mr-2"></i>
+                    Configure Advertising
+                </h3>
+                <button onclick="closeEditAdsModal()" class="text-gray-400 hover:text-gray-600 text-2xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="editAdsContent" class="p-6">
+                <!-- Content loaded dynamically -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-md w-full p-8">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Delete Tool?</h3>
+                <p class="text-gray-600">
+                    Are you sure you want to permanently delete <strong id="deleteToolName"></strong>?
+                    This will remove all data including fields, prompts, deployments, and analytics.
+                </p>
+                <p class="mt-3 text-red-600 font-semibold">This action cannot be undone.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    Cancel
+                </button>
+                <button onclick="confirmDelete()" class="flex-1 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-semibold">
+                    <i class="fas fa-trash mr-2"></i>Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="text-2xl"></i>
+            <div class="flex-1">
+                <p id="toastMessage" class="font-semibold text-gray-900"></p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Load scripts in correct order -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let allTools = [];
+        let filteredTools = [];
+        let selectedTools = new Set();
+        let currentPage = 1;
+        const itemsPerPage = 9;
+        let toolToDelete = null;
+        let advertisingProviders = [];
+        let defaultAdvertisingSettings = {};
+
+        // Load header and initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadHeader();
+            loadBreadcrumb();
+            await loadAdvertisingProviders();
+            await loadAdvertisingSettings();
+            await loadTools();
+            setupEventListeners();
+        });
+
+        // Load breadcrumb
+        function loadBreadcrumb() {
+            const userData = getUserDataFromToken();
+            const breadcrumbHTML = createBreadcrumb('ai-prompt-engineer-tool-manager', userData.userRole);
+            const container = document.getElementById('breadcrumbContainer');
+            if (container && breadcrumbHTML) {
+                container.innerHTML = breadcrumbHTML;
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', debounce(filterTools, 300));
+            document.getElementById('categoryFilter').addEventListener('change', filterTools);
+            document.getElementById('statusFilter').addEventListener('change', filterTools);
+            document.getElementById('selectAll').addEventListener('change', toggleSelectAll);
+        }
+
+        // Debounce helper
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Load advertising providers
+        async function loadAdvertisingProviders() {
+            try {
+                const response = await fetch(getApiUrl('/advertising/providers'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    advertisingProviders = data.providers || [];
+                }
+            } catch (error) {
+                console.error('Error loading providers:', error);
+            }
+        }
+
+        // Load advertising settings
+        async function loadAdvertisingSettings() {
+            try {
+                const response = await fetch(getApiUrl('/advertising/settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    defaultAdvertisingSettings = data.settings?.default_config?.value || {};
+                }
+            } catch (error) {
+                console.error('Error loading advertising settings:', error);
+            }
+        }
+
+        // Load tools from API
+        async function loadTools() {
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/tools'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load tools');
+                }
+
+                const data = await response.json();
+                allTools = data.data.tools || [];
+                filteredTools = [...allTools];
+
+                displayTools();
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                showToast('Failed to load tools', 'error');
+                document.getElementById('toolsContainer').innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+            }
+        }
+
+        // Filter tools
+        function filterTools() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const category = document.getElementById('categoryFilter').value;
+            const status = document.getElementById('statusFilter').value;
+
+            filteredTools = allTools.filter(tool => {
+                const matchesSearch = !searchTerm ||
+                    tool.name.toLowerCase().includes(searchTerm) ||
+                    (tool.description && tool.description.toLowerCase().includes(searchTerm));
+
+                const matchesCategory = !category || tool.category === category;
+
+                const matchesStatus = !status ||
+                    (status === 'published' && tool.is_published) ||
+                    (status === 'unpublished' && !tool.is_published);
+
+                return matchesSearch && matchesCategory && matchesStatus;
+            });
+
+            currentPage = 1;
+            displayTools();
+        }
+
+        // Display tools
+        function displayTools() {
+            const container = document.getElementById('toolsContainer');
+            const emptyState = document.getElementById('emptyState');
+            const pagination = document.getElementById('pagination');
+
+            if (filteredTools.length === 0) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                pagination.classList.add('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            // Calculate pagination
+            const totalPages = Math.ceil(filteredTools.length / itemsPerPage);
+            const startIndex = (currentPage - 1) * itemsPerPage;
+            const endIndex = startIndex + itemsPerPage;
+            const toolsToDisplay = filteredTools.slice(startIndex, endIndex);
+
+            // Render tools
+            container.innerHTML = toolsToDisplay.map(tool => renderToolCard(tool)).join('');
+
+            // Show pagination if needed
+            if (totalPages > 1) {
+                renderPagination(totalPages);
+                pagination.classList.remove('hidden');
+            } else {
+                pagination.classList.add('hidden');
+            }
+
+            // Update bulk actions
+            updateBulkActionsBar();
+        }
+
+        // Render tool card
+        function renderToolCard(tool) {
+            const isActive = tool.is_published;
+            const statusBadge = isActive
+                ? '<span class="badge-active text-white px-3 py-1 rounded-full text-xs font-semibold">Published</span>'
+                : '<span class="badge-inactive text-white px-3 py-1 rounded-full text-xs font-semibold">Unpublished</span>';
+
+            const isDeployed = tool.deployment_id && tool.deployment_subdomain;
+            const deploymentStatus = isDeployed
+                ? '<span class="text-green-600 text-xs"><i class="fas fa-check-circle mr-1"></i>Deployed</span>'
+                : '<span class="text-gray-400 text-xs"><i class="fas fa-circle mr-1"></i>Not deployed</span>';
+
+            const deploymentUrl = isDeployed ? `https://${tool.deployment_subdomain}.tool.prompt-machine.com` : '';
+
+            return `
+                <div class="tool-card bg-white rounded-xl shadow-md border border-gray-200 overflow-hidden">
+                    <!-- Header -->
+                    <div class="p-6 border-b border-gray-100">
+                        <div class="flex items-start justify-between mb-3">
+                            <div class="flex-1">
+                                <h3 class="font-bold text-gray-900 text-lg mb-1 line-clamp-1">${escapeHtml(tool.name)}</h3>
+                                <p class="text-xs text-gray-500">${deploymentStatus}${isDeployed ? ` • <a href="${deploymentUrl}" target="_blank" class="text-blue-600 hover:underline">${tool.deployment_subdomain}.tool.prompt-machine.com</a>` : ''}</p>
+                            </div>
+                            <div class="flex items-center gap-2">
+                                <input type="checkbox" class="tool-checkbox w-5 h-5 text-purple-600 rounded"
+                                       data-tool-id="${tool.id}"
+                                       ${selectedTools.has(tool.id) ? 'checked' : ''}>
+                                ${statusBadge}
+                            </div>
+                        </div>
+                        <p class="text-sm text-gray-600 line-clamp-2">${escapeHtml(tool.description || 'No description')}</p>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="p-4 bg-gray-50 border-b border-gray-100">
+                        <div class="grid grid-cols-2 gap-3 text-xs">
+                            <div>
+                                <span class="text-gray-500">Category:</span>
+                                <span class="font-semibold text-gray-900 capitalize ml-1">${tool.category || 'N/A'}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Layers:</span>
+                                <span class="font-semibold text-gray-900 ml-1">${tool.layer_count || 0}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Fields:</span>
+                                <span class="font-semibold text-gray-900 ml-1">${tool.field_count || 0}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-500">Created:</span>
+                                <span class="font-semibold text-gray-900 ml-1">${formatDate(tool.created_at)}</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="p-4 grid grid-cols-2 gap-2">
+                        <button onclick="viewTool('${tool.id}')"
+                                class="px-3 py-2 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition text-sm font-semibold">
+                            <i class="fas fa-eye mr-1"></i>${isDeployed ? 'View Live' : 'Preview'}
+                        </button>
+                        <button onclick="editTool('${tool.id}')"
+                                class="px-3 py-2 bg-gray-50 text-gray-600 rounded-lg hover:bg-gray-100 transition text-sm font-semibold">
+                            <i class="fas fa-edit mr-1"></i>Edit Info
+                        </button>
+                        <button onclick="editToolWithAI('${tool.id}')"
+                                class="col-span-2 px-3 py-2 bg-purple-50 text-purple-600 rounded-lg hover:bg-purple-100 transition text-sm font-semibold border-2 border-purple-200">
+                            <i class="fas fa-magic mr-1"></i>Edit with AI
+                        </button>
+                        <button onclick="toggleToolStatus('${tool.id}', ${isActive})"
+                                class="px-3 py-2 ${isActive ? 'bg-yellow-50 text-yellow-600 hover:bg-yellow-100' : 'bg-green-50 text-green-600 hover:bg-green-100'} rounded-lg transition text-sm font-semibold">
+                            <i class="fas fa-${isActive ? 'ban' : 'check-circle'} mr-1"></i>${isActive ? 'Disable' : 'Enable'}
+                        </button>
+                        <button onclick="deployTool('${tool.id}')"
+                                class="px-3 py-2 ${isDeployed ? 'bg-orange-50 text-orange-600 hover:bg-orange-100' : 'bg-green-50 text-green-600 hover:bg-green-100'} rounded-lg transition text-sm font-semibold">
+                            <i class="fas fa-rocket mr-1"></i>${isDeployed ? 'Re-deploy' : 'Deploy'}
+                        </button>
+                        ${isDeployed ? `<button onclick="editAdvertising('${tool.deployment_id}')"
+                                class="col-span-2 px-3 py-2 bg-indigo-50 text-indigo-600 rounded-lg hover:bg-indigo-100 transition text-sm font-semibold">
+                            <i class="fas fa-ad mr-1"></i>Configure Ads
+                        </button>` : ''}
+                        <button onclick="confirmDeleteTool('${tool.id}', '${escapeHtml(tool.name)}')"
+                                class="col-span-2 px-3 py-2 bg-red-50 text-red-600 rounded-lg hover:bg-red-100 transition text-sm font-semibold">
+                            <i class="fas fa-trash mr-1"></i>Delete
+                        </button>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Render pagination
+        function renderPagination(totalPages) {
+            const pageNumbers = document.getElementById('pageNumbers');
+            const prevBtn = document.getElementById('prevPage');
+            const nextBtn = document.getElementById('nextPage');
+
+            // Update buttons
+            prevBtn.disabled = currentPage === 1;
+            nextBtn.disabled = currentPage === totalPages;
+
+            prevBtn.onclick = () => {
+                if (currentPage > 1) {
+                    currentPage--;
+                    displayTools();
+                }
+            };
+
+            nextBtn.onclick = () => {
+                if (currentPage < totalPages) {
+                    currentPage++;
+                    displayTools();
+                }
+            };
+
+            // Render page numbers
+            let pages = '';
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= currentPage - 1 && i <= currentPage + 1)) {
+                    const isActive = i === currentPage;
+                    pages += `
+                        <button onclick="goToPage(${i})"
+                                class="px-4 py-2 ${isActive ? 'bg-purple-600 text-white' : 'bg-white border border-gray-300 hover:bg-gray-50'} rounded-lg transition">
+                            ${i}
+                        </button>
+                    `;
+                } else if (i === currentPage - 2 || i === currentPage + 2) {
+                    pages += '<span class="px-2">...</span>';
+                }
+            }
+            pageNumbers.innerHTML = pages;
+        }
+
+        // Go to page
+        function goToPage(page) {
+            currentPage = page;
+            displayTools();
+        }
+
+        // Toggle select all
+        function toggleSelectAll(e) {
+            const checked = e.target.checked;
+            const checkboxes = document.querySelectorAll('.tool-checkbox');
+
+            checkboxes.forEach(cb => {
+                cb.checked = checked;
+                const toolId = cb.dataset.toolId;
+                if (checked) {
+                    selectedTools.add(toolId);
+                } else {
+                    selectedTools.delete(toolId);
+                }
+            });
+
+            updateBulkActionsBar();
+        }
+
+        // Update bulk actions bar
+        function updateBulkActionsBar() {
+            const bar = document.getElementById('bulkActionsBar');
+            const count = document.getElementById('selectedCount');
+
+            // Listen to checkbox changes
+            document.querySelectorAll('.tool-checkbox').forEach(cb => {
+                cb.addEventListener('change', (e) => {
+                    const toolId = e.target.dataset.toolId;
+                    if (e.target.checked) {
+                        selectedTools.add(toolId);
+                    } else {
+                        selectedTools.delete(toolId);
+                    }
+                    updateBulkActionsBar();
+                });
+            });
+
+            if (selectedTools.size > 0) {
+                bar.classList.remove('hidden');
+                count.textContent = selectedTools.size;
+            } else {
+                bar.classList.add('hidden');
+            }
+        }
+
+        // View tool
+        async function viewTool(toolId) {
+            try {
+                // Fetch tool details to check if it's deployed
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load tool');
+
+                const data = await response.json();
+                const tool = data.data.tool;
+
+                // If tool is deployed, open the deployed URL
+                if (tool.deployment_subdomain) {
+                    window.open(`https://${tool.deployment_subdomain}.tool.prompt-machine.com`, '_blank');
+                } else {
+                    // Otherwise, open the internal viewer
+                    window.location.href = `/ai-prompt-engineer/enhanced-demo.html?view=${toolId}`;
+                }
+            } catch (error) {
+                console.error('Error viewing tool:', error);
+                // Fallback to internal viewer on error
+                window.location.href = `/ai-prompt-engineer/enhanced-demo.html?view=${toolId}`;
+            }
+        }
+
+        // Edit tool with AI (redirect to enhanced demo builder)
+        function editToolWithAI(toolId) {
+            // Redirect to enhanced demo builder with edit mode
+            window.location.href = `/ai-prompt-engineer/enhanced-demo-builder.html?edit=${toolId}`;
+        }
+
+        // Edit tool (basic info only)
+        async function editTool(toolId) {
+            try {
+                showLoadingModal();
+
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load tool');
+
+                const data = await response.json();
+                const tool = data.data.tool;
+
+                renderEditForm(tool);
+                document.getElementById('editModal').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Error loading tool:', error);
+                showToast('Failed to load tool details', 'error');
+            }
+        }
+
+        // Render edit form
+        function renderEditForm(tool) {
+            const content = document.getElementById('editModalContent');
+            content.innerHTML = `
+                <form id="editToolForm" class="space-y-6">
+                    <input type="hidden" id="editToolId" value="${tool.id}">
+
+                    <!-- Tool Name -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Tool Name</label>
+                        <input type="text" id="editToolName" value="${escapeHtml(tool.name)}" required
+                               class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+
+                    <!-- Description -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Description</label>
+                        <textarea id="editToolDescription" rows="3" required
+                                  class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">${escapeHtml(tool.description || '')}</textarea>
+                    </div>
+
+                    <!-- Category -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Category</label>
+                        <select id="editToolCategory" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="assessment" ${tool.category === 'assessment' ? 'selected' : ''}>Assessment</option>
+                            <option value="business" ${tool.category === 'business' ? 'selected' : ''}>Business</option>
+                            <option value="creative" ${tool.category === 'creative' ? 'selected' : ''}>Creative</option>
+                            <option value="technical" ${tool.category === 'technical' ? 'selected' : ''}>Technical</option>
+                            <option value="other" ${tool.category === 'other' ? 'selected' : ''}>Other</option>
+                        </select>
+                    </div>
+
+                    <!-- Published Status -->
+                    <div class="flex items-center gap-3">
+                        <input type="checkbox" id="editToolPublished" ${tool.is_published ? 'checked' : ''} class="w-5 h-5 text-purple-600 rounded">
+                        <label for="editToolPublished" class="text-sm font-medium text-gray-700">Tool is published</label>
+                    </div>
+
+                    <!-- Info -->
+                    <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                        <p class="text-sm text-blue-800 mb-2">
+                            <i class="fas fa-info-circle mr-2"></i>
+                            <strong>Note:</strong> This form only edits basic metadata.
+                        </p>
+                        <button type="button" onclick="closeEditModal(); editToolWithAI('${tool.id}');"
+                                class="text-sm text-purple-600 hover:text-purple-700 font-semibold">
+                            <i class="fas fa-magic mr-1"></i>Use "Edit with AI" to regenerate prompts and fields
+                        </button>
+                    </div>
+
+                    <!-- Actions -->
+                    <div class="flex gap-3 pt-4 border-t border-gray-200">
+                        <button type="button" onclick="closeEditModal()"
+                                class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                            Cancel
+                        </button>
+                        <button type="submit"
+                                class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                            <i class="fas fa-save mr-2"></i>Save Changes
+                        </button>
+                    </div>
+                </form>
+            `;
+
+            // Setup form submission
+            document.getElementById('editToolForm').addEventListener('submit', saveToolChanges);
+        }
+
+        // Save tool changes
+        async function saveToolChanges(e) {
+            e.preventDefault();
+
+            const toolId = document.getElementById('editToolId').value;
+            const name = document.getElementById('editToolName').value.trim();
+            const description = document.getElementById('editToolDescription').value.trim();
+            const category = document.getElementById('editToolCategory').value;
+            const isPublished = document.getElementById('editToolPublished').checked;
+
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ name, description, category, is_published: isPublished })
+                });
+
+                if (!response.ok) throw new Error('Failed to update tool');
+
+                showToast('Tool updated successfully', 'success');
+                closeEditModal();
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error updating tool:', error);
+                showToast('Failed to update tool', 'error');
+            }
+        }
+
+        // Toggle tool status
+        async function toggleToolStatus(toolId, currentStatus) {
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ is_published: !currentStatus })
+                });
+
+                if (!response.ok) throw new Error('Failed to update status');
+
+                showToast(`Tool ${!currentStatus ? 'enabled' : 'disabled'} successfully`, 'success');
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error updating status:', error);
+                showToast('Failed to update tool status', 'error');
+            }
+        }
+
+        // Deploy tool
+        async function deployTool(toolId) {
+            try {
+                // Fetch tool details to get slug
+                const toolResponse = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!toolResponse.ok) throw new Error('Failed to load tool details');
+
+                const toolData = await toolResponse.json();
+                const tool = toolData.data.tool;
+
+                // Generate subdomain from slug or name
+                let subdomain = tool.slug || tool.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+
+                // If re-deploying, use existing subdomain or prompt for new one
+                if (tool.deployment_subdomain) {
+                    const useExisting = confirm(`Re-deploy to existing subdomain "${tool.deployment_subdomain}.tool.prompt-machine.com"?\n\nClick OK to re-deploy to the same subdomain, or Cancel to enter a new subdomain.`);
+
+                    if (!useExisting) {
+                        const newSubdomain = prompt('Enter a subdomain for your tool:', subdomain);
+                        if (!newSubdomain) return; // User cancelled
+                        subdomain = newSubdomain.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+                    } else {
+                        subdomain = tool.deployment_subdomain;
+                    }
+                } else {
+                    // First deployment - confirm subdomain
+                    const confirmedSubdomain = prompt('Enter a subdomain for your tool:', subdomain);
+                    if (!confirmedSubdomain) return; // User cancelled
+                    subdomain = confirmedSubdomain.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+                }
+
+                // Deploy
+                const response = await fetch(getApiUrl('/deployments'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        project_id: toolId,
+                        subdomain: subdomain
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to deploy tool');
+                }
+
+                showToast(`Tool deployed to ${subdomain}.tool.prompt-machine.com`, 'success');
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error deploying tool:', error);
+                showToast(error.message || 'Failed to deploy tool', 'error');
+            }
+        }
+
+        // Edit advertising
+        async function editAdvertising(deploymentId) {
+            if (!deploymentId) {
+                showToast('Tool must be deployed first', 'error');
+                return;
+            }
+
+            try {
+                // Load current advertising config
+                const response = await fetch(getApiUrl(`/advertising/deployments/${deploymentId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+                const config = data.advertising || {};
+
+                const content = `
+                    <form id="editAdsForm" class="space-y-4">
+                        <div>
+                            <label class="flex items-center cursor-pointer mb-4">
+                                <input type="checkbox" id="editEnableAdvertising" ${config.enabled ? 'checked' : ''} class="w-5 h-5 text-purple-600 rounded mr-3">
+                                <span class="font-semibold">Enable Advertising</span>
+                            </label>
+                        </div>
+
+                        <div id="editAdvertisingOptions" class="${config.enabled ? '' : 'hidden'} space-y-4">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Ad Provider</label>
+                                <select id="editAdProvider" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                                    <option value="">Select provider...</option>
+                                    ${advertisingProviders.map(p => `<option value="${p.id}" ${config.provider === p.id ? 'selected' : ''}>${p.name}</option>`).join('')}
+                                </select>
+                            </div>
+
+                            <div id="editAdsenseConfig" class="${config.provider === 'google-adsense' ? '' : 'hidden'}">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Publisher ID</label>
+                                <input type="text" id="editPublisherId" value="${config.publisher_id || ''}" placeholder="ca-pub-XXXXXXXXXXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg">
+                            </div>
+
+                            <div id="editCustomHtmlConfig" class="${config.provider === 'custom-html' ? '' : 'hidden'}">
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Custom HTML</label>
+                                <textarea id="editCustomHtml" rows="4" placeholder="<script>...</script>" class="w-full px-4 py-2 border border-gray-300 rounded-lg font-mono text-sm">${config.custom_html || ''}</textarea>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">Ad Slots</label>
+                                <div class="grid grid-cols-2 gap-2">
+                                    <label class="flex items-center p-2 border rounded cursor-pointer">
+                                        <input type="checkbox" id="editSlotHeader" ${config.slots?.header ? 'checked' : ''} class="w-4 h-4 text-purple-600 rounded mr-2">
+                                        <span class="text-sm">Header</span>
+                                    </label>
+                                    <label class="flex items-center p-2 border rounded cursor-pointer">
+                                        <input type="checkbox" id="editSlotSidebar" ${config.slots?.sidebar ? 'checked' : ''} class="w-4 h-4 text-purple-600 rounded mr-2">
+                                        <span class="text-sm">Sidebar</span>
+                                    </label>
+                                    <label class="flex items-center p-2 border rounded cursor-pointer">
+                                        <input type="checkbox" id="editSlotContent" ${config.slots?.content ? 'checked' : ''} class="w-4 h-4 text-purple-600 rounded mr-2">
+                                        <span class="text-sm">Content</span>
+                                    </label>
+                                    <label class="flex items-center p-2 border rounded cursor-pointer">
+                                        <input type="checkbox" id="editSlotFooter" ${config.slots?.footer ? 'checked' : ''} class="w-4 h-4 text-purple-600 rounded mr-2">
+                                        <span class="text-sm">Footer</span>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-2">
+                                    Revenue Share: <span id="editRevenueShareDisplay">${config.revenue_share?.creator_percentage || 70}%</span>
+                                </label>
+                                <input type="range" id="editRevenueShare" min="50" max="90" value="${config.revenue_share?.creator_percentage || 70}" step="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600">
+                                <div class="flex justify-between text-xs text-gray-600 mt-1">
+                                    <span>50% (Min)</span>
+                                    <span>90% (Max)</span>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="pt-4">
+                            <button type="submit" class="w-full px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold">
+                                <i class="fas fa-save mr-2"></i>Save Changes
+                            </button>
+                        </div>
+                    </form>
+                `;
+
+                document.getElementById('editAdsContent').innerHTML = content;
+                document.getElementById('editAdsModal').classList.remove('hidden');
+
+                // Setup form listeners
+                document.getElementById('editEnableAdvertising').addEventListener('change', function(e) {
+                    document.getElementById('editAdvertisingOptions').classList.toggle('hidden', !e.target.checked);
+                });
+
+                document.getElementById('editAdProvider').addEventListener('change', function(e) {
+                    const provider = e.target.value;
+                    document.getElementById('editAdsenseConfig').classList.toggle('hidden', provider !== 'google-adsense');
+                    document.getElementById('editCustomHtmlConfig').classList.toggle('hidden', provider !== 'custom-html');
+                });
+
+                document.getElementById('editRevenueShare').addEventListener('input', function(e) {
+                    document.getElementById('editRevenueShareDisplay').textContent = `${e.target.value}%`;
+                });
+
+                document.getElementById('editAdsForm').addEventListener('submit', async function(e) {
+                    e.preventDefault();
+
+                    const updatedConfig = {
+                        enabled: document.getElementById('editEnableAdvertising').checked,
+                        provider: document.getElementById('editAdProvider').value,
+                        publisher_id: document.getElementById('editPublisherId').value,
+                        custom_html: document.getElementById('editCustomHtml').value,
+                        slots: {
+                            header: document.getElementById('editSlotHeader').checked,
+                            sidebar: document.getElementById('editSlotSidebar').checked,
+                            content: document.getElementById('editSlotContent').checked,
+                            footer: document.getElementById('editSlotFooter').checked
+                        },
+                        revenue_share: {
+                            creator_percentage: parseInt(document.getElementById('editRevenueShare').value),
+                            platform_percentage: 100 - parseInt(document.getElementById('editRevenueShare').value)
+                        }
+                    };
+
+                    try {
+                        const updateResponse = await fetch(getApiUrl(`/advertising/deployments/${deploymentId}`), {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify(updatedConfig)
+                        });
+
+                        if (!updateResponse.ok) throw new Error('Failed to update advertising');
+
+                        showToast('Advertising configuration updated', 'success');
+                        closeEditAdsModal();
+                        await loadTools();
+
+                    } catch (error) {
+                        console.error('Error updating advertising:', error);
+                        showToast('Failed to update advertising', 'error');
+                    }
+                });
+
+            } catch (error) {
+                console.error('Error loading advertising config:', error);
+                showToast('Failed to load advertising configuration', 'error');
+            }
+        }
+
+        // Confirm delete
+        function confirmDeleteTool(toolId, toolName) {
+            toolToDelete = toolId;
+            document.getElementById('deleteToolName').textContent = toolName;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        // Confirm delete
+        async function confirmDelete() {
+            if (!toolToDelete) return;
+
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolToDelete}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete tool');
+
+                showToast('Tool deleted successfully', 'success');
+                closeDeleteModal();
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error deleting tool:', error);
+                showToast('Failed to delete tool', 'error');
+            }
+        }
+
+        // Bulk actions
+        async function bulkEnable() {
+            await bulkUpdateStatus(true);
+        }
+
+        async function bulkDisable() {
+            await bulkUpdateStatus(false);
+        }
+
+        async function bulkUpdateStatus(isPublished) {
+            if (selectedTools.size === 0) return;
+
+            try {
+                const promises = Array.from(selectedTools).map(toolId =>
+                    fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                        method: 'PUT',
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                            'Content-Type': 'application/json'
+                        },
+                        body: JSON.stringify({ is_published: isPublished })
+                    })
+                );
+
+                await Promise.all(promises);
+                showToast(`${selectedTools.size} tools ${isPublished ? 'enabled' : 'disabled'}`, 'success');
+                selectedTools.clear();
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error updating tools:', error);
+                showToast('Failed to update some tools', 'error');
+            }
+        }
+
+        async function bulkDelete() {
+            if (selectedTools.size === 0) return;
+
+            if (!confirm(`Are you sure you want to delete ${selectedTools.size} tools? This cannot be undone.`)) {
+                return;
+            }
+
+            try {
+                const promises = Array.from(selectedTools).map(toolId =>
+                    fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        }
+                    })
+                );
+
+                await Promise.all(promises);
+                showToast(`${selectedTools.size} tools deleted`, 'success');
+                selectedTools.clear();
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error deleting tools:', error);
+                showToast('Failed to delete some tools', 'error');
+            }
+        }
+
+        // Modal helpers
+        function showLoadingModal() {
+            const content = document.getElementById('editModalContent');
+            content.innerHTML = `
+                <div class="text-center py-12">
+                    <i class="fas fa-spinner fa-spin text-6xl text-purple-600 mb-4"></i>
+                    <p class="text-gray-600">Loading tool details...</p>
+                </div>
+            `;
+            document.getElementById('editModal').classList.remove('hidden');
+        }
+
+        function closeEditModal() {
+            document.getElementById('editModal').classList.add('hidden');
+        }
+
+        function closeEditAdsModal() {
+            document.getElementById('editAdsModal').classList.add('hidden');
+        }
+
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+            toolToDelete = null;
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const messageEl = document.getElementById('toastMessage');
+
+            // Set icon and color based on type
+            const config = {
+                success: { icon: 'fas fa-check-circle', color: 'border-green-500', iconColor: 'text-green-600' },
+                error: { icon: 'fas fa-exclamation-circle', color: 'border-red-500', iconColor: 'text-red-600' },
+                info: { icon: 'fas fa-info-circle', color: 'border-blue-500', iconColor: 'text-blue-600' }
+            };
+
+            const { icon: iconClass, color, iconColor } = config[type] || config.info;
+
+            toast.className = `fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4 ${color}`;
+            icon.className = `${iconClass} ${iconColor} text-2xl`;
+            messageEl.textContent = message;
+
+            toast.classList.remove('hidden');
+
+            // Auto-hide after 3 seconds
+            setTimeout(() => {
+                closeToast();
+            }, 3000);
+        }
+
+        function closeToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+
+        // Utility functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { userName: 'User', userEmail: '', userRole: 'user' };
+
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    userName: payload.name || 'User',
+                    userEmail: payload.email || '',
+                    userRole: payload.role || 'user'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { userName: 'User', userEmail: '', userRole: 'user' };
+            }
+        }
+
+        // Close modals on background click
+        document.getElementById('editModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditModal();
+        });
+
+        document.getElementById('editAdsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeEditAdsModal();
+        });
+
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeleteModal();
+        });
+    </script>
+</body>
+</html>

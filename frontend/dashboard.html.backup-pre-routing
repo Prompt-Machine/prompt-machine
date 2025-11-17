@@ -1,0 +1,679 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Dashboard - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/module-card.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+    <style>
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .tool-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 12px 24px rgba(0,0,0,0.15);
+        }
+    </style>
+</head>
+<body class="bg-gray-50" data-page-type="dashboard">
+
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                Welcome back, <span id="userName">User</span>! 👋
+            </h1>
+            <p class="text-gray-600" id="dashboardSubtitle">Here's your workspace overview and quick access to all modules.</p>
+        </div>
+
+        <!-- Stats Cards -->
+        <div id="statsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-12">
+            <!-- Dynamically populated based on role -->
+        </div>
+
+        <!-- Core Modules -->
+        <div class="mb-10">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                <i class="fas fa-cube text-purple-600 mr-3"></i>
+                <span id="modulesTitle">Available Modules</span>
+            </h2>
+            <div id="modulesGrid"></div>
+        </div>
+
+        <!-- Admin-only sections -->
+        <div id="adminSections" class="hidden">
+            <!-- Marketplace Section -->
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-store text-purple-600 mr-3"></i>
+                    Marketplace
+                </h2>
+                <div id="marketplaceGrid"></div>
+            </div>
+
+            <!-- Configuration Section -->
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-cog text-purple-600 mr-3"></i>
+                    Configuration
+                </h2>
+                <div id="configGrid"></div>
+            </div>
+        </div>
+
+        <!-- User-only sections -->
+        <div id="userSections" class="hidden">
+            <!-- Recent Tools -->
+            <div class="mb-10">
+                <div class="mb-6 flex justify-between items-center">
+                    <h2 class="text-2xl font-bold text-gray-900">Your Recent Tools</h2>
+                    <a href="/user/my-tools.html" class="text-purple-600 hover:text-purple-700">
+                        View all <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="recentTools">
+                    <div class="bg-white rounded-lg shadow p-6 text-center text-gray-500">
+                        <i class="fas fa-spinner fa-spin text-3xl mb-4"></i>
+                        <p>Loading tools...</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Locked Modules -->
+            <div class="mb-10">
+                <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
+                    <i class="fas fa-lock text-yellow-600 mr-3"></i>
+                    Upgrade to Unlock Premium Features
+                </h2>
+                <div id="lockedModulesGrid"></div>
+            </div>
+
+            <!-- Upgrade CTA -->
+            <div class="bg-gradient-to-r from-yellow-600 to-yellow-800 rounded-xl p-8 text-white shadow-xl mb-10">
+                <div class="flex flex-col md:flex-row items-center justify-between">
+                    <div class="mb-6 md:mb-0">
+                        <h3 class="text-2xl font-bold mb-2">
+                            <i class="fas fa-star mr-2"></i>
+                            Upgrade to Premium
+                        </h3>
+                        <p class="text-yellow-100">
+                            Unlock advanced features, increased limits, and priority support
+                        </p>
+                    </div>
+                    <button onclick="window.location.href='/user/billing.html'" class="bg-white text-yellow-600 px-8 py-3 rounded-lg font-semibold hover:bg-yellow-50 transition whitespace-nowrap">
+                        View Plans <i class="fas fa-arrow-right ml-2"></i>
+                    </button>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <script>
+        let userData = null;
+        let subscription = null;
+
+        // Role-aware URL resolver
+        // Automatically routes users to correct folder based on their role
+        function getRoleUrl(pagePath) {
+            if (!userData) return pagePath;
+
+            const isAdmin = userData.userRole === 'admin' || userData.userRole === 'superadmin';
+
+            // If path already starts with /admin or /user, strip it
+            if (pagePath.startsWith('/admin/') || pagePath.startsWith('/user/')) {
+                pagePath = pagePath.replace(/^\/(admin|user)\//, '/');
+            }
+
+            // Add appropriate prefix based on role
+            const prefix = isAdmin ? '/admin' : '/user';
+
+            // Handle special cases that are role-agnostic
+            if (pagePath.startsWith('/marketplace/') || pagePath.startsWith('/ai-prompt-engineer/')) {
+                return pagePath;
+            }
+
+            return `${prefix}${pagePath.startsWith('/') ? '' : '/'}${pagePath}`;
+        }
+
+        // Listen for auto-init completion
+        document.addEventListener('promptMachineInitialized', function(event) {
+            userData = event.detail.userData;
+            initializeDashboard();
+        });
+
+        function initializeDashboard() {
+            if (!userData) return;
+
+            // Set user name
+            document.getElementById('userName').textContent = userData.firstName;
+
+            // Update subtitle and title based on role
+            const isAdmin = userData.userRole === 'admin' || userData.userRole === 'superadmin';
+            if (isAdmin) {
+                document.getElementById('dashboardSubtitle').textContent = "Here's your platform overview and quick access to all modules.";
+                document.getElementById('modulesTitle').textContent = "Core Modules";
+            }
+
+            // Load role-specific content
+            loadStatsCards();
+            loadModules();
+
+            if (isAdmin) {
+                loadAdminData();
+            } else {
+                loadUserData();
+            }
+        }
+
+        function loadStatsCards() {
+            const isAdmin = userData.userRole === 'admin' || userData.userRole === 'superadmin';
+            const statsContainer = document.getElementById('statsContainer');
+
+            if (isAdmin) {
+                // Admin stats
+                statsContainer.innerHTML = `
+                    <div class="stat-card rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Total Users</p>
+                                <p class="text-3xl font-bold mt-2" id="totalUsers">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span id="userGrowth">0%</span> this month
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-users text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Active Tools</p>
+                                <p class="text-3xl font-bold mt-2" id="activeTools">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <span id="deployedTools">0</span> deployed
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-tools text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Monthly Revenue</p>
+                                <p class="text-3xl font-bold mt-2">$<span id="monthlyRevenue">0</span></p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-up"></i>
+                                    <span id="revenueGrowth">0%</span> vs last month
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-dollar-sign text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="stat-card rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Active Subscriptions</p>
+                                <p class="text-3xl font-bold mt-2" id="activeSubscriptions">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    MRR: $<span id="mrr">0</span>
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-credit-card text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            } else {
+                // User stats
+                statsContainer.innerHTML = `
+                    <div class="bg-gradient-to-br from-purple-600 to-purple-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">My Tools</p>
+                                <p class="text-3xl font-bold mt-2" id="totalTools">0</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-right"></i>
+                                    <a href="/user/my-tools.html" class="hover:underline">View all</a>
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-tools text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-green-600 to-green-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Active Deployments</p>
+                                <p class="text-3xl font-bold mt-2" id="activeDeployments">0</p>
+                                <p class="text-sm mt-2 opacity-80">Live tools</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-rocket text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-blue-600 to-blue-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Total Executions</p>
+                                <p class="text-3xl font-bold mt-2" id="totalExecutions">0</p>
+                                <p class="text-sm mt-2 opacity-80">All time usage</p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-play text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-gradient-to-br from-yellow-600 to-yellow-800 rounded-xl p-6 text-white shadow-lg transform hover:scale-105 transition-transform duration-200">
+                        <div class="flex justify-between items-start">
+                            <div>
+                                <p class="text-sm opacity-90">Current Plan</p>
+                                <p class="text-2xl font-bold mt-2" id="currentPlan">Free</p>
+                                <p class="text-sm mt-2 opacity-80">
+                                    <i class="fas fa-arrow-right"></i>
+                                    <a href="/user/billing.html" class="hover:underline">Manage</a>
+                                </p>
+                            </div>
+                            <div class="bg-white bg-opacity-20 p-3 rounded-lg">
+                                <i class="fas fa-crown text-2xl"></i>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function loadModules() {
+            const isAdmin = userData.userRole === 'admin' || userData.userRole === 'superadmin';
+
+            if (isAdmin) {
+                // Admin modules
+                const coreModules = [
+                    {
+                        name: 'Prompt Engineer v3.5.0 Enhanced Demo',
+                        description: 'Advanced multi-layered AI tool creation with self-optimization and assessment tools',
+                        icon: 'fa-rocket',
+                        url: '/ai-prompt-engineer/enhanced-demo.html',
+                        status: 'beta'
+                    },
+                    {
+                        name: 'Tool Manager',
+                        description: 'Advanced tool management with filters, search, and bulk actions',
+                        icon: 'fa-sliders-h',
+                        url: '/user/tool-manager.html',
+                        status: 'beta'
+                    },
+                    {
+                        name: 'Analytics',
+                        description: 'View platform analytics, metrics, and performance insights',
+                        icon: 'fa-chart-line',
+                        url: '/admin/analytics.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Client Management',
+                        description: 'Manage client accounts, permissions, and access control',
+                        icon: 'fa-users-gear',
+                        url: '/admin/clients.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'User Management',
+                        description: 'Manage all users, roles, and permissions',
+                        icon: 'fa-users',
+                        url: '/admin/users.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Tools Management',
+                        description: 'View and manage all client tools',
+                        icon: 'fa-tools',
+                        url: '/admin/tools.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Billing',
+                        description: 'Monitor billing, subscriptions, and payment processing',
+                        icon: 'fa-file-invoice-dollar',
+                        url: '/admin/billing.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Support',
+                        description: 'Manage support tickets and customer inquiries',
+                        icon: 'fa-headset',
+                        url: '/admin/support.html',
+                        status: 'active'
+                    }
+                ];
+
+                const marketplaceModules = [
+                    {
+                        name: 'Marketplace',
+                        description: 'Browse and manage marketplace tools and offerings',
+                        icon: 'fa-shop',
+                        url: '/marketplace/index.html',
+                        status: 'active'
+                    }
+                ];
+
+                const configModules = [
+                    {
+                        name: 'AI Configuration',
+                        description: 'Configure AI providers, API keys, and model selection',
+                        icon: 'fa-brain',
+                        url: '/admin/ai-config.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Settings',
+                        description: 'Configure platform settings and preferences',
+                        icon: 'fa-gear',
+                        url: '/admin/settings.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Monetization',
+                        description: 'Configure pricing, packages, and monetization options',
+                        icon: 'fa-coins',
+                        url: '/admin/monetization.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Deployments',
+                        description: 'Manage tool deployments and subdomains',
+                        icon: 'fa-rocket',
+                        url: '/admin/deployments.html',
+                        status: 'active'
+                    }
+                ];
+
+                document.getElementById('modulesGrid').innerHTML = createModuleGrid(coreModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+                document.getElementById('marketplaceGrid').innerHTML = createModuleGrid(marketplaceModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+                document.getElementById('configGrid').innerHTML = createModuleGrid(configModules, 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6');
+
+                document.getElementById('adminSections').classList.remove('hidden');
+            } else {
+                // User modules
+                const userModules = [
+                    {
+                        name: 'Prompt Engineer v3.5.0 Enhanced Demo',
+                        description: 'Advanced multi-layered AI tool creation with self-optimization and assessment tools',
+                        icon: 'fa-rocket',
+                        url: '/ai-prompt-engineer/enhanced-demo.html',
+                        status: 'beta'
+                    },
+                    {
+                        name: 'Tool Manager',
+                        description: 'Advanced tool management with filters, search, and bulk actions',
+                        icon: 'fa-sliders-h',
+                        url: '/user/tool-manager.html',
+                        status: 'beta'
+                    },
+                    {
+                        name: 'My Tools',
+                        description: 'View, manage, and deploy your custom AI tools',
+                        icon: 'fa-tools',
+                        url: '/user/my-tools.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Create Tool',
+                        description: 'Build new AI-powered tools with our intuitive creator',
+                        icon: 'fa-plus-circle',
+                        url: '/user/create-tool.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Profile',
+                        description: 'Manage your account settings and preferences',
+                        icon: 'fa-user-circle',
+                        url: '/user/profile.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Billing',
+                        description: 'View your subscription, usage, and payment history',
+                        icon: 'fa-credit-card',
+                        url: '/user/billing.html',
+                        status: 'active'
+                    },
+                    {
+                        name: 'Settings',
+                        description: 'Configure your workspace and application settings',
+                        icon: 'fa-cog',
+                        url: '/user/settings.html',
+                        status: 'active'
+                    }
+                ];
+
+                document.getElementById('modulesGrid').innerHTML = createModuleGrid(userModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+                document.getElementById('userSections').classList.remove('hidden');
+            }
+        }
+
+        async function loadAdminData() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/dashboard/stats'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) {
+                    console.error('Failed to load admin stats');
+                    return;
+                }
+
+                const data = await response.json();
+                const stats = data.stats;
+
+                if (stats) {
+                    document.getElementById('totalUsers').textContent = stats.users || 0;
+                    document.getElementById('activeTools').textContent = stats.projects || 0;
+                    document.getElementById('deployedTools').textContent = stats.deployments || 0;
+                    document.getElementById('monthlyRevenue').textContent = (stats.revenue?.monthly || 0).toFixed(2);
+                    document.getElementById('activeSubscriptions').textContent = stats.subscriptions?.active || 0;
+                    document.getElementById('mrr').textContent = (stats.subscriptions?.mrr || 0).toFixed(2);
+
+                    const userGrowth = stats.growth?.users || 0;
+                    document.getElementById('userGrowth').textContent = `${userGrowth > 0 ? '+' : ''}${userGrowth}%`;
+
+                    const revenueGrowth = stats.growth?.revenue || 0;
+                    document.getElementById('revenueGrowth').textContent = `${revenueGrowth > 0 ? '+' : ''}${revenueGrowth}%`;
+                }
+            } catch (error) {
+                console.error('Error loading admin data:', error);
+            }
+        }
+
+        async function loadUserData() {
+            try {
+                const token = localStorage.getItem('token');
+
+                // Load user profile and stats
+                const response = await fetch(getApiUrl('/users/profile'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load profile');
+
+                const data = await response.json();
+
+                document.getElementById('totalTools').textContent = data.stats.total_projects || 0;
+                document.getElementById('activeDeployments').textContent = data.stats.active_deployments || 0;
+                document.getElementById('totalExecutions').textContent = data.stats.total_usage || 0;
+                document.getElementById('currentPlan').textContent = data.subscription?.plan || 'Free';
+
+                subscription = data.subscription;
+
+                // Load recent tools
+                loadRecentTools();
+                loadLockedModules();
+
+            } catch (error) {
+                console.error('Error loading user data:', error);
+            }
+        }
+
+        async function loadRecentTools() {
+            try {
+                const token = localStorage.getItem('token');
+
+                const response = await fetch(getApiUrl('/tools?limit=6'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load tools');
+
+                const data = await response.json();
+                displayTools(data.tools);
+
+            } catch (error) {
+                console.error('Tools error:', error);
+                document.getElementById('recentTools').innerHTML = `
+                    <div class="col-span-3 text-center py-8">
+                        <p class="text-gray-500">Failed to load tools</p>
+                    </div>
+                `;
+            }
+        }
+
+        function displayTools(tools) {
+            const container = document.getElementById('recentTools');
+
+            if (tools.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-3 text-center py-12 bg-white rounded-lg shadow">
+                        <i class="fas fa-tools text-5xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-500 mb-4">You haven't created any tools yet</p>
+                        <button onclick="window.location.href='/user/create-tool.html'" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                            Create Your First Tool
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = tools.slice(0, 6).map(tool => `
+                <div class="tool-card bg-white rounded-lg shadow p-6 transition-all cursor-pointer hover:shadow-lg" onclick="viewTool('${tool.id}')">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="p-2 bg-purple-100 rounded-lg">
+                            <i class="fas fa-tools text-purple-600 text-xl"></i>
+                        </div>
+                        ${tool.is_published ?
+                            '<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded">Published</span>' :
+                            '<span class="text-xs bg-gray-100 text-gray-700 px-2 py-1 rounded">Draft</span>'
+                        }
+                    </div>
+                    <h3 class="font-semibold text-gray-900 mb-2">${tool.name}</h3>
+                    <p class="text-sm text-gray-600 mb-4 line-clamp-2">${tool.description || 'No description'}</p>
+                    <div class="flex justify-between items-center text-xs text-gray-500">
+                        <span><i class="fas fa-chart-bar mr-1"></i> ${tool.usage_count || 0} uses</span>
+                        ${tool.active_subdomain ?
+                            `<span class="text-green-600"><i class="fas fa-circle mr-1"></i> Live</span>` :
+                            `<span class="text-gray-400"><i class="fas fa-circle mr-1"></i> Not deployed</span>`
+                        }
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function loadLockedModules() {
+            const plan = subscription?.plan || 'free';
+            const isPremium = plan !== 'free' && plan !== 'Free';
+
+            const lockedModules = [
+                {
+                    name: 'Advanced Prompt Engineering',
+                    description: 'Access advanced prompt techniques, testing, and optimization tools',
+                    icon: 'fa-brain',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Analytics Dashboard',
+                    description: 'Track tool performance, user engagement, and detailed analytics',
+                    icon: 'fa-chart-line',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Marketplace Pro',
+                    description: 'Sell your tools in the marketplace with advanced features',
+                    icon: 'fa-store',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Custom Package Builder',
+                    description: 'Create custom subscription packages for your clients',
+                    icon: 'fa-boxes',
+                    url: '/user/custom-package-builder.html',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'API Access',
+                    description: 'Integrate your tools with external applications via API',
+                    icon: 'fa-code',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                },
+                {
+                    name: 'Priority Support',
+                    description: 'Get faster response times and dedicated support',
+                    icon: 'fa-headset',
+                    url: '#',
+                    status: 'locked',
+                    isLocked: !isPremium
+                }
+            ];
+
+            document.getElementById('lockedModulesGrid').innerHTML = createModuleGrid(lockedModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+        }
+
+        function viewTool(toolId) {
+            window.location.href = `/user/tool.html?id=${toolId}`;
+        }
+
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+    </script>
+</body>
+</html>

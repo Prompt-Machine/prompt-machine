@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Fact Generator - Powered by Prompt Machine</title>
+    <meta name="description" content="Discover fascinating random facts about science, history, nature, and technology. Get verified, educational trivia to spark curiosity and expand your knowledge instantly.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="tool.css">
+
+    <!-- Tool Configuration -->
+    <script>
+        window.toolConfig = {
+            id: '5b19c43d-9213-4e60-a79e-adcddae94019',
+            name: 'Random Fact Generator',
+            slug: 'random-fact-generator',
+            subdomain: 'random-fact-generator',
+            apiUrl: 'https://api.prompt-machine.com',
+            version: '3.5.0'
+        };
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Top Ad Container -->
+    <div id="topAdContainer" class="container mx-auto px-4 py-4"></div>
+
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Random Fact Generator</h1>
+            <p class="text-lg text-gray-600">Discover fascinating random facts about science, history, nature, and technology. Get verified, educational trivia to spark curiosity and expand your knowledge instantly.</p>
+            <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">educational</span>
+        </header>
+        
+        <!-- Main Form -->
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <form id="toolForm" class="space-y-6">
+                
+    <div class="field-group">
+        <label for="topicCategory" class="block text-sm font-medium text-gray-700 mb-2">
+            Fact Category
+            
+        </label><p class="text-sm text-gray-500 mb-2">Choose a specific category or leave blank for random facts from any topic</p><select id="topicCategory" name="topicCategory"  
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                     <option value="">Select an option</option>
+                     <option value="random">Random (Any Topic)</option><option value="science">Science</option><option value="history">History</option><option value="nature">Nature & Animals</option><option value="technology">Technology</option><option value="space">Space & Astronomy</option><option value="human_body">Human Body</option><option value="geography">Geography</option><option value="culture">Culture & Society</option>
+                     </select></div>
+
+    <div class="field-group">
+        <label for="factCount" class="block text-sm font-medium text-gray-700 mb-2">
+            Number of Facts
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Select how many random facts you'd like to generate</p><select id="factCount" name="factCount" required 
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                     <option value="">Select an option</option>
+                     <option value="1">1 fact</option><option value="3">3 facts</option><option value="5">5 facts</option><option value="10">10 facts</option>
+                     </select></div>
+
+    <div class="field-group">
+        <label for="includeSources" class="block text-sm font-medium text-gray-700 mb-2">
+            Include Source References
+            
+        </label><p class="text-sm text-gray-500 mb-2">Add credible source references for verification</p><div class="space-y-2">
+                     
+                         <label class="inline-flex items-center">
+                             <input type="checkbox" name="includeSources" 
+                                    value="yes"
+                                    class="form-checkbox text-purple-600">
+                             <span class="ml-2">Yes, include sources</span>
+                         </label><br>
+                     
+                     </div></div>
+
+    <div class="field-group">
+        <label for="factStyle" class="block text-sm font-medium text-gray-700 mb-2">
+            Presentation Style
+            
+        </label><p class="text-sm text-gray-500 mb-2">Choose how the facts should be presented</p><div class="space-y-2">
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="factStyle" 
+                                    value="concise" 
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Concise (1-2 sentences)</span>
+                         </label><br>
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="factStyle" 
+                                    value="detailed" 
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Detailed (with context)</span>
+                         </label><br>
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="factStyle" 
+                                    value="storytelling" 
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Storytelling (narrative style)</span>
+                         </label><br>
+                     
+                     </div></div>
+                
+                <!-- Submit Button -->
+                <div class="pt-6">
+                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
+                        Generate Result
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden mt-8 text-center">
+                <div class="inline-flex items-center">
+                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-gray-600">Generating your result...</span>
+                </div>
+            </div>
+            
+            <!-- Result Container -->
+            <div id="resultContainer" class="hidden mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Result:</h2>
+                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
+                
+                <!-- Action Buttons -->
+                <div class="mt-6 flex space-x-4">
+                    <button onclick="shareResult()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition" id="shareResultBtn">
+                        <i class="fas fa-share-alt mr-2"></i>Share Result
+                    </button>
+                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
+                        Generate Another
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Error Container -->
+            <div id="errorContainer" class="hidden mt-8">
+                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    <p class="font-semibold">Error:</p>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+
+        
+        <!-- Gallery Section -->
+        <div id="gallerySection" class="hidden mt-8">
+            <div class="bg-white rounded-xl shadow-lg p-8">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-2xl font-semibold text-gray-800">
+                        <i class="fas fa-images text-purple-600 mr-2"></i>
+                        Recent Examples
+                    </h2>
+                    <a href="https://app.prompt-machine.com/gallery" class="text-purple-600 hover:text-purple-800 text-sm font-medium">
+                        View All <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+
+                <div id="galleryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <!-- Gallery items loaded here -->
+                </div>
+
+                <div id="galleryEmpty" class="hidden text-center py-8 text-gray-500">
+                    <i class="fas fa-inbox text-4xl mb-3"></i>
+                    <p>No examples yet. Be the first to generate content!</p>
+                </div>
+
+                <div id="galleryLoading" class="text-center py-8">
+                    <i class="fas fa-spinner fa-spin text-2xl text-purple-600"></i>
+                    <p class="text-gray-600 mt-2">Loading examples...</p>
+                </div>
+            </div>
+        </div>
+        
+
+        <!-- Bottom Ad Container -->
+        <div id="bottomAdContainer" class="mt-8"></div>
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>Powered by <a href="https://app.prompt-machine.com" class="text-purple-600 hover:text-purple-700">Prompt Machine</a></p>
+            <p class="mt-2">© 2025 All rights reserved</p>
+        </footer>
+    </div>
+
+    <!-- Tool JavaScript -->
+    <script src="tool.js"></script>
+
+    <!-- Advertising Injection Script -->
+    <script>
+        (function() {
+            const adSettings = {"enabled":false,"topAdCode":"","bottomAdCode":"","sidebarAdCode":""};
+
+            if (!adSettings || !adSettings.enabled) {
+                return;
+            }
+
+            // Inject top ad
+            if (adSettings.topAdCode) {
+                const topContainer = document.getElementById('topAdContainer');
+                topContainer.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="text-xs text-gray-400 text-center mb-2">Advertisement</div>
+                        <div class="ad-content">
+                            ${adSettings.topAdCode}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Inject bottom ad
+            if (adSettings.bottomAdCode) {
+                const bottomContainer = document.getElementById('bottomAdContainer');
+                bottomContainer.innerHTML = `
+                    <div class="bg-white rounded-lg shadow-md p-4">
+                        <div class="text-xs text-gray-400 text-center mb-2">Advertisement</div>
+                        <div class="ad-content">
+                            ${adSettings.bottomAdCode}
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Inject sidebar ad (if implemented)
+            if (adSettings.sidebarAdCode) {
+                // Sidebar ads would require layout changes
+                console.log('Sidebar ads configured but not implemented in this template');
+            }
+
+            console.log('Ads injected for main tool page');
+        })();
+    </script>
+</body>
+</html>

@@ -1,0 +1,628 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Advertising Settings - Admin - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="monetization-advertising">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-ad text-purple-600 mr-3"></i>
+                        Advertising Settings
+                    </h1>
+                    <p class="text-gray-600">Configure global advertising defaults and revenue sharing for tool deployments</p>
+                </div>
+                <button onclick="saveAllSettings()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors duration-200">
+                    <i class="fas fa-save mr-2"></i>
+                    Save All Changes
+                </button>
+            </div>
+        </div>
+
+        <!-- Global Settings Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-globe mr-2"></i>
+                Global Default Settings
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Enable Advertising Globally -->
+                <div class="col-span-2">
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" id="global-ads-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                        <div>
+                            <span class="text-lg font-semibold text-gray-800">Enable Advertising Platform-Wide</span>
+                            <p class="text-sm text-gray-600">Allow tool creators to monetize their deployments with advertisements</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Default Provider -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Default Ad Provider
+                    </label>
+                    <select id="global-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">Select provider...</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Default provider for new deployments</p>
+                </div>
+
+                <!-- Publisher ID -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Platform Publisher ID
+                    </label>
+                    <input type="text" id="global-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">Used when creators don't provide their own ID</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Revenue Sharing Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-percentage mr-2"></i>
+                Revenue Sharing Configuration
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Enable Revenue Sharing -->
+                <div class="col-span-2">
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" id="revenue-share-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                        <div>
+                            <span class="text-lg font-semibold text-gray-800">Enable Revenue Sharing</span>
+                            <p class="text-sm text-gray-600">Share advertising revenue with tool creators</p>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Default Creator Percentage -->
+                <div class="col-span-2">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Default Creator Share: <span id="creator-percentage-display" class="text-purple-600 font-bold">70%</span>
+                    </label>
+                    <input type="range" id="creator-percentage" min="50" max="90" value="70" step="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600">
+                    <div class="flex justify-between text-xs text-gray-600 mt-1">
+                        <span>50% (Min)</span>
+                        <span id="platform-percentage-display" class="text-gray-800 font-semibold">Platform: 30%</span>
+                        <span>90% (Max)</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-2">Tool creators receive this percentage, platform retains the remainder</p>
+                </div>
+
+                <!-- Minimum Percentage -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Minimum Creator Share
+                    </label>
+                    <input type="number" id="min-creator-share" min="0" max="100" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">Lowest percentage creators can set</p>
+                </div>
+
+                <!-- Maximum Percentage -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Maximum Creator Share
+                    </label>
+                    <input type="number" id="max-creator-share" min="0" max="100" value="90" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">Highest percentage creators can set</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Default Ad Slot Configuration -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-grip-horizontal mr-2"></i>
+                Default Ad Slot Configuration
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Header Slot -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-align-justify text-purple-600 mr-2"></i>
+                            <h3 class="font-semibold text-gray-800">Header Slot</h3>
+                        </div>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="slot-header-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </label>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">Horizontal banner at top of tool page</p>
+                    <input type="text" id="slot-header-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+
+                <!-- Sidebar Slot -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-columns text-purple-600 mr-2"></i>
+                            <h3 class="font-semibold text-gray-800">Sidebar Slot</h3>
+                        </div>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="slot-sidebar-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500" checked>
+                        </label>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">Vertical ad in sidebar (desktop only)</p>
+                    <input type="text" id="slot-sidebar-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+
+                <!-- Content Slot -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-rectangle-ad text-purple-600 mr-2"></i>
+                            <h3 class="font-semibold text-gray-800">Content Slot</h3>
+                        </div>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="slot-content-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </label>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">Between form inputs and results</p>
+                    <input type="text" id="slot-content-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+
+                <!-- Footer Slot -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <div class="flex items-center justify-between mb-3">
+                        <div class="flex items-center">
+                            <i class="fas fa-align-center text-purple-600 mr-2"></i>
+                            <h3 class="font-semibold text-gray-800">Footer Slot</h3>
+                        </div>
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="slot-footer-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500" checked>
+                        </label>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-2">Horizontal banner at bottom of page</p>
+                    <input type="text" id="slot-footer-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                </div>
+            </div>
+        </div>
+
+        <!-- Ad Providers Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-bullhorn mr-2"></i>
+                Supported Ad Providers
+            </h2>
+
+            <div id="providers-list" class="space-y-4">
+                <!-- Providers will be loaded here -->
+                <div class="animate-pulse">
+                    <div class="bg-gray-200 h-20 rounded-lg"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Ad Preview Section -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                <i class="fas fa-eye mr-2"></i>
+                Ad Placement Preview
+            </h2>
+
+            <div class="flex justify-between items-center mb-4">
+                <p class="text-gray-600">Preview how ads will appear on tool pages with current settings</p>
+                <button onclick="generatePreview()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Generate Preview
+                </button>
+            </div>
+
+            <div id="ad-preview" class="border-2 border-dashed border-gray-300 rounded-lg p-4 min-h-[400px] bg-gray-50">
+                <p class="text-gray-500 text-center py-12">Click "Generate Preview" to see ad placement</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg hidden transition-all duration-300 z-50">
+        <span id="toast-message"></span>
+    </div>
+
+    <!-- Load Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+    <script>
+        let currentSettings = {};
+        let providers = [];
+
+        // Initialize page
+        window.addEventListener('DOMContentLoaded', async function() {
+            // Check if user is logged in
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
+            // Check if user is admin (basic check)
+            try {
+                const userStr = localStorage.getItem('user');
+                const user = userStr ? JSON.parse(userStr) : null;
+                if (!user || (user.role !== 'superadmin' && user.role !== 'admin')) {
+                    showToast('Access denied. Admin privileges required.', 'error');
+                    setTimeout(() => {
+                        window.location.href = '/dashboard.html';
+                    }, 2000);
+                    return;
+                }
+            } catch (e) {
+                console.error('Error checking permissions:', e);
+                window.location.href = '/dashboard.html';
+                return;
+            }
+
+            // Load data
+            await loadProviders();
+            await loadSettings();
+
+            // Setup event listeners
+            setupEventListeners();
+        });
+
+        // Load advertising providers
+        async function loadProviders() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/advertising/providers'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load providers');
+
+                const result = await response.json();
+                providers = result.data?.providers || result.providers || [];
+                renderProviders();
+                populateProviderSelect();
+
+            } catch (error) {
+                console.error('Error loading providers:', error);
+                showToast('Failed to load advertising providers', 'error');
+            }
+        }
+
+        // Render providers list
+        function renderProviders() {
+            const list = document.getElementById('providers-list');
+            if (!list) return;
+
+            if (providers.length === 0) {
+                list.innerHTML = '<p class="text-gray-500 text-center py-8">No advertising providers configured</p>';
+                return;
+            }
+
+            list.innerHTML = providers.map(provider => {
+                const displayName = provider.display_name || provider.name;
+                const category = provider.category || 'advertising';
+                const categoryColor = category === 'affiliate' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800';
+                const hasTemplate = provider.header_template || provider.ad_unit_template;
+
+                return `
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200">
+                    <div class="flex items-start justify-between">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-2">
+                                <h3 class="text-lg font-semibold text-gray-800">${displayName}</h3>
+                                <span class="${categoryColor} text-xs px-2 py-1 rounded capitalize">${category}</span>
+                            </div>
+                            ${provider.description ? `<p class="text-sm text-gray-600 mb-2">${provider.description}</p>` : ''}
+                            <div class="space-y-1 text-sm text-gray-600">
+                                <div><span class="font-medium">Slug:</span> ${provider.slug}</div>
+                                <div><span class="font-medium">Supported Placements:</span> ${
+                                    Array.isArray(provider.supported_placements)
+                                        ? provider.supported_placements.join(', ')
+                                        : 'header, footer, sidebar, content'
+                                }</div>
+                            </div>
+                            ${hasTemplate ? `
+                                <div class="mt-3 space-y-2">
+                                    ${provider.header_template ? `
+                                        <details class="text-xs">
+                                            <summary class="cursor-pointer text-purple-600 hover:text-purple-700 font-medium">View Header Template</summary>
+                                            <pre class="mt-2 p-2 bg-gray-100 rounded overflow-x-auto text-xs">${provider.header_template}</pre>
+                                        </details>
+                                    ` : ''}
+                                    ${provider.ad_unit_template ? `
+                                        <details class="text-xs">
+                                            <summary class="cursor-pointer text-purple-600 hover:text-purple-700 font-medium">View Ad Unit Template</summary>
+                                            <pre class="mt-2 p-2 bg-gray-100 rounded overflow-x-auto text-xs">${provider.ad_unit_template}</pre>
+                                        </details>
+                                    ` : ''}
+                                </div>
+                            ` : ''}
+                        </div>
+                        <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Active</span>
+                    </div>
+                </div>`;
+            }).join('');
+        }
+
+        // Populate provider select dropdown
+        function populateProviderSelect() {
+            const select = document.getElementById('global-provider');
+            if (!select) return;
+
+            select.innerHTML = '<option value="">Select provider...</option>' +
+                providers.map(p => `<option value="${p.slug}">${p.display_name || p.name}</option>`).join('');
+        }
+
+        // Load current settings
+        async function loadSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/advertising/settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    console.warn('No advertising settings found, using defaults');
+                    currentSettings = {};
+                    populateSettingsForm();
+                    return;
+                }
+
+                const result = await response.json();
+                currentSettings = result.data?.settings || result.settings || {};
+                populateSettingsForm();
+
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                // Don't show error toast - settings may not exist yet
+                currentSettings = {};
+                populateSettingsForm();
+            }
+        }
+
+        // Populate form with current settings
+        function populateSettingsForm() {
+            // Global settings
+            const defaultConfig = currentSettings.default_config?.value || {};
+            document.getElementById('global-ads-enabled').checked = defaultConfig.enabled || false;
+            document.getElementById('global-provider').value = defaultConfig.provider || '';
+            document.getElementById('global-publisher-id').value = defaultConfig.publisher_id || '';
+
+            // Revenue sharing
+            const revenueShare = defaultConfig.revenue_share || {};
+            document.getElementById('revenue-share-enabled').checked = revenueShare.enabled || false;
+            document.getElementById('creator-percentage').value = revenueShare.default_percentage || 70;
+            updatePercentageDisplay();
+
+            // Revenue rules
+            const revenueRules = currentSettings.revenue_rules?.value || {};
+            document.getElementById('min-creator-share').value = revenueRules.min_percentage_creator || 50;
+            document.getElementById('max-creator-share').value = revenueRules.max_percentage_creator || 90;
+
+            // Default slots
+            const defaultSlots = defaultConfig.default_slots || {};
+            document.getElementById('slot-header-enabled').checked = defaultSlots.header?.enabled || false;
+            document.getElementById('slot-header-id').value = defaultSlots.header?.slot_id || '';
+            document.getElementById('slot-sidebar-enabled').checked = defaultSlots.sidebar?.enabled || false;
+            document.getElementById('slot-sidebar-id').value = defaultSlots.sidebar?.slot_id || '';
+            document.getElementById('slot-content-enabled').checked = defaultSlots.content?.enabled || false;
+            document.getElementById('slot-content-id').value = defaultSlots.content?.slot_id || '';
+            document.getElementById('slot-footer-enabled').checked = defaultSlots.footer?.enabled || false;
+            document.getElementById('slot-footer-id').value = defaultSlots.footer?.slot_id || '';
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            // Revenue percentage slider
+            document.getElementById('creator-percentage')?.addEventListener('input', updatePercentageDisplay);
+        }
+
+        // Update percentage display
+        function updatePercentageDisplay() {
+            const creatorPercentage = parseInt(document.getElementById('creator-percentage')?.value || 70);
+            const platformPercentage = 100 - creatorPercentage;
+
+            const creatorDisplay = document.getElementById('creator-percentage-display');
+            const platformDisplay = document.getElementById('platform-percentage-display');
+
+            if (creatorDisplay) creatorDisplay.textContent = `${creatorPercentage}%`;
+            if (platformDisplay) platformDisplay.textContent = `Platform: ${platformPercentage}%`;
+        }
+
+        // Save all settings
+        async function saveAllSettings() {
+            try {
+                const token = localStorage.getItem('token');
+
+                // Build default_config
+                const defaultConfig = {
+                    enabled: document.getElementById('global-ads-enabled').checked,
+                    provider: document.getElementById('global-provider').value,
+                    publisher_id: document.getElementById('global-publisher-id').value,
+                    default_slots: {
+                        header: {
+                            enabled: document.getElementById('slot-header-enabled').checked,
+                            slot_id: document.getElementById('slot-header-id').value
+                        },
+                        sidebar: {
+                            enabled: document.getElementById('slot-sidebar-enabled').checked,
+                            slot_id: document.getElementById('slot-sidebar-id').value
+                        },
+                        content: {
+                            enabled: document.getElementById('slot-content-enabled').checked,
+                            slot_id: document.getElementById('slot-content-id').value
+                        },
+                        footer: {
+                            enabled: document.getElementById('slot-footer-enabled').checked,
+                            slot_id: document.getElementById('slot-footer-id').value
+                        }
+                    },
+                    revenue_share: {
+                        enabled: document.getElementById('revenue-share-enabled').checked,
+                        default_percentage: parseInt(document.getElementById('creator-percentage').value),
+                        platform_percentage: 100 - parseInt(document.getElementById('creator-percentage').value)
+                    }
+                };
+
+                // Build revenue_rules
+                const revenueRules = {
+                    min_percentage_creator: parseInt(document.getElementById('min-creator-share').value),
+                    max_percentage_creator: parseInt(document.getElementById('max-creator-share').value),
+                    default_percentage_creator: parseInt(document.getElementById('creator-percentage').value),
+                    default_percentage_platform: 100 - parseInt(document.getElementById('creator-percentage').value)
+                };
+
+                // Save default_config
+                await fetch(getApiUrl('/advertising/settings/default_config'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        value: defaultConfig,
+                        description: 'Default advertising configuration for new deployments'
+                    })
+                });
+
+                // Save revenue_rules
+                await fetch(getApiUrl('/advertising/settings/revenue_rules'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        value: revenueRules,
+                        description: 'Revenue sharing rules and limits'
+                    })
+                });
+
+                showToast('Settings saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                showToast('Failed to save settings', 'error');
+            }
+        }
+
+        // Generate ad preview
+        async function generatePreview() {
+            try {
+                const token = localStorage.getItem('token');
+                const provider = document.getElementById('global-provider').value;
+                const publisherId = document.getElementById('global-publisher-id').value;
+
+                if (!provider) {
+                    showToast('Please select an ad provider first', 'error');
+                    return;
+                }
+
+                const slots = {
+                    header: {
+                        enabled: document.getElementById('slot-header-enabled').checked,
+                        slot_id: document.getElementById('slot-header-id').value
+                    },
+                    sidebar: {
+                        enabled: document.getElementById('slot-sidebar-enabled').checked,
+                        slot_id: document.getElementById('slot-sidebar-id').value
+                    },
+                    content: {
+                        enabled: document.getElementById('slot-content-enabled').checked,
+                        slot_id: document.getElementById('slot-content-id').value
+                    },
+                    footer: {
+                        enabled: document.getElementById('slot-footer-enabled').checked,
+                        slot_id: document.getElementById('slot-footer-id').value
+                    }
+                };
+
+                const response = await fetch(getApiUrl('/advertising/preview'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        provider,
+                        publisher_id: publisherId,
+                        slots
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to generate preview');
+
+                const data = await response.json();
+                const previewDiv = document.getElementById('ad-preview');
+
+                previewDiv.innerHTML = `
+                    <div class="bg-white rounded p-4">
+                        <div class="mb-2 font-semibold text-gray-700">Provider: ${data.provider}</div>
+                        <div class="bg-gray-100 p-4 rounded">
+                            <p class="text-sm text-gray-600 mb-2">Generated Ad Code Preview:</p>
+                            <div class="space-y-4">
+                                ${Object.entries(slots).filter(([_, config]) => config.enabled).map(([zone, _]) => `
+                                    <div class="border-2 border-dashed border-purple-300 p-4 rounded bg-purple-50">
+                                        <div class="text-xs text-purple-600 font-semibold mb-1">${zone.toUpperCase()} SLOT</div>
+                                        <div class="bg-white p-2 text-xs text-gray-500">Ad placement zone</div>
+                                    </div>
+                                `).join('')}
+                            </div>
+                        </div>
+                    </div>
+                `;
+
+                showToast('Preview generated successfully', 'success');
+
+            } catch (error) {
+                console.error('Error generating preview:', error);
+                showToast('Failed to generate preview', 'error');
+            }
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toast-message');
+
+            const colors = {
+                success: 'bg-green-500 text-white',
+                error: 'bg-red-500 text-white',
+                info: 'bg-blue-500 text-white'
+            };
+
+            toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg transition-all duration-300 z-50 ${colors[type]}`;
+            toastMessage.textContent = message;
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                toast.classList.add('hidden');
+            }, 3000);
+        }
+    </script>
+</body>
+</html>

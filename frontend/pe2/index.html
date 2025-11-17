@@ -1,0 +1,1246 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <!-- SEO Meta Tags -->
+    <title>Prompt Engineer v2 (PE2) - Universal AI Tool Generator | Prompt Machine</title>
+    <meta name="description" content="Next-generation AI tool creation with multi-layered prompts, self-optimization, calculation engines, and field-level monetization. The future of AI tool development.">
+    <meta name="keywords" content="AI tools, prompt engineering, tool generator, AI automation, machine learning, assessment tools">
+
+    <!-- Open Graph -->
+    <meta property="og:title" content="Prompt Engineer v2 - Universal AI Tool Generator">
+    <meta property="og:description" content="Build sophisticated AI tools with multi-layered architecture, self-optimization, and premium monetization features.">
+    <meta property="og:type" content="website">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        /* Gradient background for hero */
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        /* Stat card styling */
+        .stat-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+            transition: all 0.3s ease;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(102, 126, 234, 0.15);
+        }
+
+        /* Card hover effect */
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+
+        .card-hover:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+
+        /* Feature card hover */
+        .feature-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(147, 51, 234, 0.2);
+        }
+
+        /* Gradient text effect */
+        .gradient-text {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        /* Template card animation */
+        .template-card {
+            transition: all 0.3s ease;
+        }
+
+        .template-card:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe2">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Section -->
+        <div class="gradient-bg rounded-3xl shadow-2xl p-8 md:p-12 mb-12 text-white relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-10">
+                <i class="fas fa-microchip" style="font-size: 200px;"></i>
+            </div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="bg-blue-100 text-blue-800 px-4 py-2 rounded-full text-sm font-bold">
+                        <i class="fas fa-rocket mr-2"></i>NEXT GENERATION
+                    </span>
+                    <span class="bg-green-400 text-green-900 px-3 py-1 rounded-full text-xs font-semibold">
+                        v1.0.0-beta.1
+                    </span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                    <i class="fas fa-atom mr-3"></i>
+                    Prompt Engineer v2 (PE2)
+                </h1>
+                <p class="text-xl md:text-2xl mb-6 text-purple-100">
+                    Universal AI Tool Generator with Self-Optimization
+                </p>
+                <p class="text-lg text-purple-50 max-w-3xl mb-8">
+                    The next evolution in AI tool creation. Build sophisticated tools with multi-layered prompt architecture,
+                    intelligent calculation engines, field-level monetization, and automated self-optimization.
+                    From simple generators to complex assessment systems.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="/pe2/builder.html"
+                       class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-purple-50 transition shadow-lg inline-flex items-center">
+                        <i class="fas fa-magic mr-2"></i>Create New Tool
+                    </a>
+                    <a href="/pe2/manager.html"
+                       class="bg-purple-800 bg-opacity-50 text-white px-8 py-3 rounded-lg font-semibold hover:bg-opacity-70 transition border-2 border-white border-opacity-50 inline-flex items-center">
+                        <i class="fas fa-toolbox mr-2"></i>Manage Tools
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <section class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="stat-card rounded-xl p-6 text-center bg-white">
+                    <i class="fas fa-robot text-4xl text-purple-600 mb-3"></i>
+                    <p id="stat-total-tools" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Tools Generated</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center bg-white">
+                    <i class="fas fa-layer-group text-4xl text-blue-600 mb-3"></i>
+                    <p id="stat-templates" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Template Library</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center bg-white">
+                    <i class="fas fa-calculator text-4xl text-green-600 mb-3"></i>
+                    <p id="stat-calculations" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Calculations Run</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center bg-white">
+                    <i class="fas fa-chart-line text-4xl text-yellow-500 mb-3"></i>
+                    <p id="stat-optimization" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Optimization Score</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- How It Works -->
+        <section class="bg-white rounded-lg shadow-lg p-8 mb-12">
+            <h2 class="text-3xl font-bold text-center mb-8">
+                <span class="gradient-text">How It Works</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-5 gap-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-lightbulb text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">1. Describe</h3>
+                    <p class="text-gray-600 text-sm">Tell PE2 what tool you want to build</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-brain text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">2. Analyze</h3>
+                    <p class="text-gray-600 text-sm">AI analyzes requirements and determines optimal strategy</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-cogs text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">3. Architect</h3>
+                    <p class="text-gray-600 text-sm">Constructs multi-layered prompt architecture</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-magic text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">4. Generate</h3>
+                    <p class="text-gray-600 text-sm">Creates complete tool with fields and logic</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-rocket text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">5. Deploy</h3>
+                    <p class="text-gray-600 text-sm">Launch and optimize with real-world data</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Action Cards -->
+        <section class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">
+                <i class="fas fa-bolt text-yellow-500 mr-3"></i>
+                Get Started
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8">
+
+                <!-- Card 1: Create Tool -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-purple-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-plus text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Create Universal Tool</h3>
+                        <p class="text-sm text-gray-600">
+                            Build any type of AI tool with intelligent architecture
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>AI requirement analysis</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Multi-layered prompt system</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Assessment & calculation engine</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Premium field monetization</span>
+                        </li>
+                    </ul>
+                    <a href="/pe2/builder.html"
+                       class="block w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center font-semibold py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                        <i class="fas fa-rocket mr-2"></i>Start Building
+                    </a>
+                </div>
+
+                <!-- Card 2: Manage Tools -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-blue-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-toolbox text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Tool Manager</h3>
+                        <p class="text-sm text-gray-600">
+                            View, edit, and optimize all your PE2 tools
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Centralized tool dashboard</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Edit prompts and architecture</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Version tracking & history</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Performance analytics</span>
+                        </li>
+                    </ul>
+                    <a href="/pe2/manager.html"
+                       class="block w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-center font-semibold py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition shadow-lg">
+                        <i class="fas fa-cogs mr-2"></i>Manage Tools
+                    </a>
+                </div>
+
+                <!-- Card 3: Browse Templates -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-green-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-layer-group text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Template Library</h3>
+                        <p class="text-sm text-gray-600">
+                            Start from proven templates and customize
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>6 pre-built templates</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Best practice architectures</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Fully customizable</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Production-ready</span>
+                        </li>
+                    </ul>
+                    <a href="/pe2/builder.html?templates=true"
+                       class="block w-full bg-gradient-to-r from-green-500 to-emerald-500 text-white text-center font-semibold py-3 rounded-lg hover:from-green-600 hover:to-emerald-600 transition shadow-lg">
+                        <i class="fas fa-book mr-2"></i>Browse Templates
+                    </a>
+                </div>
+
+                <!-- Card 4: AI Tool Marketplace -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-orange-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-orange-500 to-red-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-fire text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Hot AI Tools</h3>
+                        <p class="text-sm text-gray-600">
+                            Build trending, high-demand AI tools instantly
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>10 high-traffic tool ideas</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Market-validated concepts</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>One-click creation</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Revenue-generating tools</span>
+                        </li>
+                    </ul>
+                    <a href="#ai-tool-marketplace"
+                       class="block w-full bg-gradient-to-r from-orange-500 to-red-500 text-white text-center font-semibold py-3 rounded-lg hover:from-orange-600 hover:to-red-600 transition shadow-lg">
+                        <i class="fas fa-fire mr-2"></i>View Hot Tools
+                    </a>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Feature Highlights -->
+        <section class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">
+                <i class="fas fa-star text-yellow-500 mr-3"></i>
+                Advanced Capabilities
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Feature 1 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-purple-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-layer-group text-purple-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Multi-Layered Prompts</h4>
+                            <p class="text-sm text-gray-600">
+                                System, master, specialist, and synthesis layers for sophisticated AI responses
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 2 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-blue-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-sync-alt text-blue-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Self-Optimization</h4>
+                            <p class="text-sm text-gray-600">
+                                AI continuously analyzes and improves tool performance automatically
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-green-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-calculator text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Calculation Engine</h4>
+                            <p class="text-sm text-gray-600">
+                                Weighted scoring, assessments, and custom calculation logic built-in
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-yellow-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-dollar-sign text-yellow-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Field Monetization</h4>
+                            <p class="text-sm text-gray-600">
+                                Mark fields as premium for freemium models with upgrade prompts
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 5 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-indigo-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-robot text-indigo-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Universal Generator</h4>
+                            <p class="text-sm text-gray-600">
+                                Build any tool type: generators, analyzers, assessments, calculators
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Feature 6 -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-red-500">
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-chart-line text-red-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Analytics Dashboard</h4>
+                            <p class="text-sm text-gray-600">
+                                Track usage, optimization metrics, and performance in real-time
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Template Showcase -->
+        <section class="bg-white rounded-lg shadow-lg p-8 mb-12">
+            <h2 class="text-3xl font-bold text-center mb-4">
+                <span class="gradient-text">Pre-Built Templates</span>
+            </h2>
+            <p class="text-center text-gray-600 mb-8 max-w-2xl mx-auto">
+                Start from proven architectures and customize to your needs. Each template includes
+                optimized prompts, field configurations, and best practices.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6" id="template-container">
+                <!-- Templates will be loaded dynamically -->
+                <div class="template-card bg-purple-50 rounded-lg p-6 border-2 border-purple-200">
+                    <div class="text-3xl mb-3">📝</div>
+                    <h3 class="font-semibold text-lg mb-2 text-purple-800">Content Generator</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Create blog posts, articles, social media content with structured output
+                    </p>
+                    <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">Multi-layer</span>
+                </div>
+
+                <div class="template-card bg-indigo-50 rounded-lg p-6 border-2 border-indigo-200">
+                    <div class="text-3xl mb-3">🎯</div>
+                    <h3 class="font-semibold text-lg mb-2 text-indigo-800">Assessment Tool</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Build quizzes, evaluations, and scoring systems with calculation engine
+                    </p>
+                    <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Calculation</span>
+                </div>
+
+                <div class="template-card bg-green-50 rounded-lg p-6 border-2 border-green-200">
+                    <div class="text-3xl mb-3">🔍</div>
+                    <h3 class="font-semibold text-lg mb-2 text-green-800">Analyzer</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Analyze text, data, or content with detailed insights and recommendations
+                    </p>
+                    <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Specialist</span>
+                </div>
+
+                <div class="template-card bg-yellow-50 rounded-lg p-6 border-2 border-yellow-200">
+                    <div class="text-3xl mb-3">💡</div>
+                    <h3 class="font-semibold text-lg mb-2 text-yellow-800">Idea Generator</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Brainstorm ideas, concepts, and creative solutions with AI assistance
+                    </p>
+                    <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Creative</span>
+                </div>
+
+                <div class="template-card bg-pink-50 rounded-lg p-6 border-2 border-pink-200">
+                    <div class="text-3xl mb-3">✍️</div>
+                    <h3 class="font-semibold text-lg mb-2 text-pink-800">Writing Assistant</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Polish, improve, and enhance written content with AI editing
+                    </p>
+                    <span class="text-xs bg-pink-100 text-pink-800 px-2 py-1 rounded">Synthesis</span>
+                </div>
+
+                <div class="template-card bg-blue-50 rounded-lg p-6 border-2 border-blue-200">
+                    <div class="text-3xl mb-3">🎓</div>
+                    <h3 class="font-semibold text-lg mb-2 text-blue-800">Learning Tool</h3>
+                    <p class="text-sm text-gray-700 mb-4">
+                        Create educational content, explanations, and teaching materials
+                    </p>
+                    <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Educational</span>
+                </div>
+            </div>
+
+            <div class="text-center mt-8">
+                <a href="/pe2/builder.html?templates=true" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-3 rounded-lg font-semibold hover:opacity-90 transition inline-flex items-center">
+                    <i class="fas fa-arrow-right mr-2"></i>
+                    Explore All Templates
+                </a>
+            </div>
+        </section>
+
+        <!-- Recent Tools -->
+        <section class="mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-900">
+                    <i class="fas fa-clock text-purple-600 mr-2"></i>
+                    Recent Tools
+                </h2>
+                <a href="/pe2/manager.html" class="text-purple-600 hover:text-purple-700 font-semibold text-sm">
+                    View All <i class="fas fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+
+            <div id="recent-tools" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Recent tools will be loaded dynamically -->
+                <div class="bg-white rounded-lg shadow-md p-6 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+                    <p>Loading recent tools...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- AI Tool Marketplace -->
+        <section id="ai-tool-marketplace" class="mb-12 scroll-mt-20">
+            <div class="gradient-bg rounded-3xl shadow-2xl p-8 mb-8 text-white relative overflow-hidden">
+                <div class="absolute top-0 right-0 opacity-10">
+                    <i class="fas fa-fire-flame-curved" style="font-size: 180px;"></i>
+                </div>
+                <div class="relative z-10">
+                    <div class="flex items-center gap-3 mb-4">
+                        <span class="bg-orange-400 text-orange-900 px-4 py-2 rounded-full text-sm font-bold">
+                            <i class="fas fa-fire mr-2"></i>TRENDING NOW
+                        </span>
+                        <span class="bg-green-400 text-green-900 px-3 py-1 rounded-full text-xs font-semibold">
+                            Market Validated
+                        </span>
+                    </div>
+                    <h2 class="text-4xl font-bold mb-4">
+                        <i class="fas fa-rocket mr-3"></i>
+                        High-Demand AI Tools Marketplace
+                    </h2>
+                    <p class="text-xl text-purple-100 mb-4">
+                        Build revenue-generating AI tools that people are actively searching for
+                    </p>
+                    <p class="text-purple-50 max-w-3xl">
+                        Based on market research, these 10 AI tools represent the highest-traffic, most in-demand opportunities.
+                        Each tool is pre-configured for success with proven architectures and one-click deployment.
+                    </p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <!-- Tool 1: Business Plan Generator -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-purple-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">📊</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Business Plan Generator</h3>
+                                <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">High Revenue Potential</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Creates comprehensive business plans with market analysis, financial projections, and strategy sections.
+                        Market growing to $775B by 2031. High demand from entrepreneurs and startups.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Executive summary generation</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Market & competitor analysis</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Financial projection modeling</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('business-plan-generator')"
+                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 2: Marketing Copy Generator -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-blue-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">✍️</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Marketing Copy Generator</h3>
+                                <span class="text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">Explosive Demand</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Generates blog posts, ad copy, social media content, and marketing materials.
+                        Content creation tools are exploding in demand across all business sizes.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Multi-format content output</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Brand voice customization</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>SEO optimization built-in</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('marketing-copy-generator')"
+                            class="w-full bg-gradient-to-r from-blue-600 to-cyan-600 text-white py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 3: Resume & Cover Letter Builder -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-green-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">📄</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Resume & Cover Letter Builder</h3>
+                                <span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded">Mass Market Appeal</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Creates personalized, ATS-optimized resumes and tailored cover letters.
+                        Massive global demand from job seekers at all career levels.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>ATS optimization algorithms</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Industry-specific templates</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Achievement quantification</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('resume-builder')"
+                            class="w-full bg-gradient-to-r from-green-600 to-emerald-600 text-white py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 4: Contract Analyzer -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-yellow-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">⚖️</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Contract Analyzer</h3>
+                                <span class="text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">Enterprise Ready</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Reviews contracts for compliance issues and drafts legal documents.
+                        Popular in enterprise compliance and legaltech sectors with proven revenue models.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Risk identification & flagging</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Clause recommendation engine</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Compliance checking</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('contract-analyzer')"
+                            class="w-full bg-gradient-to-r from-yellow-600 to-orange-600 text-white py-3 rounded-lg font-semibold hover:from-yellow-700 hover:to-orange-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 5: Product Description Generator -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-red-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">🛍️</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Product Description Generator</h3>
+                                <span class="text-xs bg-red-100 text-red-800 px-2 py-1 rounded">E-Commerce Gold</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Creates compelling e-commerce product descriptions optimized for conversions.
+                        Amazon's AI recommendation engine generates 35% of their revenue.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Conversion-optimized copy</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Feature-benefit translation</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Multi-platform formatting</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('product-description-generator')"
+                            class="w-full bg-gradient-to-r from-red-600 to-pink-600 text-white py-3 rounded-lg font-semibold hover:from-red-700 hover:to-pink-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 6: Social Media Manager -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-indigo-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">📱</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Social Media Content Manager</h3>
+                                <span class="text-xs bg-indigo-100 text-indigo-800 px-2 py-1 rounded">Viral Potential</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Plans content calendars, generates posts, and optimizes engagement across platforms.
+                        Essential for businesses managing social presence.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>30-day content calendar</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Platform-specific optimization</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Hashtag strategy generation</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('social-media-manager')"
+                            class="w-full bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-3 rounded-lg font-semibold hover:from-indigo-700 hover:to-purple-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 7: Email Campaign Creator -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-pink-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">📧</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Email Campaign Creator</h3>
+                                <span class="text-xs bg-pink-100 text-pink-800 px-2 py-1 rounded">High ROI</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Designs personalized email marketing campaigns with subject lines, body copy, and sequences.
+                        Proven high ROI for businesses of all sizes.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Subject line A/B variants</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Personalization tokens</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Drip campaign sequencing</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('email-campaign-creator')"
+                            class="w-full bg-gradient-to-r from-pink-600 to-rose-600 text-white py-3 rounded-lg font-semibold hover:from-pink-700 hover:to-rose-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 8: SEO Content Optimizer -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-teal-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">🔍</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI SEO Content Optimizer</h3>
+                                <span class="text-xs bg-teal-100 text-teal-800 px-2 py-1 rounded">Marketing Essential</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Generates search-optimized articles with keyword research and content recommendations.
+                        Critical tool for digital marketing success.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Keyword density analysis</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Meta description generation</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Content structure optimization</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('seo-content-optimizer')"
+                            class="w-full bg-gradient-to-r from-teal-600 to-cyan-600 text-white py-3 rounded-lg font-semibold hover:from-teal-700 hover:to-cyan-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 9: Customer Support Chatbot Builder -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-cyan-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">🤖</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Chatbot Builder</h3>
+                                <span class="text-xs bg-cyan-100 text-cyan-800 px-2 py-1 rounded">Top Demand</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Creates intelligent chatbots for automated customer support.
+                        Customer service AI tools are consistently in highest demand across industries.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Natural conversation flow</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>FAQ knowledge base integration</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Multi-language support</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('chatbot-builder')"
+                            class="w-full bg-gradient-to-r from-cyan-600 to-blue-600 text-white py-3 rounded-lg font-semibold hover:from-cyan-700 hover:to-blue-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+
+                <!-- Tool 10: Brand Identity Generator -->
+                <div class="bg-white rounded-xl shadow-lg p-6 border-l-4 border-orange-500 hover:shadow-2xl transition-all">
+                    <div class="flex justify-between items-start mb-4">
+                        <div class="flex items-center gap-3">
+                            <div class="text-4xl">🎨</div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-900">AI Brand Identity Generator</h3>
+                                <span class="text-xs bg-orange-100 text-orange-800 px-2 py-1 rounded">Startup Favorite</span>
+                            </div>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">
+                        Creates business names, slogans, brand stories, and positioning statements.
+                        Essential for new businesses and rebrands with proven demand.
+                    </p>
+                    <div class="mb-4">
+                        <h4 class="font-semibold text-xs text-gray-700 mb-2">KEY FEATURES:</h4>
+                        <ul class="text-xs text-gray-600 space-y-1">
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Business name generation</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Brand voice definition</li>
+                            <li><i class="fas fa-check text-green-500 mr-2"></i>Positioning statement creation</li>
+                        </ul>
+                    </div>
+                    <button onclick="createToolFromTemplate('brand-identity-generator')"
+                            class="w-full bg-gradient-to-r from-orange-600 to-amber-600 text-white py-3 rounded-lg font-semibold hover:from-orange-700 hover:to-amber-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Create This Tool Now
+                    </button>
+                </div>
+            </div>
+
+            <div class="mt-8 bg-gradient-to-r from-purple-50 to-indigo-50 border-l-4 border-purple-500 p-6 rounded-r-xl">
+                <div class="flex items-start">
+                    <i class="fas fa-lightbulb text-purple-500 text-3xl mt-1 mr-4"></i>
+                    <div>
+                        <h4 class="font-bold text-purple-900 mb-2">How One-Click Creation Works</h4>
+                        <p class="text-sm text-purple-800 mb-3">
+                            Each tool above is pre-configured with market-validated prompts, optimal field structures,
+                            and proven architectures. Click "Create This Tool Now" and PE2 will automatically:
+                        </p>
+                        <div class="grid md:grid-cols-3 gap-4 text-xs text-purple-800">
+                            <div class="bg-white p-3 rounded-lg">
+                                <strong>1. Generate Architecture</strong>
+                                <p class="mt-1">Multi-layered prompt system with specialist prompts</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-lg">
+                                <strong>2. Configure Fields</strong>
+                                <p class="mt-1">Input fields, premium monetization, and validation</p>
+                            </div>
+                            <div class="bg-white p-3 rounded-lg">
+                                <strong>3. Deploy & Optimize</strong>
+                                <p class="mt-1">Ready to use immediately with self-optimization enabled</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Help Section -->
+        <section class="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 p-6 rounded-r-xl">
+            <div class="flex items-start">
+                <i class="fas fa-info-circle text-blue-500 text-3xl mt-1 mr-4"></i>
+                <div>
+                    <h4 class="font-bold text-blue-900 mb-3">Getting Started with PE2</h4>
+                    <div class="space-y-2 text-sm text-blue-800">
+                        <p><strong>Step 1:</strong> Click "Create New Tool" and describe what you want to build</p>
+                        <p><strong>Step 2:</strong> PE2 analyzes your requirements and suggests optimal architecture</p>
+                        <p><strong>Step 3:</strong> Review the generated multi-layered prompts and field structure</p>
+                        <p><strong>Step 4:</strong> Customize calculation rules, premium fields, and monetization</p>
+                        <p><strong>Step 5:</strong> Test your tool, view analytics, and deploy to production</p>
+                    </div>
+                    <div class="mt-4 p-3 bg-blue-100 rounded-lg">
+                        <p class="text-xs text-blue-900">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            <strong>Pro Tip:</strong> PE2 learns from each tool you create. The more you use it,
+                            the better it understands your preferences and generates optimized architectures!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Component Scripts -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/frontend-config.js"></script>
+
+    <!-- Main Script -->
+    <script>
+        // Initialize page
+        document.addEventListener('DOMContentLoaded', async function() {
+            await loadHeader();
+            loadBreadcrumb();
+            loadStatistics();
+            loadRecentTools();
+        });
+
+        // Load breadcrumb
+        function loadBreadcrumb() {
+            const userData = getUserDataFromToken();
+            const breadcrumbHTML = createBreadcrumb('pe2', userData.userRole);
+            const container = document.getElementById('breadcrumbContainer');
+            if (container && breadcrumbHTML) {
+                container.innerHTML = breadcrumbHTML;
+            }
+        }
+
+        // Load statistics
+        async function loadStatistics() {
+            try {
+                const response = await fetch(`${getApiUrl()}/api/prompt-engineer/v2/analytics`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load statistics');
+                }
+
+                const data = await response.json();
+                const stats = data.data || {};
+
+                // Update statistics with animation
+                animateNumber('stat-total-tools', stats.totalTools || 0);
+                animateNumber('stat-templates', 6); // Fixed number of templates
+                animateNumber('stat-calculations', stats.calculationsRun || 0);
+
+                // Optimization score as percentage
+                const optimizationScore = stats.optimizationScore || 0;
+                document.getElementById('stat-optimization').textContent = optimizationScore > 0
+                    ? `${optimizationScore}%`
+                    : 'N/A';
+
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+                // Show default values
+                document.getElementById('stat-total-tools').textContent = '0';
+                document.getElementById('stat-templates').textContent = '6';
+                document.getElementById('stat-calculations').textContent = '0';
+                document.getElementById('stat-optimization').textContent = 'N/A';
+            }
+        }
+
+        // Animate number counting
+        function animateNumber(elementId, target) {
+            const element = document.getElementById(elementId);
+            const duration = 2000;
+            const start = 0;
+            const increment = target / (duration / 16);
+            let current = start;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target.toLocaleString();
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current).toLocaleString();
+                }
+            }, 16);
+        }
+
+        // Load recent tools
+        async function loadRecentTools() {
+            const container = document.getElementById('recent-tools');
+
+            try {
+                const response = await fetch(`${getApiUrl()}/api/tools?limit=3&sort=created_at&order=desc`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load tools');
+                }
+
+                const data = await response.json();
+                const tools = data.tools || [];
+
+                if (tools.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                            <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">No Tools Yet</h3>
+                            <p class="text-gray-500 mb-4">Create your first PE2 tool to get started</p>
+                            <a href="/pe2/builder.html" class="inline-flex items-center bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Your First Tool
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = tools.map(tool => `
+                    <div class="feature-card bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="font-bold text-lg text-gray-900">${escapeHtml(tool.name)}</h3>
+                            <span class="text-xs px-2 py-1 rounded ${
+                                tool.status === 'active' ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                            }">
+                                ${tool.status || 'draft'}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">
+                            ${escapeHtml(tool.description || 'No description')}
+                        </p>
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
+                            <span><i class="fas fa-calendar mr-1"></i>${formatDate(tool.created_at)}</span>
+                            <span><i class="fas fa-layer-group mr-1"></i>PE2</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="/pe2/builder.html?id=${tool.id}"
+                               class="flex-1 text-center bg-purple-600 text-white py-2 rounded hover:bg-purple-700 transition text-sm">
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </a>
+                            <a href="/tools/${tool.slug || tool.id}"
+                               class="flex-1 text-center bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">
+                                <i class="fas fa-play mr-1"></i>Run
+                            </a>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading recent tools:', error);
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                        <i class="fas fa-exclamation-circle text-5xl text-red-300 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-600 mb-2">Failed to Load Tools</h3>
+                        <p class="text-gray-500">Please try refreshing the page</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Helper: Get user data from token
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { userName: 'User', userEmail: '', userRole: 'user' };
+
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    userName: payload.name || 'User',
+                    userEmail: payload.email || '',
+                    userRole: payload.role || 'user'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { userName: 'User', userEmail: '', userRole: 'user' };
+            }
+        }
+
+        // Helper: Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Helper: Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffTime = Math.abs(now - date);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays} days ago`;
+            if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+            return date.toLocaleDateString();
+        }
+
+        // Tool template definitions for marketplace
+        const toolTemplates = {
+            'business-plan-generator': {
+                name: 'AI Business Plan Generator',
+                description: 'Create comprehensive business plans with market analysis, financial projections, and strategic recommendations for entrepreneurs and startups.',
+                category: 'business',
+                prompt: 'I need to build a comprehensive business plan generator that helps entrepreneurs create professional, investor-ready business plans. The tool should analyze the business idea, industry, target market, and generate detailed sections including executive summary, market analysis, competitive landscape, financial projections, marketing strategy, and operational plans.',
+                icon: '📊'
+            },
+            'marketing-copy-generator': {
+                name: 'AI Marketing Copy Generator',
+                description: 'Generate compelling marketing content including blog posts, ad copy, social media posts, and email campaigns optimized for engagement.',
+                category: 'marketing',
+                prompt: 'I need to build a marketing copy generator that creates high-converting marketing content. The tool should generate blog posts, social media content, ad copy, email campaigns, and product descriptions. Include brand voice customization, SEO optimization, and multiple format options.',
+                icon: '✍️'
+            },
+            'resume-builder': {
+                name: 'AI Resume & Cover Letter Builder',
+                description: 'Create ATS-optimized resumes and personalized cover letters tailored to specific job positions and industries.',
+                category: 'career',
+                prompt: 'I need to build a resume and cover letter builder that creates ATS-optimized, professional documents. The tool should analyze job descriptions, match candidate experience, highlight achievements with quantifiable results, and generate industry-specific resumes and tailored cover letters.',
+                icon: '📄'
+            },
+            'contract-analyzer': {
+                name: 'AI Contract Analyzer & Legal Document Drafter',
+                description: 'Review contracts for risks and compliance issues, and draft legal documents with professional clause recommendations.',
+                category: 'legal',
+                prompt: 'I need to build a contract analyzer and legal document drafter for businesses. The tool should review contracts, identify potential risks, flag compliance issues, recommend clauses, and draft common legal documents like NDAs, service agreements, and employment contracts.',
+                icon: '⚖️'
+            },
+            'product-description-generator': {
+                name: 'AI Product Description Generator',
+                description: 'Create conversion-optimized product descriptions for e-commerce platforms with feature-benefit translation.',
+                category: 'ecommerce',
+                prompt: 'I need to build a product description generator for e-commerce. The tool should create compelling, conversion-optimized product descriptions that translate features into benefits, include SEO keywords, and format for multiple platforms (Amazon, Shopify, etc.).',
+                icon: '🛍️'
+            },
+            'social-media-manager': {
+                name: 'AI Social Media Content Manager',
+                description: 'Plan 30-day content calendars and generate platform-specific social media posts with hashtag strategies.',
+                category: 'marketing',
+                prompt: 'I need to build a social media content manager that creates complete content strategies. The tool should generate 30-day content calendars, platform-specific posts (Instagram, Twitter, LinkedIn, Facebook), hashtag strategies, and engagement optimization tips.',
+                icon: '📱'
+            },
+            'email-campaign-creator': {
+                name: 'AI Email Campaign Creator',
+                description: 'Design personalized email marketing campaigns with A/B tested subject lines and drip campaign sequences.',
+                category: 'marketing',
+                prompt: 'I need to build an email campaign creator for marketing teams. The tool should design complete email campaigns with multiple subject line variants, personalized body copy, call-to-action optimization, and drip campaign sequences.',
+                icon: '📧'
+            },
+            'seo-content-optimizer': {
+                name: 'AI SEO Content Optimizer',
+                description: 'Generate search-optimized articles with keyword research, meta descriptions, and content structure recommendations.',
+                category: 'marketing',
+                prompt: 'I need to build an SEO content optimizer that creates search-engine-friendly articles. The tool should perform keyword research, optimize keyword density, generate meta descriptions, create proper header structures, and provide content improvement recommendations.',
+                icon: '🔍'
+            },
+            'chatbot-builder': {
+                name: 'AI Customer Support Chatbot Builder',
+                description: 'Create intelligent chatbots with natural conversation flows, FAQ integration, and multi-language support.',
+                category: 'customer-service',
+                prompt: 'I need to build a customer support chatbot builder. The tool should create intelligent chatbot scripts with natural conversation flows, FAQ knowledge base integration, common question responses, escalation paths, and multi-language support.',
+                icon: '🤖'
+            },
+            'brand-identity-generator': {
+                name: 'AI Brand Identity Generator',
+                description: 'Generate business names, slogans, brand stories, and positioning statements for new ventures and rebrands.',
+                category: 'branding',
+                prompt: 'I need to build a brand identity generator for startups and businesses. The tool should generate unique business names, memorable slogans, compelling brand stories, positioning statements, brand voice guidelines, and value proposition statements.',
+                icon: '🎨'
+            }
+        };
+
+        // Create tool from template with one click
+        async function createToolFromTemplate(templateId) {
+            const template = toolTemplates[templateId];
+            if (!template) {
+                alert('Template not found');
+                return;
+            }
+
+            // Show loading state
+            const button = event.target.closest('button');
+            const originalText = button.innerHTML;
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating Tool...';
+
+            try {
+                // Redirect to builder with pre-filled template information
+                const params = new URLSearchParams({
+                    template: templateId,
+                    name: template.name,
+                    description: template.description,
+                    prompt: template.prompt,
+                    autoCreate: 'true'
+                });
+
+                window.location.href = `/pe2/builder.html?${params.toString()}`;
+            } catch (error) {
+                console.error('Error creating tool from template:', error);
+                alert('Failed to create tool. Please try again.');
+                button.disabled = false;
+                button.innerHTML = originalText;
+            }
+        }
+
+        // Smooth scroll to marketplace section
+        document.querySelectorAll('a[href="#ai-tool-marketplace"]').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const section = document.getElementById('ai-tool-marketplace');
+                if (section) {
+                    section.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                }
+            });
+        });
+    </script>
+</body>
+</html>

@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>System Tool Manager - Prompt Machine</title>
+    <script>
+        // System Tool Manager now uses the unified tool manager interface
+        // Redirect to my-tool-manager.html with managed scope for role-based filtering
+        // - Superadmin: Sees ALL tools
+        // - Admin: Sees tools from their client's users
+        // - Regular users: Redirects to own tools (shouldn't access this page)
+        window.location.href = '/ai-prompt-engineer/my-tool-manager.html?scope=managed';
+    </script>
+</head>
+<body style="display: flex; align-items: center; justify-content: center; height: 100vh; font-family: system-ui, -apple-system, sans-serif; background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);">
+    <div style="text-align: center; color: white;">
+        <div style="font-size: 48px; margin-bottom: 20px;">
+            <i class="fas fa-spinner fa-spin"></i>
+        </div>
+        <h2 style="font-size: 24px; margin-bottom: 10px;">Loading System Tool Manager...</h2>
+        <p style="opacity: 0.9;">Redirecting to unified interface</p>
+    </div>
+
+    <!-- Font Awesome for spinner -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</body>
+</html>

@@ -1,0 +1,1011 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Prompt Engineer 2 Builder - AI-Powered Tool Creation</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts -->
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/frontend-config.js"></script>
+
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .step-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .step-completed {
+            background: #10b981;
+            color: white;
+        }
+        .step-pending {
+            background: #e5e7eb;
+            color: #6b7280;
+        }
+        .chat-message {
+            animation: slideIn 0.3s ease-out;
+        }
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        .ai-suggestion {
+            border-left: 4px solid #8b5cf6;
+            background: rgba(139, 92, 246, 0.05);
+        }
+        .pulse-dot {
+            animation: pulse 2s cubic-bezier(0.4, 0, 0.6, 1) infinite;
+        }
+        @keyframes pulse {
+            0%, 100% {
+                opacity: 1;
+            }
+            50% {
+                opacity: .5;
+            }
+        }
+
+        /* Visual Prompt Editor Styles */
+        .prompt-visual-editor {
+            position: relative;
+        }
+
+        .prompt-visual-editor textarea {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            color: transparent;
+            caret-color: black;
+            z-index: 2;
+        }
+
+        .prompt-visual-editor #systemPromptHighlight,
+        .prompt-visual-editor #executionTemplateHighlight {
+            position: relative;
+            z-index: 1;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            pointer-events: none;
+            font-family: monospace;
+            font-size: 0.875rem;
+            line-height: 1.5;
+        }
+
+        .prompt-variable {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: 600;
+            display: inline-block;
+            margin: 0 2px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.1);
+        }
+
+        .prompt-variable-invalid {
+            background: linear-gradient(135deg, #ef4444 0%, #dc2626 100%);
+        }
+
+        .prompt-variable-tooltip {
+            position: relative;
+            cursor: help;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe2-builder">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Banner -->
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-8 mb-8 text-white shadow-xl">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold mb-2">
+                        <i class="fas fa-robot mr-3"></i>Prompt Engineer 2
+                    </h1>
+                    <p class="text-purple-100 text-lg">
+                        AI-Powered Tool Builder with Intelligent Assistance
+                    </p>
+                    <div class="mt-4 flex gap-4 text-sm">
+                        <span class="bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-comments mr-2"></i>AI Chat Collaboration
+                        </span>
+                        <span class="bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-magic mr-2"></i>Smart Field Suggestions
+                        </span>
+                        <span class="bg-white/20 px-3 py-1 rounded-full">
+                            <i class="fas fa-chart-line mr-2"></i>Performance Predictions
+                        </span>
+                    </div>
+                </div>
+                <div class="hidden md:flex flex-col gap-3">
+                    <button onclick="exportToolConfig()"
+                            class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                        <i class="fas fa-download mr-2"></i>Export Config
+                    </button>
+                    <button onclick="openImportModal()"
+                            class="bg-white/20 hover:bg-white/30 px-4 py-2 rounded-lg text-sm font-semibold transition-colors">
+                        <i class="fas fa-upload mr-2"></i>Import Config
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Progress Indicator -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-900">Build Progress</h2>
+                <span id="currentStepLabel" class="text-sm text-gray-600">Step 1 of 3</span>
+            </div>
+            <div class="flex space-x-2">
+                <div id="step1" class="step-indicator flex-1 h-2 rounded-full step-active"></div>
+                <div id="step2" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+                <div id="step3" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-xs text-gray-600">
+                <span>Describe & Chat</span>
+                <span>Design Fields</span>
+                <span>Generate & Test</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Tool Description with AI Chat -->
+        <section id="step1Content" class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-magic text-purple-600 mr-3"></i>
+                Step 1: Describe Your Tool
+            </h2>
+
+            <!-- Templates Library -->
+            <div class="mb-8 bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-xl p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-900 flex items-center gap-2">
+                            <i class="fas fa-layer-group text-indigo-600"></i>
+                            Start from a Template
+                            <span class="text-xs bg-indigo-600 text-white px-2 py-1 rounded-full">Quick Start</span>
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">Pre-built templates to jumpstart your tool creation</p>
+                    </div>
+                    <button onclick="toggleTemplatesView()" id="templatesToggle"
+                            class="text-indigo-600 hover:text-indigo-800 font-semibold text-sm">
+                        <i class="fas fa-chevron-down mr-1"></i>Show Templates
+                    </button>
+                </div>
+
+                <div id="templatesContainer" class="hidden">
+                    <div id="templatesList" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 mt-4">
+                        <!-- Templates will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-8">
+                <!-- Left: Form -->
+                <div>
+                    <form id="descriptionForm" class="space-y-6">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-signature text-purple-600 mr-2"></i>Tool Name
+                            </label>
+                            <input type="text" id="toolName" required
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                placeholder="e.g., Creative Story Generator">
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-align-left text-purple-600 mr-2"></i>What should your tool do?
+                            </label>
+                            <textarea id="toolDescription" required rows="4"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                placeholder="Describe what your tool should do..."></textarea>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                <i class="fas fa-users text-purple-600 mr-2"></i>Target Audience
+                            </label>
+                            <select id="targetAudience" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                                <option value="general">General Public</option>
+                                <option value="professional">Professionals</option>
+                                <option value="educational">Students/Educators</option>
+                                <option value="business">Business Users</option>
+                            </select>
+                        </div>
+
+                        <button type="button" onclick="analyzeWithAI()"
+                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-4 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                            <i class="fas fa-brain mr-2"></i>Analyze with AI
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Right: AI Chat -->
+                <div>
+                    <div class="bg-gray-50 rounded-xl p-6 h-full flex flex-col">
+                        <div class="flex items-center justify-between mb-4">
+                            <h3 class="font-bold text-gray-900">
+                                <i class="fas fa-robot text-purple-600 mr-2"></i>AI Assistant
+                            </h3>
+                            <span class="text-xs text-gray-500">Ask anything about your tool</span>
+                        </div>
+
+                        <!-- Chat Messages -->
+                        <div id="chatMessages" class="flex-1 overflow-y-auto space-y-4 mb-4 max-h-96">
+                            <div class="chat-message ai-suggestion rounded-lg p-4">
+                                <div class="flex items-start gap-3">
+                                    <div class="bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center flex-shrink-0">
+                                        <i class="fas fa-robot text-sm"></i>
+                                    </div>
+                                    <div class="flex-1">
+                                        <p class="text-sm text-gray-700">
+                                            Hi! I'm your AI assistant. I can help you design the perfect tool. Just describe what you want to build and I'll guide you through the process!
+                                        </p>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Chat Input -->
+                        <div class="flex gap-2">
+                            <input type="text" id="chatInput"
+                                placeholder="Ask AI for help..."
+                                class="flex-1 px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                onkeypress="if(event.key==='Enter') sendChatMessage()">
+                            <button onclick="sendChatMessage()"
+                                class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                                <i class="fas fa-paper-plane"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 2: Field Design (Hidden Initially) -->
+        <section id="step2Content" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-sliders-h text-purple-600 mr-3"></i>
+                Step 2: Design Your Fields
+            </h2>
+
+            <!-- AI Analysis Summary -->
+            <div id="aiAnalysisSummary" class="mb-6"></div>
+
+            <!-- Multi-Step Wizard Toggle -->
+            <div class="mb-6 bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-xl p-6">
+                <div class="flex items-start justify-between">
+                    <div class="flex-1">
+                        <div class="flex items-center gap-3 mb-2">
+                            <i class="fas fa-layer-group text-indigo-600 text-2xl"></i>
+                            <h3 class="text-xl font-bold text-gray-900">Multi-Step Wizard Builder</h3>
+                            <span class="text-xs bg-indigo-600 text-white px-2 py-1 rounded-full">NEW</span>
+                        </div>
+                        <p class="text-sm text-gray-700 mb-4">
+                            Create sophisticated multi-step experiences where users complete fields in sequential stages.
+                            Perfect for complex workflows, assessments, and guided processes.
+                        </p>
+                    </div>
+                    <label class="relative inline-flex items-center cursor-pointer ml-4">
+                        <input type="checkbox" id="multiStepToggle" class="sr-only peer" onchange="toggleMultiStepMode()">
+                        <div class="w-14 h-7 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-purple-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-0.5 after:left-[4px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-6 after:w-6 after:transition-all peer-checked:bg-purple-600"></div>
+                    </label>
+                </div>
+
+                <!-- Multi-Step Configuration (Hidden by default) -->
+                <div id="multiStepConfig" class="hidden mt-6 space-y-4">
+                    <div class="flex items-center justify-between mb-4">
+                        <h4 class="font-bold text-gray-900">
+                            <i class="fas fa-stairs text-indigo-600 mr-2"></i>Configure Wizard Steps
+                        </h4>
+                        <button onclick="addWizardStep()"
+                                class="bg-indigo-600 text-white px-4 py-2 rounded-lg hover:bg-indigo-700 transition text-sm font-semibold">
+                            <i class="fas fa-plus mr-2"></i>Add Step
+                        </button>
+                    </div>
+
+                    <!-- Wizard Steps Container -->
+                    <div id="wizardStepsContainer" class="space-y-3"></div>
+
+                    <!-- AI Suggest Steps -->
+                    <button onclick="aiSuggestWizardSteps()"
+                            class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold">
+                        <i class="fas fa-robot mr-2"></i>Let AI Organize Fields into Steps
+                    </button>
+                </div>
+            </div>
+
+            <!-- Fields Container -->
+            <div id="fieldsContainer" class="space-y-4 mb-6"></div>
+
+            <!-- Add Field Actions -->
+            <div class="flex gap-4 mb-8">
+                <button onclick="showAddFieldDialog()"
+                    class="bg-blue-600 text-white px-6 py-3 rounded-lg hover:bg-blue-700 transition font-semibold">
+                    <i class="fas fa-plus mr-2"></i>Add Field Manually
+                </button>
+                <button onclick="aiSuggestMoreFields()"
+                    class="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-pink-700 transition font-semibold">
+                    <i class="fas fa-robot mr-2"></i>AI Suggest More Fields
+                </button>
+            </div>
+
+            <!-- Navigation -->
+            <div class="flex justify-between">
+                <button onclick="goToStep(1)"
+                    class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </button>
+                <button onclick="goToStep(3)"
+                    class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                    Continue to Generation<i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 3: Generate & Test (Hidden Initially) -->
+        <section id="step3Content" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-rocket text-purple-600 mr-3"></i>
+                Step 3: Generate & Test
+            </h2>
+
+            <!-- Prompt Preview -->
+            <div class="mb-8">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-xl font-bold text-gray-900">
+                        <i class="fas fa-code text-purple-600 mr-2"></i>Prompt Preview
+                    </h3>
+                    <div class="flex gap-2">
+                        <button onclick="optimizePrompts()"
+                            class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition text-sm">
+                            <i class="fas fa-magic mr-2"></i>AI Optimize
+                        </button>
+                        <button onclick="openABTestModal()"
+                            class="bg-gradient-to-r from-orange-500 to-red-500 text-white px-4 py-2 rounded-lg hover:from-orange-600 hover:to-red-600 transition text-sm">
+                            <i class="fas fa-flask mr-2"></i>A/B Test
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Visual/Code Editor Toggle -->
+                <div class="mb-4 flex items-center justify-between">
+                    <div class="flex items-center gap-4">
+                        <button id="visualModeBtn" onclick="setPromptEditorMode('visual')"
+                                class="px-4 py-2 rounded-lg font-semibold transition bg-purple-600 text-white">
+                            <i class="fas fa-palette mr-2"></i>Visual Editor
+                        </button>
+                        <button id="codeModeBtn" onclick="setPromptEditorMode('code')"
+                                class="px-4 py-2 rounded-lg font-semibold transition bg-gray-200 text-gray-700">
+                            <i class="fas fa-code mr-2"></i>Code Editor
+                        </button>
+                    </div>
+                    <span class="text-xs bg-green-100 text-green-700 px-3 py-1 rounded-full font-semibold">
+                        <i class="fas fa-check-circle mr-1"></i>NEW
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+                    <!-- System Prompt Editor -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-semibold text-gray-700">System Prompt</label>
+                            <button onclick="showFieldVariableMenu('systemPrompt')"
+                                    class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded hover:bg-indigo-200 transition">
+                                <i class="fas fa-plus-circle mr-1"></i>Insert Variable
+                            </button>
+                        </div>
+
+                        <!-- Visual Mode -->
+                        <div id="systemPromptVisual" class="prompt-visual-editor">
+                            <div id="systemPromptHighlight" class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg bg-white min-h-[240px]"></div>
+                            <textarea id="systemPrompt" rows="10"
+                                oninput="highlightPromptVariables('systemPrompt')"
+                                class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm resize-none"></textarea>
+                        </div>
+
+                        <!-- Code Mode (hidden initially) -->
+                        <div id="systemPromptCode" class="hidden">
+                            <textarea id="systemPromptPlain" rows="10"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm"></textarea>
+                        </div>
+
+                        <!-- Variable Stats -->
+                        <div id="systemPromptStats" class="mt-2 text-xs text-gray-600"></div>
+                    </div>
+
+                    <!-- Execution Template Editor -->
+                    <div>
+                        <div class="flex items-center justify-between mb-2">
+                            <label class="block text-sm font-semibold text-gray-700">Execution Template</label>
+                            <button onclick="showFieldVariableMenu('executionTemplate')"
+                                    class="text-xs bg-indigo-100 text-indigo-700 px-2 py-1 rounded hover:bg-indigo-200 transition">
+                                <i class="fas fa-plus-circle mr-1"></i>Insert Variable
+                            </button>
+                        </div>
+
+                        <!-- Visual Mode -->
+                        <div id="executionTemplateVisual" class="prompt-visual-editor">
+                            <div id="executionTemplateHighlight" class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg bg-white min-h-[240px]"></div>
+                            <textarea id="executionTemplate" rows="10"
+                                oninput="highlightPromptVariables('executionTemplate')"
+                                class="w-full px-4 py-3 border-2 border-purple-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm resize-none"></textarea>
+                        </div>
+
+                        <!-- Code Mode (hidden initially) -->
+                        <div id="executionTemplateCode" class="hidden">
+                            <textarea id="executionTemplatePlain" rows="10"
+                                class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono text-sm"></textarea>
+                        </div>
+
+                        <!-- Variable Stats -->
+                        <div id="executionTemplateStats" class="mt-2 text-xs text-gray-600"></div>
+                    </div>
+                </div>
+
+                <!-- Prompt Quality Score -->
+                <div id="promptQualityScore" class="mt-6 hidden">
+                    <div class="bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-200 rounded-xl p-6">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-4">
+                                    <div class="bg-purple-600 text-white rounded-full w-12 h-12 flex items-center justify-center">
+                                        <i class="fas fa-chart-line"></i>
+                                    </div>
+                                    <div>
+                                        <h4 class="text-lg font-bold text-gray-900">Prompt Quality Analysis</h4>
+                                        <p class="text-sm text-gray-600">AI-powered quality assessment</p>
+                                    </div>
+                                </div>
+
+                                <!-- Quality Score Display -->
+                                <div class="flex items-center gap-6 mb-6">
+                                    <div class="relative">
+                                        <svg class="transform -rotate-90" width="120" height="120">
+                                            <circle cx="60" cy="60" r="50" stroke="#e5e7eb" stroke-width="8" fill="none"></circle>
+                                            <circle id="scoreCircle" cx="60" cy="60" r="50" stroke="#8b5cf6" stroke-width="8" fill="none"
+                                                    stroke-dasharray="314" stroke-dashoffset="314" stroke-linecap="round"
+                                                    class="transition-all duration-1000"></circle>
+                                        </svg>
+                                        <div class="absolute inset-0 flex items-center justify-center">
+                                            <div class="text-center">
+                                                <div id="qualityScoreValue" class="text-3xl font-bold text-purple-600">--</div>
+                                                <div class="text-xs text-gray-600">/ 100</div>
+                                            </div>
+                                        </div>
+                                    </div>
+                                    <div class="flex-1">
+                                        <div id="scoreRating" class="text-xl font-bold mb-2">Calculating...</div>
+                                        <div id="scoreDescription" class="text-sm text-gray-700"></div>
+                                    </div>
+                                </div>
+
+                                <!-- Improvement Suggestions -->
+                                <div id="qualityImprovements" class="space-y-3">
+                                    <h5 class="font-bold text-gray-900 text-sm mb-2">
+                                        <i class="fas fa-lightbulb text-yellow-500 mr-2"></i>Improvement Suggestions
+                                    </h5>
+                                    <div id="improvementsList" class="space-y-2"></div>
+                                </div>
+
+                                <!-- Before/After Score Comparison (shown after optimization) -->
+                                <div id="scoreComparison" class="hidden mt-4 pt-4 border-t border-purple-200">
+                                    <div class="flex items-center gap-4">
+                                        <div class="text-center">
+                                            <div class="text-sm text-gray-600 mb-1">Before</div>
+                                            <div id="scoreBefore" class="text-2xl font-bold text-gray-500">--</div>
+                                        </div>
+                                        <i class="fas fa-arrow-right text-purple-600 text-2xl"></i>
+                                        <div class="text-center">
+                                            <div class="text-sm text-gray-600 mb-1">After</div>
+                                            <div id="scoreAfter" class="text-2xl font-bold text-green-600">--</div>
+                                        </div>
+                                        <div class="flex-1 text-right">
+                                            <div id="scoreImprovement" class="text-sm font-semibold text-green-600"></div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Refresh Quality Score Button -->
+                            <button onclick="analyzePromptQuality()"
+                                    class="bg-white text-purple-600 border-2 border-purple-600 px-4 py-2 rounded-lg hover:bg-purple-50 transition text-sm font-semibold">
+                                <i class="fas fa-sync-alt mr-2"></i>Reanalyze
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Performance Prediction -->
+                <div id="performancePrediction" class="mt-4"></div>
+            </div>
+
+            <!-- Test Section -->
+            <div class="mb-8">
+                <h3 class="text-xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-flask text-green-600 mr-2"></i>Test Your Tool
+                </h3>
+
+                <div class="flex gap-4 mb-4 items-center">
+                    <button onclick="generateAITestData()"
+                        class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-6 py-3 rounded-lg hover:from-blue-700 hover:to-cyan-700 transition font-semibold">
+                        <i class="fas fa-robot mr-2"></i>Generate AI Test Data
+                    </button>
+                    <button onclick="runTest()"
+                        class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition font-semibold">
+                        <i class="fas fa-play mr-2"></i>Run Test
+                    </button>
+
+                    <!-- PDF Generation Checkbox -->
+                    <label class="flex items-center gap-2 ml-4 cursor-pointer">
+                        <input type="checkbox" id="generatePdfCheckbox"
+                            class="w-5 h-5 text-red-600 border-gray-300 rounded focus:ring-red-500">
+                        <span class="flex items-center gap-2 text-sm font-medium text-gray-700">
+                            <i class="fas fa-file-pdf text-red-600"></i>
+                            Generate PDF
+                        </span>
+                    </label>
+                </div>
+
+                <!-- Test Input Fields -->
+                <div id="testFieldsContainer" class="mb-4"></div>
+
+                <!-- Test Output -->
+                <div id="testOutput" class="hidden">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">Test Result</label>
+                    <div class="bg-gray-50 rounded-lg p-6 border border-gray-200">
+                        <div id="testResult" class="whitespace-pre-wrap"></div>
+                        <div id="testStats" class="mt-4 pt-4 border-t border-gray-200 text-sm text-gray-600"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Final Actions -->
+            <div class="flex justify-between">
+                <button onclick="goToStep(2)"
+                    class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </button>
+                <button onclick="saveProject()"
+                    class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                    <i class="fas fa-save mr-2"></i>Save Project
+                </button>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 text-center max-w-md">
+            <div class="flex justify-center mb-4">
+                <div class="pulse-dot w-3 h-3 bg-purple-600 rounded-full mx-1"></div>
+                <div class="pulse-dot w-3 h-3 bg-purple-600 rounded-full mx-1" style="animation-delay: 0.2s"></div>
+                <div class="pulse-dot w-3 h-3 bg-purple-600 rounded-full mx-1" style="animation-delay: 0.4s"></div>
+            </div>
+            <p id="loadingMessage" class="text-xl font-semibold text-gray-900">AI is thinking...</p>
+            <p class="text-sm text-gray-600 mt-2">This may take a moment</p>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="text-2xl"></i>
+            <div class="flex-1">
+                <p id="toastMessage" class="font-semibold text-gray-900"></p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Add Field Modal -->
+    <div id="addFieldModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-plus-circle text-purple-600 mr-2"></i>
+                        Add New Field
+                    </h3>
+                    <button onclick="closeAddFieldModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <!-- Field Name with AI Auto-Suggestion -->
+                <div class="mb-6">
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        Field Name <span class="text-red-500">*</span>
+                    </label>
+                    <input type="text" id="newFieldName"
+                           class="w-full px-4 py-3 border-2 border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500"
+                           placeholder="e.g., user_email, story_genre, difficulty_level"
+                           oninput="debounceAISuggestion()">
+                    <p class="text-xs text-gray-500 mt-1">
+                        <i class="fas fa-robot text-purple-600 mr-1"></i>
+                        Type a field name and AI will auto-suggest the best configuration
+                    </p>
+                </div>
+
+                <!-- AI Suggestion Box -->
+                <div id="aiSuggestionBox" class="hidden mb-6 p-4 bg-gradient-to-r from-purple-50 to-blue-50 border-2 border-purple-300 rounded-lg animate-pulse">
+                    <div class="flex items-start gap-3">
+                        <div class="bg-purple-600 text-white rounded-full w-10 h-10 flex items-center justify-center flex-shrink-0">
+                            <i class="fas fa-robot"></i>
+                        </div>
+                        <div class="flex-1">
+                            <h4 class="font-bold text-gray-900 mb-2 flex items-center gap-2">
+                                <span>AI Suggestion</span>
+                                <span class="text-xs bg-purple-600 text-white px-2 py-1 rounded-full">Smart</span>
+                            </h4>
+                            <div id="aiSuggestionContent" class="text-sm text-gray-700"></div>
+                            <button onclick="applyAISuggestion()"
+                                    class="mt-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-2 rounded-lg hover:from-purple-700 hover:to-pink-700 transition font-semibold shadow-md">
+                                <i class="fas fa-magic mr-2"></i>Apply This Suggestion
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Manual Configuration -->
+                <div class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Field Label</label>
+                        <input type="text" id="newFieldLabel"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Field Type</label>
+                        <select id="newFieldType"
+                                class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                                onchange="handleFieldTypeChange()">
+                            <option value="text">Text</option>
+                            <option value="textarea">Textarea</option>
+                            <option value="number">Number</option>
+                            <option value="email">Email</option>
+                            <option value="url">URL</option>
+                            <option value="tel">Phone</option>
+                            <option value="date">Date</option>
+                            <option value="select">Dropdown (Select)</option>
+                            <option value="radio">Radio Buttons</option>
+                            <option value="checkbox">Checkboxes</option>
+                            <option value="slider">Slider</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Help Text</label>
+                        <textarea id="newFieldHelpText" rows="2"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Placeholder</label>
+                        <input type="text" id="newFieldPlaceholder"
+                               class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+
+                    <div id="choicesContainer" class="hidden">
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">Options (one per line)</label>
+                        <textarea id="newFieldChoices" rows="4"
+                                  class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                                  placeholder="Option 1&#10;Option 2&#10;Option 3"></textarea>
+                    </div>
+
+                    <!-- Conditional Logic Section -->
+                    <div class="border-2 border-orange-200 rounded-lg p-4 bg-gradient-to-r from-orange-50 to-yellow-50">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center gap-2">
+                                <i class="fas fa-code-branch text-orange-600"></i>
+                                <label class="text-sm font-bold text-gray-900">Conditional Logic</label>
+                                <span class="text-xs bg-orange-100 text-orange-700 px-2 py-0.5 rounded-full">Advanced</span>
+                            </div>
+                            <label class="relative inline-flex items-center cursor-pointer">
+                                <input type="checkbox" id="enableConditional" class="sr-only peer" onchange="toggleConditionalLogic()">
+                                <div class="w-11 h-6 bg-gray-300 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-orange-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-orange-600"></div>
+                            </label>
+                        </div>
+                        <p class="text-xs text-gray-600 mb-3">Show/hide this field based on another field's value</p>
+
+                        <div id="conditionalConfig" class="hidden space-y-3">
+                            <div>
+                                <label class="block text-xs font-semibold text-gray-700 mb-1">Show this field when:</label>
+                                <select id="conditionalField" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500">
+                                    <option value="">Select a field...</option>
+                                </select>
+                            </div>
+                            <div class="grid grid-cols-2 gap-3">
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Condition:</label>
+                                    <select id="conditionalOperator" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500">
+                                        <option value="equals">equals</option>
+                                        <option value="not_equals">not equals</option>
+                                        <option value="contains">contains</option>
+                                        <option value="greater_than">greater than</option>
+                                        <option value="less_than">less than</option>
+                                        <option value="is_empty">is empty</option>
+                                        <option value="is_not_empty">is not empty</option>
+                                    </select>
+                                </div>
+                                <div>
+                                    <label class="block text-xs font-semibold text-gray-700 mb-1">Value:</label>
+                                    <input type="text" id="conditionalValue"
+                                           class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-orange-500"
+                                           placeholder="comparison value">
+                                </div>
+                            </div>
+                            <div class="flex items-start gap-2 p-2 bg-orange-100 rounded text-xs text-orange-800">
+                                <i class="fas fa-info-circle mt-0.5"></i>
+                                <span>Field will be hidden by default and only shown when condition is met</span>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="flex items-center gap-2">
+                        <input type="checkbox" id="newFieldRequired" class="w-4 h-4 text-purple-600 rounded">
+                        <label for="newFieldRequired" class="text-sm font-semibold text-gray-700">Required field</label>
+                    </div>
+                </div>
+            </div>
+
+            <div class="p-6 border-t border-gray-200 flex gap-3">
+                <button onclick="closeAddFieldModal()"
+                        class="flex-1 bg-gray-200 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-300 transition">
+                    Cancel
+                </button>
+                <button onclick="saveNewField()"
+                        class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                    <i class="fas fa-plus mr-2"></i>Add Field
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- A/B Test Modal -->
+    <div id="abTestModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-flask text-orange-600 mr-2"></i>
+                        A/B Test Your Prompts
+                    </h3>
+                    <button onclick="closeABTestModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+                <p class="text-sm text-gray-600 mt-2">Create variations and see which performs better</p>
+            </div>
+
+            <div class="p-6">
+                <!-- Variant A (Original) -->
+                <div class="mb-6 p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-gray-900 flex items-center gap-2">
+                            <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-sm">Variant A</span>
+                            Original (Current)
+                        </h4>
+                        <span id="variantAScore" class="text-sm font-semibold text-gray-600">Not tested yet</span>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">System Prompt</label>
+                            <div class="bg-white p-3 rounded border border-blue-300 text-xs font-mono max-h-32 overflow-y-auto" id="variantASystem"></div>
+                        </div>
+                        <div>
+                            <label class="block text-xs font-semibold text-gray-700 mb-1">Execution Template</label>
+                            <div class="bg-white p-3 rounded border border-blue-300 text-xs font-mono max-h-32 overflow-y-auto" id="variantAExecution"></div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Variant B (AI Generated) -->
+                <div class="mb-6 p-4 bg-orange-50 border-2 border-orange-200 rounded-lg">
+                    <div class="flex items-center justify-between mb-3">
+                        <h4 class="font-bold text-gray-900 flex items-center gap-2">
+                            <span class="bg-orange-600 text-white px-3 py-1 rounded-full text-sm">Variant B</span>
+                            AI Optimized Alternative
+                        </h4>
+                        <button onclick="generateVariantB()" class="text-sm bg-orange-600 text-white px-3 py-1 rounded hover:bg-orange-700 transition">
+                            <i class="fas fa-sync-alt mr-1"></i>Generate
+                        </button>
+                    </div>
+                    <div id="variantBContent" class="text-sm text-gray-500 text-center py-8">
+                        Click "Generate" to create an optimized alternative
+                    </div>
+                </div>
+
+                <!-- Test Results -->
+                <div id="abTestResults" class="hidden mb-6 p-4 bg-green-50 border-2 border-green-200 rounded-lg">
+                    <h4 class="font-bold text-gray-900 mb-3">
+                        <i class="fas fa-chart-bar text-green-600 mr-2"></i>Test Results
+                    </h4>
+                    <div id="testResultsContent"></div>
+                </div>
+
+                <!-- Test Actions -->
+                <div class="flex gap-3">
+                    <button onclick="runABTest()" id="runTestBtn" class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition disabled:opacity-50" disabled>
+                        <i class="fas fa-play mr-2"></i>Run Test
+                    </button>
+                    <button onclick="applyWinningVariant()" id="applyWinnerBtn" class="flex-1 bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition hidden">
+                        <i class="fas fa-check mr-2"></i>Apply Winner
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Import Config Modal -->
+    <div id="importModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-6 rounded-t-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold">
+                        <i class="fas fa-upload mr-2"></i>Import Tool Configuration
+                    </h3>
+                    <button onclick="closeImportModal()" class="text-white hover:text-gray-200">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <div class="p-6">
+                <!-- Import Methods -->
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-900 mb-3">Import Method</h4>
+                    <div class="flex gap-4">
+                        <button onclick="setImportMethod('file')" id="importMethodFile"
+                                class="flex-1 py-3 px-4 rounded-lg border-2 border-purple-600 bg-purple-50 text-purple-700 font-semibold">
+                            <i class="fas fa-file-upload mr-2"></i>Upload File
+                        </button>
+                        <button onclick="setImportMethod('paste')" id="importMethodPaste"
+                                class="flex-1 py-3 px-4 rounded-lg border-2 border-gray-300 bg-white text-gray-700 font-semibold hover:bg-gray-50">
+                            <i class="fas fa-paste mr-2"></i>Paste JSON
+                        </button>
+                    </div>
+                </div>
+
+                <!-- File Upload Section -->
+                <div id="fileImportSection" class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Select Configuration File
+                    </label>
+                    <div class="border-2 border-dashed border-gray-300 rounded-lg p-8 text-center hover:border-purple-500 transition-colors">
+                        <input type="file" id="configFileInput" accept=".json" class="hidden" onchange="handleFileSelect(event)">
+                        <label for="configFileInput" class="cursor-pointer">
+                            <i class="fas fa-cloud-upload-alt text-5xl text-gray-400 mb-4"></i>
+                            <p class="text-gray-600 font-medium">Click to select a file or drag and drop</p>
+                            <p class="text-gray-500 text-sm mt-1">.json files only</p>
+                        </label>
+                    </div>
+                    <div id="selectedFileName" class="hidden mt-3 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <i class="fas fa-check-circle text-green-600 mr-2"></i>
+                        <span class="text-green-700 font-medium" id="fileNameDisplay"></span>
+                    </div>
+                </div>
+
+                <!-- Paste JSON Section -->
+                <div id="pasteImportSection" class="hidden mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">
+                        Paste Configuration JSON
+                    </label>
+                    <textarea id="pasteConfigInput" rows="12"
+                              class="w-full border-2 border-gray-300 rounded-lg p-3 font-mono text-sm focus:border-purple-500 focus:ring-2 focus:ring-purple-200"
+                              placeholder='{"name": "My Tool", "description": "...", ...}'
+                              oninput="validatePastedJSON()"></textarea>
+                </div>
+
+                <!-- Preview Section -->
+                <div id="importPreview" class="hidden mb-6 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                    <h4 class="font-semibold text-gray-900 mb-3">Configuration Preview</h4>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Tool Name:</span>
+                            <span class="font-semibold" id="previewName"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Fields:</span>
+                            <span class="font-semibold" id="previewFieldCount"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Has System Prompt:</span>
+                            <span class="font-semibold" id="previewHasSystemPrompt"></span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Has Execution Template:</span>
+                            <span class="font-semibold" id="previewHasTemplate"></span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Import Options -->
+                <div class="mb-6">
+                    <h4 class="font-semibold text-gray-900 mb-3">Import Options</h4>
+                    <div class="space-y-2">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="overwriteExisting" checked
+                                   class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="text-sm text-gray-700">Overwrite current configuration (if exists)</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="importFields" checked
+                                   class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="text-sm text-gray-700">Import fields</span>
+                        </label>
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="importPrompts" checked
+                                   class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                            <span class="text-sm text-gray-700">Import prompts (system prompt & execution template)</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Error Display -->
+                <div id="importError" class="hidden mb-6 p-4 bg-red-50 border border-red-200 rounded-lg">
+                    <div class="flex items-start gap-3">
+                        <i class="fas fa-exclamation-triangle text-red-600 mt-1"></i>
+                        <div>
+                            <h5 class="font-semibold text-red-900 mb-1">Import Error</h5>
+                            <p class="text-sm text-red-700" id="importErrorMessage"></p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-3">
+                    <button onclick="performImport()" id="importBtn"
+                            class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-3 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all">
+                        <i class="fas fa-check mr-2"></i>Import Configuration
+                    </button>
+                    <button onclick="closeImportModal()"
+                            class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-semibold hover:bg-gray-300 transition-colors">
+                        Cancel
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/pe2/js/builder.js"></script>
+</body>
+</html>

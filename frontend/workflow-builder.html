@@ -1,0 +1,675 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Workflow Builder - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .workflow-step {
+            transition: all 0.2s ease;
+        }
+        .workflow-step:hover {
+            box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1);
+        }
+        .step-connector {
+            width: 2px;
+            height: 30px;
+            background: linear-gradient(to bottom, #9333ea, #6366f1);
+            margin: 0 auto;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                <i class="fas fa-project-diagram text-purple-600 mr-2"></i>
+                Workflow Builder
+            </h1>
+            <p class="text-gray-600">
+                Chain tools together to create powerful automated workflows
+            </p>
+        </div>
+
+        <!-- Workflow List View -->
+        <div id="workflow-list-view">
+            <!-- Actions Bar -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center">
+                    <div>
+                        <h2 class="text-xl font-semibold text-gray-800 mb-2">My Workflows</h2>
+                        <p class="text-sm text-gray-600">Create and manage tool chains</p>
+                    </div>
+                    <button onclick="showWorkflowBuilder()" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center gap-2">
+                        <i class="fas fa-plus"></i>
+                        Create Workflow
+                    </button>
+                </div>
+            </div>
+
+            <!-- Workflows Grid -->
+            <div id="workflows-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Workflows will load here -->
+            </div>
+        </div>
+
+        <!-- Workflow Builder View -->
+        <div id="workflow-builder-view" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-gray-800">
+                        <span id="builder-title">Create New Workflow</span>
+                    </h2>
+                    <button onclick="showWorkflowList()" class="text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-times"></i> Close
+                    </button>
+                </div>
+
+                <!-- Workflow Configuration -->
+                <div class="space-y-4 mb-6">
+                    <input type="hidden" id="workflow-id" value="">
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Workflow Name</label>
+                        <input type="text" id="workflow-name" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="e.g., Content Creation Pipeline">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="workflow-description" rows="2" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent" placeholder="Describe what this workflow does"></textarea>
+                    </div>
+                </div>
+
+                <!-- Workflow Steps -->
+                <div class="mb-6">
+                    <div class="flex justify-between items-center mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">Workflow Steps</h3>
+                        <button onclick="addStep()" class="bg-purple-100 text-purple-700 px-4 py-2 rounded-lg hover:bg-purple-200 transition-colors flex items-center gap-2">
+                            <i class="fas fa-plus"></i>
+                            Add Step
+                        </button>
+                    </div>
+
+                    <div id="workflow-steps" class="space-y-4">
+                        <!-- Steps will appear here -->
+                    </div>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class="flex gap-4">
+                    <button onclick="saveWorkflow()" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center gap-2">
+                        <i class="fas fa-save"></i>
+                        Save Workflow
+                    </button>
+                    <button onclick="executeWorkflowBuilder()" id="execute-workflow-btn" class="bg-green-600 text-white px-6 py-3 rounded-lg hover:bg-green-700 transition-colors flex items-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                        <i class="fas fa-play"></i>
+                        Execute Workflow
+                    </button>
+                </div>
+            </div>
+
+            <!-- Execution Results -->
+            <div id="execution-results" class="hidden bg-white rounded-lg shadow-md p-6">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">Execution Results</h3>
+                <div id="execution-content"></div>
+            </div>
+        </div>
+
+        <!-- Workflow Detail View -->
+        <div id="workflow-detail-view" class="hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex justify-between items-center mb-6">
+                    <h2 class="text-xl font-semibold text-gray-800" id="detail-title"></h2>
+                    <button onclick="showWorkflowList()" class="text-gray-600 hover:text-gray-800">
+                        <i class="fas fa-arrow-left"></i> Back to List
+                    </button>
+                </div>
+
+                <!-- Workflow Info -->
+                <div id="workflow-info" class="mb-6"></div>
+
+                <!-- Execution History -->
+                <div id="execution-history" class="mt-6"></div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let currentWorkflowId = null;
+        let availableTools = [];
+        let workflows = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadTools();
+            await loadWorkflows();
+        });
+
+        // Load available tools
+        async function loadTools() {
+            try {
+                const response = await fetch(getApiUrl('/api/tools'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    availableTools = data.data || data.tools || [];
+                }
+            } catch (error) {
+                console.error('Failed to load tools:', error);
+            }
+        }
+
+        // Load workflows
+        async function loadWorkflows() {
+            try {
+                const response = await fetch(getApiUrl('/api/workflows'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    workflows = data.data || [];
+                    renderWorkflowsList();
+                }
+            } catch (error) {
+                console.error('Failed to load workflows:', error);
+                document.getElementById('workflows-grid').innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-exclamation-circle text-4xl text-red-500 mb-4"></i>
+                        <p class="text-gray-600">Failed to load workflows</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Render workflows list
+        function renderWorkflowsList() {
+            const grid = document.getElementById('workflows-grid');
+
+            if (workflows.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-project-diagram text-6xl text-gray-300 mb-4"></i>
+                        <p class="text-gray-600 mb-4">No workflows yet</p>
+                        <button onclick="showWorkflowBuilder()" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all">
+                            Create Your First Workflow
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = workflows.map(workflow => `
+                <div class="bg-white rounded-lg shadow-md p-6 hover:shadow-lg transition-shadow">
+                    <div class="flex justify-between items-start mb-4">
+                        <h3 class="text-lg font-semibold text-gray-800">${workflow.name}</h3>
+                        <span class="px-2 py-1 text-xs rounded-full ${workflow.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                            ${workflow.is_active ? 'Active' : 'Inactive'}
+                        </span>
+                    </div>
+                    <p class="text-sm text-gray-600 mb-4">${workflow.description || 'No description'}</p>
+                    <div class="flex items-center gap-2 text-sm text-gray-500 mb-4">
+                        <i class="fas fa-play-circle"></i>
+                        <span>${workflow.execution_count || 0} executions</span>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editWorkflow('${workflow.id}')" class="flex-1 bg-purple-100 text-purple-700 px-4 py-2 rounded-lg hover:bg-purple-200 transition-colors">
+                            <i class="fas fa-edit"></i> Edit
+                        </button>
+                        <button onclick="viewWorkflow('${workflow.id}')" class="flex-1 bg-gray-100 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-200 transition-colors">
+                            <i class="fas fa-eye"></i> View
+                        </button>
+                        <button onclick="deleteWorkflow('${workflow.id}')" class="bg-red-100 text-red-700 px-4 py-2 rounded-lg hover:bg-red-200 transition-colors">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Show workflow list
+        function showWorkflowList() {
+            document.getElementById('workflow-list-view').classList.remove('hidden');
+            document.getElementById('workflow-builder-view').classList.add('hidden');
+            document.getElementById('workflow-detail-view').classList.add('hidden');
+            loadWorkflows();
+        }
+
+        // Show workflow builder
+        function showWorkflowBuilder() {
+            document.getElementById('workflow-list-view').classList.add('hidden');
+            document.getElementById('workflow-builder-view').classList.remove('hidden');
+            document.getElementById('workflow-detail-view').classList.add('hidden');
+            document.getElementById('builder-title').textContent = 'Create New Workflow';
+            document.getElementById('workflow-id').value = '';
+            document.getElementById('workflow-name').value = '';
+            document.getElementById('workflow-description').value = '';
+            document.getElementById('workflow-steps').innerHTML = '';
+            document.getElementById('execution-results').classList.add('hidden');
+            document.getElementById('execute-workflow-btn').disabled = true;
+        }
+
+        // Edit workflow
+        async function editWorkflow(workflowId) {
+            try {
+                const response = await fetch(getApiUrl(`/api/workflows/${workflowId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const workflow = data.data;
+
+                    currentWorkflowId = workflowId;
+                    document.getElementById('workflow-id').value = workflowId;
+                    document.getElementById('builder-title').textContent = 'Edit Workflow';
+                    document.getElementById('workflow-name').value = workflow.name;
+                    document.getElementById('workflow-description').value = workflow.description || '';
+
+                    // Render steps
+                    document.getElementById('workflow-steps').innerHTML = '';
+                    workflow.steps.forEach((step, index) => {
+                        renderStep(step, index);
+                    });
+
+                    document.getElementById('execute-workflow-btn').disabled = false;
+                    showWorkflowBuilder();
+                }
+            } catch (error) {
+                console.error('Failed to load workflow:', error);
+                alert('Failed to load workflow');
+            }
+        }
+
+        // View workflow details
+        async function viewWorkflow(workflowId) {
+            try {
+                const response = await fetch(getApiUrl(`/api/workflows/${workflowId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const workflow = data.data;
+
+                    document.getElementById('detail-title').textContent = workflow.name;
+                    document.getElementById('workflow-info').innerHTML = `
+                        <div class="grid grid-cols-2 gap-4 mb-6">
+                            <div>
+                                <p class="text-sm text-gray-600">Description</p>
+                                <p class="text-gray-800">${workflow.description || 'No description'}</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">Status</p>
+                                <span class="px-2 py-1 text-xs rounded-full ${workflow.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'}">
+                                    ${workflow.is_active ? 'Active' : 'Inactive'}
+                                </span>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">Steps</p>
+                                <p class="text-gray-800">${workflow.steps.length} steps</p>
+                            </div>
+                            <div>
+                                <p class="text-sm text-gray-600">Created</p>
+                                <p class="text-gray-800">${new Date(workflow.created_at).toLocaleDateString()}</p>
+                            </div>
+                        </div>
+                        <div class="space-y-4">
+                            <h4 class="font-semibold text-gray-800">Workflow Steps</h4>
+                            ${workflow.steps.map((step, index) => `
+                                <div class="border border-gray-200 rounded-lg p-4">
+                                    <div class="flex items-center gap-2 mb-2">
+                                        <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">${index + 1}</span>
+                                        <span class="font-semibold">${step.name}</span>
+                                    </div>
+                                    <p class="text-sm text-gray-600">Tool ID: ${step.toolId}</p>
+                                    ${step.condition ? `<p class="text-sm text-gray-600">Condition: ${step.condition}</p>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    `;
+
+                    // Load execution history
+                    loadExecutionHistory(workflowId);
+
+                    document.getElementById('workflow-list-view').classList.add('hidden');
+                    document.getElementById('workflow-builder-view').classList.add('hidden');
+                    document.getElementById('workflow-detail-view').classList.remove('hidden');
+                }
+            } catch (error) {
+                console.error('Failed to view workflow:', error);
+                alert('Failed to load workflow details');
+            }
+        }
+
+        // Load execution history
+        async function loadExecutionHistory(workflowId) {
+            try {
+                const response = await fetch(getApiUrl(`/api/workflows/${workflowId}/executions`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const executions = data.data || [];
+
+                    const historyHtml = executions.length > 0 ? `
+                        <h4 class="font-semibold text-gray-800 mb-4">Execution History</h4>
+                        <div class="space-y-2">
+                            ${executions.slice(0, 10).map(exec => `
+                                <div class="flex items-center justify-between p-3 border border-gray-200 rounded-lg">
+                                    <div class="flex items-center gap-3">
+                                        <span class="w-2 h-2 rounded-full ${exec.status === 'completed' ? 'bg-green-500' : exec.status === 'failed' ? 'bg-red-500' : 'bg-yellow-500'}"></span>
+                                        <span class="text-sm text-gray-800">${new Date(exec.created_at).toLocaleString()}</span>
+                                        <span class="px-2 py-1 text-xs rounded-full ${exec.status === 'completed' ? 'bg-green-100 text-green-800' : exec.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-yellow-100 text-yellow-800'}">
+                                            ${exec.status}
+                                        </span>
+                                    </div>
+                                    ${exec.completed_at ? `<span class="text-sm text-gray-600">${Math.round((new Date(exec.completed_at) - new Date(exec.created_at)) / 1000)}s</span>` : ''}
+                                </div>
+                            `).join('')}
+                        </div>
+                    ` : '<p class="text-gray-600">No executions yet</p>';
+
+                    document.getElementById('execution-history').innerHTML = historyHtml;
+                }
+            } catch (error) {
+                console.error('Failed to load execution history:', error);
+            }
+        }
+
+        // Delete workflow
+        async function deleteWorkflow(workflowId) {
+            if (!confirm('Are you sure you want to delete this workflow? This action cannot be undone.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/api/workflows/${workflowId}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    alert('Workflow deleted successfully');
+                    loadWorkflows();
+                } else {
+                    alert('Failed to delete workflow');
+                }
+            } catch (error) {
+                console.error('Failed to delete workflow:', error);
+                alert('Failed to delete workflow');
+            }
+        }
+
+        // Add step to workflow
+        function addStep() {
+            const index = document.getElementById('workflow-steps').children.length;
+            renderStep({
+                name: '',
+                toolId: '',
+                inputMapping: {},
+                condition: '',
+                outputKey: `step${index + 1}_output`
+            }, index);
+        }
+
+        // Render a workflow step
+        function renderStep(step, index) {
+            const stepDiv = document.createElement('div');
+            stepDiv.className = 'workflow-step border-2 border-purple-200 rounded-lg p-4';
+            stepDiv.innerHTML = `
+                ${index > 0 ? '<div class="step-connector mb-4"></div>' : ''}
+                <div class="flex items-center justify-between mb-4">
+                    <div class="flex items-center gap-2">
+                        <span class="bg-purple-600 text-white rounded-full w-8 h-8 flex items-center justify-center font-semibold">
+                            ${index + 1}
+                        </span>
+                        <h4 class="font-semibold text-gray-800">Step ${index + 1}</h4>
+                    </div>
+                    <button onclick="removeStep(${index})" class="text-red-600 hover:text-red-800">
+                        <i class="fas fa-trash"></i>
+                    </button>
+                </div>
+
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Step Name</label>
+                        <input type="text" data-step-index="${index}" data-field="name" value="${step.name}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="e.g., Generate Content">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Select Tool</label>
+                        <select data-step-index="${index}" data-field="toolId" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">-- Select a tool --</option>
+                            ${availableTools.map(tool => `
+                                <option value="${tool.id}" ${tool.id === step.toolId ? 'selected' : ''}>
+                                    ${tool.name}
+                                </option>
+                            `).join('')}
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Output Key (for next steps)</label>
+                        <input type="text" data-step-index="${index}" data-field="outputKey" value="${step.outputKey}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="e.g., step1_output">
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Condition (optional)</label>
+                        <input type="text" data-step-index="${index}" data-field="condition" value="${step.condition || ''}" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="e.g., step1_output contains 'yes'">
+                        <p class="text-xs text-gray-500 mt-1">Examples: "field == value", "field > 100", "field contains text"</p>
+                    </div>
+                </div>
+            `;
+
+            document.getElementById('workflow-steps').appendChild(stepDiv);
+        }
+
+        // Remove step
+        function removeStep(index) {
+            const steps = document.getElementById('workflow-steps');
+            steps.removeChild(steps.children[index]);
+
+            // Re-render all steps with new indices
+            const currentSteps = getStepsFromForm();
+            steps.innerHTML = '';
+            currentSteps.forEach((step, idx) => {
+                renderStep(step, idx);
+            });
+        }
+
+        // Get steps from form
+        function getStepsFromForm() {
+            const steps = [];
+            const stepsContainer = document.getElementById('workflow-steps');
+
+            for (let i = 0; i < stepsContainer.children.length; i++) {
+                const stepDiv = stepsContainer.children[i];
+                const name = stepDiv.querySelector('[data-field="name"]').value;
+                const toolId = stepDiv.querySelector('[data-field="toolId"]').value;
+                const outputKey = stepDiv.querySelector('[data-field="outputKey"]').value;
+                const condition = stepDiv.querySelector('[data-field="condition"]').value;
+
+                if (name && toolId) {
+                    steps.push({
+                        name,
+                        toolId,
+                        outputKey,
+                        condition: condition || undefined,
+                        inputMapping: {} // Simplified - could add UI for this
+                    });
+                }
+            }
+
+            return steps;
+        }
+
+        // Save workflow
+        async function saveWorkflow() {
+            const workflowId = document.getElementById('workflow-id').value;
+            const name = document.getElementById('workflow-name').value;
+            const description = document.getElementById('workflow-description').value;
+            const steps = getStepsFromForm();
+
+            if (!name) {
+                alert('Please enter a workflow name');
+                return;
+            }
+
+            if (steps.length === 0) {
+                alert('Please add at least one step');
+                return;
+            }
+
+            try {
+                const url = workflowId ? `/api/workflows/${workflowId}` : '/api/workflows';
+                const method = workflowId ? 'PUT' : 'POST';
+
+                const response = await fetch(getApiUrl(url), {
+                    method,
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ name, description, steps })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    currentWorkflowId = data.data.id;
+                    document.getElementById('workflow-id').value = data.data.id;
+                    document.getElementById('execute-workflow-btn').disabled = false;
+                    alert(workflowId ? 'Workflow updated successfully!' : 'Workflow created successfully!');
+                } else {
+                    const error = await response.json();
+                    alert('Failed to save workflow: ' + (error.message || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Failed to save workflow:', error);
+                alert('Failed to save workflow');
+            }
+        }
+
+        // Execute workflow
+        async function executeWorkflowBuilder() {
+            const workflowId = document.getElementById('workflow-id').value;
+
+            if (!workflowId) {
+                alert('Please save the workflow first');
+                return;
+            }
+
+            const inputs = prompt('Enter workflow inputs (JSON format):\n\nExample: {"topic": "AI", "audience": "developers"}');
+
+            if (!inputs) {
+                return;
+            }
+
+            try {
+                const parsedInputs = JSON.parse(inputs);
+
+                const response = await fetch(getApiUrl(`/api/workflows/${workflowId}/execute`), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ inputs: parsedInputs })
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    displayExecutionResults(data.data);
+                } else {
+                    const error = await response.json();
+                    alert('Execution failed: ' + (error.message || 'Unknown error'));
+                }
+            } catch (error) {
+                console.error('Execution failed:', error);
+                alert('Failed to execute workflow: ' + error.message);
+            }
+        }
+
+        // Display execution results
+        function displayExecutionResults(result) {
+            const resultsDiv = document.getElementById('execution-results');
+            const contentDiv = document.getElementById('execution-content');
+
+            contentDiv.innerHTML = `
+                <div class="mb-4">
+                    <span class="px-3 py-1 rounded-full text-sm font-semibold ${result.status === 'completed' ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}">
+                        ${result.status.toUpperCase()}
+                    </span>
+                </div>
+
+                <div class="space-y-4">
+                    ${result.steps.map((step, index) => `
+                        <div class="border border-gray-200 rounded-lg p-4">
+                            <div class="flex items-center gap-2 mb-2">
+                                <span class="bg-purple-600 text-white rounded-full w-6 h-6 flex items-center justify-center text-sm">${index + 1}</span>
+                                <span class="font-semibold">${step.stepName}</span>
+                                <span class="ml-auto px-2 py-1 text-xs rounded-full ${step.status === 'completed' ? 'bg-green-100 text-green-800' : step.status === 'failed' ? 'bg-red-100 text-red-800' : 'bg-gray-100 text-gray-800'}">
+                                    ${step.status}
+                                </span>
+                            </div>
+                            ${step.output ? `
+                                <div class="mt-3 p-3 bg-gray-50 rounded-lg">
+                                    <p class="text-sm text-gray-600 mb-1">Output:</p>
+                                    <p class="text-sm text-gray-800 whitespace-pre-wrap">${step.output}</p>
+                                </div>
+                            ` : ''}
+                            ${step.error ? `
+                                <div class="mt-3 p-3 bg-red-50 rounded-lg">
+                                    <p class="text-sm text-red-600">${step.error}</p>
+                                </div>
+                            ` : ''}
+                        </div>
+                    `).join('')}
+                </div>
+            `;
+
+            resultsDiv.classList.remove('hidden');
+        }
+    </script>
+</body>
+</html>

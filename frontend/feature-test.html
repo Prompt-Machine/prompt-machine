@@ -1,0 +1,618 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Feature Testing Dashboard - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .feature-card {
+            transition: all 0.3s ease;
+        }
+        .feature-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+        .status-indicator {
+            display: inline-block;
+            width: 10px;
+            height: 10px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+        .status-online {
+            background-color: #10b981;
+            box-shadow: 0 0 10px rgba(16, 185, 129, 0.5);
+        }
+        .status-offline {
+            background-color: #ef4444;
+            box-shadow: 0 0 10px rgba(239, 68, 68, 0.5);
+        }
+        .test-log {
+            max-height: 300px;
+            overflow-y: auto;
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+        }
+        .log-entry {
+            padding: 4px 8px;
+            border-bottom: 1px solid #e5e7eb;
+        }
+        .log-success {
+            background-color: #d1fae5;
+            color: #065f46;
+        }
+        .log-error {
+            background-color: #fee2e2;
+            color: #991b1b;
+        }
+        .log-info {
+            background-color: #dbeafe;
+            color: #1e40af;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <header class="bg-white shadow-md">
+        <div class="container mx-auto px-4 py-4">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fas fa-flask text-purple-600 text-3xl mr-3"></i>
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">Feature Testing Dashboard</h1>
+                        <p class="text-sm text-gray-600">Test and validate new PWA features</p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <div id="connection-status" class="flex items-center text-sm">
+                        <span class="status-indicator status-online"></span>
+                        <span>Online</span>
+                    </div>
+                    <button onclick="window.location.href='/dashboard.html'" class="px-4 py-2 bg-gray-200 rounded-lg hover:bg-gray-300 transition">
+                        <i class="fas fa-home mr-2"></i>Dashboard
+                    </button>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Feature Overview Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-8">
+            <!-- Service Worker Status -->
+            <div class="feature-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <i class="fas fa-cog text-blue-600 text-3xl"></i>
+                    <span id="sw-status-badge" class="px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-xs font-semibold">
+                        Checking...
+                    </span>
+                </div>
+                <h3 class="font-bold text-gray-900 mb-2">Service Worker</h3>
+                <p class="text-sm text-gray-600" id="sw-status-text">Initializing...</p>
+            </div>
+
+            <!-- Push Notifications Status -->
+            <div class="feature-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <i class="fas fa-bell text-yellow-600 text-3xl"></i>
+                    <span id="push-status-badge" class="px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-xs font-semibold">
+                        Checking...
+                    </span>
+                </div>
+                <h3 class="font-bold text-gray-900 mb-2">Push Notifications</h3>
+                <p class="text-sm text-gray-600" id="push-status-text">Initializing...</p>
+            </div>
+
+            <!-- A/B Testing Status -->
+            <div class="feature-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <i class="fas fa-flask text-purple-600 text-3xl"></i>
+                    <span id="ab-status-badge" class="px-3 py-1 bg-green-200 text-green-800 rounded-full text-xs font-semibold">
+                        Active
+                    </span>
+                </div>
+                <h3 class="font-bold text-gray-900 mb-2">A/B Testing</h3>
+                <p class="text-sm text-gray-600" id="ab-status-text">Ready</p>
+            </div>
+
+            <!-- Cache Status -->
+            <div class="feature-card bg-white rounded-xl shadow-md p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <i class="fas fa-database text-green-600 text-3xl"></i>
+                    <span id="cache-status-badge" class="px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-xs font-semibold">
+                        Checking...
+                    </span>
+                </div>
+                <h3 class="font-bold text-gray-900 mb-2">Cache Storage</h3>
+                <p class="text-sm text-gray-600" id="cache-status-text">Loading...</p>
+            </div>
+        </div>
+
+        <!-- A/B Testing Demo -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-900">
+                        <i class="fas fa-flask text-purple-600 mr-2"></i>
+                        A/B Testing Demo
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1">Test variant assignment and conversion tracking</p>
+                </div>
+                <button onclick="resetABTests()" class="px-4 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition font-medium">
+                    <i class="fas fa-redo mr-2"></i>Reset Tests
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+                <!-- Test 1: CTA Button Text -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-900 mb-3">Test: CTA Button Text</h3>
+                    <p class="text-sm text-gray-600 mb-4">Your variant: <span id="cta-variant" class="font-bold text-purple-600"></span></p>
+
+                    <div class="bg-gray-50 rounded-lg p-6 text-center mb-4">
+                        <button id="cta-test-button" onclick="trackCTAClick()"
+                                class="px-8 py-4 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-bold text-lg shadow-lg transform hover:scale-105">
+                            Loading...
+                        </button>
+                    </div>
+
+                    <div class="text-xs text-gray-500">
+                        <div>Clicks: <span id="cta-interactions" class="font-semibold">0</span></div>
+                        <div>Conversions: <span id="cta-conversions" class="font-semibold">0</span></div>
+                    </div>
+                </div>
+
+                <!-- Test 2: Hero Layout -->
+                <div class="border border-gray-200 rounded-lg p-4">
+                    <h3 class="font-semibold text-gray-900 mb-3">Test: Hero Layout</h3>
+                    <p class="text-sm text-gray-600 mb-4">Your variant: <span id="hero-variant" class="font-bold text-purple-600"></span></p>
+
+                    <div id="hero-test-container" class="bg-gray-50 rounded-lg p-6 text-center mb-4">
+                        <!-- Variant content injected here -->
+                    </div>
+
+                    <button onclick="trackHeroInteraction()" class="w-full px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                        Track Interaction
+                    </button>
+                </div>
+            </div>
+
+            <!-- Active Tests Summary -->
+            <div class="mt-6 p-4 bg-gray-50 rounded-lg">
+                <h4 class="font-semibold text-gray-900 mb-2">Active Tests</h4>
+                <div id="active-tests-list" class="text-sm text-gray-600"></div>
+            </div>
+        </div>
+
+        <!-- Notification Settings Demo -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-bell text-yellow-600 mr-2"></i>
+                Notification Settings
+            </h2>
+            <div id="notification-settings-container"></div>
+        </div>
+
+        <!-- Service Worker Controls -->
+        <div class="bg-white rounded-xl shadow-md p-6 mb-8">
+            <h2 class="text-2xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-cog text-blue-600 mr-2"></i>
+                Service Worker Controls
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <button onclick="testOfflineMode()" class="px-6 py-3 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition font-semibold">
+                    <i class="fas fa-wifi-slash mr-2"></i>
+                    Test Offline Mode
+                </button>
+
+                <button onclick="clearCaches()" class="px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-semibold">
+                    <i class="fas fa-trash mr-2"></i>
+                    Clear Cache
+                </button>
+
+                <button onclick="refreshServiceWorker()" class="px-6 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-semibold">
+                    <i class="fas fa-sync mr-2"></i>
+                    Refresh SW
+                </button>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-3">Cache Information</h3>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Cache Size:</span>
+                            <span id="cache-size" class="font-semibold">Calculating...</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Cached Items:</span>
+                            <span id="cached-items" class="font-semibold">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">SW Version:</span>
+                            <span class="font-semibold">v1.0.0</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div>
+                    <h3 class="font-semibold text-gray-900 mb-3">Registration Details</h3>
+                    <div class="space-y-2 text-sm">
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">State:</span>
+                            <span id="sw-state" class="font-semibold">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Scope:</span>
+                            <span id="sw-scope" class="font-semibold text-xs">-</span>
+                        </div>
+                        <div class="flex justify-between">
+                            <span class="text-gray-600">Update Available:</span>
+                            <span id="sw-update" class="font-semibold">No</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Test Log -->
+        <div class="bg-white rounded-xl shadow-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-list text-gray-600 mr-2"></i>
+                    Test Log
+                </h2>
+                <button onclick="clearLog()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition text-sm">
+                    Clear Log
+                </button>
+            </div>
+            <div id="test-log" class="test-log bg-gray-50 rounded-lg border border-gray-200">
+                <div class="log-entry log-info">
+                    <span class="font-semibold">[INFO]</span> Test dashboard initialized
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load all feature scripts -->
+    <script src="/frontend-config.js" onerror="console.error('Failed to load frontend-config.js')"></script>
+    <script src="/js/ab-testing.js" onerror="console.error('Failed to load ab-testing.js')"></script>
+    <script src="/js/notification-settings.js" onerror="console.error('Failed to load notification-settings.js')"></script>
+    <script src="/js/sw-register.js" onerror="console.error('Failed to load sw-register.js')"></script>
+
+    <script>
+        // Test Log Function
+        function log(message, type = 'info') {
+            const logContainer = document.getElementById('test-log');
+            const entry = document.createElement('div');
+            entry.className = `log-entry log-${type}`;
+
+            const timestamp = new Date().toLocaleTimeString();
+            entry.innerHTML = `<span class="text-gray-500">[${timestamp}]</span> <span class="font-semibold">[${type.toUpperCase()}]</span> ${message}`;
+
+            logContainer.appendChild(entry);
+            logContainer.scrollTop = logContainer.scrollHeight;
+        }
+
+        function clearLog() {
+            document.getElementById('test-log').innerHTML = '<div class="log-entry log-info"><span class="font-semibold">[INFO]</span> Log cleared</div>';
+        }
+
+        // A/B Testing Setup
+        let ctaTest, heroTest;
+
+        function setupABTests() {
+            try {
+                // CTA Button Test
+                ctaTest = ABTest.create('test-cta-button', {
+                    variants: ['control', 'variant-a', 'variant-b'],
+                    weights: [0.33, 0.33, 0.34]
+                });
+
+                const ctaVariant = ctaTest.getVariant();
+                document.getElementById('cta-variant').textContent = ctaVariant;
+
+                const ctaButton = document.getElementById('cta-test-button');
+                const ctaTexts = {
+                    'control': 'Get Started Free',
+                    'variant-a': 'Try It Now - Free',
+                    'variant-b': 'Start Creating Today'
+                };
+                ctaButton.textContent = ctaTexts[ctaVariant];
+
+                // Hero Layout Test
+                heroTest = ABTest.create('test-hero-layout', {
+                    variants: ['image', 'video'],
+                    weights: [0.5, 0.5]
+                });
+
+                const heroVariant = heroTest.getVariant();
+                document.getElementById('hero-variant').textContent = heroVariant;
+
+                const heroContainer = document.getElementById('hero-test-container');
+                if (heroVariant === 'video') {
+                    heroContainer.innerHTML = '<div class="text-4xl">🎥</div><p class="text-sm mt-2">Video Hero</p>';
+                } else {
+                    heroContainer.innerHTML = '<div class="text-4xl">🖼️</div><p class="text-sm mt-2">Image Hero</p>';
+                }
+
+                updateABTestStats();
+                log('A/B tests initialized successfully', 'success');
+            } catch (error) {
+                log(`A/B test setup failed: ${error.message}`, 'error');
+            }
+        }
+
+        function trackCTAClick() {
+            ctaTest.trackConversion('cta_click');
+            log(`CTA click tracked for variant: ${ctaTest.getVariant()}`, 'success');
+            updateABTestStats();
+        }
+
+        function trackHeroInteraction() {
+            heroTest.trackInteraction('hero_interaction');
+            log(`Hero interaction tracked for variant: ${heroTest.getVariant()}`, 'success');
+            updateABTestStats();
+        }
+
+        function updateABTestStats() {
+            const ctaStats = ctaTest.getStats();
+            document.getElementById('cta-interactions').textContent = ctaStats.interactions;
+            document.getElementById('cta-conversions').textContent = ctaStats.conversions;
+
+            // Update active tests list
+            const activeTests = ABTest.getActiveTests();
+            const listHtml = activeTests.map(test => `
+                <div class="flex justify-between items-center py-2 border-b border-gray-200 last:border-0">
+                    <span>${test.testId}</span>
+                    <span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">${test.variant}</span>
+                </div>
+            `).join('');
+            document.getElementById('active-tests-list').innerHTML = listHtml || '<p class="text-gray-500">No active tests</p>';
+        }
+
+        function resetABTests() {
+            if (confirm('Reset all A/B test data? This will assign new variants.')) {
+                ABTest.clearAll();
+                log('All A/B tests reset', 'info');
+                setupABTests();
+            }
+        }
+
+        // Service Worker Status Updates
+        function updateSWStatus() {
+            if (!window.swManager) {
+                // Service worker may still be initializing
+                const swBadge = document.getElementById('sw-status-badge');
+                const swText = document.getElementById('sw-status-text');
+                swBadge.textContent = 'Initializing';
+                swBadge.className = 'px-3 py-1 bg-yellow-200 text-yellow-800 rounded-full text-xs font-semibold';
+                swText.textContent = 'Service worker initializing...';
+                return;
+            }
+
+            const status = window.swManager.getStatus();
+
+            // Update SW status
+            const swBadge = document.getElementById('sw-status-badge');
+            const swText = document.getElementById('sw-status-text');
+
+            if (status.registered) {
+                swBadge.textContent = 'Active';
+                swBadge.className = 'px-3 py-1 bg-green-200 text-green-800 rounded-full text-xs font-semibold';
+                swText.textContent = 'Service worker registered and active';
+                document.getElementById('sw-state').textContent = 'Active';
+                log('Service worker is active', 'success');
+            } else if (status.supported) {
+                swBadge.textContent = 'Registering';
+                swBadge.className = 'px-3 py-1 bg-yellow-200 text-yellow-800 rounded-full text-xs font-semibold';
+                swText.textContent = 'Registering service worker...';
+            } else {
+                swBadge.textContent = 'Unsupported';
+                swBadge.className = 'px-3 py-1 bg-red-200 text-red-800 rounded-full text-xs font-semibold';
+                swText.textContent = 'Service workers not supported';
+                log('Service workers not supported in this browser', 'error');
+            }
+
+            // Update Push status
+            const pushBadge = document.getElementById('push-status-badge');
+            const pushText = document.getElementById('push-status-text');
+
+            if (status.pushPermission === 'granted') {
+                pushBadge.textContent = 'Enabled';
+                pushBadge.className = 'px-3 py-1 bg-green-200 text-green-800 rounded-full text-xs font-semibold';
+                pushText.textContent = 'Push notifications enabled';
+                log('Push notifications are enabled', 'success');
+            } else if (status.pushPermission === 'denied') {
+                pushBadge.textContent = 'Blocked';
+                pushBadge.className = 'px-3 py-1 bg-red-200 text-red-800 rounded-full text-xs font-semibold';
+                pushText.textContent = 'Push notifications blocked';
+            } else if (status.pushSupported) {
+                pushBadge.textContent = 'Available';
+                pushBadge.className = 'px-3 py-1 bg-blue-200 text-blue-800 rounded-full text-xs font-semibold';
+                pushText.textContent = 'Push notifications available';
+            } else {
+                pushBadge.textContent = 'Unsupported';
+                pushBadge.className = 'px-3 py-1 bg-gray-200 text-gray-800 rounded-full text-xs font-semibold';
+                pushText.textContent = 'Push not supported';
+            }
+
+            // Update SW details
+            if (window.swManager.registration) {
+                document.getElementById('sw-scope').textContent = window.swManager.registration.scope;
+            }
+
+            // Update cache size
+            updateCacheInfo();
+        }
+
+        async function updateCacheInfo() {
+            if (!window.swManager) return;
+
+            try {
+                const size = await window.swManager.getCacheSize();
+                document.getElementById('cache-size').textContent = size;
+
+                const cacheBadge = document.getElementById('cache-status-badge');
+                cacheBadge.textContent = 'Active';
+                cacheBadge.className = 'px-3 py-1 bg-green-200 text-green-800 rounded-full text-xs font-semibold';
+                document.getElementById('cache-status-text').textContent = `${size} cached`;
+            } catch (error) {
+                log(`Failed to get cache size: ${error.message}`, 'error');
+            }
+        }
+
+        // Service Worker Controls
+        async function testOfflineMode() {
+            log('Testing offline mode... (disconnect network to test)', 'info');
+            alert('To test offline mode:\n1. Open DevTools (F12)\n2. Go to Network tab\n3. Select "Offline" from throttling dropdown\n4. Refresh the page');
+        }
+
+        async function clearCaches() {
+            if (!window.swManager) {
+                alert('Service Worker not available');
+                return;
+            }
+
+            if (!confirm('Clear all caches? This will remove cached assets.')) {
+                return;
+            }
+
+            try {
+                await window.swManager.clearCache();
+                log('All caches cleared successfully', 'success');
+                alert('Caches cleared! Refresh the page to rebuild cache.');
+            } catch (error) {
+                log(`Failed to clear caches: ${error.message}`, 'error');
+            }
+        }
+
+        async function refreshServiceWorker() {
+            if (!window.swManager || !window.swManager.registration) {
+                alert('Service Worker not registered');
+                return;
+            }
+
+            try {
+                await window.swManager.registration.update();
+                log('Service worker update check initiated', 'info');
+                alert('Checking for updates...');
+            } catch (error) {
+                log(`Failed to update service worker: ${error.message}`, 'error');
+            }
+        }
+
+        // Connection Status
+        function updateConnectionStatus() {
+            const statusEl = document.getElementById('connection-status');
+            const indicator = statusEl.querySelector('.status-indicator');
+            const text = statusEl.querySelector('span:last-child');
+
+            if (navigator.onLine) {
+                indicator.className = 'status-indicator status-online';
+                text.textContent = 'Online';
+            } else {
+                indicator.className = 'status-indicator status-offline';
+                text.textContent = 'Offline';
+                log('Connection lost - offline mode active', 'error');
+            }
+        }
+
+        window.addEventListener('online', () => {
+            updateConnectionStatus();
+            log('Connection restored - back online', 'success');
+        });
+
+        window.addEventListener('offline', () => {
+            updateConnectionStatus();
+            log('Connection lost - offline mode active', 'error');
+        });
+
+        // Initialize Notification Settings
+        function initNotificationSettings() {
+            try {
+                if (typeof NotificationSettings === 'undefined') {
+                    log('NotificationSettings class not loaded yet, retrying...', 'info');
+                    setTimeout(initNotificationSettings, 500);
+                    return;
+                }
+                new NotificationSettings('notification-settings-container');
+                log('Notification settings initialized', 'success');
+            } catch (error) {
+                log(`Notification settings initialization failed: ${error.message}`, 'error');
+            }
+        }
+
+        // Wait for scripts to load
+        function waitForScripts(callback, maxAttempts = 10) {
+            let attempts = 0;
+
+            const check = () => {
+                attempts++;
+
+                const scriptsLoaded =
+                    typeof ABTest !== 'undefined' &&
+                    typeof NotificationSettings !== 'undefined';
+
+                if (scriptsLoaded) {
+                    log('All scripts loaded successfully', 'success');
+                    callback();
+                } else if (attempts < maxAttempts) {
+                    log(`Waiting for scripts to load... (attempt ${attempts}/${maxAttempts})`, 'info');
+                    setTimeout(check, 500);
+                } else {
+                    log('Script loading timeout - some features may not work', 'error');
+                    callback(); // Try to proceed anyway
+                }
+            };
+
+            check();
+        }
+
+        // Initialize everything when page loads
+        document.addEventListener('DOMContentLoaded', () => {
+            log('Page loaded, initializing feature tests...', 'info');
+
+            // Wait for all scripts to be available
+            waitForScripts(() => {
+                // Set up A/B tests first
+                setupABTests();
+
+                // Update connection status
+                updateConnectionStatus();
+
+                // Initialize notification settings
+                initNotificationSettings();
+
+                // Wait a bit for service worker to register
+                setTimeout(() => {
+                    updateSWStatus();
+
+                    // Periodic status updates
+                    setInterval(updateSWStatus, 5000);
+                }, 2000);
+
+                // If service worker still not ready after 5 seconds, log warning
+                setTimeout(() => {
+                    if (!window.swManager) {
+                        log('Service worker taking longer than expected to initialize', 'error');
+                        log('This may be normal on first load. Try refreshing the page.', 'info');
+                    }
+                }, 5000);
+            });
+        });
+    </script>
+</body>
+</html>

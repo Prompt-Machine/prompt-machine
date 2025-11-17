@@ -1,0 +1,1574 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>InstaVibe - AI Web App Builder | Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Version Configuration -->
+    <script src="/version-config.js"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .conversation-container {
+            height: 500px;
+            overflow-y: auto;
+        }
+
+        .message-bubble {
+            animation: fadeInUp 0.3s ease-out;
+        }
+
+        @keyframes fadeInUp {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .typing-indicator {
+            display: inline-block;
+        }
+
+        .typing-indicator span {
+            display: inline-block;
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background-color: #9333EA;
+            animation: typing 1.4s infinite;
+        }
+
+        .typing-indicator span:nth-child(2) {
+            animation-delay: 0.2s;
+        }
+
+        .typing-indicator span:nth-child(3) {
+            animation-delay: 0.4s;
+        }
+
+        @keyframes typing {
+            0%, 80%, 100% {
+                transform: translateY(0);
+                opacity: 0.5;
+            }
+            40% {
+                transform: translateY(-10px);
+                opacity: 1;
+            }
+        }
+
+        .preview-iframe {
+            border: 2px solid #e5e7eb;
+            border-radius: 0.5rem;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+
+        .step-indicator {
+            transition: all 0.3s ease;
+        }
+
+        .step-indicator.active {
+            background: linear-gradient(135deg, #9333EA 0%, #6366F1 100%);
+            color: white;
+        }
+
+        .gradient-border {
+            background: linear-gradient(135deg, #9333EA 0%, #6366F1 100%);
+            padding: 2px;
+            border-radius: 0.75rem;
+        }
+
+        @keyframes fade-in {
+            from {
+                opacity: 0;
+                transform: scale(0.95);
+            }
+            to {
+                opacity: 1;
+                transform: scale(1);
+            }
+        }
+
+        .animate-fade-in {
+            animation: fade-in 0.3s ease-out;
+        }
+
+        @keyframes pulse-glow {
+            0%, 100% {
+                box-shadow: 0 0 20px rgba(147, 51, 234, 0.5);
+            }
+            50% {
+                box-shadow: 0 0 40px rgba(147, 51, 234, 0.8);
+            }
+        }
+
+        .pulse-glow {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe-builder">
+    <!-- Header Container (auto-populated by auto-init.js) -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container (auto-populated by auto-init.js) -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Page Title -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                        InstaVibe v1.0.0-rc
+                    </h1>
+                    <p class="text-gray-600 mt-2">
+                        <i class="fas fa-magic mr-2"></i>
+                        AI-powered web app builder - Describe your idea, AI builds the app
+                    </p>
+                </div>
+                <div class="text-right">
+                    <span class="inline-block px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
+                        <i class="fas fa-flask mr-1"></i> Beta
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Step Indicators -->
+        <div class="flex justify-between mb-8">
+            <div class="flex-1 text-center">
+                <div class="step-indicator w-12 h-12 rounded-full bg-gray-200 mx-auto mb-2 flex items-center justify-center active" id="step-1">
+                    <i class="fas fa-comment"></i>
+                </div>
+                <span class="text-sm text-gray-600">Describe</span>
+            </div>
+            <div class="flex-1 text-center">
+                <div class="step-indicator w-12 h-12 rounded-full bg-gray-200 mx-auto mb-2 flex items-center justify-center" id="step-2">
+                    <i class="fas fa-comments"></i>
+                </div>
+                <span class="text-sm text-gray-600">Clarify</span>
+            </div>
+            <div class="flex-1 text-center">
+                <div class="step-indicator w-12 h-12 rounded-full bg-gray-200 mx-auto mb-2 flex items-center justify-center" id="step-3">
+                    <i class="fas fa-cog"></i>
+                </div>
+                <span class="text-sm text-gray-600">Generate</span>
+            </div>
+            <div class="flex-1 text-center">
+                <div class="step-indicator w-12 h-12 rounded-full bg-gray-200 mx-auto mb-2 flex items-center justify-center" id="step-4">
+                    <i class="fas fa-rocket"></i>
+                </div>
+                <span class="text-sm text-gray-600">Deploy</span>
+            </div>
+        </div>
+
+        <!-- Main Content Area -->
+        <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Left Panel: Conversation -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <h2 class="text-xl font-semibold mb-4">
+                    <i class="fas fa-robot text-purple-600 mr-2"></i>
+                    Conversation with AI
+                </h2>
+
+                <!-- Initial Input (shown at start) -->
+                <div id="initial-input" class="space-y-4">
+                    <div class="bg-purple-50 rounded-lg p-4">
+                        <p class="text-sm text-purple-800 mb-3">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            Describe the web app you want to build. Be as specific or general as you like - I'll ask clarifying questions!
+                        </p>
+                    </div>
+
+                    <textarea
+                        id="initial-request"
+                        class="w-full p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        rows="4"
+                        placeholder="Example: I want to build a pomodoro timer app with customizable work/break intervals..."
+                    ></textarea>
+
+                    <button
+                        onclick="startConversation()"
+                        class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg hover:opacity-90 transition-opacity font-semibold"
+                    >
+                        <i class="fas fa-play mr-2"></i>
+                        Start Building
+                    </button>
+
+                    <!-- Template Suggestions -->
+                    <div class="mt-6">
+                        <p class="text-sm text-gray-600 mb-3">Or try one of these ideas:</p>
+                        <div class="grid grid-cols-2 gap-2" id="template-suggestions">
+                            <!-- Templates will be loaded here -->
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conversation Area (hidden initially) -->
+                <div id="conversation-area" class="hidden">
+                    <div class="conversation-container bg-gray-50 rounded-lg p-4 mb-4" id="conversation-messages">
+                        <!-- Messages will appear here -->
+                    </div>
+
+                    <!-- Message Input -->
+                    <div class="flex space-x-2">
+                        <input
+                            type="text"
+                            id="message-input"
+                            class="flex-1 p-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="Type your response..."
+                            onkeypress="if(event.key === 'Enter') sendMessage()"
+                        >
+                        <button
+                            onclick="sendMessage()"
+                            class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition-colors"
+                        >
+                            <i class="fas fa-paper-plane"></i>
+                        </button>
+                        <!-- Build Now button (shown when AI asks for confirmation) -->
+                        <button
+                            id="build-now-btn"
+                            onclick="confirmBuild()"
+                            class="hidden bg-gradient-to-r from-green-500 to-emerald-600 text-white px-6 py-3 rounded-lg hover:from-green-600 hover:to-emerald-700 transition-all shadow-lg animate-pulse"
+                        >
+                            <i class="fas fa-magic mr-2"></i>Build Now
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Generation Status (hidden initially) -->
+                <div id="generation-status" class="hidden mt-4">
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <div class="flex items-center">
+                            <div class="typing-indicator mr-3">
+                                <span></span>
+                                <span></span>
+                                <span></span>
+                            </div>
+                            <p class="text-blue-800">
+                                <i class="fas fa-magic mr-2"></i>
+                                <span id="generation-message">Generating your web app...</span>
+                            </p>
+                        </div>
+                        <div class="mt-3">
+                            <div class="w-full bg-blue-200 rounded-full h-2">
+                                <div id="generation-progress" class="bg-blue-600 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Enhanced Generation Modal Overlay -->
+                <div id="generation-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" style="backdrop-filter: blur(4px);">
+                    <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full p-8 animate-fade-in">
+                        <!-- Header -->
+                        <div class="text-center mb-8">
+                            <div class="inline-block p-4 bg-gradient-to-br from-purple-500 to-indigo-600 rounded-full mb-4">
+                                <i class="fas fa-magic text-white text-4xl"></i>
+                            </div>
+                            <h2 class="text-3xl font-bold text-gray-800 mb-2">Creating Your App</h2>
+                            <p class="text-gray-600" id="modal-generation-message">AI is analyzing your requirements...</p>
+                        </div>
+
+                        <!-- Progress Bar -->
+                        <div class="mb-8">
+                            <div class="w-full bg-gray-200 rounded-full h-3 overflow-hidden">
+                                <div id="modal-generation-progress"
+                                     class="bg-gradient-to-r from-purple-500 to-indigo-600 h-3 rounded-full transition-all duration-700 ease-out"
+                                     style="width: 10%"></div>
+                            </div>
+                            <div class="flex justify-between text-sm text-gray-600 mt-2">
+                                <span>Starting...</span>
+                                <span id="modal-progress-percent">10%</span>
+                            </div>
+                        </div>
+
+                        <!-- Generation Stages -->
+                        <div class="space-y-4">
+                            <!-- Stage 1: Analysis -->
+                            <div id="stage-analysis" class="flex items-center p-4 bg-purple-50 rounded-lg border-2 border-purple-200">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 bg-purple-500 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-brain text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="ml-4 flex-grow">
+                                    <h3 class="font-semibold text-gray-800">Analyzing Requirements</h3>
+                                    <p class="text-sm text-gray-600">Understanding your app specifications</p>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    <div class="typing-indicator">
+                                        <span></span>
+                                        <span></span>
+                                        <span></span>
+                                    </div>
+                                </div>
+                            </div>
+
+                            <!-- Stage 2: Code Generation -->
+                            <div id="stage-coding" class="flex items-center p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 bg-gray-400 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-code text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="ml-4 flex-grow">
+                                    <h3 class="font-semibold text-gray-800">Generating Code</h3>
+                                    <p class="text-sm text-gray-600">Writing HTML, CSS, and JavaScript</p>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-clock text-gray-400"></i>
+                                </div>
+                            </div>
+
+                            <!-- Stage 3: Optimization -->
+                            <div id="stage-optimization" class="flex items-center p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 bg-gray-400 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-rocket text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="ml-4 flex-grow">
+                                    <h3 class="font-semibold text-gray-800">Optimizing & Polishing</h3>
+                                    <p class="text-sm text-gray-600">Adding final touches and optimizations</p>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-clock text-gray-400"></i>
+                                </div>
+                            </div>
+
+                            <!-- Stage 4: Ready -->
+                            <div id="stage-ready" class="flex items-center p-4 bg-gray-50 rounded-lg border-2 border-gray-200 opacity-50">
+                                <div class="flex-shrink-0">
+                                    <div class="w-10 h-10 bg-gray-400 rounded-full flex items-center justify-center">
+                                        <i class="fas fa-check text-white"></i>
+                                    </div>
+                                </div>
+                                <div class="ml-4 flex-grow">
+                                    <h3 class="font-semibold text-gray-800">Complete!</h3>
+                                    <p class="text-sm text-gray-600">Your app is ready</p>
+                                </div>
+                                <div class="flex-shrink-0">
+                                    <i class="fas fa-clock text-gray-400"></i>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Estimated Time -->
+                        <div class="mt-6 text-center text-sm text-gray-500">
+                            <i class="fas fa-info-circle mr-2"></i>
+                            This usually takes 30-60 seconds
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Panel: Preview/Settings -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <!-- Preview Tab -->
+                <div id="preview-panel" class="hidden">
+                    <h2 class="text-xl font-semibold mb-4">
+                        <i class="fas fa-eye text-purple-600 mr-2"></i>
+                        Live Preview
+                    </h2>
+
+                    <div class="gradient-border mb-4">
+                        <div class="bg-white rounded-lg">
+                            <iframe
+                                id="app-preview"
+                                class="preview-iframe w-full h-96"
+                                sandbox="allow-scripts allow-same-origin"
+                            ></iframe>
+                        </div>
+                    </div>
+
+                    <!-- App Settings -->
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">App Name</label>
+                            <input
+                                type="text"
+                                id="app-name"
+                                class="w-full p-2 border border-gray-300 rounded-lg"
+                                placeholder="My Awesome App"
+                            >
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">
+                                Subdomain
+                                <span class="text-xs text-gray-500">(AI suggested, editable)</span>
+                            </label>
+                            <div class="flex items-center">
+                                <input
+                                    type="text"
+                                    id="app-subdomain"
+                                    class="flex-1 p-2 border border-gray-300 rounded-l-lg"
+                                    placeholder="my-app"
+                                    pattern="[a-z0-9-]+"
+                                    title="Only lowercase letters, numbers, and hyphens"
+                                >
+                                <span class="bg-gray-100 px-3 py-2 border border-l-0 border-gray-300 rounded-r-lg text-sm text-gray-600">
+                                    .prompt-machine.com
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-500 mt-1">
+                                <i class="fas fa-info-circle mr-1"></i>
+                                Your app will be accessible at this URL
+                            </p>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-1">Category</label>
+                            <select id="app-category" class="w-full p-2 border border-gray-300 rounded-lg">
+                                <option value="productivity">Productivity</option>
+                                <option value="utility">Utility</option>
+                                <option value="entertainment">Entertainment</option>
+                                <option value="game">Game</option>
+                                <option value="calculator">Calculator</option>
+                                <option value="converter">Converter</option>
+                                <option value="generator">Generator</option>
+                                <option value="educational">Educational</option>
+                            </select>
+                        </div>
+
+                        <div class="space-y-3">
+                            <div>
+                                <label class="block text-sm font-medium text-gray-700 mb-1">
+                                    Visibility
+                                    <i class="fas fa-info-circle text-gray-400 ml-1" title="Who can access your app"></i>
+                                </label>
+                                <select id="app-visibility" class="w-full p-2 border border-gray-300 rounded-lg">
+                                    <option value="private" data-requires-permission="instavibe.private_apps">
+                                        🔒 Private - Only me (requires login)
+                                    </option>
+                                    <option value="unlisted" selected data-requires-permission="instavibe.unlisted_apps">
+                                        🔗 Unlisted - Anyone with the link
+                                    </option>
+                                    <option value="public" data-requires-permission="instavibe.public_apps">
+                                        🌐 Public - Discoverable (search engines, galleries)
+                                    </option>
+                                    <!-- Future: Team-based options will be added based on permissions -->
+                                </select>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    <i class="fas fa-lightbulb mr-1"></i>
+                                    <span id="visibility-hint">Anyone with the link can view your app</span>
+                                </p>
+                            </div>
+
+                            <label class="flex items-center">
+                                <input type="checkbox" id="enable-social-sharing" class="mr-2" checked>
+                                <span class="text-sm">
+                                    Enable Social Sharing Links
+                                    <span class="text-xs text-gray-500 ml-1">(Twitter, Facebook, LinkedIn)</span>
+                                </span>
+                            </label>
+                        </div>
+
+                        <!-- Monetization Section -->
+                        <div class="border-t border-gray-200 pt-4 mt-4">
+                            <h4 class="text-md font-semibold text-gray-800 mb-3">
+                                <i class="fas fa-dollar-sign mr-2 text-green-600"></i>
+                                Monetization
+                            </h4>
+
+                            <label class="flex items-center mb-3">
+                                <input type="checkbox" id="enable-ads" class="mr-2" checked onchange="toggleMonetizationOptions()">
+                                <span class="text-sm font-medium">Enable advertisements on this app</span>
+                            </label>
+
+                            <div id="monetization-options" class="space-y-3 pl-6">
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-1">Ad Provider</label>
+                                    <select id="ad-provider" class="w-full p-2 border border-gray-300 rounded-lg text-sm">
+                                        <option value="demo">Demo Ads (Placeholder)</option>
+                                        <option value="google-adsense">Google AdSense</option>
+                                    </select>
+                                </div>
+
+                                <div id="adsense-config" style="display: none;" class="space-y-2 bg-blue-50 p-3 rounded-lg">
+                                    <p class="text-xs text-gray-600 mb-2">Configure your AdSense account:</p>
+                                    <div>
+                                        <label class="block text-xs font-medium text-gray-700 mb-1">Publisher ID</label>
+                                        <input type="text" id="adsense-publisher-id" placeholder="ca-pub-XXXXXXXXXXXXXXXX"
+                                               class="w-full p-2 border border-gray-300 rounded text-sm">
+                                    </div>
+                                </div>
+
+                                <div>
+                                    <label class="block text-sm font-medium text-gray-700 mb-2">Ad Placements:</label>
+                                    <div class="space-y-2">
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="ad-header" class="mr-2" checked>
+                                            <span class="text-sm">Header banner (728x90 or responsive)</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="ad-footer" class="mr-2" checked>
+                                            <span class="text-sm">Footer banner (728x90 or responsive)</span>
+                                        </label>
+                                        <label class="flex items-center">
+                                            <input type="checkbox" id="ad-content" class="mr-2">
+                                            <span class="text-sm">In-content (responsive)</span>
+                                        </label>
+                                    </div>
+                                </div>
+
+                                <div class="text-xs text-gray-500 bg-yellow-50 p-2 rounded">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    Ads will be automatically injected into your deployed app. Demo ads show purple placeholders.
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex space-x-2">
+                            <button
+                                onclick="refineApp()"
+                                class="flex-1 bg-gray-600 text-white px-4 py-2 rounded-lg hover:bg-gray-700 transition-colors"
+                            >
+                                <i class="fas fa-redo mr-2"></i>
+                                Refine
+                            </button>
+                            <button
+                                onclick="deployApp()"
+                                class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 py-2 rounded-lg hover:opacity-90 transition-opacity"
+                            >
+                                <i class="fas fa-rocket mr-2"></i>
+                                Deploy
+                            </button>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Info Panel (shown initially) -->
+                <div id="info-panel">
+                    <h2 class="text-xl font-semibold mb-4">
+                        <i class="fas fa-info-circle text-purple-600 mr-2"></i>
+                        What InstaVibe Can Build
+                    </h2>
+
+                    <div class="space-y-4">
+                        <div class="bg-green-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-green-800 mb-2">
+                                <i class="fas fa-check-circle mr-2"></i>
+                                Capabilities
+                            </h3>
+                            <ul class="text-sm text-green-700 space-y-1">
+                                <li><i class="fas fa-check mr-2"></i>Interactive web applications</li>
+                                <li><i class="fas fa-check mr-2"></i>Local storage for data persistence</li>
+                                <li><i class="fas fa-check mr-2"></i>Responsive mobile designs</li>
+                                <li><i class="fas fa-check mr-2"></i>Charts and visualizations</li>
+                                <li><i class="fas fa-check mr-2"></i>Games and entertainment apps</li>
+                                <li><i class="fas fa-check mr-2"></i>Calculators and converters</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-yellow-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-yellow-800 mb-2">
+                                <i class="fas fa-exclamation-triangle mr-2"></i>
+                                Limitations
+                            </h3>
+                            <ul class="text-sm text-yellow-700 space-y-1">
+                                <li><i class="fas fa-times mr-2"></i>No backend/database (client-side only)</li>
+                                <li><i class="fas fa-times mr-2"></i>No user authentication</li>
+                                <li><i class="fas fa-times mr-2"></i>No real-time multiplayer</li>
+                                <li><i class="fas fa-times mr-2"></i>No file uploads to server</li>
+                                <li><i class="fas fa-times mr-2"></i>Browser-based only</li>
+                            </ul>
+                        </div>
+
+                        <div class="bg-blue-50 rounded-lg p-4">
+                            <h3 class="font-semibold text-blue-800 mb-2">
+                                <i class="fas fa-dollar-sign mr-2"></i>
+                                Monetization
+                            </h3>
+                            <p class="text-sm text-blue-700">
+                                Your app will be deployed to a subdomain with Google AdSense integration.
+                                As your app gains traffic through search engines and social sharing,
+                                you'll earn revenue from ad impressions and clicks.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Success Modal -->
+        <div id="success-modal" class="hidden fixed inset-0 bg-gray-600 bg-opacity-50 flex items-center justify-center z-50">
+            <div class="bg-white rounded-lg p-8 max-w-md">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-green-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-check text-green-600 text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-semibold mb-2">App Deployed Successfully!</h3>
+                    <p class="text-gray-600 mb-4">Your web app is now live at:</p>
+                    <a id="app-url" href="#" target="_blank" class="text-purple-600 hover:underline font-mono text-sm"></a>
+                    <div class="mt-6 space-y-2">
+                        <button onclick="closeSuccessModal()" class="w-full bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700">
+                            View My Apps
+                        </button>
+                        <button onclick="startNewApp()" class="w-full bg-gray-200 text-gray-700 px-4 py-2 rounded-lg hover:bg-gray-300">
+                            Create Another App
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+
+    <script>
+        // State management
+        let currentConversationId = null;
+        let currentAppId = null;
+        let currentStep = 1;
+        let editMode = false;
+        let existingProject = null;
+
+        // Check if we're in edit mode
+        const urlParams = new URLSearchParams(window.location.search);
+        const editId = urlParams.get('edit');
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize permission system
+            if (window.permissionUI) {
+                await window.permissionUI.init();
+            }
+
+            if (editId) {
+                editMode = true;
+                currentAppId = editId;
+                await loadExistingProject(editId);
+            } else {
+                loadTemplates();
+            }
+        });
+
+        // Load existing project for editing
+        async function loadExistingProject(projectId) {
+            try {
+                console.log('[InstaVibe Edit] Loading project:', projectId);
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${projectId}`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    console.error('[InstaVibe Edit] Failed to load project - HTTP', response.status);
+                    alert('Failed to load project. Please try again.');
+                    window.location.href = '/instavibe/my-apps.html';
+                    return;
+                }
+
+                const data = await response.json();
+                console.log('[InstaVibe Edit] Project data loaded:', data);
+
+                if (!data.success || !data.project) {
+                    console.error('[InstaVibe Edit] Invalid response format');
+                    alert('Failed to load project data.');
+                    window.location.href = '/instavibe/my-apps.html';
+                    return;
+                }
+
+                existingProject = data.project;
+                currentAppId = existingProject.id;
+
+                // If project has generated code, load it for preview/editing
+                if (existingProject.generated_code && existingProject.generated_code.final) {
+                    console.log('[InstaVibe Edit] Project has generated code - setting up preview mode');
+
+                    // Hide initial input, show conversation area
+                    document.getElementById('initial-input').classList.add('hidden');
+                    document.getElementById('conversation-area').classList.remove('hidden');
+
+                    // Update step indicator to step 4 (since app is already generated)
+                    updateStep(4);
+
+                    // Add a message showing we're editing
+                    const conversationMessages = document.getElementById('conversation-messages');
+                    if (conversationMessages) {
+                        conversationMessages.innerHTML = `
+                            <div class="message-bubble bg-purple-50 p-4 rounded-lg mb-4">
+                                <div class="flex items-start">
+                                    <i class="fas fa-robot text-purple-600 text-2xl mr-3"></i>
+                                    <div>
+                                        <p class="font-semibold text-purple-900 mb-2">Editing: ${existingProject.name || 'Your App'}</p>
+                                        <p class="text-gray-700 text-sm">Your app is already generated! You can:</p>
+                                        <ul class="text-gray-700 text-sm mt-2 ml-4 list-disc">
+                                            <li>Preview your current app on the right</li>
+                                            <li>Ask me to make changes or improvements</li>
+                                            <li>Update settings and deploy when ready</li>
+                                        </ul>
+                                    </div>
+                                </div>
+                            </div>
+                        `;
+                    }
+
+                    // Hide info panel and show preview panel
+                    document.getElementById('info-panel').classList.add('hidden');
+                    document.getElementById('preview-panel').classList.remove('hidden');
+
+                    // Load app settings into form
+                    if (existingProject.name) {
+                        document.getElementById('app-name').value = existingProject.name;
+                    }
+                    if (existingProject.app_type) {
+                        document.getElementById('app-category').value = existingProject.app_type;
+                    }
+                    if (existingProject.is_public !== undefined) {
+                        document.getElementById('is-public').checked = existingProject.is_public;
+                    }
+
+                    // Load advertising config if available
+                    if (existingProject.advertising_config) {
+                        const adConfig = typeof existingProject.advertising_config === 'string'
+                            ? JSON.parse(existingProject.advertising_config)
+                            : existingProject.advertising_config;
+
+                        if (adConfig.enabled !== undefined) {
+                            document.getElementById('enable-ads').checked = adConfig.enabled;
+                            toggleMonetizationOptions();
+                        }
+                        if (adConfig.provider) {
+                            document.getElementById('ad-provider').value = adConfig.provider;
+                            document.getElementById('ad-provider').dispatchEvent(new Event('change'));
+                        }
+                        if (adConfig.publisher_id) {
+                            document.getElementById('adsense-publisher-id').value = adConfig.publisher_id;
+                        }
+                        if (adConfig.placements) {
+                            if (adConfig.placements.header) {
+                                document.getElementById('ad-header').checked = adConfig.placements.header.enabled || false;
+                            }
+                            if (adConfig.placements.footer) {
+                                document.getElementById('ad-footer').checked = adConfig.placements.footer.enabled || false;
+                            }
+                            if (adConfig.placements.content) {
+                                document.getElementById('ad-content').checked = adConfig.placements.content.enabled || false;
+                            }
+                        }
+                    }
+
+                    // Show preview in iframe (correct ID: app-preview)
+                    const iframe = document.getElementById('app-preview');
+                    if (iframe) {
+                        console.log('[InstaVibe Edit] Loading code into preview iframe');
+                        iframe.srcdoc = existingProject.generated_code.final;
+                    } else {
+                        console.error('[InstaVibe Edit] Preview iframe not found!');
+                    }
+
+                    // Enable message input for refinements
+                    const messageInput = document.getElementById('message-input');
+                    if (messageInput) {
+                        messageInput.disabled = false;
+                        messageInput.placeholder = 'Ask me to make changes to your app...';
+                    }
+                } else if (existingProject.conversation_history && existingProject.conversation_history.length > 0) {
+                    // Project has conversation but no generated code yet
+                    console.log('[InstaVibe Edit] Project has conversation history - loading conversation');
+
+                    document.getElementById('initial-input').classList.add('hidden');
+                    document.getElementById('conversation-area').classList.remove('hidden');
+
+                    // Set the conversation ID for continuing
+                    currentConversationId = existingProject.id;
+
+                    // Load conversation history
+                    const conversationMessages = document.getElementById('conversation-messages');
+                    if (conversationMessages && existingProject.conversation_history) {
+                        conversationMessages.innerHTML = '';
+
+                        // Parse conversation history if it's a string
+                        const history = typeof existingProject.conversation_history === 'string'
+                            ? JSON.parse(existingProject.conversation_history)
+                            : existingProject.conversation_history;
+
+                        // Add each message to the conversation
+                        history.forEach(msg => {
+                            if (msg.role === 'user') {
+                                addMessage('user', msg.content);
+                            } else if (msg.role === 'assistant') {
+                                addMessage('assistant', msg.content);
+                            }
+                        });
+                    }
+
+                    updateStep(2); // Clarify step
+                } else {
+                    // Project exists but nothing started yet
+                    console.log('[InstaVibe Edit] Project exists but not started - showing initial input');
+                    currentConversationId = existingProject.id;
+                    loadTemplates();
+                }
+            } catch (error) {
+                console.error('[InstaVibe Edit] Error loading project:', error);
+                alert('Failed to load project. Error: ' + error.message);
+                window.location.href = '/instavibe/my-apps.html';
+            }
+        }
+
+        // Load template suggestions
+        async function loadTemplates() {
+            try {
+                const response = await fetch(`${getApiUrl()}/instavibe/templates`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+                const data = await response.json();
+
+                if (data.success) {
+                    const container = document.getElementById('template-suggestions');
+                    const templates = data.data.slice(0, 4); // Show first 4
+
+                    templates.forEach(template => {
+                        const button = document.createElement('button');
+                        button.className = 'text-left p-2 bg-gray-100 rounded-lg hover:bg-gray-200 transition-colors';
+                        button.innerHTML = `
+                            <div class="text-sm font-medium text-gray-800">${template.name}</div>
+                            <div class="text-xs text-gray-600">${template.app_type}</div>
+                        `;
+                        button.onclick = () => {
+                            document.getElementById('initial-request').value = template.starter_prompt;
+                        };
+                        container.appendChild(button);
+                    });
+                }
+            } catch (error) {
+                console.error('Failed to load templates:', error);
+            }
+        }
+
+        // Start conversation
+        async function startConversation() {
+            const request = document.getElementById('initial-request').value.trim();
+
+            if (!request) {
+                alert('Please describe what you want to build');
+                return;
+            }
+
+            if (request.length < 10) {
+                alert('Please provide more detail about your app idea');
+                return;
+            }
+
+            try {
+                // Show conversation area
+                document.getElementById('initial-input').classList.add('hidden');
+                document.getElementById('conversation-area').classList.remove('hidden');
+
+                // Add user message to chat
+                addMessage('user', request);
+
+                // Show typing indicator
+                showTypingIndicator();
+
+                // If we're in edit mode with an existing project, use converse API
+                if (editMode && currentAppId) {
+                    console.log('[InstaVibe] Continuing conversation for existing project:', currentAppId);
+                    currentConversationId = currentAppId;
+
+                    const csrfToken = await getCSRFToken();
+                    const response = await fetch(`${getApiUrl()}/instavibe/converse`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                            'x-csrf-token': csrfToken
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify({
+                            conversationId: currentAppId,
+                            message: request
+                        })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        hideTypingIndicator();
+                        addMessage('assistant', data.data.response);
+                        if (data.data.response) {
+                            checkForConfirmationRequest(data.data.response);
+                        }
+                        updateStep(2);
+                    } else {
+                        hideTypingIndicator();
+                        alert('Failed to continue conversation: ' + (data.message || data.error));
+                    }
+                } else {
+                    // Start new conversation
+                    const csrfToken = await getCSRFToken();
+                    const response = await fetch(`${getApiUrl()}/instavibe/start`, {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                            'x-csrf-token': csrfToken
+                        },
+                        credentials: 'include',
+                        body: JSON.stringify({ request })
+                    });
+
+                    const data = await response.json();
+
+                    if (data.success) {
+                        currentConversationId = data.data.conversationId;
+                        currentAppId = data.data.projectId;
+                        hideTypingIndicator();
+                        addMessage('assistant', data.data.response);
+
+                        // Check if AI is asking for confirmation (rare in first message but possible)
+                        if (data.data.response) {
+                            checkForConfirmationRequest(data.data.response);
+                        }
+
+                        updateStep(2);
+                    } else {
+                        hideTypingIndicator();
+                        alert('Failed to start conversation: ' + (data.message || data.error));
+                    }
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                console.error('[InstaVibe] Error starting conversation:', error);
+                alert('Failed to start conversation: ' + error.message);
+            }
+        }
+
+        // Show the Build Now button when AI asks for confirmation
+        function checkForConfirmationRequest(aiMessage) {
+            // Safety check - ensure aiMessage exists and is a string
+            if (!aiMessage || typeof aiMessage !== 'string') {
+                console.warn('[InstaVibe] checkForConfirmationRequest called with invalid message:', aiMessage);
+                return;
+            }
+
+            const confirmationPhrases = [
+                'should i build',
+                'ready to create',
+                'shall we proceed',
+                'ready for me to',
+                'want me to build',
+                'shall i create',
+                'ready to build',
+                'would you like me to'
+            ];
+
+            const messageLower = aiMessage.toLowerCase();
+            const hasConfirmationRequest = confirmationPhrases.some(phrase => messageLower.includes(phrase));
+
+            if (hasConfirmationRequest) {
+                document.getElementById('build-now-btn').classList.remove('hidden');
+            }
+        }
+
+        // Handle Build Now button click
+        async function confirmBuild() {
+            // Hide the button
+            document.getElementById('build-now-btn').classList.add('hidden');
+
+            // Send confirmation message
+            const input = document.getElementById('message-input');
+            input.value = 'Yes, build it!';
+            await sendMessage();
+        }
+
+        // Send message in conversation
+        async function sendMessage() {
+            const input = document.getElementById('message-input');
+            const message = input.value.trim();
+
+            if (!message) return;
+
+            // In edit mode, we might not have a conversationId yet, use currentAppId instead
+            const projectId = currentConversationId || currentAppId;
+
+            if (!projectId) {
+                console.error('[InstaVibe] No project ID available for conversation');
+                alert('Unable to send message. Please refresh and try again.');
+                return;
+            }
+
+            // Add user message
+            addMessage('user', message);
+            input.value = '';
+
+            // Show typing indicator
+            showTypingIndicator();
+
+            try {
+                const csrfToken = await getCSRFToken();
+                const response = await fetch(`${getApiUrl()}/instavibe/converse`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'x-csrf-token': csrfToken
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        conversationId: projectId,
+                        message
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    hideTypingIndicator();
+
+                    if (data.data.status === 'completed' && data.data.generatedApp) {
+                        // App was generated
+                        handleGeneratedApp(data.data.generatedApp);
+                    } else {
+                        // Continue conversation
+                        addMessage('assistant', data.data.response);
+
+                        // Check if AI is asking for confirmation (only if response exists)
+                        if (data.data.response) {
+                            checkForConfirmationRequest(data.data.response);
+                        }
+
+                        if (data.data.status === 'confirming') {
+                            updateStep(3);
+                            // Start polling for generation completion
+                            pollGenerationStatus(projectId);
+                        }
+                    }
+                } else {
+                    hideTypingIndicator();
+                    alert('Failed to send message: ' + (data.message || data.error || 'Unknown error'));
+                }
+            } catch (error) {
+                hideTypingIndicator();
+                console.error('[InstaVibe] Error sending message:', error);
+                alert('Failed to send message: ' + error.message);
+            }
+        }
+
+        // Update generation stage UI
+        function updateGenerationStage(stage, progress) {
+            const stages = ['analysis', 'coding', 'optimization', 'ready'];
+            const messages = [
+                'Analyzing your requirements...',
+                'Writing HTML, CSS, and JavaScript...',
+                'Optimizing and polishing your app...',
+                'Your app is ready!'
+            ];
+
+            // Update modal message and progress
+            const modalMessage = document.getElementById('modal-generation-message');
+            const modalProgress = document.getElementById('modal-generation-progress');
+            const modalPercent = document.getElementById('modal-progress-percent');
+
+            if (modalMessage) modalMessage.textContent = messages[stage - 1] || messages[0];
+            if (modalProgress) modalProgress.style.width = progress + '%';
+            if (modalPercent) modalPercent.textContent = progress + '%';
+
+            // Update stage indicators
+            stages.forEach((stageId, index) => {
+                const stageElement = document.getElementById(`stage-${stageId}`);
+                if (!stageElement) return;
+
+                const stageNum = index + 1;
+                const icon = stageElement.querySelector('.w-10');
+                const spinner = stageElement.querySelector('.typing-indicator');
+                const clock = stageElement.querySelector('.fa-clock');
+                const checkmark = stageElement.querySelector('.fa-check');
+
+                if (stageNum < stage) {
+                    // Completed stage
+                    stageElement.classList.remove('opacity-50', 'bg-gray-50', 'border-gray-200');
+                    stageElement.classList.add('bg-green-50', 'border-green-200');
+                    icon.classList.remove('bg-gray-400');
+                    icon.classList.add('bg-green-500');
+                    if (spinner) spinner.style.display = 'none';
+                    if (clock) clock.style.display = 'none';
+                    if (checkmark) {
+                        checkmark.style.display = 'inline';
+                        checkmark.classList.remove('fa-clock');
+                        checkmark.classList.add('fa-check', 'text-green-500');
+                    }
+                } else if (stageNum === stage) {
+                    // Current stage
+                    stageElement.classList.remove('opacity-50', 'bg-gray-50', 'border-gray-200');
+                    stageElement.classList.add('bg-purple-50', 'border-purple-200', 'pulse-glow');
+                    icon.classList.remove('bg-gray-400');
+                    icon.classList.add('bg-purple-500');
+                    if (spinner) spinner.style.display = 'inline-block';
+                    if (clock) clock.style.display = 'none';
+                } else {
+                    // Future stage
+                    stageElement.classList.add('opacity-50', 'bg-gray-50', 'border-gray-200');
+                    stageElement.classList.remove('bg-purple-50', 'border-purple-200', 'bg-green-50', 'border-green-200', 'pulse-glow');
+                    icon.classList.add('bg-gray-400');
+                    icon.classList.remove('bg-purple-500', 'bg-green-500');
+                    if (spinner) spinner.style.display = 'none';
+                    if (clock) clock.style.display = 'inline';
+                }
+            });
+        }
+
+        // Poll for app generation completion
+        let pollInterval = null;
+        let pollAttempts = 0;
+        let pollDelay = 5000; // Start with 5 seconds
+        const MAX_POLL_ATTEMPTS = 120; // 10 minutes max (120 * 5 seconds)
+
+        async function pollGenerationStatus(projectId) {
+            if (pollInterval) {
+                clearInterval(pollInterval);
+            }
+
+            pollAttempts = 0;
+            pollDelay = 5000; // Reset to 5 seconds
+
+            console.log('[InstaVibe] Starting generation status polling for project:', projectId);
+
+            // Show enhanced generation modal
+            const modal = document.getElementById('generation-modal');
+            if (modal) {
+                modal.classList.remove('hidden');
+                // Start with stage 1 active
+                updateGenerationStage(1, 10);
+            }
+
+            // Also show the small status indicator
+            const statusElement = document.getElementById('generation-status');
+            if (statusElement) {
+                statusElement.classList.remove('hidden');
+                document.getElementById('generation-message').textContent = 'AI is generating your app...';
+                document.getElementById('generation-progress').style.width = '50%';
+            }
+
+            const checkStatus = async () => {
+                try {
+                    pollAttempts++;
+
+                    if (pollAttempts > MAX_POLL_ATTEMPTS) {
+                        clearInterval(pollInterval);
+                        console.error('[InstaVibe] Polling timeout - max attempts reached');
+                        if (statusElement) {
+                            document.getElementById('generation-message').textContent = 'Generation is taking longer than expected. Please check back later.';
+                            document.getElementById('generation-progress').classList.add('bg-yellow-500');
+                        }
+                        return;
+                    }
+
+                    const token = localStorage.getItem('token');
+                    const response = await fetch(`${getApiUrl()}/instavibe/projects/${projectId}`, {
+                        headers: {
+                            'Authorization': `Bearer ${token}`,
+                            'Content-Type': 'application/json'
+                        },
+                        credentials: 'include'
+                    });
+
+                    // Handle rate limiting with exponential backoff
+                    if (response.status === 429) {
+                        console.warn('[InstaVibe] Rate limited, increasing poll delay');
+                        clearInterval(pollInterval);
+                        pollDelay = Math.min(pollDelay * 1.5, 15000); // Max 15 seconds
+                        console.log(`[InstaVibe] Retrying in ${pollDelay / 1000} seconds`);
+                        pollInterval = setInterval(checkStatus, pollDelay);
+                        return;
+                    }
+
+                    if (!response.ok) {
+                        throw new Error(`HTTP ${response.status}: ${response.statusText}`);
+                    }
+
+                    const data = await response.json();
+
+                    if (data.success && data.project) {
+                        const status = data.project.status;
+                        console.log('[InstaVibe] Current project status:', status, `(attempt ${pollAttempts})`);
+
+                        // Update stage based on attempts (simulate progress)
+                        if (pollAttempts <= 3) {
+                            updateGenerationStage(1, 10 + (pollAttempts * 10)); // Analysis: 10-40%
+                        } else if (pollAttempts <= 8) {
+                            updateGenerationStage(2, 40 + ((pollAttempts - 3) * 8)); // Coding: 40-80%
+                        } else {
+                            updateGenerationStage(3, Math.min(80 + ((pollAttempts - 8) * 2), 95)); // Optimization: 80-95%
+                        }
+
+                        if (status === 'generated') {
+                            // Generation complete! Show final stage
+                            updateGenerationStage(4, 100);
+
+                            clearInterval(pollInterval);
+                            console.log('[InstaVibe] Generation complete! Fetching app details...');
+
+                            // Wait 1 second to show completion, then fetch
+                            setTimeout(async () => {
+                                await fetchGeneratedApp(projectId);
+                            }, 1000);
+                        } else if (status === 'generation_failed') {
+                            // Generation failed
+                            clearInterval(pollInterval);
+                            hideTypingIndicator();
+                            if (statusElement) {
+                                document.getElementById('generation-message').textContent = 'App generation failed. Please try again.';
+                                document.getElementById('generation-progress').style.width = '0%';
+                                document.getElementById('generation-progress').classList.add('bg-red-500');
+                            }
+                            alert('App generation failed. Please try describing your app differently or contact support.');
+                        }
+                        // If status is still 'confirming', keep polling
+                    }
+                } catch (error) {
+                    console.error('[InstaVibe] Error polling generation status:', error);
+                    // Don't stop polling on network errors, but increase delay
+                    if (pollAttempts % 5 === 0) {
+                        console.warn('[InstaVibe] Multiple errors, increasing poll delay');
+                        clearInterval(pollInterval);
+                        pollDelay = Math.min(pollDelay * 1.2, 10000);
+                        pollInterval = setInterval(checkStatus, pollDelay);
+                    }
+                }
+            };
+
+            // Poll every 5 seconds initially
+            pollInterval = setInterval(checkStatus, pollDelay);
+
+            // Also check immediately
+            await checkStatus();
+        }
+
+        // Fetch generated app details
+        async function fetchGeneratedApp(projectId) {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${projectId}/app`, {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.app) {
+                    console.log('[InstaVibe] App fetched successfully:', data.app);
+
+                    // Hide the generation modal
+                    const modal = document.getElementById('generation-modal');
+                    if (modal) {
+                        modal.classList.add('hidden');
+                    }
+
+                    handleGeneratedApp(data.app);
+                } else {
+                    throw new Error(data.error || 'Failed to fetch generated app');
+                }
+            } catch (error) {
+                console.error('[InstaVibe] Error fetching generated app:', error);
+
+                // Hide modal on error too
+                const modal = document.getElementById('generation-modal');
+                if (modal) {
+                    modal.classList.add('hidden');
+                }
+
+                alert('Failed to load generated app: ' + error.message);
+            }
+        }
+
+        // Generate subdomain slug from app name
+        function generateSubdomainSlug(appName) {
+            return appName
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '') // Remove special characters
+                .trim()
+                .replace(/\s+/g, '-') // Replace spaces with hyphens
+                .replace(/-+/g, '-') // Replace multiple hyphens with single
+                .substring(0, 50); // Limit length
+        }
+
+        // Handle generated app
+        function handleGeneratedApp(app) {
+            currentAppId = app.appId;
+
+            // Update UI
+            updateStep(4);
+            document.getElementById('info-panel').classList.add('hidden');
+            document.getElementById('preview-panel').classList.remove('hidden');
+
+            // Set app details
+            document.getElementById('app-name').value = app.metadata.name;
+            document.getElementById('app-category').value = app.metadata.type;
+
+            // Generate and set subdomain (use AI-suggested if available, otherwise generate from name)
+            const suggestedSubdomain = app.metadata.subdomain || generateSubdomainSlug(app.metadata.name);
+            document.getElementById('app-subdomain').value = suggestedSubdomain;
+
+            // Show preview
+            const preview = document.getElementById('app-preview');
+            preview.srcdoc = app.code;
+
+            // Hide conversation area and show success message
+            document.getElementById('conversation-area').classList.add('hidden');
+            document.getElementById('generation-status').classList.remove('hidden');
+            document.getElementById('generation-message').textContent = 'Your app is ready!';
+            document.getElementById('generation-progress').style.width = '100%';
+        }
+
+        // Toggle monetization options visibility
+        function toggleMonetizationOptions() {
+            const enabled = document.getElementById('enable-ads').checked;
+            const options = document.getElementById('monetization-options');
+            options.style.display = enabled ? 'block' : 'none';
+        }
+
+        // Toggle AdSense configuration visibility
+        document.getElementById('ad-provider')?.addEventListener('change', function() {
+            const adsenseConfig = document.getElementById('adsense-config');
+            adsenseConfig.style.display = this.value === 'google-adsense' ? 'block' : 'none';
+        });
+
+        // Update visibility hint when visibility changes
+        document.getElementById('app-visibility')?.addEventListener('change', function() {
+            const hints = {
+                'private': 'Only you can access this app (requires login)',
+                'unlisted': 'Anyone with the link can view your app',
+                'public': 'App will be discoverable in search engines and galleries'
+            };
+            const hintElement = document.getElementById('visibility-hint');
+            if (hintElement) {
+                hintElement.textContent = hints[this.value] || '';
+            }
+        });
+
+        // Deploy app
+        async function deployApp() {
+            if (!currentAppId) return;
+
+            const appName = document.getElementById('app-name').value.trim();
+            const subdomain = document.getElementById('app-subdomain').value.trim();
+            const visibility = document.getElementById('app-visibility').value;
+            const enableAds = document.getElementById('enable-ads').checked;
+            const enableSocialSharing = document.getElementById('enable-social-sharing').checked;
+
+            // Validate subdomain
+            if (!subdomain) {
+                alert('Please enter a subdomain');
+                return;
+            }
+            if (!/^[a-z0-9-]+$/.test(subdomain)) {
+                alert('Subdomain can only contain lowercase letters, numbers, and hyphens');
+                return;
+            }
+            if (subdomain.length < 3 || subdomain.length > 50) {
+                alert('Subdomain must be between 3 and 50 characters');
+                return;
+            }
+
+            // Build advertising configuration
+            let advertisingConfig = {
+                enabled: enableAds
+            };
+
+            if (enableAds) {
+                const provider = document.getElementById('ad-provider').value;
+                advertisingConfig.provider = provider;
+
+                if (provider === 'google-adsense') {
+                    const publisherId = document.getElementById('adsense-publisher-id').value.trim();
+                    if (publisherId) {
+                        advertisingConfig.publisher_id = publisherId;
+                    }
+                }
+
+                // Get selected placements
+                advertisingConfig.placements = {
+                    header: {
+                        enabled: document.getElementById('ad-header').checked
+                    },
+                    footer: {
+                        enabled: document.getElementById('ad-footer').checked
+                    },
+                    content: {
+                        enabled: document.getElementById('ad-content').checked
+                    }
+                };
+            }
+
+            try {
+                // Get CSRF token
+                const csrfToken = await getCSRFToken();
+
+                // Update app settings first
+                await fetch(`${getApiUrl()}/instavibe/apps/${currentAppId}`, {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'x-csrf-token': csrfToken
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        app_name: appName,
+                        subdomain: subdomain,
+                        visibility: visibility,
+                        enable_social_sharing: enableSocialSharing,
+                        advertising_config: advertisingConfig
+                    })
+                });
+
+                // Deploy to subdomain
+                const response = await fetch(`${getApiUrl()}/instavibe/deploy/${currentAppId}`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'x-csrf-token': csrfToken
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        subdomain: subdomain
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('app-url').textContent = data.data.url;
+                    document.getElementById('app-url').href = data.data.url;
+                    document.getElementById('success-modal').classList.remove('hidden');
+                } else {
+                    alert('Failed to deploy: ' + data.message);
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                alert('Failed to deploy app');
+            }
+        }
+
+        // UI Helper Functions
+        function addMessage(role, content) {
+            const container = document.getElementById('conversation-messages');
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `message-bubble mb-3 ${role === 'user' ? 'text-right' : 'text-left'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `inline-block max-w-xs px-4 py-2 rounded-lg ${
+                role === 'user'
+                    ? 'bg-purple-600 text-white'
+                    : 'bg-gray-200 text-gray-800'
+            }`;
+            bubble.textContent = content;
+
+            messageDiv.appendChild(bubble);
+            container.appendChild(messageDiv);
+
+            // Scroll to bottom
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function showTypingIndicator() {
+            const container = document.getElementById('conversation-messages');
+            let indicator = document.getElementById('typing-indicator');
+
+            if (!indicator) {
+                indicator = document.createElement('div');
+                indicator.id = 'typing-indicator';
+                indicator.className = 'message-bubble mb-3';
+                indicator.innerHTML = `
+                    <div class="inline-block px-4 py-2 bg-gray-200 rounded-lg">
+                        <div class="typing-indicator">
+                            <span></span>
+                            <span></span>
+                            <span></span>
+                        </div>
+                    </div>
+                `;
+            }
+
+            container.appendChild(indicator);
+            container.scrollTop = container.scrollHeight;
+        }
+
+        function hideTypingIndicator() {
+            const indicator = document.getElementById('typing-indicator');
+            if (indicator) {
+                indicator.remove();
+            }
+        }
+
+        function updateStep(step) {
+            currentStep = step;
+
+            // Update step indicators
+            for (let i = 1; i <= 4; i++) {
+                const indicator = document.getElementById(`step-${i}`);
+                if (i <= step) {
+                    indicator.classList.add('active');
+                } else {
+                    indicator.classList.remove('active');
+                }
+            }
+        }
+
+        function refineApp() {
+            // Switch back to conversation mode for refinement
+            document.getElementById('conversation-area').classList.remove('hidden');
+            document.getElementById('generation-status').classList.add('hidden');
+
+            // Add refinement prompt
+            addMessage('assistant', "What would you like me to change or improve in the app?");
+        }
+
+        function closeSuccessModal() {
+            window.location.href = '/instavibe/my-apps.html';
+        }
+
+        function startNewApp() {
+            window.location.reload();
+        }
+    </script>
+
+    <!-- Template Gallery Modal -->
+    <div id="template-gallery-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4" onclick="if(event.target === this) templateGallery.close()">
+        <div class="w-full max-w-6xl max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+            <div id="template-gallery-container">
+                <!-- Template gallery content will be rendered here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Template Gallery Component -->
+    <script src="/instavibe/components/template-gallery.js"></script>
+</body>
+</html>

@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - Prompt Machine</title>
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/module-card.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <style>
+        .analytics-container {
+            max-width: 1600px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .analytics-header {
+            margin-bottom: 2rem;
+        }
+
+        .module-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        .analytics-module {
+            background: linear-gradient(135deg, var(--tw-gradient-stops));
+            border-radius: 12px;
+            padding: 2rem;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .analytics-module:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 8px 12px rgba(0, 0, 0, 0.15);
+        }
+
+        .analytics-module::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, rgba(255,255,255,0.1) 0%, rgba(255,255,255,0) 100%);
+            pointer-events: none;
+        }
+
+        .module-icon {
+            width: 60px;
+            height: 60px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-bottom: 1rem;
+            font-size: 2rem;
+        }
+
+        .module-title {
+            font-size: 1.5rem;
+            font-weight: bold;
+            margin-bottom: 0.5rem;
+        }
+
+        .module-description {
+            font-size: 0.95rem;
+            opacity: 0.9;
+            margin-bottom: 1rem;
+        }
+
+        .module-stats {
+            display: flex;
+            gap: 1rem;
+            margin-top: 1rem;
+            padding-top: 1rem;
+            border-top: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .stat-item {
+            flex: 1;
+        }
+
+        .stat-value {
+            font-size: 1.5rem;
+            font-weight: bold;
+        }
+
+        .stat-label {
+            font-size: 0.75rem;
+            opacity: 0.8;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge {
+            display: inline-block;
+            padding: 0.25rem 0.75rem;
+            border-radius: 12px;
+            font-size: 0.75rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+        }
+
+        .badge-new {
+            background: #10b981;
+            color: white;
+        }
+
+        .badge-coming-soon {
+            background: #f59e0b;
+            color: white;
+        }
+
+        .loading-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: #6b7280;
+        }
+
+        .spinner {
+            border: 3px solid #f3f4f6;
+            border-top: 3px solid #8b5cf6;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .section-divider {
+            margin: 3rem 0;
+            border-bottom: 2px solid #e5e7eb;
+        }
+    </style>
+</head>
+<body class="bg-gray-50" data-page-type="analytics" data-auth-required="true">
+    <div id="headerContainer"></div>
+
+    <div class="analytics-container">
+        <!-- Header -->
+        <div class="analytics-header">
+            <h1 class="text-4xl font-bold text-gray-900 mb-2">Analytics Dashboard</h1>
+            <p class="text-gray-600">Comprehensive insights into your platform's performance, usage, and costs</p>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="loading-state">
+            <div class="spinner"></div>
+            <p>Loading analytics modules...</p>
+        </div>
+
+        <!-- Main Content -->
+        <div id="analyticsContent" style="display: none;">
+
+            <!-- AI & Cost Analytics Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-brain text-purple-600 mr-2"></i>
+                    AI & Cost Analytics
+                </h2>
+                <div class="module-grid" id="aiAnalyticsGrid">
+                    <!-- Modules loaded dynamically -->
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Platform Analytics Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-chart-line text-blue-600 mr-2"></i>
+                    Platform Analytics
+                </h2>
+                <div class="module-grid" id="platformAnalyticsGrid">
+                    <!-- Modules loaded dynamically -->
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- User & Engagement Analytics Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-users text-green-600 mr-2"></i>
+                    User & Engagement Analytics
+                </h2>
+                <div class="module-grid" id="userAnalyticsGrid">
+                    <!-- Modules loaded dynamically -->
+                </div>
+            </div>
+
+            <div class="section-divider"></div>
+
+            <!-- Business Analytics Section -->
+            <div class="mb-8">
+                <h2 class="text-2xl font-bold text-gray-900 mb-4">
+                    <i class="fas fa-dollar-sign text-yellow-600 mr-2"></i>
+                    Business & Revenue Analytics
+                </h2>
+                <div class="module-grid" id="businessAnalyticsGrid">
+                    <!-- Modules loaded dynamically -->
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <script src="/js/analytics-dashboard.js"></script>
+</body>
+</html>

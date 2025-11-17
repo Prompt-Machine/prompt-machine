@@ -1,0 +1,1309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>My PE2 Projects - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .tool-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .toggle-input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e0;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        .toggle-input:checked + .toggle-slider {
+            background-color: #9333ea;
+        }
+        .toggle-input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/frontend-config.js"></script>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe2-manager">
+
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Header -->
+        <div class="flex flex-col gap-6 mb-8">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-4xl font-bold text-gray-900">
+                        <i class="fas fa-robot text-purple-600 mr-3"></i>
+                        Prompt Engineer v2 (PE2)
+                    </h1>
+                    <p class="text-gray-600 mt-2">
+                        Advanced AI-powered tools created with PE2
+                        <span class="inline-block ml-2 px-2 py-1 bg-blue-100 text-blue-800 text-xs font-semibold rounded">v1.0.0-beta</span>
+                    </p>
+                </div>
+                <a href="/pe2/builder.html"
+                   class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                    <i class="fas fa-plus mr-2"></i>New Project
+                </a>
+            </div>
+
+            <!-- Search and Filters -->
+            <div class="bg-white rounded-xl shadow-md p-4">
+                <div class="flex flex-col md:flex-row gap-4">
+                    <!-- Search -->
+                    <div class="flex-1">
+                        <div class="relative">
+                            <input type="text" id="searchInput"
+                                   placeholder="Search projects by name or description..."
+                                   onkeyup="filterProjects()"
+                                   class="w-full px-4 py-2 pl-10 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                            <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                        </div>
+                    </div>
+
+                    <!-- Status Filter -->
+                    <select id="statusFilter" onchange="filterProjects()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="">All Status</option>
+                        <option value="draft">Draft</option>
+                        <option value="active">Active</option>
+                        <option value="archived">Archived</option>
+                    </select>
+
+                    <!-- Deployment Filter -->
+                    <select id="deploymentFilter" onchange="filterProjects()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="">All Deployments</option>
+                        <option value="deployed">Deployed</option>
+                        <option value="not-deployed">Not Deployed</option>
+                    </select>
+
+                    <!-- Visibility Filter -->
+                    <select id="visibilityFilter" onchange="filterProjects()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="">All Visibility</option>
+                        <option value="public">Public</option>
+                        <option value="private">Private</option>
+                    </select>
+
+                    <!-- Sort -->
+                    <select id="sortBy" onchange="filterProjects()"
+                            class="px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                        <option value="updated">Recently Updated</option>
+                        <option value="created">Recently Created</option>
+                        <option value="name">Name (A-Z)</option>
+                        <option value="fields">Most Fields</option>
+                    </select>
+                </div>
+
+                <!-- Results Count -->
+                <div id="resultsCount" class="mt-3 text-sm text-gray-600">
+                    <!-- Populated by JavaScript -->
+                </div>
+            </div>
+        </div>
+
+        <!-- Projects Grid -->
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Populated by JavaScript -->
+        </div>
+
+        <!-- No Results -->
+        <div id="noResults" class="hidden text-center py-20">
+            <i class="fas fa-search text-gray-300 text-6xl mb-4"></i>
+            <h3 class="text-xl font-bold text-gray-700 mb-2">No projects found</h3>
+            <p class="text-gray-600 mb-6">Try adjusting your filters or search terms</p>
+            <button onclick="clearFilters()"
+                    class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                Clear All Filters
+            </button>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-20">
+            <i class="fas fa-robot text-gray-300 text-8xl mb-6"></i>
+            <h2 class="text-2xl font-bold text-gray-700 mb-4">No Projects Yet</h2>
+            <p class="text-gray-600 mb-8">Create your first AI-powered tool with PE2</p>
+            <a href="/pe2/builder.html"
+               class="inline-block bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-4 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                <i class="fas fa-plus mr-2"></i>Create First Project
+            </a>
+        </div>
+
+    </main>
+
+    <!-- Loading -->
+    <div id="loading" class="fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-xl p-8">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600"></i>
+            <p class="mt-4 text-gray-700">Loading projects...</p>
+        </div>
+    </div>
+
+    <!-- Toast -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="text-2xl"></i>
+            <div class="flex-1">
+                <p id="toastMessage" class="font-semibold text-gray-900"></p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- AI Settings Modal -->
+    <div id="aiSettingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-cog text-cyan-600 mr-2"></i>AI Optimization Settings
+                </h3>
+                <button onclick="closeAISettings()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <p class="text-sm text-gray-600 mb-6">
+                Configure AI model and caching settings for: <span id="aiSettingsToolName" class="font-semibold text-gray-900"></span>
+            </p>
+
+            <div class="space-y-6">
+                <!-- Use Global Settings Toggle -->
+                <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg p-4 border-2 border-purple-200">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <div class="font-semibold text-gray-900">Use Global Settings</div>
+                            <div class="text-sm text-gray-600">Follow system-wide AI optimization settings</div>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="aiUseGlobal" class="toggle-input" onchange="toggleAISettingsMode()">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Custom Settings (shown when use_global is false) -->
+                <div id="aiCustomSettings" class="space-y-6 hidden">
+                    <!-- Model Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">AI Model</label>
+                        <select id="aiModel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Auto-select (Use Speed Optimizer)</option>
+                            <option value="claude-3-opus-20240229">Claude 3 Opus (Most Powerful)</option>
+                            <option value="claude-3-sonnet-20240229">Claude 3 Sonnet (Balanced)</option>
+                            <option value="claude-3-haiku-20240307">Claude 3 Haiku (Fastest)</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Leave as "Auto-select" to use the speed optimizer for best results</p>
+                    </div>
+
+                    <!-- Provider Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">AI Provider</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                                <input type="radio" name="aiProvider" value="anthropic" class="mr-3" checked>
+                                <div>
+                                    <div class="font-semibold">Anthropic</div>
+                                    <div class="text-xs text-gray-500">Claude models</div>
+                                </div>
+                            </label>
+                            <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                                <input type="radio" name="aiProvider" value="openai" class="mr-3">
+                                <div>
+                                    <div class="font-semibold">OpenAI</div>
+                                    <div class="text-xs text-gray-500">GPT models</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Cache Settings -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <label class="flex items-center justify-between cursor-pointer mb-4">
+                            <div>
+                                <div class="font-semibold text-gray-900">Enable Caching</div>
+                                <div class="text-sm text-gray-600">Cache responses for faster repeat queries</div>
+                            </div>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="aiCacheEnabled" class="toggle-input" checked onchange="toggleCacheTTL()">
+                                <span class="toggle-slider"></span>
+                            </div>
+                        </label>
+
+                        <div id="aiCacheTTLSection" class="mt-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                Cache Duration: <span id="aiCacheTTLDisplay">3600</span> seconds
+                            </label>
+                            <input type="range" id="aiCacheTTL" min="0" max="86400" value="3600" step="300"
+                                   class="w-full" oninput="updateCacheTTLDisplay()">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>0s (disabled)</span>
+                                <span>1 hour</span>
+                                <span>24 hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Text -->
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                    <div class="flex">
+                        <i class="fas fa-info-circle text-blue-500 mr-3 mt-1"></i>
+                        <div class="text-sm text-blue-900">
+                            <p class="font-semibold mb-1">Recommendations:</p>
+                            <ul class="list-disc list-inside space-y-1 text-blue-800">
+                                <li>Disable caching for tools that need real-time or personalized responses</li>
+                                <li>Use Auto-select model for best speed/cost balance</li>
+                                <li>Set longer cache duration for tools with static content</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 mt-8">
+                <button onclick="closeAISettings()" class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    Cancel
+                </button>
+                <button onclick="saveAISettings()" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold">
+                    <i class="fas fa-save mr-2"></i>Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Deployment Modal -->
+    <div id="deploymentModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl p-8 max-w-md w-full shadow-2xl">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-rocket text-purple-600 mr-2"></i>Deploy Project
+                </h3>
+                <button onclick="closeDeploymentModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="mb-6">
+                <label class="block text-sm font-semibold text-gray-700 mb-2">Subdomain</label>
+                <div class="flex items-center">
+                    <input type="text" id="subdomainInput"
+                           placeholder="my-awesome-tool"
+                           class="flex-1 px-4 py-3 border border-gray-300 rounded-l-lg focus:outline-none focus:ring-2 focus:ring-purple-500"
+                           pattern="[a-z0-9\-]+"
+                           onkeyup="validateSubdomain()">
+                    <div class="bg-gray-100 px-4 py-3 border-t border-r border-b border-gray-300 rounded-r-lg text-sm text-gray-600">
+                        .tool.prompt-machine.com
+                    </div>
+                </div>
+                <p class="text-xs text-gray-500 mt-2">Use only lowercase letters, numbers, and hyphens</p>
+                <p id="subdomainValidation" class="text-xs mt-1 hidden"></p>
+            </div>
+
+            <div class="flex gap-3">
+                <button onclick="closeDeploymentModal()"
+                        class="flex-1 px-6 py-3 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                    Cancel
+                </button>
+                <button onclick="confirmDeployment()"
+                        id="deployButton"
+                        class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                    <i class="fas fa-rocket mr-2"></i>Deploy
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let projects = [];
+        let filteredProjects = [];
+        let deployingProjectId = null;
+
+        document.addEventListener('DOMContentLoaded', loadProjects);
+
+        async function loadProjects() {
+            try {
+                // PE2 uses /api/pe2/projects endpoint (pe2_projects table with integer IDs)
+                const response = await fetch(getApiUrl('/pe2/projects'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Failed to load projects');
+                }
+
+                projects = data.data?.projects || data.projects || [];
+                filteredProjects = [...projects];
+
+                document.getElementById('loading').classList.add('hidden');
+
+                if (projects.length === 0) {
+                    document.getElementById('emptyState').classList.remove('hidden');
+                } else {
+                    filterProjects();
+                }
+
+            } catch (error) {
+                console.error('Load error:', error);
+                document.getElementById('loading').classList.add('hidden');
+                showToast('Failed to load projects: ' + error.message, 'error');
+            }
+        }
+
+        function filterProjects() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const statusFilter = document.getElementById('statusFilter').value;
+            const deploymentFilter = document.getElementById('deploymentFilter').value;
+            const visibilityFilter = document.getElementById('visibilityFilter').value;
+            const sortBy = document.getElementById('sortBy').value;
+
+            // Filter projects
+            filteredProjects = projects.filter(project => {
+                // Search filter
+                const matchesSearch = !searchTerm ||
+                    project.name.toLowerCase().includes(searchTerm) ||
+                    project.description.toLowerCase().includes(searchTerm);
+
+                // Status filter
+                const matchesStatus = !statusFilter || project.status === statusFilter;
+
+                // Deployment filter
+                const isDeployed = project.active_deployments > 0;
+                const matchesDeployment = !deploymentFilter ||
+                    (deploymentFilter === 'deployed' && isDeployed) ||
+                    (deploymentFilter === 'not-deployed' && !isDeployed);
+
+                // Visibility filter
+                const matchesVisibility = !visibilityFilter ||
+                    (visibilityFilter === 'public' && project.is_public) ||
+                    (visibilityFilter === 'private' && !project.is_public);
+
+                return matchesSearch && matchesStatus && matchesDeployment && matchesVisibility;
+            });
+
+            // Sort projects
+            filteredProjects.sort((a, b) => {
+                switch (sortBy) {
+                    case 'name':
+                        return a.name.localeCompare(b.name);
+                    case 'fields':
+                        return (b.field_count || 0) - (a.field_count || 0);
+                    case 'created':
+                        return new Date(b.created_at) - new Date(a.created_at);
+                    case 'updated':
+                    default:
+                        return new Date(b.updated_at) - new Date(a.updated_at);
+                }
+            });
+
+            renderProjects();
+            updateResultsCount();
+        }
+
+        function updateResultsCount() {
+            const count = filteredProjects.length;
+            const total = projects.length;
+            const countEl = document.getElementById('resultsCount');
+
+            if (count === total) {
+                countEl.textContent = `Showing all ${total} project${total !== 1 ? 's' : ''}`;
+            } else {
+                countEl.textContent = `Showing ${count} of ${total} project${total !== 1 ? 's' : ''}`;
+            }
+        }
+
+        function clearFilters() {
+            document.getElementById('searchInput').value = '';
+            document.getElementById('statusFilter').value = '';
+            document.getElementById('deploymentFilter').value = '';
+            document.getElementById('visibilityFilter').value = '';
+            document.getElementById('sortBy').value = 'updated';
+            filterProjects();
+        }
+
+        function renderProjects() {
+            const grid = document.getElementById('projectsGrid');
+            const noResults = document.getElementById('noResults');
+            grid.innerHTML = '';
+
+            if (filteredProjects.length === 0) {
+                grid.classList.add('hidden');
+                noResults.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            noResults.classList.add('hidden');
+
+            filteredProjects.forEach(project => {
+                const card = createProjectCard(project);
+                grid.appendChild(card);
+            });
+        }
+
+        function createProjectCard(project) {
+            const div = document.createElement('div');
+            div.className = 'bg-white rounded-xl shadow-lg p-6 hover:shadow-xl transition';
+
+            const statusColors = {
+                draft: 'bg-yellow-100 text-yellow-800',
+                active: 'bg-green-100 text-green-800',
+                archived: 'bg-gray-100 text-gray-800'
+            };
+
+            const isDeployed = project.active_deployments > 0;
+            const deploymentBadge = isDeployed
+                ? `<span class="inline-flex items-center gap-1 text-xs px-2 py-1 rounded bg-green-100 text-green-800 ml-2">
+                     <i class="fas fa-check-circle"></i> Deployed
+                   </span>`
+                : '';
+
+            div.innerHTML = `
+                <div class="flex items-start justify-between mb-4">
+                    <div class="flex-1">
+                        <h3 class="text-xl font-bold text-gray-900 mb-2">
+                            ${project.name}
+                            ${deploymentBadge}
+                        </h3>
+                        <p class="text-sm text-gray-600 line-clamp-2">${project.description}</p>
+                    </div>
+                    <span class="ml-4 text-xs px-2 py-1 rounded ${statusColors[project.status] || statusColors.draft}">
+                        ${project.status || 'draft'}
+                    </span>
+                </div>
+
+                <div class="grid grid-cols-3 gap-4 mb-4 text-sm text-gray-600">
+                    <div>
+                        <i class="fas fa-list text-purple-600 mr-1"></i>
+                        ${project.field_count || 0} fields
+                    </div>
+                    <div>
+                        <i class="fas fa-rocket text-blue-600 mr-1"></i>
+                        ${project.active_deployments || 0} live
+                    </div>
+                    <div>
+                        <i class="fas fa-eye text-gray-600 mr-1"></i>
+                        ${project.is_public ? 'Public' : 'Private'}
+                    </div>
+                </div>
+
+                ${isDeployed ? `
+                    <div class="mb-4 p-3 bg-green-50 border border-green-200 rounded-lg">
+                        <p class="text-xs text-green-800 font-semibold mb-1">Live Tool:</p>
+                        <div class="flex gap-2">
+                            <button onclick="viewLiveTool('${project.id}')"
+                                   class="text-xs text-green-700 hover:text-green-900 underline font-semibold">
+                                <i class="fas fa-external-link-alt mr-1"></i>Open Tool
+                            </button>
+                            <span class="text-gray-400">|</span>
+                            <a href="#" onclick="viewDeployments('${project.id}'); return false;"
+                               class="text-xs text-green-700 hover:text-green-900 underline">
+                                Deployment details
+                            </a>
+                        </div>
+                    </div>
+                ` : `
+                    <div class="mb-4 p-4 bg-gradient-to-r from-purple-50 to-indigo-50 border-2 border-purple-300 rounded-lg relative overflow-hidden">
+                        <div class="absolute top-0 right-0 opacity-10">
+                            <i class="fas fa-rocket text-purple-600" style="font-size: 60px;"></i>
+                        </div>
+                        <div class="relative">
+                            <p class="text-sm text-purple-900 font-bold mb-1">
+                                <i class="fas fa-info-circle mr-1"></i>Ready to Deploy
+                            </p>
+                            <p class="text-xs text-purple-700">
+                                Deploy your tool to make it accessible on a custom subdomain
+                            </p>
+                        </div>
+                    </div>
+                `}
+
+                <!-- Primary Actions Row -->
+                <div class="flex gap-2 mb-2">
+                    ${isDeployed ? `
+                        <button onclick="viewDeployments('${project.id}')"
+                                class="flex-1 bg-green-600 text-white px-4 py-3 rounded-lg hover:bg-green-700 transition font-semibold shadow-lg transform hover:scale-105">
+                            <i class="fas fa-external-link-alt mr-2"></i>View Live Tool
+                        </button>
+                    ` : `
+                        <button onclick="deployProject('${project.id}')"
+                                class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-4 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-bold shadow-xl transform hover:scale-105 text-lg">
+                            <i class="fas fa-rocket mr-2"></i>Deploy Tool to Subdomain
+                        </button>
+                    `}
+                    <button onclick="editProject('${project.id}')"
+                            class="flex-1 bg-blue-600 text-white px-4 py-3 rounded-lg hover:bg-blue-700 transition font-semibold shadow-lg">
+                        <i class="fas fa-edit mr-1"></i>Edit
+                    </button>
+                </div>
+
+                <!-- Secondary Actions Row -->
+                <div class="grid grid-cols-3 gap-2">
+                    <button onclick="openAISettings('${project.id}', '${project.name.replace(/'/g, "\\'")}')"
+                            class="px-3 py-2 bg-cyan-100 text-cyan-700 rounded-lg hover:bg-cyan-200 transition text-xs font-semibold"
+                            title="AI Optimization Settings">
+                        <i class="fas fa-cog mr-1"></i>AI Settings
+                    </button>
+                    <button onclick="manageAdvertising('${project.id}', '${project.name.replace(/'/g, "\\'")}')"
+                            class="px-3 py-2 bg-yellow-100 text-yellow-700 rounded-lg hover:bg-yellow-200 transition text-xs font-semibold"
+                            title="Manage Advertising">
+                        <i class="fas fa-bullhorn mr-1"></i>Advertise
+                    </button>
+                    <button onclick="deleteProject('${project.id}')"
+                            class="px-3 py-2 bg-red-100 text-red-700 rounded-lg hover:bg-red-200 transition text-xs font-semibold"
+                            title="Delete Project">
+                        <i class="fas fa-trash mr-1"></i>Delete
+                    </button>
+                </div>
+
+                <!-- Status Toggle -->
+                <div class="mt-3 pt-3 border-t border-gray-200">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <span class="text-sm font-medium text-gray-700">
+                            <i class="fas fa-toggle-on mr-2 text-purple-600"></i>Tool Status
+                        </span>
+                        <div class="toggle-switch" style="width: 50px; height: 28px;">
+                            <input type="checkbox"
+                                   ${project.status === 'active' ? 'checked' : ''}
+                                   onchange="toggleProjectStatus('${project.id}', this.checked)"
+                                   class="toggle-input">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+            `;
+
+            return div;
+        }
+
+        function editProject(id) {
+            window.location.href = `/pe2/builder.html?edit=${id}`;
+        }
+
+        function testProject(id) {
+            window.location.href = `/pe2/builder.html?edit=${id}#step3`;
+        }
+
+        function deployProject(id) {
+            deployingProjectId = id;
+            const project = projects.find(p => p.id == id);
+
+            // Auto-suggest subdomain based on tool name
+            const suggestedSubdomain = project?.name
+                ? project.name.toLowerCase()
+                    .replace(/[^a-z0-9\s-]/g, '')
+                    .replace(/\s+/g, '-')
+                    .replace(/-+/g, '-')
+                    .replace(/^-|-$/g, '')
+                    .substring(0, 50)
+                : '';
+
+            document.getElementById('deploymentModal').classList.remove('hidden');
+            document.getElementById('subdomainInput').value = suggestedSubdomain;
+            document.getElementById('subdomainInput').focus();
+            setTimeout(() => document.getElementById('subdomainInput').select(), 100);
+            validateSubdomain(); // Trigger validation immediately
+        }
+
+        function closeDeploymentModal() {
+            document.getElementById('deploymentModal').classList.add('hidden');
+            deployingProjectId = null;
+        }
+
+        function validateSubdomain() {
+            const input = document.getElementById('subdomainInput');
+            const validation = document.getElementById('subdomainValidation');
+            const deployBtn = document.getElementById('deployButton');
+            const subdomain = input.value.toLowerCase();
+
+            // Validate format
+            const regex = /^[a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?$/;
+
+            if (!subdomain) {
+                validation.classList.add('hidden');
+                deployBtn.disabled = true;
+                return;
+            }
+
+            if (!regex.test(subdomain)) {
+                validation.textContent = 'Invalid format. Use only lowercase letters, numbers, and hyphens.';
+                validation.className = 'text-xs mt-1 text-red-600';
+                validation.classList.remove('hidden');
+                deployBtn.disabled = true;
+                return;
+            }
+
+            // Check availability
+            checkSubdomainAvailability(subdomain);
+        }
+
+        async function checkSubdomainAvailability(subdomain) {
+            try {
+                const response = await fetch(getApiUrl(`/deployments/check-subdomain/${subdomain}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+                const validation = document.getElementById('subdomainValidation');
+                const deployBtn = document.getElementById('deployButton');
+
+                if (data.available) {
+                    validation.textContent = '✓ Available';
+                    validation.className = 'text-xs mt-1 text-green-600';
+                    validation.classList.remove('hidden');
+                    deployBtn.disabled = false;
+                } else {
+                    validation.textContent = '✗ ' + (data.reason || 'Not available');
+                    validation.className = 'text-xs mt-1 text-red-600';
+                    validation.classList.remove('hidden');
+                    deployBtn.disabled = true;
+                }
+
+            } catch (error) {
+                console.error('Availability check error:', error);
+            }
+        }
+
+        async function confirmDeployment() {
+            const subdomain = document.getElementById('subdomainInput').value.toLowerCase();
+
+            if (!subdomain || !deployingProjectId) {
+                showToast('Please enter a valid subdomain', 'error');
+                return;
+            }
+
+            const deployBtn = document.getElementById('deployButton');
+            deployBtn.disabled = true;
+            deployBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Deploying...';
+
+            try {
+                // PE2 deployment endpoint
+                const response = await fetch(getApiUrl(`/pe2/projects/${deployingProjectId}/deploy`), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ subdomain })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Deployment failed');
+                }
+
+                // Show success modal with URL
+                showDeploymentSuccessModal(data.data);
+                closeDeploymentModal();
+                loadProjects(); // Reload to show deployment status
+
+            } catch (error) {
+                console.error('Deployment error:', error);
+                showToast('Failed to deploy: ' + error.message, 'error');
+                deployBtn.disabled = false;
+                deployBtn.innerHTML = '<i class="fas fa-rocket mr-2"></i>Deploy';
+            }
+        }
+
+        function showDeploymentSuccessModal(deploymentData) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 max-w-lg w-full shadow-2xl">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-green-400 to-emerald-500 rounded-full flex items-center justify-center animate-pulse">
+                            <i class="fas fa-rocket text-4xl text-white"></i>
+                        </div>
+                        <h2 class="text-3xl font-bold text-gray-900 mb-2">
+                            🎉 Deployment Successful!
+                        </h2>
+                        <p class="text-gray-600">Your AI tool is now live and accessible</p>
+                    </div>
+
+                    <div class="bg-gradient-to-r from-green-50 to-emerald-50 border-2 border-green-300 rounded-xl p-6 mb-6">
+                        <h3 class="font-bold text-gray-900 mb-3 flex items-center">
+                            <i class="fas fa-link text-green-600 mr-2"></i>
+                            Your Tool URL
+                        </h3>
+                        <div class="flex items-center gap-2 mb-4">
+                            <input type="text" id="successDeployedUrl" readonly
+                                   value="${deploymentData.url}"
+                                   class="flex-1 px-4 py-3 border-2 border-green-300 rounded-lg bg-white font-mono text-sm">
+                            <button onclick="copySuccessUrl()"
+                                    class="px-4 py-3 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="${deploymentData.url}" target="_blank"
+                               class="flex-1 text-center bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition font-semibold">
+                                <i class="fas fa-external-link-alt mr-2"></i>Open Tool
+                            </a>
+                            <button onclick="shareSuccessTool('${deploymentData.url}')"
+                                    class="flex-1 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition font-semibold">
+                                <i class="fas fa-share-alt mr-2"></i>Share
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="text-center">
+                        <button onclick="closeSuccessModal()"
+                                class="px-8 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold">
+                            <i class="fas fa-check mr-2"></i>Done
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+            setTimeout(() => document.getElementById('successDeployedUrl')?.select(), 100);
+        }
+
+        function copySuccessUrl() {
+            const urlInput = document.getElementById('successDeployedUrl');
+            if (urlInput) {
+                urlInput.select();
+                document.execCommand('copy');
+                showToast('URL copied to clipboard!', 'success');
+            }
+        }
+
+        function shareSuccessTool(url) {
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Check out my AI tool!',
+                    text: 'I just deployed this AI tool with Prompt Machine',
+                    url: url
+                }).catch(err => console.log('Share failed:', err));
+            } else {
+                copySuccessUrl();
+                showToast('URL copied! Share it with your audience.', 'success');
+            }
+        }
+
+        function closeSuccessModal() {
+            const modals = document.querySelectorAll('.fixed.inset-0.bg-black.bg-opacity-50');
+            modals.forEach(modal => modal.remove());
+        }
+
+        async function viewLiveTool(projectId) {
+            try {
+                // Get deployments for this project
+                const response = await fetch(getApiUrl(`/pe2/projects/${projectId}/deployments`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.data.deployments && data.data.deployments.length > 0) {
+                    // Get the first active deployment
+                    const deployment = data.data.deployments.find(d => d.status === 'active') || data.data.deployments[0];
+                    const url = `https://${deployment.subdomain}.tool.prompt-machine.com`;
+
+                    // Open in new tab
+                    window.open(url, '_blank');
+                } else {
+                    showToast('No active deployments found', 'error');
+                }
+            } catch (error) {
+                console.error('Error opening live tool:', error);
+                showToast('Failed to open tool: ' + error.message, 'error');
+            }
+        }
+
+        async function viewDeployments(projectId) {
+            try {
+                const response = await fetch(getApiUrl(`/pe2/projects/${projectId}/deployments`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+
+                const deployments = data.data?.deployments || data.deployments || [];
+
+                if (!data.success || deployments.length === 0) {
+                    showToast('No deployments found', 'info');
+                    return;
+                }
+
+                // Show deployment details modal
+                showDeploymentDetailsModal(deployments, projectId);
+
+            } catch (error) {
+                console.error('View deployments error:', error);
+                showToast('Failed to load deployment info: ' + error.message, 'error');
+            }
+        }
+
+        function showDeploymentDetailsModal(deployments, projectId) {
+            const modal = document.createElement('div');
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+
+            const deploymentsHtml = deployments.map(dep => {
+                const url = `https://${dep.subdomain}.tool.prompt-machine.com`;
+                const isActive = dep.status === 'active';
+                const statusColor = isActive ? 'green' : 'gray';
+                const statusIcon = isActive ? 'check-circle' : 'pause-circle';
+
+                return `
+                    <div class="bg-gray-50 border-2 border-${statusColor}-200 rounded-xl p-6 mb-4">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1">
+                                <div class="flex items-center gap-3 mb-2">
+                                    <h4 class="text-lg font-bold text-gray-900">${dep.subdomain}.tool.prompt-machine.com</h4>
+                                    <span class="px-3 py-1 bg-${statusColor}-100 text-${statusColor}-700 rounded-full text-xs font-semibold flex items-center gap-1">
+                                        <i class="fas fa-${statusIcon}"></i>
+                                        ${dep.status.charAt(0).toUpperCase() + dep.status.slice(1)}
+                                    </span>
+                                </div>
+                                <p class="text-sm text-gray-600 mb-3">
+                                    <i class="fas fa-calendar mr-1"></i>
+                                    Deployed: ${new Date(dep.created_at).toLocaleDateString()}
+                                </p>
+                                <div class="flex items-center gap-2 mb-3">
+                                    <input type="text" value="${url}" readonly
+                                           id="deployUrl-${dep.id}"
+                                           class="flex-1 px-3 py-2 border-2 border-gray-300 rounded-lg bg-white font-mono text-sm">
+                                    <button onclick="copyDeploymentUrl('${url}', '${dep.id}')"
+                                            class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-semibold">
+                                        <i class="fas fa-copy"></i>
+                                    </button>
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex gap-2">
+                            ${isActive ? `
+                                <button onclick="window.open('${url}', '_blank')"
+                                        class="flex-1 bg-green-600 text-white px-4 py-2 rounded-lg hover:bg-green-700 transition font-semibold text-sm">
+                                    <i class="fas fa-external-link-alt mr-2"></i>Open Live Tool
+                                </button>
+                            ` : ''}
+                            <button onclick="toggleDeployment(${dep.id}, ${isActive}, ${projectId})"
+                                    class="flex-1 bg-${isActive ? 'orange' : 'green'}-600 text-white px-4 py-2 rounded-lg hover:bg-${isActive ? 'orange' : 'green'}-700 transition font-semibold text-sm"
+                                    id="toggle-btn-${dep.id}">
+                                <i class="fas fa-${isActive ? 'pause' : 'play'} mr-2"></i>${isActive ? 'Disable Tool' : 'Enable Tool'}
+                            </button>
+                            <button onclick="deleteDeployment(${dep.id}, ${projectId})"
+                                    class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition text-sm font-semibold"
+                                    title="Delete Deployment">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl p-8 max-w-2xl w-full shadow-2xl max-h-[90vh] overflow-y-auto">
+                    <div class="flex items-center justify-between mb-6 sticky top-0 bg-white pb-4 border-b">
+                        <h3 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-rocket text-purple-600 mr-2"></i>Deployment Details
+                        </h3>
+                        <button onclick="this.closest('.fixed').remove()"
+                                class="text-gray-400 hover:text-gray-600">
+                            <i class="fas fa-times text-2xl"></i>
+                        </button>
+                    </div>
+                    ${deploymentsHtml}
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Auto-select URL for easy copying
+            setTimeout(() => {
+                const firstInput = modal.querySelector('input[type="text"]');
+                if (firstInput) firstInput.select();
+            }, 100);
+        }
+
+        function copyDeploymentUrl(url, deploymentId) {
+            navigator.clipboard.writeText(url).then(() => {
+                showToast('URL copied to clipboard!', 'success');
+            }).catch(err => {
+                console.error('Copy failed:', err);
+                showToast('Failed to copy URL', 'error');
+            });
+        }
+
+        async function toggleDeployment(deploymentId, currentlyActive, projectId) {
+            const newState = !currentlyActive;
+            const action = newState ? 'enable' : 'disable';
+
+            if (!confirm(`Are you sure you want to ${action} this deployment?${!newState ? ' The tool will become inaccessible to users.' : ''}`)) {
+                return;
+            }
+
+            try {
+                const btn = document.getElementById(`toggle-btn-${deploymentId}`);
+                const originalHTML = btn.innerHTML;
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Updating...';
+
+                const response = await fetch(getApiUrl(`/pe2/deployments/${deploymentId}/toggle`), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ enabled: newState })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || `Failed to ${action} deployment`);
+                }
+
+                showToast(`Deployment ${action}d successfully!`, 'success');
+
+                // Close modal and reload projects
+                document.querySelector('.fixed.inset-0')?.remove();
+                loadProjects();
+
+            } catch (error) {
+                console.error('Toggle deployment error:', error);
+                showToast(`Failed to ${action} deployment: ` + error.message, 'error');
+                const btn = document.getElementById(`toggle-btn-${deploymentId}`);
+                if (btn) {
+                    btn.disabled = false;
+                    btn.innerHTML = originalHTML;
+                }
+            }
+        }
+
+        async function deleteDeployment(deploymentId, projectId) {
+            if (!confirm('Are you sure you want to delete this deployment? This action cannot be undone and will remove all deployed files.')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/pe2/deployments/${deploymentId}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Failed to delete deployment');
+                }
+
+                showToast('Deployment deleted successfully!', 'success');
+
+                // Close modal and reload projects
+                document.querySelector('.fixed.inset-0')?.remove();
+                loadProjects();
+
+            } catch (error) {
+                console.error('Delete deployment error:', error);
+                showToast('Failed to delete deployment: ' + error.message, 'error');
+            }
+        }
+
+        async function deleteProject(id) {
+            if (!confirm('Are you sure you want to delete this project? This will also remove all deployments.')) return;
+
+            try {
+                const response = await fetch(getApiUrl(`/pe2/projects/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Delete failed');
+                }
+
+                showToast('Project deleted', 'success');
+                loadProjects();
+
+            } catch (error) {
+                console.error('Delete error:', error);
+                showToast('Failed to delete project: ' + error.message, 'error');
+            }
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const messageEl = document.getElementById('toastMessage');
+
+            const config = {
+                success: { icon: 'fas fa-check-circle', color: 'border-green-500', iconColor: 'text-green-600' },
+                error: { icon: 'fas fa-exclamation-circle', color: 'border-red-500', iconColor: 'text-red-600' },
+                info: { icon: 'fas fa-info-circle', color: 'border-blue-500', iconColor: 'text-blue-600' }
+            };
+
+            const { icon: iconClass, color, iconColor } = config[type] || config.info;
+
+            toast.className = `fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4 ${color}`;
+            icon.className = `${iconClass} ${iconColor} text-2xl`;
+            messageEl.textContent = message;
+
+            toast.classList.remove('hidden');
+            setTimeout(() => closeToast(), 5000);
+        }
+
+        function closeToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+
+        // Toggle project status (active/draft)
+        async function toggleProjectStatus(projectId, isActive) {
+            try {
+                const response = await fetch(getApiUrl(`/pe2/projects/${projectId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        status: isActive ? 'active' : 'draft'
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Failed to update status');
+                }
+
+                showToast(`Project ${isActive ? 'activated' : 'deactivated'} successfully`, 'success');
+                loadProjects();
+
+            } catch (error) {
+                console.error('Status update error:', error);
+                showToast('Failed to update status: ' + error.message, 'error');
+                loadProjects(); // Reload to reset toggle
+            }
+        }
+
+        // Manage advertising for tool
+        function manageAdvertising(projectId, projectName) {
+            // Redirect to advertising management page with project ID
+            window.location.href = `/ai-prompt-engineer/tool-advertising.html?toolId=${projectId}&toolName=${encodeURIComponent(projectName)}&type=pe2`;
+        }
+
+        // AI Optimization Settings Functions
+        let currentProjectId = null;
+
+        async function openAISettings(projectId, projectName) {
+            currentProjectId = projectId;
+            document.getElementById('aiSettingsToolName').textContent = projectName;
+
+            // Load current settings for this project
+            try {
+                const response = await fetch(getApiUrl(`/pe2/projects/${projectId}/ai-settings`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const settings = data.data?.ai_settings || data.ai_settings || {};
+
+                    // Set use global toggle
+                    const useGlobal = settings.use_global !== false;
+                    document.getElementById('aiUseGlobal').checked = useGlobal;
+
+                    // Set custom settings values
+                    if (settings.model) {
+                        document.getElementById('aiModel').value = settings.model;
+                    } else {
+                        document.getElementById('aiModel').value = '';
+                    }
+
+                    if (settings.provider) {
+                        const providerRadio = document.querySelector(`input[name="aiProvider"][value="${settings.provider}"]`);
+                        if (providerRadio) providerRadio.checked = true;
+                    }
+
+                    document.getElementById('aiCacheEnabled').checked = settings.cache_enabled !== false;
+                    document.getElementById('aiCacheTTL').value = settings.cache_ttl || 3600;
+                    updateCacheTTLDisplay();
+
+                    // Show/hide custom settings based on use_global
+                    toggleAISettingsMode();
+                } else {
+                    console.log('No existing AI settings, using defaults');
+                    // Set defaults
+                    document.getElementById('aiUseGlobal').checked = true;
+                    document.getElementById('aiModel').value = '';
+                    document.querySelector('input[name="aiProvider"][value="anthropic"]').checked = true;
+                    document.getElementById('aiCacheEnabled').checked = true;
+                    document.getElementById('aiCacheTTL').value = 3600;
+                    updateCacheTTLDisplay();
+                    toggleAISettingsMode();
+                }
+            } catch (error) {
+                console.error('Error loading AI settings:', error);
+            }
+
+            // Show modal
+            document.getElementById('aiSettingsModal').classList.remove('hidden');
+        }
+
+        function closeAISettings() {
+            document.getElementById('aiSettingsModal').classList.add('hidden');
+            currentProjectId = null;
+        }
+
+        function toggleAISettingsMode() {
+            const useGlobal = document.getElementById('aiUseGlobal').checked;
+            const customSettings = document.getElementById('aiCustomSettings');
+
+            if (useGlobal) {
+                customSettings.classList.add('hidden');
+            } else {
+                customSettings.classList.remove('hidden');
+            }
+        }
+
+        function toggleCacheTTL() {
+            const cacheEnabled = document.getElementById('aiCacheEnabled').checked;
+            const ttlSection = document.getElementById('aiCacheTTLSection');
+
+            if (cacheEnabled) {
+                ttlSection.classList.remove('hidden');
+            } else {
+                ttlSection.classList.add('hidden');
+            }
+        }
+
+        function updateCacheTTLDisplay() {
+            const ttl = document.getElementById('aiCacheTTL').value;
+            const display = document.getElementById('aiCacheTTLDisplay');
+
+            if (ttl == 0) {
+                display.textContent = '0 (disabled)';
+            } else if (ttl < 60) {
+                display.textContent = `${ttl} seconds`;
+            } else if (ttl < 3600) {
+                display.textContent = `${Math.floor(ttl / 60)} minutes`;
+            } else {
+                display.textContent = `${Math.floor(ttl / 3600)} hours`;
+            }
+        }
+
+        async function saveAISettings() {
+            if (!currentProjectId) return;
+
+            const useGlobal = document.getElementById('aiUseGlobal').checked;
+            const model = document.getElementById('aiModel').value || null;
+            const provider = document.querySelector('input[name="aiProvider"]:checked')?.value || null;
+            const cacheEnabled = document.getElementById('aiCacheEnabled').checked;
+            const cacheTTL = parseInt(document.getElementById('aiCacheTTL').value);
+
+            const settings = {
+                use_global: useGlobal,
+                model: useGlobal ? null : model,
+                provider: useGlobal ? null : provider,
+                cache_enabled: useGlobal ? null : cacheEnabled,
+                cache_ttl: useGlobal ? null : cacheTTL
+            };
+
+            try {
+                const response = await fetch(getApiUrl(`/pe2/projects/${currentProjectId}/ai-settings`), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(settings)
+                });
+
+                const data = await response.json();
+
+                if (data.success || response.ok) {
+                    showToast('AI settings saved successfully', 'success');
+                    closeAISettings();
+                } else {
+                    showToast(data.message || 'Failed to save settings', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving AI settings:', error);
+                showToast('Failed to save AI settings', 'error');
+            }
+        }
+
+        // Close AI settings modal on background click
+        document.getElementById('aiSettingsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAISettings();
+        });
+
+        function closeToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+    </script>
+</body>
+</html>

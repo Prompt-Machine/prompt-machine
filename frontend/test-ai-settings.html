@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Test AI Settings API</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gray-100 p-8">
+    <div class="max-w-4xl mx-auto">
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h1 class="text-2xl font-bold mb-4">AI Settings API Test</h1>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block font-semibold mb-2">Auth Token Status:</label>
+                    <div id="tokenStatus" class="p-3 bg-gray-50 rounded font-mono text-sm"></div>
+                </div>
+
+                <div>
+                    <label class="block font-semibold mb-2">User Info:</label>
+                    <pre id="userInfo" class="p-3 bg-gray-50 rounded font-mono text-sm overflow-auto"></pre>
+                </div>
+
+                <button onclick="testAPI()" class="px-6 py-2 bg-blue-600 text-white rounded hover:bg-blue-700">
+                    Test AI Settings API
+                </button>
+
+                <div>
+                    <label class="block font-semibold mb-2">API Response:</label>
+                    <pre id="apiResponse" class="p-3 bg-gray-50 rounded font-mono text-sm overflow-auto max-h-96"></pre>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend-config.js"></script>
+    <script>
+        // Check token
+        const token = localStorage.getItem('token');
+        const user = JSON.parse(localStorage.getItem('user') || '{}');
+
+        document.getElementById('tokenStatus').textContent = token
+            ? `✅ Token exists (${token.substring(0, 20)}...)`
+            : '❌ No token found';
+
+        document.getElementById('userInfo').textContent = JSON.stringify(user, null, 2);
+
+        async function testAPI() {
+            const responseDiv = document.getElementById('apiResponse');
+            responseDiv.textContent = 'Loading...';
+
+            try {
+                console.log('Testing API with token:', token ? 'YES' : 'NO');
+                console.log('User role:', user.role);
+
+                const response = await fetch(getApiUrl('/ai-settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                console.log('Response status:', response.status);
+
+                const data = await response.json();
+
+                responseDiv.textContent = JSON.stringify({
+                    status: response.status,
+                    ok: response.ok,
+                    data: data
+                }, null, 2);
+
+                if (!response.ok) {
+                    responseDiv.style.backgroundColor = '#fee';
+                } else {
+                    responseDiv.style.backgroundColor = '#efe';
+                }
+
+            } catch (error) {
+                console.error('API test error:', error);
+                responseDiv.textContent = `ERROR: ${error.message}\n\n${error.stack}`;
+                responseDiv.style.backgroundColor = '#fee';
+            }
+        }
+
+        // Auto-test on load
+        window.addEventListener('load', () => {
+            if (token) {
+                testAPI();
+            }
+        });
+    </script>
+</body>
+</html>

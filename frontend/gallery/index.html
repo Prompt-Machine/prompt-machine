@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <!-- SEO Meta Tags -->
+    <title>AI Output Gallery - Discover & Share Amazing AI Content | Prompt Machine</title>
+    <meta name="description" content="Explore trending AI-generated content from the Prompt Machine community. Discover creative outputs, viral AI content, and amazing results from AI tools. Browse jokes, stories, facts, and more.">
+    <meta name="keywords" content="AI gallery, AI outputs, AI generated content, AI tools, creative AI, AI community, trending AI, viral AI content, prompt machine gallery">
+    <meta name="author" content="Prompt Machine">
+
+    <!-- Canonical URL -->
+    <link rel="canonical" href="https://app.prompt-machine.com/gallery">
+
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://app.prompt-machine.com/gallery">
+    <meta property="og:title" content="AI Output Gallery - Discover Amazing AI Content | Prompt Machine">
+    <meta property="og:description" content="Explore trending AI-generated content from the Prompt Machine community. Discover viral outputs, creative AI content, and amazing results.">
+    <meta property="og:image" content="https://app.prompt-machine.com/images/gallery-og.jpg">
+    <meta property="og:site_name" content="Prompt Machine">
+    <meta property="og:image:width" content="1200">
+    <meta property="og:image:height" content="630">
+
+    <!-- Twitter Cards -->
+    <meta name="twitter:card" content="summary_large_image">
+    <meta name="twitter:url" content="https://app.prompt-machine.com/gallery">
+    <meta name="twitter:title" content="AI Output Gallery - Discover Amazing AI Content">
+    <meta name="twitter:description" content="Explore trending AI-generated content from the Prompt Machine community. Discover viral outputs and creative AI content.">
+    <meta name="twitter:image" content="https://app.prompt-machine.com/images/gallery-og.jpg">
+    <meta name="twitter:site" content="@PromptMachine">
+    <meta name="twitter:creator" content="@PromptMachine">
+
+    <!-- Schema.org markup for Gallery -->
+    <script type="application/ld+json">
+    {
+        "@context": "https://schema.org",
+        "@type": "CollectionPage",
+        "name": "AI Output Gallery",
+        "description": "Explore trending AI-generated content from the Prompt Machine community",
+        "url": "https://app.prompt-machine.com/gallery",
+        "inLanguage": "en-US",
+        "isPartOf": {
+            "@type": "WebSite",
+            "name": "Prompt Machine",
+            "url": "https://app.prompt-machine.com",
+            "description": "AI Tool Creation Platform - Build, deploy, and monetize AI tools without coding"
+        },
+        "publisher": {
+            "@type": "Organization",
+            "name": "Prompt Machine",
+            "url": "https://prompt-machine.com"
+        },
+        "breadcrumb": {
+            "@type": "BreadcrumbList",
+            "itemListElement": [
+                {
+                    "@type": "ListItem",
+                    "position": 1,
+                    "name": "Home",
+                    "item": "https://app.prompt-machine.com"
+                },
+                {
+                    "@type": "ListItem",
+                    "position": 2,
+                    "name": "Gallery",
+                    "item": "https://app.prompt-machine.com/gallery"
+                }
+            ]
+        }
+    }
+    </script>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+
+    <style>
+        /* Story/Feed Container */
+        .story-container {
+            height: 100vh;
+            overflow: hidden;
+            position: relative;
+        }
+
+        /* Story Card */
+        .story-card {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .story-card.hidden {
+            opacity: 0;
+            pointer-events: none;
+        }
+
+        .story-card.prev {
+            transform: translateY(-100%);
+        }
+
+        .story-card.next {
+            transform: translateY(100%);
+        }
+
+        /* Smooth transitions */
+        .story-card.animating {
+            transition: transform 0.3s ease-out, opacity 0.3s ease-out;
+        }
+
+        /* Content styling */
+        .output-content {
+            max-height: 60vh;
+            overflow-y: auto;
+            line-height: 1.8;
+            font-size: 1.125rem;
+        }
+
+        .output-content::-webkit-scrollbar {
+            width: 8px;
+        }
+
+        .output-content::-webkit-scrollbar-track {
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 4px;
+        }
+
+        .output-content::-webkit-scrollbar-thumb {
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 4px;
+        }
+
+        /* Loading animation */
+        .loading-spinner {
+            border: 3px solid rgba(255, 255, 255, 0.3);
+            border-top: 3px solid white;
+            border-radius: 50%;
+            width: 40px;
+            height: 40px;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        /* Like animation */
+        @keyframes likeAnimation {
+            0% { transform: scale(1); }
+            50% { transform: scale(1.3); }
+            100% { transform: scale(1); }
+        }
+
+        .like-animation {
+            animation: likeAnimation 0.3s ease-out;
+        }
+
+        /* Mobile gesture indicators */
+        .swipe-indicator {
+            position: absolute;
+            left: 50%;
+            transform: translateX(-50%);
+            color: rgba(255, 255, 255, 0.6);
+            font-size: 2rem;
+            pointer-events: none;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+
+        .swipe-indicator.up {
+            bottom: 20px;
+        }
+
+        .swipe-indicator.down {
+            top: 20px;
+        }
+
+        /* Navigation dots */
+        .nav-dots {
+            position: fixed;
+            right: 20px;
+            top: 50%;
+            transform: translateY(-50%);
+            z-index: 40;
+        }
+
+        .nav-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            background: rgba(255, 255, 255, 0.3);
+            margin: 8px 0;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .nav-dot.active {
+            background: white;
+            height: 24px;
+            border-radius: 4px;
+        }
+
+        /* Responsive */
+        @media (max-width: 768px) {
+            .output-content {
+                font-size: 1rem;
+                max-height: 50vh;
+            }
+        }
+
+        /* Hide scrollbar for story cards on mobile */
+        @media (max-width: 640px) {
+            .story-card {
+                -webkit-overflow-scrolling: touch;
+            }
+        }
+
+        /* Viewed output indicator */
+        .viewed-indicator {
+            border-left: 4px solid #a78bfa;
+            background: rgba(167, 139, 250, 0.05);
+        }
+
+        .viewed-badge {
+            background: rgba(167, 139, 250, 0.3);
+            border: 1px solid rgba(167, 139, 250, 0.5);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-900 via-indigo-900 to-blue-900 text-white">
+    <!-- Header -->
+    <header class="fixed top-0 left-0 right-0 z-50 bg-black bg-opacity-50 backdrop-blur-md">
+        <div class="container mx-auto px-4 py-3 flex items-center justify-between">
+            <!-- Logo -->
+            <a href="/" class="flex items-center space-x-2">
+                <i class="fas fa-sparkles text-purple-400 text-xl"></i>
+                <span class="font-bold text-lg">Gallery</span>
+            </a>
+
+            <!-- Feed Type Selector -->
+            <div class="flex items-center space-x-2 bg-white bg-opacity-10 rounded-lg p-1">
+                <button id="btn-recent" class="feed-type-btn px-4 py-2 rounded-md transition-all active" data-type="recent">
+                    <i class="fas fa-clock mr-2"></i>Recent
+                </button>
+                <button id="btn-trending" class="feed-type-btn px-4 py-2 rounded-md transition-all" data-type="trending">
+                    <i class="fas fa-fire mr-2"></i>Trending
+                </button>
+                <button id="btn-random" class="feed-type-btn px-4 py-2 rounded-md transition-all" data-type="random">
+                    <i class="fas fa-random mr-2"></i>Random
+                </button>
+            </div>
+
+            <!-- Actions -->
+            <div class="flex items-center space-x-4">
+                <button id="btn-search" class="p-2 hover:bg-white hover:bg-opacity-10 rounded-lg transition-all" title="Search">
+                    <i class="fas fa-search"></i>
+                </button>
+                <a href="/ai-prompt-engineer/" class="hidden md:block px-4 py-2 bg-purple-600 hover:bg-purple-700 rounded-lg transition-all font-semibold">
+                    Create Your Own
+                </a>
+            </div>
+        </div>
+    </header>
+
+    <!-- Story Container -->
+    <div id="story-container" class="story-container pt-16">
+        <!-- Story cards will be inserted here dynamically -->
+    </div>
+
+    <!-- Navigation Controls -->
+    <div class="fixed bottom-8 left-1/2 transform -translate-x-1/2 z-40 flex items-center space-x-4">
+        <button id="btn-prev" class="p-4 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full transition-all backdrop-blur-md" title="Previous (↑)">
+            <i class="fas fa-chevron-up text-xl"></i>
+        </button>
+        <button id="btn-next" class="p-4 bg-white bg-opacity-20 hover:bg-opacity-30 rounded-full transition-all backdrop-blur-md" title="Next (↓)">
+            <i class="fas fa-chevron-down text-xl"></i>
+        </button>
+    </div>
+
+    <!-- Loading Overlay -->
+    <div id="loading-overlay" class="fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center">
+        <div class="text-center">
+            <div class="loading-spinner mx-auto mb-4"></div>
+            <p class="text-lg">Loading amazing content...</p>
+        </div>
+    </div>
+
+    <!-- Empty State -->
+    <div id="empty-state" class="hidden fixed inset-0 z-30 flex items-center justify-center">
+        <div class="text-center max-w-md mx-auto px-4">
+            <i class="fas fa-box-open text-6xl text-purple-400 mb-4"></i>
+            <h2 class="text-2xl font-bold mb-2">No Outputs Yet</h2>
+            <p class="text-gray-300 mb-6">Be the first to create something amazing!</p>
+            <a href="/ai-prompt-engineer/" class="inline-block px-6 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg transition-all font-semibold">
+                Create a Tool
+            </a>
+        </div>
+    </div>
+
+    <!-- Search Modal -->
+    <div id="search-modal" class="hidden fixed inset-0 bg-black bg-opacity-90 z-50 flex items-center justify-center p-4">
+        <div class="bg-white bg-opacity-10 backdrop-blur-md rounded-lg p-6 max-w-lg w-full">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-bold">Search Gallery</h3>
+                <button id="btn-close-search" class="p-2 hover:bg-white hover:bg-opacity-10 rounded-lg transition-all">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <input type="text" id="search-input" placeholder="Search for outputs..."
+                   class="w-full px-4 py-3 bg-white bg-opacity-10 border border-white border-opacity-20 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500 mb-4">
+            <button id="btn-do-search" class="w-full px-4 py-3 bg-purple-600 hover:bg-purple-700 rounded-lg transition-all font-semibold">
+                Search
+            </button>
+        </div>
+    </div>
+
+    <!-- Share Modal Component -->
+    <div id="share-modal-container"></div>
+
+    <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/share-modal.js"></script>
+
+    <!-- CSRF Protection (required for voting and interactions) -->
+    <script src="/js/csrf-helper.js"></script>
+
+    <!-- Performance Enhancements -->
+    <script src="/js/offline-indicator.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/debounce-utils.js"></script>
+    <script src="/js/sw-register.js"></script>
+
+    <script>
+        // Gallery State
+        const galleryState = {
+            outputs: [],
+            currentIndex: 0,
+            feedType: 'recent',
+            loading: false,
+            hasMore: true,
+            offset: 0,
+            limit: 50,
+            toolFilter: null,
+            searchQuery: null
+        };
+
+        // Viewed Outputs Tracking
+        const VIEWED_OUTPUTS_KEY = 'pm_viewed_outputs';
+        const MAX_VIEWED_STORAGE = 500; // Store last 500 viewed outputs
+
+        function getViewedOutputs() {
+            try {
+                const stored = localStorage.getItem(VIEWED_OUTPUTS_KEY);
+                return stored ? JSON.parse(stored) : [];
+            } catch (e) {
+                console.error('Error reading viewed outputs:', e);
+                return [];
+            }
+        }
+
+        function markOutputAsViewed(outputId) {
+            try {
+                let viewed = getViewedOutputs();
+
+                // Add to beginning if not already present
+                if (!viewed.includes(outputId)) {
+                    viewed.unshift(outputId);
+
+                    // Keep only the most recent MAX_VIEWED_STORAGE items
+                    if (viewed.length > MAX_VIEWED_STORAGE) {
+                        viewed = viewed.slice(0, MAX_VIEWED_STORAGE);
+                    }
+
+                    localStorage.setItem(VIEWED_OUTPUTS_KEY, JSON.stringify(viewed));
+                }
+            } catch (e) {
+                console.error('Error marking output as viewed:', e);
+            }
+        }
+
+        function isOutputViewed(outputId) {
+            const viewed = getViewedOutputs();
+            return viewed.includes(outputId);
+        }
+
+        // DOM Elements
+        const storyContainer = document.getElementById('story-container');
+        const loadingOverlay = document.getElementById('loading-overlay');
+        const emptyState = document.getElementById('empty-state');
+        const searchModal = document.getElementById('search-modal');
+        const searchInput = document.getElementById('search-input');
+
+        // API Helper
+        async function apiCall(endpoint, options = {}) {
+            const url = `${getApiUrl()}${endpoint}`;
+            const response = await fetch(url, {
+                ...options,
+                credentials: 'include',
+                headers: {
+                    'Content-Type': 'application/json',
+                    ...options.headers
+                }
+            });
+
+            if (!response.ok) {
+                throw new Error(`API call failed: ${response.statusText}`);
+            }
+
+            return response.json();
+        }
+
+        // Load gallery feed
+        async function loadFeed(reset = false) {
+            if (galleryState.loading) return;
+            if (!reset && !galleryState.hasMore) return;
+
+            galleryState.loading = true;
+
+            try {
+                if (reset) {
+                    galleryState.offset = 0;
+                    galleryState.outputs = [];
+                    galleryState.currentIndex = 0;
+                }
+
+                const params = new URLSearchParams({
+                    type: galleryState.feedType,
+                    limit: galleryState.limit,
+                    offset: galleryState.offset
+                });
+
+                if (galleryState.toolFilter) {
+                    params.append('tool', galleryState.toolFilter);
+                }
+                if (galleryState.searchQuery) {
+                    params.append('search', galleryState.searchQuery);
+                }
+
+                const data = await apiCall(`/output-gallery/feed?${params}`);
+
+                if (data.success) {
+                    galleryState.outputs.push(...data.outputs);
+                    galleryState.hasMore = data.hasMore;
+                    galleryState.offset += data.outputs.length;
+
+                    if (reset && galleryState.outputs.length > 0) {
+                        renderStories();
+                        showStory(0);
+                    } else if (galleryState.outputs.length === 0) {
+                        showEmptyState();
+                    }
+                }
+            } catch (error) {
+                console.error('Failed to load feed:', error);
+                alert('Failed to load gallery. Please try again.');
+            } finally {
+                galleryState.loading = false;
+                hideLoading();
+            }
+        }
+
+        // Render story cards
+        function renderStories() {
+            storyContainer.innerHTML = '';
+
+            galleryState.outputs.forEach((output, index) => {
+                const card = createStoryCard(output, index);
+                storyContainer.appendChild(card);
+            });
+        }
+
+        // Create a story card
+        function createStoryCard(output, index) {
+            const card = document.createElement('div');
+            card.className = 'story-card hidden';
+            card.dataset.index = index;
+            card.dataset.outputId = output.id;
+
+            // Format created date
+            const createdDate = new Date(output.created_at);
+            const timeAgo = getTimeAgo(createdDate);
+
+            // Check if output has been viewed
+            const isViewed = isOutputViewed(output.id);
+            const viewedClass = isViewed ? 'viewed-indicator' : '';
+            const viewedBadge = isViewed ? '<span class="viewed-badge text-xs px-2 py-1 rounded-full ml-2">Viewed</span>' : '';
+
+            card.innerHTML = `
+                <div class="w-full max-w-4xl mx-auto px-4 py-8">
+                    <!-- Tool Attribution -->
+                    <div class="flex items-center justify-between mb-6">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-10 h-10 bg-purple-600 rounded-full flex items-center justify-center">
+                                <i class="${output.tool_icon || 'fas fa-magic'} text-white"></i>
+                            </div>
+                            <div class="flex items-center">
+                                <div>
+                                    <p class="font-semibold">${escapeHtml(output.tool_name)}</p>
+                                    <p class="text-sm text-gray-300">${timeAgo}</p>
+                                </div>
+                                ${viewedBadge}
+                            </div>
+                        </div>
+                        <button class="btn-more p-2 hover:bg-white hover:bg-opacity-10 rounded-lg transition-all" data-output-id="${output.id}">
+                            <i class="fas fa-ellipsis-v"></i>
+                        </button>
+                    </div>
+
+                    <!-- Output Content -->
+                    <div class="bg-white bg-opacity-10 backdrop-blur-md rounded-xl p-6 mb-6 ${viewedClass}">
+                        <div class="output-content">
+                            ${formatOutput(output.output)}
+                        </div>
+                    </div>
+
+                    <!-- Engagement Stats & Actions -->
+                    <div class="flex items-center justify-between">
+                        <!-- Stats -->
+                        <div class="flex items-center space-x-6 text-sm text-gray-300">
+                            <span><i class="fas fa-heart mr-1"></i>${output.vote_count || 0}</span>
+                            <span><i class="fas fa-share mr-1"></i>${output.share_count || 0}</span>
+                            <span><i class="fas fa-eye mr-1"></i>${output.view_count || 0}</span>
+                        </div>
+
+                        <!-- Action Buttons -->
+                        <div class="flex items-center space-x-3">
+                            <button class="btn-vote p-3 hover:bg-white hover:bg-opacity-10 rounded-full transition-all"
+                                    data-output-id="${output.id}" data-voted="false" title="Like">
+                                <i class="far fa-heart text-2xl"></i>
+                            </button>
+                            <button class="btn-favorite p-3 hover:bg-white hover:bg-opacity-10 rounded-full transition-all"
+                                    data-output-id="${output.id}" data-favorited="false" title="Save">
+                                <i class="far fa-bookmark text-2xl"></i>
+                            </button>
+                            <button class="btn-share p-3 hover:bg-white hover:bg-opacity-10 rounded-full transition-all"
+                                    data-output-id="${output.id}" data-share-token="${output.share_token}" title="Share">
+                                <i class="fas fa-share-alt text-2xl"></i>
+                            </button>
+                            <a href="/o/${output.share_token}" target="_blank"
+                               class="p-3 hover:bg-white hover:bg-opacity-10 rounded-full transition-all" title="Open">
+                                <i class="fas fa-external-link-alt text-2xl"></i>
+                            </a>
+                        </div>
+                    </div>
+
+                    <!-- Try This Tool CTA -->
+                    <div class="mt-6 text-center">
+                        <a href="/gallery/${output.tool_slug}"
+                           class="inline-block px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 hover:from-purple-700 hover:to-indigo-700 rounded-lg transition-all font-semibold">
+                            <i class="fas fa-magic mr-2"></i>Generate Your Own
+                        </a>
+                    </div>
+                </div>
+            `;
+
+            return card;
+        }
+
+        // Show specific story
+        function showStory(index) {
+            if (index < 0 || index >= galleryState.outputs.length) return;
+
+            // Hide all cards
+            document.querySelectorAll('.story-card').forEach(card => {
+                card.classList.add('hidden');
+                card.classList.remove('animating');
+            });
+
+            // Show current card
+            const currentCard = document.querySelector(`.story-card[data-index="${index}"]`);
+            if (currentCard) {
+                currentCard.classList.remove('hidden', 'prev', 'next');
+                currentCard.classList.add('animating');
+
+                // Mark output as viewed
+                const outputId = currentCard.dataset.outputId;
+                if (outputId) {
+                    markOutputAsViewed(outputId);
+                }
+            }
+
+            galleryState.currentIndex = index;
+
+            // Load more if near end
+            if (index >= galleryState.outputs.length - 5 && galleryState.hasMore) {
+                loadFeed(false);
+            }
+
+            // Update button states
+            document.getElementById('btn-prev').disabled = index === 0;
+            document.getElementById('btn-next').disabled = index === galleryState.outputs.length - 1 && !galleryState.hasMore;
+        }
+
+        // Navigate to next story
+        function nextStory() {
+            if (galleryState.currentIndex < galleryState.outputs.length - 1) {
+                showStory(galleryState.currentIndex + 1);
+            }
+        }
+
+        // Navigate to previous story
+        function prevStory() {
+            if (galleryState.currentIndex > 0) {
+                showStory(galleryState.currentIndex - 1);
+            }
+        }
+
+        // Format output text
+        function formatOutput(text) {
+            // Preserve line breaks and basic formatting
+            return escapeHtml(text)
+                .replace(/\n\n/g, '</p><p class="mb-4">')
+                .replace(/\n/g, '<br>')
+                .replace(/^(.+)$/, '<p class="mb-4">$1</p>');
+        }
+
+        // Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Time ago helper
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+
+            if (seconds < 60) return 'Just now';
+            if (seconds < 3600) return Math.floor(seconds / 60) + 'm ago';
+            if (seconds < 86400) return Math.floor(seconds / 3600) + 'h ago';
+            if (seconds < 604800) return Math.floor(seconds / 86400) + 'd ago';
+            return Math.floor(seconds / 604800) + 'w ago';
+        }
+
+        // Show/hide loading
+        function showLoading() {
+            loadingOverlay.classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            loadingOverlay.classList.add('hidden');
+        }
+
+        function showEmptyState() {
+            emptyState.classList.remove('hidden');
+        }
+
+        // Event Handlers
+        document.getElementById('btn-next').addEventListener('click', nextStory);
+        document.getElementById('btn-prev').addEventListener('click', prevStory);
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowDown' || e.key === ' ') {
+                e.preventDefault();
+                nextStory();
+            } else if (e.key === 'ArrowUp') {
+                e.preventDefault();
+                prevStory();
+            }
+        });
+
+        // Touch gestures (mobile)
+        let touchStartY = 0;
+        let touchEndY = 0;
+
+        storyContainer.addEventListener('touchstart', (e) => {
+            touchStartY = e.changedTouches[0].screenY;
+        });
+
+        storyContainer.addEventListener('touchend', (e) => {
+            touchEndY = e.changedTouches[0].screenY;
+            handleSwipe();
+        });
+
+        function handleSwipe() {
+            const swipeThreshold = 50;
+            const diff = touchStartY - touchEndY;
+
+            if (Math.abs(diff) > swipeThreshold) {
+                if (diff > 0) {
+                    // Swipe up = next
+                    nextStory();
+                } else {
+                    // Swipe down = previous
+                    prevStory();
+                }
+            }
+        }
+
+        // Feed type buttons
+        document.querySelectorAll('.feed-type-btn').forEach(btn => {
+            btn.addEventListener('click', async () => {
+                const type = btn.dataset.type;
+
+                // Update active state
+                document.querySelectorAll('.feed-type-btn').forEach(b => b.classList.remove('active', 'bg-white', 'bg-opacity-20'));
+                btn.classList.add('active', 'bg-white', 'bg-opacity-20');
+
+                // Update state and reload
+                galleryState.feedType = type;
+                showLoading();
+                await loadFeed(true);
+            });
+        });
+
+        // Search
+        document.getElementById('btn-search').addEventListener('click', () => {
+            searchModal.classList.remove('hidden');
+            searchInput.focus();
+        });
+
+        document.getElementById('btn-close-search').addEventListener('click', () => {
+            searchModal.classList.add('hidden');
+        });
+
+        document.getElementById('btn-do-search').addEventListener('click', async () => {
+            const query = searchInput.value.trim();
+            if (query) {
+                galleryState.searchQuery = query;
+                searchModal.classList.add('hidden');
+                showLoading();
+                await loadFeed(true);
+            }
+        });
+
+        searchInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') {
+                document.getElementById('btn-do-search').click();
+            }
+        });
+
+        // Vote button handler (delegated)
+        storyContainer.addEventListener('click', async (e) => {
+            const voteBtn = e.target.closest('.btn-vote');
+            if (voteBtn) {
+                const outputId = voteBtn.dataset.outputId;
+                const icon = voteBtn.querySelector('i');
+
+                try {
+                    const data = await apiCall(`/output-gallery/vote/${outputId}`, {
+                        method: 'POST'
+                    });
+
+                    if (data.success) {
+                        // Update UI
+                        if (data.voted) {
+                            icon.classList.remove('far');
+                            icon.classList.add('fas', 'text-red-500');
+                            voteBtn.classList.add('like-animation');
+                        } else {
+                            icon.classList.remove('fas', 'text-red-500');
+                            icon.classList.add('far');
+                        }
+
+                        // Update count
+                        const statsText = voteBtn.closest('.story-card').querySelector('.flex.items-center.space-x-6 span:first-child');
+                        if (statsText) {
+                            statsText.innerHTML = `<i class="fas fa-heart mr-1"></i>${data.voteCount}`;
+                        }
+
+                        setTimeout(() => voteBtn.classList.remove('like-animation'), 300);
+                    }
+                } catch (error) {
+                    console.error('Vote failed:', error);
+                }
+            }
+
+            // Share button
+            const shareBtn = e.target.closest('.btn-share');
+            if (shareBtn) {
+                const shareToken = shareBtn.dataset.shareToken;
+                const shareUrl = `${window.location.origin}/o/${shareToken}`;
+
+                // Call share modal if available
+                if (window.ShareModal) {
+                    window.ShareModal.open(shareUrl, 'Check out this amazing AI output!');
+                } else {
+                    // Fallback: copy to clipboard
+                    navigator.clipboard.writeText(shareUrl);
+                    alert('Link copied to clipboard!');
+                }
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            showLoading();
+            loadFeed(true);
+        });
+    </script>
+</body>
+</html>

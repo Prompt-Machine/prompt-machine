@@ -1,0 +1,19 @@
+# ads.txt file for Prompt Machine
+# This file is required for Google AdSense and other advertising networks
+# Format: domain, publisher ID, relationship type, certification authority ID
+
+# Google AdSense
+# Replace with your actual Google AdSense Publisher ID
+# google.com, pub-XXXXXXXXXXXXXXXX, DIRECT, f08c47fec0942fa0
+
+# Placeholder - Update with your actual publisher IDs
+# google.com, pub-0000000000000000, DIRECT, f08c47fec0942fa0
+
+# Add additional advertising networks here
+# Example for other networks:
+# media.net, XXXXXX, RESELLER
+# amazon-adsystem.com, XXXXX, DIRECT
+# contextweb.com, XXXXXX, RESELLER
+
+# Contact: advertising@prompt-machine.com
+# Last Updated: 2025-11-11

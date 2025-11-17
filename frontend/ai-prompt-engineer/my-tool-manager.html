@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>My Tool Manager - Prompt Engineer - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .tool-card {
+            transition: transform 0.2s ease, box-shadow 0.2s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+
+        /* Toggle Switch */
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 60px;
+            height: 34px;
+        }
+        .toggle-input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e0;
+            transition: .4s;
+            border-radius: 34px;
+        }
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 26px;
+            width: 26px;
+            left: 4px;
+            bottom: 4px;
+            background-color: white;
+            transition: .4s;
+            border-radius: 50%;
+        }
+        .toggle-input:checked + .toggle-slider {
+            background-color: #9333ea;
+        }
+        .toggle-input:checked + .toggle-slider:before {
+            transform: translateX(26px);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="my-tool-manager">
+
+    <!-- Header Container -->
+    <div id="header-container"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-folder-open text-purple-600 mr-3"></i>
+                        My Tool Manager
+                        <span class="inline-block ml-2 px-2 py-1 bg-purple-100 text-purple-800 text-xs font-semibold rounded">v3.8.0rc</span>
+                    </h1>
+                    <p class="text-gray-600">Manage your Enhanced Demo Builder tools</p>
+                </div>
+                <a href="/ai-prompt-engineer/enhanced-demo-builder-v2.html"
+                   class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                    <i class="fas fa-plus-circle mr-2"></i>Create New Tool
+                </a>
+            </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <!-- Search -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Search Tools</label>
+                    <div class="relative">
+                        <input type="text" id="searchInput" placeholder="Search by name..."
+                               class="w-full pl-10 pr-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <i class="fas fa-search absolute left-3 top-3 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Status Filter -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                    <select id="statusFilter" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="">All</option>
+                        <option value="published">Published</option>
+                        <option value="unpublished">Unpublished</option>
+                    </select>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tools Grid -->
+        <div id="toolsContainer" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Loading spinner -->
+            <div class="col-span-full flex justify-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600"></i>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <i class="fas fa-folder-open text-6xl text-gray-300 mb-4"></i>
+            <h3 class="text-xl font-semibold text-gray-900 mb-2">No tools found</h3>
+            <p class="text-gray-600 mb-6">Create your first AI tool to get started</p>
+            <a href="/ai-prompt-engineer/enhanced-demo-builder-v2.html"
+               class="inline-block px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                <i class="fas fa-plus-circle mr-2"></i>Create New Tool
+            </a>
+        </div>
+    </main>
+
+    <!-- AI Settings Modal -->
+    <div id="aiSettingsModal" class="hidden fixed inset-0 bg-black bg-opacity-50 modal-backdrop z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <h3 class="text-2xl font-bold text-gray-900">
+                    <i class="fas fa-cog text-cyan-600 mr-2"></i>AI Optimization Settings
+                </h3>
+                <button onclick="closeAISettings()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <p class="text-sm text-gray-600 mb-6">
+                Configure AI model and caching settings for: <span id="aiSettingsToolName" class="font-semibold text-gray-900"></span>
+            </p>
+
+            <div class="space-y-6">
+                <!-- Use Global Settings Toggle -->
+                <div class="bg-gradient-to-r from-purple-50 to-indigo-50 rounded-lg p-4 border-2 border-purple-200">
+                    <label class="flex items-center justify-between cursor-pointer">
+                        <div>
+                            <div class="font-semibold text-gray-900">Use Global Settings</div>
+                            <div class="text-sm text-gray-600">Follow system-wide AI optimization settings</div>
+                        </div>
+                        <div class="toggle-switch">
+                            <input type="checkbox" id="aiUseGlobal" class="toggle-input" onchange="toggleAISettingsMode()">
+                            <span class="toggle-slider"></span>
+                        </div>
+                    </label>
+                </div>
+
+                <!-- Custom Settings (shown when use_global is false) -->
+                <div id="aiCustomSettings" class="space-y-6 hidden">
+                    <!-- Model Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">AI Model</label>
+                        <select id="aiModel" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Auto-select (Use Speed Optimizer)</option>
+                            <option value="claude-3-opus-20240229">Claude 3 Opus (Most Powerful)</option>
+                            <option value="claude-3-sonnet-20240229">Claude 3 Sonnet (Balanced)</option>
+                            <option value="claude-3-haiku-20240307">Claude 3 Haiku (Fastest)</option>
+                        </select>
+                        <p class="text-xs text-gray-500 mt-1">Leave as "Auto-select" to use the speed optimizer for best results</p>
+                    </div>
+
+                    <!-- Provider Selection -->
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">AI Provider</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                                <input type="radio" name="aiProvider" value="anthropic" class="mr-3" checked>
+                                <div>
+                                    <div class="font-semibold">Anthropic</div>
+                                    <div class="text-xs text-gray-500">Claude models</div>
+                                </div>
+                            </label>
+                            <label class="relative flex items-center p-4 border-2 border-gray-200 rounded-lg cursor-pointer hover:border-purple-500 transition">
+                                <input type="radio" name="aiProvider" value="openai" class="mr-3">
+                                <div>
+                                    <div class="font-semibold">OpenAI</div>
+                                    <div class="text-xs text-gray-500">GPT models</div>
+                                </div>
+                            </label>
+                        </div>
+                    </div>
+
+                    <!-- Cache Settings -->
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <label class="flex items-center justify-between cursor-pointer mb-4">
+                            <div>
+                                <div class="font-semibold text-gray-900">Enable Caching</div>
+                                <div class="text-sm text-gray-600">Cache responses for faster repeat queries</div>
+                            </div>
+                            <div class="toggle-switch">
+                                <input type="checkbox" id="aiCacheEnabled" class="toggle-input" checked onchange="toggleCacheTTL()">
+                                <span class="toggle-slider"></span>
+                            </div>
+                        </label>
+
+                        <div id="aiCacheTTLSection" class="mt-4">
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                Cache Duration: <span id="aiCacheTTLDisplay">3600</span> seconds
+                            </label>
+                            <input type="range" id="aiCacheTTL" min="0" max="86400" value="3600" step="300"
+                                   class="w-full" oninput="updateCacheTTLDisplay()">
+                            <div class="flex justify-between text-xs text-gray-500 mt-1">
+                                <span>0s (disabled)</span>
+                                <span>1 hour</span>
+                                <span>24 hours</span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Help Text -->
+                <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded">
+                    <div class="flex">
+                        <i class="fas fa-info-circle text-blue-500 mr-3 mt-1"></i>
+                        <div class="text-sm text-blue-900">
+                            <p class="font-semibold mb-1">Recommendations:</p>
+                            <ul class="list-disc list-inside space-y-1 text-blue-800">
+                                <li>Disable caching for tools that need real-time or personalized responses</li>
+                                <li>Use Auto-select model for best speed/cost balance</li>
+                                <li>Set longer cache duration for tools with static content</li>
+                            </ul>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Action Buttons -->
+            <div class="flex gap-3 mt-8">
+                <button onclick="closeAISettings()" class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    Cancel
+                </button>
+                <button onclick="saveAISettings()" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold">
+                    <i class="fas fa-save mr-2"></i>Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-md w-full p-8">
+            <div class="text-center mb-6">
+                <div class="w-16 h-16 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                    <i class="fas fa-exclamation-triangle text-3xl text-red-600"></i>
+                </div>
+                <h3 class="text-2xl font-bold text-gray-900 mb-2">Delete Tool?</h3>
+                <p class="text-gray-600">
+                    Are you sure you want to permanently delete <strong id="deleteToolName"></strong>?
+                </p>
+                <p class="mt-3 text-red-600 font-semibold">This action cannot be undone.</p>
+            </div>
+            <div class="flex gap-3">
+                <button onclick="closeDeleteModal()" class="flex-1 px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    Cancel
+                </button>
+                <button onclick="confirmDelete()" class="flex-1 px-6 py-3 bg-red-600 text-white rounded-lg hover:bg-red-700 transition font-semibold">
+                    <i class="fas fa-trash mr-2"></i>Delete
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="text-2xl"></i>
+            <div class="flex-1">
+                <p id="toastMessage" class="font-semibold text-gray-900"></p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <!-- Load scripts in correct order -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/tool-card.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let allTools = [];
+        let filteredTools = [];
+        let toolToDelete = null;
+        let currentUserData = null;
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async function() {
+            currentUserData = getUserDataFromToken();
+            await loadHeader();
+            loadBreadcrumb();
+            await loadTools();
+            setupEventListeners();
+        });
+
+        // Load breadcrumb
+        function loadBreadcrumb() {
+            const userData = getUserDataFromToken();
+            const breadcrumbHTML = createBreadcrumb('my-tool-manager', userData.userRole);
+            const container = document.getElementById('breadcrumbContainer');
+            if (container && breadcrumbHTML) {
+                container.innerHTML = breadcrumbHTML;
+            }
+        }
+
+        // Setup event listeners
+        function setupEventListeners() {
+            document.getElementById('searchInput').addEventListener('input', debounce(filterTools, 300));
+            document.getElementById('statusFilter').addEventListener('change', filterTools);
+        }
+
+        // Debounce helper
+        function debounce(func, wait) {
+            let timeout;
+            return function executedFunction(...args) {
+                const later = () => {
+                    clearTimeout(timeout);
+                    func(...args);
+                };
+                clearTimeout(timeout);
+                timeout = setTimeout(later, wait);
+            };
+        }
+
+        // Load tools from API
+        async function loadTools() {
+            try {
+                // Check URL parameter for scope (managed vs own)
+                const urlParams = new URLSearchParams(window.location.search);
+                const scope = urlParams.get('scope') || 'own';
+
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools?scope=${scope}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load tools');
+                }
+
+                const data = await response.json();
+                allTools = data.data.tools || [];
+                filteredTools = [...allTools];
+
+                displayTools();
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                showToast('Failed to load tools', 'error');
+                document.getElementById('toolsContainer').innerHTML = '';
+                document.getElementById('emptyState').classList.remove('hidden');
+            }
+        }
+
+        // Filter tools
+        function filterTools() {
+            const searchTerm = document.getElementById('searchInput').value.toLowerCase();
+            const status = document.getElementById('statusFilter').value;
+
+            filteredTools = allTools.filter(tool => {
+                const matchesSearch = !searchTerm || tool.name.toLowerCase().includes(searchTerm);
+                const matchesStatus = !status ||
+                    (status === 'published' && tool.is_published) ||
+                    (status === 'unpublished' && !tool.is_published);
+
+                return matchesSearch && matchesStatus;
+            });
+
+            displayTools();
+        }
+
+        // Display tools
+        function displayTools() {
+            const container = document.getElementById('toolsContainer');
+            const emptyState = document.getElementById('emptyState');
+
+            if (filteredTools.length === 0) {
+                container.innerHTML = '';
+                container.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            container.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+            container.innerHTML = filteredTools.map(tool => renderToolCard(tool, currentUserData)).join('');
+        }
+
+        // Render tool card now uses widget from /components/tool-card.js
+
+        // View tool
+        async function viewTool(toolId, isDeployed, deploymentSubdomain) {
+            console.log('viewTool called:', { toolId, isDeployed, deploymentSubdomain });
+
+            // Always check the latest deployment status from the current tool data
+            // (data attributes might be stale if deployment happened after render)
+            const tool = allTools.find(t => t.id === toolId);
+
+            if (!tool) {
+                showToast('Tool not found', 'error');
+                return;
+            }
+
+            // Use fresh data from the tool object
+            const actuallyDeployed = tool.deployment_id && tool.deployment_subdomain && tool.deployment_status === 'active';
+            const actualSubdomain = tool.deployment_subdomain;
+
+            if (actuallyDeployed && actualSubdomain) {
+                const url = `https://${actualSubdomain}.tool.prompt-machine.com`;
+                console.log('Opening deployed tool:', url);
+                window.open(url, '_blank');
+            } else if (tool.deployment_status === 'pending') {
+                showToast('Deployment is in progress. Please wait a moment and try again.', 'info');
+            } else if (tool.deployment_status === 'failed') {
+                showToast('Previous deployment failed. Please try deploying again.', 'error');
+            } else {
+                // For non-deployed tools, show an alert and redirect to builder
+                console.log('Tool not deployed, redirecting to builder');
+                showToast('This tool is not deployed yet. Redirecting to builder...', 'info');
+                setTimeout(() => {
+                    window.location.href = `/ai-prompt-engineer/enhanced-demo-builder-v2.html?edit=${toolId}`;
+                }, 1500);
+            }
+        }
+
+        // Edit tool with AI
+        function editToolWithAI(toolId) {
+            window.location.href = `/ai-prompt-engineer/enhanced-demo-builder-v2.html?edit=${toolId}`;
+        }
+
+        // Toggle tool status (enable/disable)
+        async function toggleToolStatus(toolId, currentStatus) {
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ is_published: !currentStatus })
+                });
+
+                if (!response.ok) throw new Error('Failed to update status');
+
+                showToast(`Tool ${!currentStatus ? 'enabled' : 'disabled'} successfully`, 'success');
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error updating status:', error);
+                showToast('Failed to update tool status', 'error');
+            }
+        }
+
+        // Deploy tool
+        async function deployTool(toolId, isDeployed, currentSubdomain) {
+            try {
+                console.log('Deploy called:', { toolId, isDeployed, currentSubdomain });
+
+                // Fetch tool details to get name/slug
+                const toolResponse = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!toolResponse.ok) throw new Error('Failed to load tool details');
+
+                const toolData = await toolResponse.json();
+                const tool = toolData.data.tool;
+
+                // Generate subdomain from name
+                let subdomain = tool.name.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+
+                // Prompt for subdomain
+                if (isDeployed && currentSubdomain) {
+                    const useExisting = confirm(`Redeploy "${tool.name}" to "${currentSubdomain}.tool.prompt-machine.com"?\n\nClick OK to update the deployment, or Cancel to use a different subdomain.`);
+
+                    if (!useExisting) {
+                        const newSubdomain = prompt('Enter a new subdomain for your tool:', subdomain);
+                        if (!newSubdomain) {
+                            console.log('User cancelled subdomain entry');
+                            return;
+                        }
+                        subdomain = newSubdomain.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+                    } else {
+                        console.log('Redeploying to existing subdomain:', currentSubdomain);
+                        subdomain = currentSubdomain;
+                    }
+                } else {
+                    const confirmedSubdomain = prompt('Enter a subdomain for your tool:', subdomain);
+                    if (!confirmedSubdomain) {
+                        console.log('User cancelled subdomain entry');
+                        return;
+                    }
+                    subdomain = confirmedSubdomain.toLowerCase().replace(/[^a-z0-9-]/g, '-').replace(/-+/g, '-');
+                }
+
+                console.log('Deploying to subdomain:', subdomain);
+                showToast('Starting deployment...', 'info');
+
+                // Deploy
+                const response = await fetch(getApiUrl('/deployments'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        project_id: toolId,
+                        subdomain: subdomain
+                    })
+                });
+
+                const data = await response.json();
+                console.log('Deployment response:', { status: response.status, data });
+
+                if (!response.ok) {
+                    console.error('Deployment failed:', data);
+                    throw new Error(data.message || data.error || 'Failed to deploy tool');
+                }
+
+                showToast(`Tool deployed to ${subdomain}.tool.prompt-machine.com - Waiting for activation...`, 'success');
+
+                // Poll for deployment activation (max 30 seconds)
+                let attempts = 0;
+                const maxAttempts = 30; // 30 attempts × 1 second = 30 seconds
+                const checkDeployment = async () => {
+                    attempts++;
+                    await loadTools();
+
+                    // Check if the tool now has an active deployment
+                    const deployedTool = allTools.find(t => t.id === toolId);
+                    const isNowDeployed = deployedTool && deployedTool.deployment_id && deployedTool.deployment_subdomain && deployedTool.deployment_status === 'active';
+
+                    if (isNowDeployed) {
+                        showToast(`Tool is now live at ${subdomain}.tool.prompt-machine.com!`, 'success');
+                        return;
+                    }
+
+                    if (attempts < maxAttempts) {
+                        setTimeout(checkDeployment, 1000); // Check again in 1 second
+                    } else {
+                        showToast('Deployment is taking longer than expected. Please refresh the page.', 'info');
+                    }
+                };
+
+                setTimeout(checkDeployment, 2000); // Wait 2 seconds before first check
+
+            } catch (error) {
+                console.error('Error deploying tool:', error);
+                showToast(error.message || 'Failed to deploy tool', 'error');
+            }
+        }
+
+        // Confirm delete tool
+        function confirmDeleteTool(toolId, toolName) {
+            toolToDelete = toolId;
+            document.getElementById('deleteToolName').textContent = toolName;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        // Confirm delete
+        async function confirmDelete() {
+            if (!toolToDelete) return;
+
+            try {
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${toolToDelete}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete tool');
+
+                showToast('Tool deleted successfully', 'success');
+                closeDeleteModal();
+                await loadTools();
+
+            } catch (error) {
+                console.error('Error deleting tool:', error);
+                showToast('Failed to delete tool', 'error');
+            }
+        }
+
+        // Close delete modal
+        function closeDeleteModal() {
+            document.getElementById('deleteModal').classList.add('hidden');
+            toolToDelete = null;
+        }
+
+        // Manage advertising for tool
+        function manageAdvertising(toolId, toolName) {
+            // Redirect to advertising management page with tool ID
+            window.location.href = `/ai-prompt-engineer/tool-advertising.html?toolId=${toolId}&toolName=${encodeURIComponent(toolName)}`;
+        }
+
+        // Toast notification
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const messageEl = document.getElementById('toastMessage');
+
+            const config = {
+                success: { icon: 'fas fa-check-circle', color: 'border-green-500', iconColor: 'text-green-600' },
+                error: { icon: 'fas fa-exclamation-circle', color: 'border-red-500', iconColor: 'text-red-600' },
+                info: { icon: 'fas fa-info-circle', color: 'border-blue-500', iconColor: 'text-blue-600' }
+            };
+
+            const { icon: iconClass, color, iconColor } = config[type] || config.info;
+
+            toast.className = `fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4 ${color}`;
+            icon.className = `${iconClass} ${iconColor} text-2xl`;
+            messageEl.textContent = message;
+
+            toast.classList.remove('hidden');
+
+            setTimeout(() => {
+                closeToast();
+            }, 3000);
+        }
+
+        function closeToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+
+        // Utility functions
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays}d ago`;
+            return date.toLocaleDateString();
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { userId: null, userName: 'User', userEmail: '', userRole: 'user' };
+
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return {
+                    userId: payload.id || null,
+                    userName: payload.name || 'User',
+                    userEmail: payload.email || '',
+                    userRole: payload.role || 'user'
+                };
+            } catch (error) {
+                console.error('Error decoding token:', error);
+                return { userId: null, userName: 'User', userEmail: '', userRole: 'user' };
+            }
+        }
+
+        // Close modal on background click
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeleteModal();
+        });
+
+        // Event delegation for button clicks
+        document.addEventListener('click', function(e) {
+            const button = e.target.closest('[data-action]');
+            if (!button) return;
+
+            const action = button.dataset.action;
+            const toolId = button.dataset.toolId;
+
+            try {
+                switch (action) {
+                    case 'view':
+                        const isDeployed = button.dataset.deployed === 'true';
+                        const subdomain = button.dataset.subdomain;
+                        viewTool(toolId, isDeployed, subdomain);
+                        break;
+
+                    case 'edit':
+                        editToolWithAI(toolId);
+                        break;
+
+                    case 'toggle':
+                        const isPublished = button.dataset.published === 'true';
+                        toggleToolStatus(toolId, isPublished);
+                        break;
+
+                    case 'deploy':
+                        const deployed = button.dataset.deployed === 'true';
+                        const currentSubdomain = button.dataset.subdomain;
+                        deployTool(toolId, deployed, currentSubdomain);
+                        break;
+
+                    case 'advertising':
+                        const toolNameForAd = button.dataset.toolName;
+                        manageAdvertising(toolId, toolNameForAd);
+                        break;
+
+                    case 'optimize':
+                        window.location.href = `/tools/optimize.html?tool=${toolId}`;
+                        break;
+
+                    case 'ai-settings':
+                        const toolNameForAI = button.dataset.toolName;
+                        openAISettings(toolId, toolNameForAI);
+                        break;
+
+                    case 'delete':
+                        const toolName = button.dataset.toolName;
+                        confirmDeleteTool(toolId, toolName);
+                        break;
+
+                    default:
+                        console.error('Unknown action:', action);
+                }
+            } catch (error) {
+                console.error('Error handling button click:', error);
+                showToast('An error occurred. Please try again.', 'error');
+            }
+        });
+
+        // AI Optimization Settings Functions
+        let currentToolId = null;
+
+        async function openAISettings(toolId, toolName) {
+            currentToolId = toolId;
+            document.getElementById('aiSettingsToolName').textContent = toolName;
+
+            // Load current settings for this tool
+            try {
+                const response = await fetch(getApiUrl(`/tools/${toolId}/ai-settings`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const settings = data.data.ai_settings;
+
+                    // Set use global toggle
+                    const useGlobal = settings.use_global !== false;
+                    document.getElementById('aiUseGlobal').checked = useGlobal;
+
+                    // Set custom settings values
+                    if (settings.model) {
+                        document.getElementById('aiModel').value = settings.model;
+                    } else {
+                        document.getElementById('aiModel').value = '';
+                    }
+
+                    if (settings.provider) {
+                        document.querySelector(`input[name="aiProvider"][value="${settings.provider}"]`).checked = true;
+                    }
+
+                    document.getElementById('aiCacheEnabled').checked = settings.cache_enabled !== false;
+                    document.getElementById('aiCacheTTL').value = settings.cache_ttl || 3600;
+                    updateCacheTTLDisplay();
+
+                    // Show/hide custom settings based on use_global
+                    toggleAISettingsMode();
+                } else {
+                    console.error('Failed to load AI settings:', response.status);
+                }
+            } catch (error) {
+                console.error('Error loading AI settings:', error);
+            }
+
+            // Show modal
+            document.getElementById('aiSettingsModal').classList.remove('hidden');
+        }
+
+        function closeAISettings() {
+            document.getElementById('aiSettingsModal').classList.add('hidden');
+            currentToolId = null;
+        }
+
+        function toggleAISettingsMode() {
+            const useGlobal = document.getElementById('aiUseGlobal').checked;
+            const customSettings = document.getElementById('aiCustomSettings');
+
+            if (useGlobal) {
+                customSettings.classList.add('hidden');
+            } else {
+                customSettings.classList.remove('hidden');
+            }
+        }
+
+        function toggleCacheTTL() {
+            const cacheEnabled = document.getElementById('aiCacheEnabled').checked;
+            const ttlSection = document.getElementById('aiCacheTTLSection');
+
+            if (cacheEnabled) {
+                ttlSection.classList.remove('hidden');
+            } else {
+                ttlSection.classList.add('hidden');
+            }
+        }
+
+        function updateCacheTTLDisplay() {
+            const ttl = document.getElementById('aiCacheTTL').value;
+            const display = document.getElementById('aiCacheTTLDisplay');
+
+            if (ttl == 0) {
+                display.textContent = '0 (disabled)';
+            } else if (ttl < 60) {
+                display.textContent = `${ttl} seconds`;
+            } else if (ttl < 3600) {
+                display.textContent = `${Math.floor(ttl / 60)} minutes`;
+            } else {
+                display.textContent = `${Math.floor(ttl / 3600)} hours`;
+            }
+        }
+
+        async function saveAISettings() {
+            if (!currentToolId) return;
+
+            const useGlobal = document.getElementById('aiUseGlobal').checked;
+            const model = document.getElementById('aiModel').value || null;
+            const provider = document.querySelector('input[name="aiProvider"]:checked')?.value || null;
+            const cacheEnabled = document.getElementById('aiCacheEnabled').checked;
+            const cacheTTL = parseInt(document.getElementById('aiCacheTTL').value);
+
+            const settings = {
+                use_global: useGlobal,
+                model: useGlobal ? null : model,
+                provider: useGlobal ? null : provider,
+                cache_enabled: useGlobal ? null : cacheEnabled,
+                cache_ttl: useGlobal ? null : cacheTTL
+            };
+
+            try {
+                const response = await fetch(getApiUrl(`/tools/${currentToolId}/ai-settings`), {
+                    method: 'PUT',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify(settings)
+                });
+
+                if (response.ok) {
+                    showToast('AI settings saved successfully', 'success');
+                    closeAISettings();
+                } else {
+                    const error = await response.json();
+                    showToast(error.message || 'Failed to save settings', 'error');
+                }
+            } catch (error) {
+                console.error('Error saving AI settings:', error);
+                showToast('Failed to save AI settings', 'error');
+            }
+        }
+
+        // Close AI settings modal on background click
+        document.getElementById('aiSettingsModal').addEventListener('click', function(e) {
+            if (e.target === this) closeAISettings();
+        });
+    </script>
+</body>
+</html>

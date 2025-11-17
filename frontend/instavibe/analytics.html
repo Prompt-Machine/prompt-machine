@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>Analytics Dashboard - InstaVibe | Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/version-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.0/dist/chart.umd.min.js"></script>
+
+    <style>
+        .stat-card {
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+        }
+        .metric-good { color: #10b981; }
+        .metric-needs-improvement { color: #f59e0b; }
+        .metric-poor { color: #ef4444; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe-analytics">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                        <i class="fas fa-chart-line mr-2"></i>Analytics Dashboard
+                    </h1>
+                    <p class="text-gray-600 mt-2">Real-time insights for your InstaVibe apps</p>
+                </div>
+                <div class="flex items-center gap-3">
+                    <select id="time-period" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="7">Last 7 days</option>
+                        <option value="30" selected>Last 30 days</option>
+                        <option value="90">Last 90 days</option>
+                    </select>
+                    <button onclick="refreshDashboard()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Navigation (NEW in v1.0.0-rc) -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-semibold text-gray-700">
+                    <i class="fas fa-compass mr-2"></i>Dashboards
+                </h3>
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-semibold">
+                    <i class="fas fa-rocket mr-1"></i>v1.0.0-rc
+                </span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <a href="/instavibe/analytics.html" class="bg-gradient-to-br from-blue-500 to-indigo-500 text-white rounded-lg p-3 flex items-center justify-center gap-2 hover:shadow-lg transition-all font-semibold">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/instavibe/achievements.html" class="bg-white border-2 border-purple-200 text-purple-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-purple-400 hover:bg-purple-50 transition-all font-semibold">
+                    <i class="fas fa-trophy"></i>
+                    <span>Achievements</span>
+                </a>
+                <a href="/instavibe/referrals.html" class="bg-white border-2 border-green-200 text-green-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-green-400 hover:bg-green-50 transition-all font-semibold">
+                    <i class="fas fa-share-nodes"></i>
+                    <span>Referrals</span>
+                </a>
+                <a href="/instavibe/email-subscribers.html" class="bg-white border-2 border-orange-200 text-orange-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-orange-400 hover:bg-orange-50 transition-all font-semibold">
+                    <i class="fas fa-envelope"></i>
+                    <span>Email Lists</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Loading State -->
+        <div id="loading" class="text-center py-12">
+            <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+            <p class="text-gray-600">Loading analytics data...</p>
+        </div>
+
+        <!-- Dashboard Content -->
+        <div id="dashboard-content" class="hidden">
+            <!-- Overview Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-rocket text-purple-600 text-xl"></i>
+                        </div>
+                        <span id="apps-trend" class="text-sm font-semibold text-green-600"></span>
+                    </div>
+                    <h3 class="text-gray-600 text-sm font-medium">Total Apps</h3>
+                    <p class="text-3xl font-bold text-gray-900 mt-1" id="total-apps">0</p>
+                    <p class="text-sm text-gray-500 mt-1"><span id="deployed-apps">0</span> deployed</p>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-eye text-blue-600 text-xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-gray-600 text-sm font-medium">Total Views</h3>
+                    <p class="text-3xl font-bold text-gray-900 mt-1" id="total-views">0</p>
+                    <p class="text-sm text-gray-500 mt-1">Across all apps</p>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-mouse-pointer text-green-600 text-xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-gray-600 text-sm font-medium">Total Interactions</h3>
+                    <p class="text-3xl font-bold text-gray-900 mt-1" id="total-interactions">0</p>
+                    <p class="text-sm text-gray-500 mt-1">User engagements</p>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center justify-between mb-2">
+                        <div class="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-share-alt text-pink-600 text-xl"></i>
+                        </div>
+                    </div>
+                    <h3 class="text-gray-600 text-sm font-medium">Total Shares</h3>
+                    <p class="text-3xl font-bold text-gray-900 mt-1" id="total-shares">0</p>
+                    <p class="text-sm text-gray-500 mt-1">Social distribution</p>
+                </div>
+            </div>
+
+            <!-- Secondary Stats -->
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-indigo-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-envelope text-indigo-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-gray-600 text-sm font-medium">Email Subscribers</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="total-subscribers">0</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500"><span id="confirmed-subscribers">0</span> confirmed</p>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-yellow-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-link text-yellow-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-gray-600 text-sm font-medium">Referral Links</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="total-referrals">0</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500"><span id="referral-clicks">0</span> clicks, <span id="referral-conversions">0</span> conversions</p>
+                </div>
+
+                <div class="stat-card bg-white rounded-lg shadow-lg p-6">
+                    <div class="flex items-center mb-2">
+                        <div class="w-10 h-10 bg-red-100 rounded-lg flex items-center justify-center mr-3">
+                            <i class="fas fa-bolt text-red-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-gray-600 text-sm font-medium">Active Now</h3>
+                            <p class="text-2xl font-bold text-gray-900" id="active-users">0</p>
+                        </div>
+                    </div>
+                    <p class="text-sm text-gray-500">Users in last 5 min</p>
+                </div>
+            </div>
+
+            <!-- Charts Row -->
+            <div class="grid grid-cols-1 lg:grid-cols-2 gap-6 mb-6">
+                <!-- Activity Timeline Chart -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-chart-area text-purple-600 mr-2"></i>Activity Timeline
+                    </h3>
+                    <canvas id="activity-chart" height="250"></canvas>
+                </div>
+
+                <!-- Performance Metrics -->
+                <div class="bg-white rounded-lg shadow-lg p-6">
+                    <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                        <i class="fas fa-tachometer-alt text-purple-600 mr-2"></i>Core Web Vitals
+                    </h3>
+                    <div id="performance-metrics" class="space-y-4">
+                        <!-- Performance metrics will be loaded here -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Top Performing Apps -->
+            <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+                <h3 class="text-lg font-semibold text-gray-900 mb-4">
+                    <i class="fas fa-trophy text-purple-600 mr-2"></i>Top Performing Apps
+                </h3>
+                <div id="top-apps" class="space-y-3">
+                    <!-- Top apps will be loaded here -->
+                </div>
+            </div>
+
+            <!-- Recent Activity -->
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-900">
+                        <i class="fas fa-stream text-purple-600 mr-2"></i>Recent Activity
+                    </h3>
+                    <button onclick="refreshRealtimeData()" class="text-sm text-purple-600 hover:text-purple-700">
+                        <i class="fas fa-sync-alt mr-1"></i>Refresh
+                    </button>
+                </div>
+                <div id="recent-activity" class="space-y-2 max-h-96 overflow-y-auto">
+                    <!-- Recent activity will be loaded here -->
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Core Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+
+    <script>
+        let activityChart = null;
+        let realtimeInterval = null;
+
+        async function loadDashboard() {
+            try {
+                const days = document.getElementById('time-period').value;
+
+                // Load dashboard data
+                const response = await smartFetch(`${getApiUrl()}/instavibe/analytics/dashboard?days=${days}`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (response.success) {
+                    renderDashboard(response.dashboard);
+                    document.getElementById('loading').classList.add('hidden');
+                    document.getElementById('dashboard-content').classList.remove('hidden');
+                }
+
+                // Load realtime data
+                loadRealtimeData();
+
+                // Start realtime updates
+                if (realtimeInterval) clearInterval(realtimeInterval);
+                realtimeInterval = setInterval(loadRealtimeData, 30000); // Every 30 seconds
+
+            } catch (error) {
+                console.error('Failed to load dashboard:', error);
+                document.getElementById('loading').innerHTML = `
+                    <i class="fas fa-exclamation-circle text-4xl text-red-500 mb-4"></i>
+                    <p class="text-gray-600">Failed to load analytics data</p>
+                `;
+            }
+        }
+
+        function renderDashboard(data) {
+            const overview = data.overview;
+
+            // Overview stats
+            document.getElementById('total-apps').textContent = overview.total_apps || 0;
+            document.getElementById('deployed-apps').textContent = overview.deployed_apps || 0;
+            document.getElementById('total-views').textContent = formatNumber(overview.total_views || 0);
+            document.getElementById('total-interactions').textContent = formatNumber(overview.total_interactions || 0);
+            document.getElementById('total-shares').textContent = formatNumber(overview.total_shares || 0);
+
+            // Secondary stats
+            document.getElementById('total-subscribers').textContent = overview.total_subscribers || 0;
+            document.getElementById('confirmed-subscribers').textContent = overview.confirmed_subscribers || 0;
+            document.getElementById('total-referrals').textContent = overview.total_referrals || 0;
+            document.getElementById('referral-clicks').textContent = overview.total_clicks || 0;
+            document.getElementById('referral-conversions').textContent = overview.total_conversions || 0;
+
+            // Render activity chart
+            renderActivityChart(data.analytics_timeline);
+
+            // Render performance metrics
+            renderPerformanceMetrics(data.performance_metrics);
+
+            // Render top apps
+            renderTopApps(data.top_apps);
+        }
+
+        async function loadRealtimeData() {
+            try {
+                const response = await smartFetch(`${getApiUrl()}/instavibe/analytics/realtime`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (response.success) {
+                    document.getElementById('active-users').textContent = response.realtime.active_users || 0;
+                    renderRecentActivity(response.realtime.recent_events);
+                }
+            } catch (error) {
+                console.error('Failed to load realtime data:', error);
+            }
+        }
+
+        function renderActivityChart(timeline) {
+            const ctx = document.getElementById('activity-chart');
+            if (!ctx) return;
+
+            // Aggregate data by date
+            const dataByDate = {};
+            timeline.forEach(item => {
+                const date = item.date;
+                if (!dataByDate[date]) {
+                    dataByDate[date] = { views: 0, shares: 0, interactions: 0 };
+                }
+                dataByDate[date][item.event_type] = parseInt(item.count);
+            });
+
+            const dates = Object.keys(dataByDate).sort();
+            const views = dates.map(d => dataByDate[d].page_view || 0);
+            const interactions = dates.map(d => dataByDate[d].interaction || 0);
+            const shares = dates.map(d => dataByDate[d].share || 0);
+
+            if (activityChart) activityChart.destroy();
+
+            activityChart = new Chart(ctx, {
+                type: 'line',
+                data: {
+                    labels: dates,
+                    datasets: [
+                        {
+                            label: 'Views',
+                            data: views,
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Interactions',
+                            data: interactions,
+                            borderColor: '#10b981',
+                            backgroundColor: 'rgba(16, 185, 129, 0.1)',
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Shares',
+                            data: shares,
+                            borderColor: '#ec4899',
+                            backgroundColor: 'rgba(236, 72, 153, 0.1)',
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'bottom'
+                        }
+                    },
+                    scales: {
+                        y: {
+                            beginAtZero: true
+                        }
+                    }
+                }
+            });
+        }
+
+        function renderPerformanceMetrics(metrics) {
+            const container = document.getElementById('performance-metrics');
+            if (!container) return;
+
+            if (!metrics || metrics.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-sm">No performance data yet</p>';
+                return;
+            }
+
+            container.innerHTML = metrics.map(metric => {
+                const goodPercent = (metric.good_count / metric.total_measurements * 100).toFixed(0);
+                const needsImprovementPercent = (metric.needs_improvement_count / metric.total_measurements * 100).toFixed(0);
+                const poorPercent = (metric.poor_count / metric.total_measurements * 100).toFixed(0);
+
+                return `
+                    <div class="border-b border-gray-200 pb-3 last:border-0">
+                        <div class="flex items-center justify-between mb-2">
+                            <span class="font-semibold text-gray-900">${metric.metric_name}</span>
+                            <span class="text-sm text-gray-600">${parseFloat(metric.avg_value).toFixed(0)}ms avg</span>
+                        </div>
+                        <div class="w-full bg-gray-200 rounded-full h-2 overflow-hidden flex">
+                            <div class="bg-green-500 h-2" style="width: ${goodPercent}%"></div>
+                            <div class="bg-yellow-500 h-2" style="width: ${needsImprovementPercent}%"></div>
+                            <div class="bg-red-500 h-2" style="width: ${poorPercent}%"></div>
+                        </div>
+                        <div class="flex justify-between text-xs text-gray-500 mt-1">
+                            <span class="metric-good">${goodPercent}% good</span>
+                            <span class="metric-needs-improvement">${needsImprovementPercent}% needs improvement</span>
+                            <span class="metric-poor">${poorPercent}% poor</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderTopApps(apps) {
+            const container = document.getElementById('top-apps');
+            if (!container) return;
+
+            if (!apps || apps.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-sm">No deployed apps yet</p>';
+                return;
+            }
+
+            container.innerHTML = apps.map((app, index) => {
+                const score = (app.view_count || 0) + (app.run_count || 0) * 2 + (app.share_count || 0) * 3;
+                return `
+                    <div class="flex items-center justify-between p-4 border border-gray-200 rounded-lg hover:border-purple-500 transition-colors">
+                        <div class="flex items-center">
+                            <div class="w-10 h-10 bg-gradient-to-br from-purple-500 to-indigo-500 rounded-lg flex items-center justify-center text-white font-bold mr-3">
+                                ${index + 1}
+                            </div>
+                            <div>
+                                <h4 class="font-semibold text-gray-900">${app.name}</h4>
+                                <p class="text-sm text-gray-500">${app.app_type || 'Web App'}</p>
+                            </div>
+                        </div>
+                        <div class="text-right">
+                            <p class="text-lg font-bold text-gray-900">${formatNumber(score)}</p>
+                            <p class="text-xs text-gray-500">engagement score</p>
+                        </div>
+                        <div class="flex gap-4 text-sm text-gray-600">
+                            <span><i class="fas fa-eye mr-1"></i>${formatNumber(app.view_count || 0)}</span>
+                            <span><i class="fas fa-mouse-pointer mr-1"></i>${formatNumber(app.run_count || 0)}</span>
+                            <span><i class="fas fa-share-alt mr-1"></i>${formatNumber(app.share_count || 0)}</span>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function renderRecentActivity(events) {
+            const container = document.getElementById('recent-activity');
+            if (!container) return;
+
+            if (!events || events.length === 0) {
+                container.innerHTML = '<p class="text-gray-500 text-sm">No recent activity</p>';
+                return;
+            }
+
+            container.innerHTML = events.map(event => {
+                const icon = getEventIcon(event.event_type);
+                const color = getEventColor(event.event_type);
+                const timeAgo = getTimeAgo(new Date(event.created_at));
+
+                return `
+                    <div class="flex items-center p-3 bg-gray-50 rounded-lg">
+                        <div class="w-8 h-8 ${color} rounded-full flex items-center justify-center text-white mr-3">
+                            <i class="${icon} text-sm"></i>
+                        </div>
+                        <div class="flex-1">
+                            <p class="text-sm text-gray-900">${event.project_name || 'Unknown App'}</p>
+                            <p class="text-xs text-gray-500">${formatEventType(event.event_type)}</p>
+                        </div>
+                        <span class="text-xs text-gray-400">${timeAgo}</span>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getEventIcon(type) {
+            const icons = {
+                'page_view': 'fas fa-eye',
+                'interaction': 'fas fa-mouse-pointer',
+                'share': 'fas fa-share-alt',
+                'ad_click': 'fas fa-ad',
+                'ad_impression': 'fas fa-rectangle-ad'
+            };
+            return icons[type] || 'fas fa-circle';
+        }
+
+        function getEventColor(type) {
+            const colors = {
+                'page_view': 'bg-blue-500',
+                'interaction': 'bg-green-500',
+                'share': 'bg-pink-500',
+                'ad_click': 'bg-yellow-500',
+                'ad_impression': 'bg-purple-500'
+            };
+            return colors[type] || 'bg-gray-500';
+        }
+
+        function formatEventType(type) {
+            return type.split('_').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function getTimeAgo(date) {
+            const seconds = Math.floor((new Date() - date) / 1000);
+            if (seconds < 60) return 'just now';
+            const minutes = Math.floor(seconds / 60);
+            if (minutes < 60) return `${minutes}m ago`;
+            const hours = Math.floor(minutes / 60);
+            if (hours < 24) return `${hours}h ago`;
+            const days = Math.floor(hours / 24);
+            return `${days}d ago`;
+        }
+
+        function refreshDashboard() {
+            document.getElementById('loading').classList.remove('hidden');
+            document.getElementById('dashboard-content').classList.add('hidden');
+            loadDashboard();
+        }
+
+        function refreshRealtimeData() {
+            loadRealtimeData();
+        }
+
+        // Event listeners
+        document.getElementById('time-period').addEventListener('change', refreshDashboard);
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadDashboard);
+
+        // Cleanup on page unload
+        window.addEventListener('beforeunload', () => {
+            if (realtimeInterval) clearInterval(realtimeInterval);
+        });
+    </script>
+</body>
+</html>

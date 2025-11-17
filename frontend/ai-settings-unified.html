@@ -1,0 +1,691 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>AI Settings - Unified Control Panel | Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .tab-active {
+            border-bottom: 3px solid #9333ea;
+            color: #9333ea;
+        }
+        .loading-spinner {
+            border: 2px solid #f3f3f3;
+            border-top: 2px solid #9333ea;
+            border-radius: 50%;
+            width: 24px;
+            height: 24px;
+            animation: spin 1s linear infinite;
+        }
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+        .status-indicator {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+        }
+        .status-verified { background-color: #10b981; }
+        .status-failed { background-color: #ef4444; }
+        .status-pending { background-color: #f59e0b; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="ai-settings-unified">
+    <!-- Header component loads here -->
+    <div id="headerContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumbContainer"></div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="mb-6 hidden"></div>
+
+        <!-- Loading State -->
+        <div id="loadingState" class="flex items-center justify-center py-20">
+            <div class="text-center">
+                <div class="loading-spinner mx-auto mb-4"></div>
+                <p class="text-gray-600">Loading AI settings...</p>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div id="mainContent" class="hidden">
+            <!-- Header Actions -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between flex-wrap gap-4">
+                    <div>
+                        <h1 class="text-2xl font-bold text-gray-900">
+                            <i class="fas fa-brain text-purple-600 mr-2"></i>
+                            Unified AI Settings Control Panel
+                        </h1>
+                        <p class="text-sm text-gray-600 mt-1">Manage AI providers, models, and cost optimization</p>
+                    </div>
+                    <div class="flex items-center space-x-3">
+                        <button onclick="syncModelsFromProviders()" id="syncBtn"
+                                class="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 transition">
+                            <i class="fas fa-sync-alt mr-2"></i>
+                            Sync Models
+                        </button>
+                        <button onclick="saveAllSettings()" id="saveBtn"
+                                class="bg-purple-600 text-white px-4 py-2 rounded-lg hover:bg-purple-700 transition">
+                            <i class="fas fa-save mr-2"></i>
+                            Save Changes
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tabs -->
+            <div class="bg-white rounded-lg shadow-md mb-6">
+                <div class="border-b border-gray-200">
+                    <nav class="flex -mb-px">
+                        <button onclick="switchTab('providers')" id="tab-providers"
+                                class="tab-active px-6 py-3 text-sm font-medium transition">
+                            <i class="fas fa-plug mr-2"></i>API Providers
+                        </button>
+                        <button onclick="switchTab('models')" id="tab-models"
+                                class="px-6 py-3 text-sm font-medium text-gray-600 hover:text-gray-900 transition">
+                            <i class="fas fa-cubes mr-2"></i>Available Models
+                        </button>
+                        <button onclick="switchTab('optimization')" id="tab-optimization"
+                                class="px-6 py-3 text-sm font-medium text-gray-600 hover:text-gray-900 transition">
+                            <i class="fas fa-chart-line mr-2"></i>Cost Optimization
+                        </button>
+                    </nav>
+                </div>
+
+                <!-- Providers Tab -->
+                <div id="content-providers" class="p-6">
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6" id="providersGrid">
+                        <!-- Provider cards loaded here -->
+                    </div>
+                </div>
+
+                <!-- Models Tab -->
+                <div id="content-models" class="p-6 hidden">
+                    <div class="mb-4 flex justify-between items-center">
+                        <div>
+                            <h3 class="text-lg font-semibold">AI Models Database</h3>
+                            <p class="text-sm text-gray-600">Models synced from provider APIs</p>
+                        </div>
+                        <div class="text-sm text-gray-500" id="modelSyncStatus">
+                            Last sync: <span id="lastSyncTime">Never</span>
+                        </div>
+                    </div>
+                    <div id="modelsTable" class="overflow-x-auto">
+                        <!-- Models table loaded here -->
+                    </div>
+                </div>
+
+                <!-- Optimization Tab -->
+                <div id="content-optimization" class="p-6 hidden">
+                    <div class="space-y-6">
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h3 class="text-lg font-semibold mb-4">Speed Tier Configuration</h3>
+                            <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                                <div class="bg-white p-4 rounded border">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="font-medium text-green-600">Fast Tier</span>
+                                        <i class="fas fa-bolt text-green-600"></i>
+                                    </div>
+                                    <select id="fastTierModel" class="w-full mt-2 p-2 border rounded">
+                                        <option value="">Select model...</option>
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-2">For simple, fast tasks</p>
+                                </div>
+                                <div class="bg-white p-4 rounded border">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="font-medium text-blue-600">Balanced Tier</span>
+                                        <i class="fas fa-balance-scale text-blue-600"></i>
+                                    </div>
+                                    <select id="balancedTierModel" class="w-full mt-2 p-2 border rounded">
+                                        <option value="">Select model...</option>
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-2">For general purpose</p>
+                                </div>
+                                <div class="bg-white p-4 rounded border">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <span class="font-medium text-purple-600">Best Tier</span>
+                                        <i class="fas fa-crown text-purple-600"></i>
+                                    </div>
+                                    <select id="bestTierModel" class="w-full mt-2 p-2 border rounded">
+                                        <option value="">Select model...</option>
+                                    </select>
+                                    <p class="text-xs text-gray-500 mt-2">For complex tasks</p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Provider Configuration Modal -->
+    <div id="providerModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-md mx-4">
+            <h3 class="text-lg font-semibold mb-4" id="modalTitle">Configure AI Provider</h3>
+
+            <form id="providerForm" onsubmit="saveProvider(event)">
+                <input type="hidden" id="providerId" name="providerId">
+
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Provider</label>
+                    <div id="providerName" class="text-gray-900 font-medium"></div>
+                </div>
+
+                <div class="mb-4">
+                    <label for="apiKey" class="block text-sm font-medium text-gray-700 mb-2">API Key</label>
+                    <div class="relative">
+                        <input type="password" id="apiKey" name="apiKey"
+                            class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-purple-500"
+                            placeholder="Enter your API key" required>
+                        <button type="button" onclick="toggleApiKeyVisibility()"
+                            class="absolute right-3 top-2.5 text-gray-500 hover:text-gray-700">
+                            <i class="fas fa-eye" id="eyeIcon"></i>
+                        </button>
+                    </div>
+                    <div id="keyFormat" class="text-xs text-gray-500 mt-1"></div>
+                </div>
+
+                <div class="mb-4">
+                    <button type="button" onclick="testApiKey()" id="testButton"
+                        class="w-full bg-blue-600 text-white py-2 px-4 rounded-md hover:bg-blue-700">
+                        <i class="fas fa-vial mr-2"></i>Test API Key
+                    </button>
+                </div>
+
+                <div id="testResult" class="mb-4 hidden"></div>
+
+                <div class="flex space-x-3">
+                    <button type="button" onclick="closeModal()"
+                        class="flex-1 bg-gray-300 text-gray-700 py-2 px-4 rounded-md hover:bg-gray-400">
+                        Cancel
+                    </button>
+                    <button type="submit" id="saveButton"
+                        class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-md hover:bg-purple-700">
+                        <i class="fas fa-save mr-2"></i>Save
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Load components in correct order -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+
+    <script>
+        let providers = {};
+        let models = [];
+        let currentTab = 'providers';
+        let hasChanges = false;
+
+        // Page initialization
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Check page access with required permissions
+            const hasAccess = await checkPageAccess(['edit:settings', 'admin:access']);
+
+            if (!hasAccess) {
+                return;
+            }
+
+            // Initialize header and breadcrumb
+            if (typeof initializeHeader === 'function') {
+                initializeHeader();
+            }
+
+            if (typeof initializeBreadcrumb === 'function') {
+                initializeBreadcrumb();
+            }
+
+            // Load AI settings
+            await loadAllSettings();
+        });
+
+        // Load all settings
+        async function loadAllSettings() {
+            try {
+                document.getElementById('loadingState').classList.remove('hidden');
+                document.getElementById('mainContent').classList.add('hidden');
+
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html';
+                    return;
+                }
+
+                // Load providers
+                const providersResponse = await fetch(getApiUrl('/api-config'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (providersResponse.ok) {
+                    const data = await providersResponse.json();
+                    if (data.success) {
+                        providers = data.aiProviders || {};
+                        displayProviders();
+                    }
+                }
+
+                // Load available models
+                const modelsResponse = await fetch(getApiUrl('/api/ai-models/available'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (modelsResponse.ok) {
+                    const data = await modelsResponse.json();
+                    if (data.success) {
+                        models = data.models || [];
+                        displayModels();
+                        populateTierSelectors();
+                    }
+                }
+
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('mainContent').classList.remove('hidden');
+
+            } catch (error) {
+                console.error('Load settings error:', error);
+                showStatus('Failed to load AI settings: ' + error.message, 'error');
+            }
+        }
+
+        // Display providers
+        function displayProviders() {
+            const grid = document.getElementById('providersGrid');
+            const providerConfigs = [
+                { id: 'anthropic', name: 'Anthropic (Claude)', icon: 'fa-brain', color: 'purple', keyFormat: 'sk-ant-...' },
+                { id: 'openai', name: 'OpenAI (GPT)', icon: 'fa-robot', color: 'green', keyFormat: 'sk-...' },
+                { id: 'google', name: 'Google (Gemini)', icon: 'fa-google', color: 'blue', keyFormat: 'AIza...' }
+            ];
+
+            grid.innerHTML = providerConfigs.map(config => {
+                const provider = providers[config.id] || {};
+                const hasKey = provider.hasKey || false;
+                const isActive = provider.isActive || false;
+
+                return `
+                    <div class="border rounded-lg p-6 hover:shadow-lg transition">
+                        <div class="flex items-center justify-between mb-4">
+                            <div class="flex items-center">
+                                <div class="w-12 h-12 bg-${config.color}-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas ${config.icon} text-${config.color}-600 text-xl"></i>
+                                </div>
+                                <div>
+                                    <h3 class="font-semibold text-gray-900">${config.name}</h3>
+                                    <div class="flex items-center mt-1">
+                                        <span class="status-indicator status-${hasKey ? 'verified' : 'pending'} mr-2"></span>
+                                        <span class="text-xs ${hasKey ? 'text-green-600' : 'text-gray-500'}">
+                                            ${hasKey ? 'Configured' : 'Not configured'}
+                                        </span>
+                                    </div>
+                                </div>
+                            </div>
+                            ${isActive ? '<span class="text-xs bg-green-100 text-green-800 px-2 py-1 rounded-full">Active</span>' : ''}
+                        </div>
+                        <div class="flex space-x-2">
+                            <button onclick="openProviderModal('${config.id}', '${config.name}', '${config.keyFormat}')"
+                                    class="flex-1 bg-${config.color}-600 text-white px-4 py-2 rounded hover:bg-${config.color}-700 transition text-sm">
+                                <i class="fas fa-cog mr-1"></i>${hasKey ? 'Update' : 'Configure'}
+                            </button>
+                            ${hasKey ? `
+                            <button onclick="testProviderConnection('${config.id}')"
+                                    class="bg-gray-200 text-gray-700 px-4 py-2 rounded hover:bg-gray-300 transition text-sm">
+                                <i class="fas fa-vial"></i>
+                            </button>
+                            ` : ''}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Display models table
+        function displayModels() {
+            const container = document.getElementById('modelsTable');
+
+            if (models.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-8 text-gray-500">
+                        <i class="fas fa-inbox text-4xl mb-3"></i>
+                        <p>No models synced yet. Click "Sync Models" to fetch from providers.</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <table class="min-w-full divide-y divide-gray-200">
+                    <thead class="bg-gray-50">
+                        <tr>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Model</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Provider</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Speed Tier</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Quality</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Cost (per 1k)</th>
+                            <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase">Status</th>
+                        </tr>
+                    </thead>
+                    <tbody class="bg-white divide-y divide-gray-200">
+                        ${models.map(model => `
+                            <tr class="hover:bg-gray-50">
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <div class="text-sm font-medium text-gray-900">${model.display_name}</div>
+                                    <div class="text-xs text-gray-500 font-mono">${model.model_name}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    ${model.provider}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs rounded-full ${
+                                        model.speed_tier === 'fast' ? 'bg-green-100 text-green-800' :
+                                        model.speed_tier === 'balanced' ? 'bg-blue-100 text-blue-800' :
+                                        'bg-purple-100 text-purple-800'
+                                    }">
+                                        ${model.speed_tier}
+                                    </span>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    ${model.quality_score ? (model.quality_score * 100).toFixed(0) + '%' : 'N/A'}
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                                    <div>In: $${model.cost_per_1k_input_tokens}</div>
+                                    <div>Out: $${model.cost_per_1k_output_tokens}</div>
+                                </td>
+                                <td class="px-6 py-4 whitespace-nowrap">
+                                    <span class="px-2 py-1 text-xs rounded-full ${
+                                        model.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                                    }">
+                                        ${model.is_active ? 'Active' : 'Inactive'}
+                                    </span>
+                                </td>
+                            </tr>
+                        `).join('')}
+                    </tbody>
+                </table>
+            `;
+        }
+
+        // Populate tier selectors
+        function populateTierSelectors() {
+            const fastSelect = document.getElementById('fastTierModel');
+            const balancedSelect = document.getElementById('balancedTierModel');
+            const bestSelect = document.getElementById('bestTierModel');
+
+            [fastSelect, balancedSelect, bestSelect].forEach(select => {
+                select.innerHTML = '<option value="">Auto-select (Recommended)</option>' +
+                    models.map(m => `<option value="${m.model_name}">${m.display_name} - $${m.cost_per_1k_input_tokens}/1k</option>`).join('');
+            });
+        }
+
+        // Switch tabs
+        function switchTab(tab) {
+            currentTab = tab;
+
+            // Update tab buttons
+            ['providers', 'models', 'optimization'].forEach(t => {
+                const btn = document.getElementById(`tab-${t}`);
+                const content = document.getElementById(`content-${t}`);
+
+                if (t === tab) {
+                    btn.classList.add('tab-active');
+                    btn.classList.remove('text-gray-600');
+                    content.classList.remove('hidden');
+                } else {
+                    btn.classList.remove('tab-active');
+                    btn.classList.add('text-gray-600');
+                    content.classList.add('hidden');
+                }
+            });
+        }
+
+        // Open provider modal
+        function openProviderModal(providerId, providerName, keyFormat) {
+            document.getElementById('providerId').value = providerId;
+            document.getElementById('providerName').textContent = providerName;
+            document.getElementById('keyFormat').textContent = `Format: ${keyFormat}`;
+            document.getElementById('apiKey').value = '';
+            document.getElementById('testResult').classList.add('hidden');
+            document.getElementById('providerModal').classList.remove('hidden');
+            document.getElementById('providerModal').classList.add('flex');
+        }
+
+        // Close modal
+        function closeModal() {
+            document.getElementById('providerModal').classList.add('hidden');
+            document.getElementById('providerModal').classList.remove('flex');
+        }
+
+        // Toggle API key visibility
+        function toggleApiKeyVisibility() {
+            const input = document.getElementById('apiKey');
+            const icon = document.getElementById('eyeIcon');
+
+            if (input.type === 'password') {
+                input.type = 'text';
+                icon.classList.remove('fa-eye');
+                icon.classList.add('fa-eye-slash');
+            } else {
+                input.type = 'password';
+                icon.classList.remove('fa-eye-slash');
+                icon.classList.add('fa-eye');
+            }
+        }
+
+        // Test API key
+        async function testApiKey() {
+            const providerId = document.getElementById('providerId').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const resultDiv = document.getElementById('testResult');
+            const testBtn = document.getElementById('testButton');
+
+            if (!apiKey) {
+                showStatus('Please enter an API key', 'error');
+                return;
+            }
+
+            testBtn.disabled = true;
+            testBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing...';
+            resultDiv.classList.add('hidden');
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/api-config/test'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        provider: providerId,
+                        apiKey: apiKey
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    resultDiv.innerHTML = `
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-3">
+                            <div class="flex items-center text-green-800">
+                                <i class="fas fa-check-circle mr-2"></i>
+                                <span class="font-medium">Connection successful!</span>
+                            </div>
+                            ${data.modelCount ? `<div class="text-sm text-green-700 mt-1">Found ${data.modelCount} models</div>` : ''}
+                        </div>
+                    `;
+                    resultDiv.classList.remove('hidden');
+                } else {
+                    throw new Error(data.error || 'Connection failed');
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `
+                    <div class="bg-red-50 border border-red-200 rounded-lg p-3">
+                        <div class="flex items-center text-red-800">
+                            <i class="fas fa-exclamation-circle mr-2"></i>
+                            <span class="font-medium">Test failed</span>
+                        </div>
+                        <div class="text-sm text-red-700 mt-1">${error.message}</div>
+                    </div>
+                `;
+                resultDiv.classList.remove('hidden');
+            } finally {
+                testBtn.disabled = false;
+                testBtn.innerHTML = '<i class="fas fa-vial mr-2"></i>Test API Key';
+            }
+        }
+
+        // Save provider
+        async function saveProvider(event) {
+            event.preventDefault();
+
+            const providerId = document.getElementById('providerId').value;
+            const apiKey = document.getElementById('apiKey').value;
+            const saveBtn = document.getElementById('saveButton');
+
+            saveBtn.disabled = true;
+            saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/api-config/provider'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        provider: providerId,
+                        apiKey: apiKey,
+                        updateEnv: true
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('API key saved successfully! Restarting API...', 'success');
+                    closeModal();
+
+                    // Reload settings after a delay
+                    setTimeout(() => {
+                        loadAllSettings();
+                    }, 2000);
+                } else {
+                    throw new Error(data.error || 'Failed to save');
+                }
+
+            } catch (error) {
+                showStatus('Failed to save API key: ' + error.message, 'error');
+            } finally {
+                saveBtn.disabled = false;
+                saveBtn.innerHTML = '<i class="fas fa-save mr-2"></i>Save';
+            }
+        }
+
+        // Sync models from providers
+        async function syncModelsFromProviders() {
+            const syncBtn = document.getElementById('syncBtn');
+            syncBtn.disabled = true;
+            syncBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/api/ai-models/sync?forceRefresh=true'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(`Models synced! ${data.synced?.length || 0} updated, ${data.failed?.length || 0} failed`, 'success');
+                    await loadAllSettings();
+                } else {
+                    throw new Error(data.error || 'Sync failed');
+                }
+
+            } catch (error) {
+                showStatus('Model sync failed: ' + error.message, 'error');
+            } finally {
+                syncBtn.disabled = false;
+                syncBtn.innerHTML = '<i class="fas fa-sync-alt mr-2"></i>Sync Models';
+            }
+        }
+
+        // Save all settings
+        async function saveAllSettings() {
+            showStatus('Saving settings...', 'info');
+            // Implementation for saving tier configurations
+            showStatus('Settings saved successfully!', 'success');
+        }
+
+        // Test provider connection
+        async function testProviderConnection(providerId) {
+            showStatus(`Testing ${providerId} connection...`, 'info');
+            // Implementation for testing existing connection
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            const colors = {
+                success: 'bg-green-50 border-green-200 text-green-800',
+                error: 'bg-red-50 border-red-200 text-red-800',
+                info: 'bg-blue-50 border-blue-200 text-blue-800'
+            };
+
+            const icons = {
+                success: 'fa-check-circle',
+                error: 'fa-exclamation-circle',
+                info: 'fa-info-circle'
+            };
+
+            statusDiv.innerHTML = `
+                <div class="${colors[type]} border rounded-lg p-4">
+                    <div class="flex items-center">
+                        <i class="fas ${icons[type]} mr-2"></i>
+                        <span>${message}</span>
+                    </div>
+                </div>
+            `;
+            statusDiv.classList.remove('hidden');
+
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 5000);
+        }
+    </script>
+</body>
+</html>

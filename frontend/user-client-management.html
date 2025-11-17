@@ -1,0 +1,1267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>User & Client Management - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="user-client-management">
+
+    <!-- Header component loads here -->
+    <div id="headerContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumbContainer"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex justify-between items-center">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900">User & Client Management</h1>
+                    <p class="text-gray-600 mt-2">Manage all users and client organizations in one place</p>
+                </div>
+                <div class="flex items-center space-x-4">
+                    <button onclick="refreshCurrentTab()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition-colors duration-200">
+                        <i class="fas fa-sync-alt mr-2"></i>Refresh
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-gray-500">Total Users</p>
+                        <p class="text-3xl font-bold mt-2" id="totalUsers">0</p>
+                        <p class="text-sm text-green-600 mt-1">
+                            <i class="fas fa-arrow-up"></i> <span id="activeUsers">0</span> active
+                        </p>
+                    </div>
+                    <div class="p-3 bg-blue-100 rounded-lg">
+                        <i class="fas fa-users text-blue-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-gray-500">Total Clients</p>
+                        <p class="text-3xl font-bold mt-2" id="totalClients">0</p>
+                        <p class="text-sm text-green-600 mt-1">
+                            <i class="fas fa-check-circle"></i> Organizations
+                        </p>
+                    </div>
+                    <div class="p-3 bg-purple-100 rounded-lg">
+                        <i class="fas fa-building text-purple-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-gray-500">New This Month</p>
+                        <p class="text-3xl font-bold mt-2" id="newThisMonth">0</p>
+                        <p class="text-sm text-gray-500 mt-1">Users + Clients</p>
+                    </div>
+                    <div class="p-3 bg-green-100 rounded-lg">
+                        <i class="fas fa-user-plus text-green-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex justify-between items-start">
+                    <div>
+                        <p class="text-sm text-gray-500">Total Projects</p>
+                        <p class="text-3xl font-bold mt-2" id="totalProjects">0</p>
+                        <p class="text-sm text-gray-500 mt-1">Across all users</p>
+                    </div>
+                    <div class="p-3 bg-yellow-100 rounded-lg">
+                        <i class="fas fa-tools text-yellow-600 text-2xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Tabbed Interface -->
+        <div class="bg-white rounded-lg shadow-md overflow-hidden">
+            <!-- Tab Navigation -->
+            <div class="border-b border-gray-200">
+                <nav class="flex -mb-px">
+                    <button onclick="switchTab('users')" id="usersTab" class="tab-button active px-6 py-4 text-sm font-medium border-b-2 border-purple-600 text-purple-600">
+                        <i class="fas fa-users mr-2"></i>Users
+                    </button>
+                    <button onclick="switchTab('clients')" id="clientsTab" class="tab-button px-6 py-4 text-sm font-medium border-b-2 border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300">
+                        <i class="fas fa-building mr-2"></i>Clients
+                    </button>
+                </nav>
+            </div>
+
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- Users Tab Content -->
+                <div id="usersContent" class="tab-content">
+                    <!-- Users Search and Filter -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="md:col-span-2">
+                            <input type="text" id="userSearch" placeholder="Search users by name or email..."
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <select id="userRoleFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">All Roles</option>
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                        <select id="userStatusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                    </div>
+
+                    <div class="mb-4 flex justify-end">
+                        <button onclick="showCreateUserModal()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200">
+                            <i class="fas fa-user-plus mr-2"></i>Create User
+                        </button>
+                    </div>
+
+                    <!-- Users Table -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">User</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Email</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Role</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Plan</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Projects</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Joined</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="usersTableBody" class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                                        <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                        <p class="mt-2">Loading users...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Users Pagination -->
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-sm text-gray-600">
+                            Showing <span id="userShowingStart">0</span> to <span id="userShowingEnd">0</span> of <span id="userShowingTotal">0</span> users
+                        </div>
+                        <div class="flex space-x-2" id="userPagination"></div>
+                    </div>
+                </div>
+
+                <!-- Clients Tab Content -->
+                <div id="clientsContent" class="tab-content hidden">
+                    <!-- Clients Search and Filter -->
+                    <div class="grid grid-cols-1 md:grid-cols-4 gap-4 mb-6">
+                        <div class="md:col-span-2">
+                            <input type="text" id="clientSearch" placeholder="Search clients by name or description..."
+                                   class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        </div>
+                        <select id="clientStatusFilter" class="px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">All Status</option>
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="trial">Trial</option>
+                        </select>
+                        <div></div>
+                    </div>
+
+                    <div class="mb-4 flex justify-end">
+                        <button onclick="showCreateClientModal()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition-colors duration-200">
+                            <i class="fas fa-building mr-2"></i>Create Client
+                        </button>
+                    </div>
+
+                    <!-- Clients Table -->
+                    <div class="overflow-x-auto">
+                        <table class="min-w-full divide-y divide-gray-200">
+                            <thead class="bg-gray-50">
+                                <tr>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Client</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Owner</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Status</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Team Members</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Projects</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Created</th>
+                                    <th class="px-6 py-3 text-left text-xs font-medium text-gray-500 uppercase tracking-wider">Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody id="clientsTableBody" class="bg-white divide-y divide-gray-200">
+                                <tr>
+                                    <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                                        <i class="fas fa-spinner fa-spin text-2xl"></i>
+                                        <p class="mt-2">Loading clients...</p>
+                                    </td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                    <!-- Clients Pagination -->
+                    <div class="mt-6 flex justify-between items-center">
+                        <div class="text-sm text-gray-600">
+                            Showing <span id="clientShowingStart">0</span> to <span id="clientShowingEnd">0</span> of <span id="clientShowingTotal">0</span> clients
+                        </div>
+                        <div class="flex space-x-2" id="clientPagination"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Create User Modal -->
+    <div id="createUserModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">Create New User</h3>
+                    <button onclick="hideCreateUserModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="createUserForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Email *</label>
+                        <input type="email" id="newUserEmail" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Password *</label>
+                        <input type="password" id="newUserPassword" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Min 8 characters, at least 1 uppercase, 1 lowercase, 1 number</p>
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                            <input type="text" id="newUserFirstName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                            <input type="text" id="newUserLastName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                        <select id="newUserRole" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="newUserStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-user-plus mr-2"></i>Create User
+                        </button>
+                        <button type="button" onclick="hideCreateUserModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit User Modal -->
+    <div id="editUserModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">Edit User</h3>
+                    <button onclick="hideEditUserModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="editUserForm" class="space-y-4">
+                    <input type="hidden" id="editUserId">
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">First Name</label>
+                            <input type="text" id="editUserFirstName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Last Name</label>
+                            <input type="text" id="editUserLastName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Role</label>
+                        <select id="editUserRole" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="user">User</option>
+                            <option value="admin">Admin</option>
+                            <option value="superadmin">Super Admin</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="editUserStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="active">Active</option>
+                            <option value="pending">Pending</option>
+                            <option value="suspended">Suspended</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-save mr-2"></i>Save Changes
+                        </button>
+                        <button type="button" onclick="hideEditUserModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Create Client Modal -->
+    <div id="createClientModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">Create New Client</h3>
+                    <button onclick="hideCreateClientModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="createClientForm" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client Name *</label>
+                        <input type="text" id="newClientName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Slug *</label>
+                        <input type="text" id="newClientSlug" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">URL-friendly identifier (lowercase, no spaces)</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="newClientDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Website</label>
+                        <input type="url" id="newClientWebsite" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-4">
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Primary Color</label>
+                            <input type="color" id="newClientPrimaryColor" value="#7c3aed" class="w-full h-10 border border-gray-300 rounded-lg">
+                        </div>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Secondary Color</label>
+                            <input type="color" id="newClientSecondaryColor" value="#4f46e5" class="w-full h-10 border border-gray-300 rounded-lg">
+                        </div>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-building mr-2"></i>Create Client
+                        </button>
+                        <button type="button" onclick="hideCreateClientModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Client Modal -->
+    <div id="editClientModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center">
+        <div class="bg-white rounded-lg shadow-xl max-w-md w-full m-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <h3 class="text-xl font-semibold text-gray-800">Edit Client</h3>
+                    <button onclick="hideEditClientModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <form id="editClientForm" class="space-y-4">
+                    <input type="hidden" id="editClientId">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client Name</label>
+                        <input type="text" id="editClientName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Description</label>
+                        <textarea id="editClientDescription" rows="3" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"></textarea>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Website</label>
+                        <input type="url" id="editClientWebsite" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Status</label>
+                        <select id="editClientStatus" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="active">Active</option>
+                            <option value="suspended">Suspended</option>
+                            <option value="trial">Trial</option>
+                        </select>
+                    </div>
+                    <div class="flex space-x-3 pt-4">
+                        <button type="submit" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-save mr-2"></i>Save Changes
+                        </button>
+                        <button type="button" onclick="hideEditClientModal()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300">
+                            Cancel
+                        </button>
+                    </div>
+                </form>
+            </div>
+        </div>
+    </div>
+
+    <!-- Load components in correct order -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+
+    <script>
+        // State management
+        let currentTab = 'users';
+        let users = [];
+        let clients = [];
+        let userPage = 1;
+        let clientPage = 1;
+        let userFilters = { search: '', role: '', status: '' };
+        let clientFilters = { search: '', status: '' };
+
+        // Permission check
+        async function checkPageAccess() {
+            const permissions = ['view:users', 'manage:users', 'view:clients', 'manage:clients'];
+            // For now, this page is admin/superadmin only
+            // TODO: Implement proper RBAC permission checks via security-architect
+            const userData = getUserDataFromToken();
+            if (!['admin', 'superadmin'].includes(userData.userRole)) {
+                window.location.href = '/dashboard.html';
+                return false;
+            }
+            return true;
+        }
+
+        function getUserDataFromToken() {
+            const token = localStorage.getItem('token');
+            if (!token) return { userRole: 'user' };
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                return { userRole: payload.role || 'user' };
+            } catch (error) {
+                return { userRole: 'user' };
+            }
+        }
+
+        // Tab switching
+        function switchTab(tab) {
+            currentTab = tab;
+
+            // Update tab buttons
+            document.getElementById('usersTab').classList.toggle('active', tab === 'users');
+            document.getElementById('usersTab').classList.toggle('border-purple-600', tab === 'users');
+            document.getElementById('usersTab').classList.toggle('text-purple-600', tab === 'users');
+            document.getElementById('usersTab').classList.toggle('border-transparent', tab !== 'users');
+            document.getElementById('usersTab').classList.toggle('text-gray-500', tab !== 'users');
+
+            document.getElementById('clientsTab').classList.toggle('active', tab === 'clients');
+            document.getElementById('clientsTab').classList.toggle('border-purple-600', tab === 'clients');
+            document.getElementById('clientsTab').classList.toggle('text-purple-600', tab === 'clients');
+            document.getElementById('clientsTab').classList.toggle('border-transparent', tab !== 'clients');
+            document.getElementById('clientsTab').classList.toggle('text-gray-500', tab !== 'clients');
+
+            // Show/hide content
+            document.getElementById('usersContent').classList.toggle('hidden', tab !== 'users');
+            document.getElementById('clientsContent').classList.toggle('hidden', tab !== 'clients');
+
+            // Load data if not already loaded
+            if (tab === 'users' && users.length === 0) {
+                loadUsers();
+            } else if (tab === 'clients' && clients.length === 0) {
+                loadClients();
+            }
+        }
+
+        function refreshCurrentTab() {
+            if (currentTab === 'users') {
+                loadUsers();
+            } else {
+                loadClients();
+            }
+        }
+
+        // Load users
+        async function loadUsers() {
+            try {
+                const token = localStorage.getItem('token');
+                const params = new URLSearchParams({
+                    page: userPage,
+                    limit: 20,
+                    ...(userFilters.search && { search: userFilters.search }),
+                    ...(userFilters.role && { role: userFilters.role }),
+                    ...(userFilters.status && { status: userFilters.status })
+                });
+
+                const response = await fetch(getApiUrl(`/users?${params}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load users');
+
+                const data = await response.json();
+                users = data.users || [];
+
+                renderUsers(data.users, data.pagination);
+                updateUserStats();
+            } catch (error) {
+                console.error('Error loading users:', error);
+                showError('usersTableBody', 'Error loading users', 8);
+            }
+        }
+
+        function renderUsers(usersData, pagination) {
+            const tbody = document.getElementById('usersTableBody');
+
+            if (!usersData || usersData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="8" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-users text-4xl mb-2"></i>
+                            <p>No users found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = usersData.map(user => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10">
+                                <img class="h-10 w-10 rounded-full" src="${user.avatar_url || '/assets/avatar.png'}" alt="">
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900">${user.first_name || ''} ${user.last_name || ''}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${user.email}</div>
+                        ${user.email_verified ? '<span class="text-xs text-green-600"><i class="fas fa-check-circle"></i> Verified</span>' : '<span class="text-xs text-gray-400"><i class="fas fa-clock"></i> Pending</span>'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getRoleBadge(user.role)}">
+                            ${user.role}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadge(user.status)}">
+                            ${user.status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${user.plan_name || 'Free'}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${user.project_count || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(user.created_at).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button onclick="editUser('${user.id}')" class="text-blue-600 hover:text-blue-900" title="Edit User">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        ${user.status === 'active' ?
+                            `<button onclick="suspendUser('${user.id}')" class="text-orange-600 hover:text-orange-900" title="Suspend User">
+                                <i class="fas fa-ban"></i>
+                            </button>` :
+                            `<button onclick="activateUser('${user.id}')" class="text-green-600 hover:text-green-900" title="Activate User">
+                                <i class="fas fa-check-circle"></i>
+                            </button>`
+                        }
+                        <button onclick="deleteUser('${user.id}')" class="text-red-600 hover:text-red-900" title="Delete User">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update pagination
+            if (pagination) {
+                document.getElementById('userShowingStart').textContent = ((pagination.page - 1) * pagination.limit) + 1;
+                document.getElementById('userShowingEnd').textContent = Math.min(pagination.page * pagination.limit, pagination.total);
+                document.getElementById('userShowingTotal').textContent = pagination.total;
+                renderUserPagination(pagination);
+            }
+        }
+
+        function renderUserPagination(pagination) {
+            const container = document.getElementById('userPagination');
+            const pages = [];
+
+            for (let i = 1; i <= pagination.pages; i++) {
+                if (i === 1 || i === pagination.pages || (i >= pagination.page - 1 && i <= pagination.page + 1)) {
+                    pages.push(i);
+                } else if (i === pagination.page - 2 || i === pagination.page + 2) {
+                    pages.push('...');
+                }
+            }
+
+            container.innerHTML = pages.map(page => {
+                if (page === '...') {
+                    return '<span class="px-3 py-1">...</span>';
+                }
+                const isActive = page === pagination.page;
+                return `
+                    <button onclick="goToUserPage(${page})"
+                            class="px-3 py-1 rounded ${isActive ? 'bg-purple-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'} border">
+                        ${page}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function goToUserPage(page) {
+            userPage = page;
+            loadUsers();
+        }
+
+        // Load clients
+        async function loadClients() {
+            try {
+                const token = localStorage.getItem('token');
+                const params = new URLSearchParams({
+                    page: clientPage,
+                    limit: 20,
+                    ...(clientFilters.search && { search: clientFilters.search }),
+                    ...(clientFilters.status && { status: clientFilters.status })
+                });
+
+                const response = await fetch(getApiUrl(`/clients?${params}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to load clients');
+
+                const data = await response.json();
+                clients = data.clients || [];
+
+                renderClients(data.clients, data.pagination);
+                updateClientStats();
+            } catch (error) {
+                console.error('Error loading clients:', error);
+                showError('clientsTableBody', 'Error loading clients', 7);
+            }
+        }
+
+        function renderClients(clientsData, pagination) {
+            const tbody = document.getElementById('clientsTableBody');
+
+            if (!clientsData || clientsData.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" class="px-6 py-8 text-center text-gray-500">
+                            <i class="fas fa-building text-4xl mb-2"></i>
+                            <p>No clients found</p>
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = clientsData.map(client => `
+                <tr class="hover:bg-gray-50">
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="flex items-center">
+                            <div class="flex-shrink-0 h-10 w-10">
+                                ${client.logo_url ?
+                                    `<img class="h-10 w-10 rounded-lg" src="${client.logo_url}" alt="">` :
+                                    `<div class="h-10 w-10 rounded-lg bg-purple-100 flex items-center justify-center">
+                                        <i class="fas fa-building text-purple-600"></i>
+                                    </div>`
+                                }
+                            </div>
+                            <div class="ml-4">
+                                <div class="text-sm font-medium text-gray-900">${client.name}</div>
+                                <div class="text-sm text-gray-500">${client.slug}</div>
+                            </div>
+                        </div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <div class="text-sm text-gray-900">${client.owner_name || 'N/A'}</div>
+                        <div class="text-sm text-gray-500">${client.owner_email || ''}</div>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap">
+                        <span class="px-2 py-1 text-xs font-semibold rounded-full ${getStatusBadge(client.status)}">
+                            ${client.status}
+                        </span>
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${client.team_member_count || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${client.project_count || 0}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm text-gray-500">
+                        ${new Date(client.created_at).toLocaleDateString()}
+                    </td>
+                    <td class="px-6 py-4 whitespace-nowrap text-sm font-medium space-x-2">
+                        <button onclick="viewClient('${client.id}')" class="text-blue-600 hover:text-blue-900" title="View Details">
+                            <i class="fas fa-eye"></i>
+                        </button>
+                        <button onclick="editClient('${client.id}')" class="text-purple-600 hover:text-purple-900" title="Edit Client">
+                            <i class="fas fa-edit"></i>
+                        </button>
+                        <button onclick="deleteClient('${client.id}')" class="text-red-600 hover:text-red-900" title="Delete Client">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </td>
+                </tr>
+            `).join('');
+
+            // Update pagination
+            if (pagination) {
+                document.getElementById('clientShowingStart').textContent = ((pagination.page - 1) * pagination.limit) + 1;
+                document.getElementById('clientShowingEnd').textContent = Math.min(pagination.page * pagination.limit, pagination.total);
+                document.getElementById('clientShowingTotal').textContent = pagination.total;
+                renderClientPagination(pagination);
+            }
+        }
+
+        function renderClientPagination(pagination) {
+            const container = document.getElementById('clientPagination');
+            const pages = [];
+
+            for (let i = 1; i <= pagination.pages; i++) {
+                if (i === 1 || i === pagination.pages || (i >= pagination.page - 1 && i <= pagination.page + 1)) {
+                    pages.push(i);
+                } else if (i === pagination.page - 2 || i === pagination.page + 2) {
+                    pages.push('...');
+                }
+            }
+
+            container.innerHTML = pages.map(page => {
+                if (page === '...') {
+                    return '<span class="px-3 py-1">...</span>';
+                }
+                const isActive = page === pagination.page;
+                return `
+                    <button onclick="goToClientPage(${page})"
+                            class="px-3 py-1 rounded ${isActive ? 'bg-purple-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100'} border">
+                        ${page}
+                    </button>
+                `;
+            }).join('');
+        }
+
+        function goToClientPage(page) {
+            clientPage = page;
+            loadClients();
+        }
+
+        // Update stats
+        function updateUserStats() {
+            const total = users.length;
+            const active = users.filter(u => u.status === 'active').length;
+
+            document.getElementById('totalUsers').textContent = total;
+            document.getElementById('activeUsers').textContent = active;
+
+            updateOverallStats();
+        }
+
+        function updateClientStats() {
+            document.getElementById('totalClients').textContent = clients.length;
+            updateOverallStats();
+        }
+
+        function updateOverallStats() {
+            const thisMonth = new Date();
+            thisMonth.setDate(1);
+
+            const newUsers = users.filter(u => new Date(u.created_at) >= thisMonth).length;
+            const newClients = clients.filter(c => new Date(c.created_at) >= thisMonth).length;
+
+            document.getElementById('newThisMonth').textContent = newUsers + newClients;
+
+            const totalProjects = users.reduce((sum, u) => sum + (parseInt(u.project_count) || 0), 0);
+            document.getElementById('totalProjects').textContent = totalProjects;
+        }
+
+        // Helper functions
+        function getRoleBadge(role) {
+            switch(role) {
+                case 'superadmin': return 'bg-red-100 text-red-800';
+                case 'admin': return 'bg-purple-100 text-purple-800';
+                default: return 'bg-blue-100 text-blue-800';
+            }
+        }
+
+        function getStatusBadge(status) {
+            switch(status) {
+                case 'active': return 'bg-green-100 text-green-800';
+                case 'suspended': return 'bg-red-100 text-red-800';
+                case 'trial': return 'bg-yellow-100 text-yellow-800';
+                default: return 'bg-gray-100 text-gray-800';
+            }
+        }
+
+        function showError(elementId, message, colspan) {
+            document.getElementById(elementId).innerHTML = `
+                <tr>
+                    <td colspan="${colspan}" class="px-6 py-8 text-center text-red-500">
+                        <i class="fas fa-exclamation-circle text-2xl mb-2"></i>
+                        <p>${message}</p>
+                    </td>
+                </tr>
+            `;
+        }
+
+        // Modal functions
+        function showCreateUserModal() {
+            document.getElementById('createUserModal').classList.remove('hidden');
+        }
+
+        function hideCreateUserModal() {
+            document.getElementById('createUserModal').classList.add('hidden');
+            document.getElementById('createUserForm').reset();
+        }
+
+        function showCreateClientModal() {
+            document.getElementById('createClientModal').classList.remove('hidden');
+        }
+
+        function hideCreateClientModal() {
+            document.getElementById('createClientModal').classList.add('hidden');
+            document.getElementById('createClientForm').reset();
+        }
+
+        function hideEditUserModal() {
+            document.getElementById('editUserModal').classList.add('hidden');
+            document.getElementById('editUserForm').reset();
+        }
+
+        function hideEditClientModal() {
+            document.getElementById('editClientModal').classList.add('hidden');
+            document.getElementById('editClientForm').reset();
+        }
+
+        // CRUD operations - Users
+        document.getElementById('createUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const email = document.getElementById('newUserEmail').value;
+            const password = document.getElementById('newUserPassword').value;
+            const firstName = document.getElementById('newUserFirstName').value;
+            const lastName = document.getElementById('newUserLastName').value;
+            const role = document.getElementById('newUserRole').value;
+            const status = document.getElementById('newUserStatus').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/auth/register'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        email,
+                        password,
+                        first_name: firstName,
+                        last_name: lastName,
+                        role,
+                        status
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to create user');
+                }
+
+                alert('User created successfully!');
+                hideCreateUserModal();
+                loadUsers();
+            } catch (error) {
+                console.error('Error creating user:', error);
+                alert('Failed to create user: ' + error.message);
+            }
+        });
+
+        async function editUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            document.getElementById('editUserId').value = user.id;
+            document.getElementById('editUserFirstName').value = user.first_name || '';
+            document.getElementById('editUserLastName').value = user.last_name || '';
+            document.getElementById('editUserRole').value = user.role;
+            document.getElementById('editUserStatus').value = user.status;
+
+            document.getElementById('editUserModal').classList.remove('hidden');
+        }
+
+        document.getElementById('editUserForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('editUserId').value;
+            const firstName = document.getElementById('editUserFirstName').value;
+            const lastName = document.getElementById('editUserLastName').value;
+            const role = document.getElementById('editUserRole').value;
+            const status = document.getElementById('editUserStatus').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        first_name: firstName,
+                        last_name: lastName,
+                        role,
+                        status
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to update user');
+
+                alert('User updated successfully!');
+                hideEditUserModal();
+                loadUsers();
+            } catch (error) {
+                console.error('Error updating user:', error);
+                alert('Failed to update user: ' + error.message);
+            }
+        });
+
+        async function suspendUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`Suspend ${user.email}?\n\nThis will prevent them from logging in.`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'suspended' })
+                });
+
+                if (!response.ok) throw new Error('Failed to suspend user');
+
+                alert('User suspended successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error suspending user:', error);
+                alert('Failed to suspend user');
+            }
+        }
+
+        async function activateUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`Activate ${user.email}?`)) {
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ status: 'active' })
+                });
+
+                if (!response.ok) throw new Error('Failed to activate user');
+
+                alert('User activated successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error activating user:', error);
+                alert('Failed to activate user');
+            }
+        }
+
+        async function deleteUser(id) {
+            const user = users.find(u => u.id === id);
+            if (!user) return;
+
+            if (!confirm(`DELETE USER?\n\nEmail: ${user.email}\nName: ${user.first_name} ${user.last_name}\n\nThis action CANNOT be undone!\nAll their projects and data will be permanently deleted.`)) {
+                return;
+            }
+
+            const confirmation = prompt('Type DELETE in capital letters to confirm:');
+            if (confirmation !== 'DELETE') {
+                alert('Deletion cancelled');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/users/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete user');
+
+                alert('User deleted successfully!');
+                loadUsers();
+            } catch (error) {
+                console.error('Error deleting user:', error);
+                alert('Failed to delete user: ' + error.message);
+            }
+        }
+
+        // CRUD operations - Clients
+        document.getElementById('createClientForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('newClientName').value;
+            const slug = document.getElementById('newClientSlug').value;
+            const description = document.getElementById('newClientDescription').value;
+            const website = document.getElementById('newClientWebsite').value;
+            const primaryColor = document.getElementById('newClientPrimaryColor').value;
+            const secondaryColor = document.getElementById('newClientSecondaryColor').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/clients'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name,
+                        slug,
+                        description,
+                        website,
+                        primary_color: primaryColor,
+                        secondary_color: secondaryColor
+                    })
+                });
+
+                const data = await response.json();
+
+                if (!response.ok) {
+                    throw new Error(data.message || 'Failed to create client');
+                }
+
+                alert('Client created successfully!');
+                hideCreateClientModal();
+                loadClients();
+            } catch (error) {
+                console.error('Error creating client:', error);
+                alert('Failed to create client: ' + error.message);
+            }
+        });
+
+        async function viewClient(id) {
+            // TODO: Navigate to client details page
+            alert('Client details view coming soon!');
+        }
+
+        async function editClient(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            document.getElementById('editClientId').value = client.id;
+            document.getElementById('editClientName').value = client.name || '';
+            document.getElementById('editClientDescription').value = client.description || '';
+            document.getElementById('editClientWebsite').value = client.website || '';
+            document.getElementById('editClientStatus').value = client.status;
+
+            document.getElementById('editClientModal').classList.remove('hidden');
+        }
+
+        document.getElementById('editClientForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const id = document.getElementById('editClientId').value;
+            const name = document.getElementById('editClientName').value;
+            const description = document.getElementById('editClientDescription').value;
+            const website = document.getElementById('editClientWebsite').value;
+            const status = document.getElementById('editClientStatus').value;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/clients/${id}`), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        name,
+                        description,
+                        website,
+                        status
+                    })
+                });
+
+                if (!response.ok) throw new Error('Failed to update client');
+
+                alert('Client updated successfully!');
+                hideEditClientModal();
+                loadClients();
+            } catch (error) {
+                console.error('Error updating client:', error);
+                alert('Failed to update client: ' + error.message);
+            }
+        });
+
+        async function deleteClient(id) {
+            const client = clients.find(c => c.id === id);
+            if (!client) return;
+
+            if (!confirm(`DELETE CLIENT?\n\nName: ${client.name}\nSlug: ${client.slug}\n\nThis action CANNOT be undone!`)) {
+                return;
+            }
+
+            const confirmation = prompt('Type DELETE in capital letters to confirm:');
+            if (confirmation !== 'DELETE') {
+                alert('Deletion cancelled');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/clients/${id}`), {
+                    method: 'DELETE',
+                    headers: {
+                        'Authorization': `Bearer ${token}`
+                    }
+                });
+
+                if (!response.ok) throw new Error('Failed to delete client');
+
+                alert('Client deleted successfully!');
+                loadClients();
+            } catch (error) {
+                console.error('Error deleting client:', error);
+                alert('Failed to delete client: ' + error.message);
+            }
+        }
+
+        // Search and filter handlers
+        document.getElementById('userSearch').addEventListener('input', (e) => {
+            userFilters.search = e.target.value;
+            userPage = 1;
+            loadUsers();
+        });
+
+        document.getElementById('userRoleFilter').addEventListener('change', (e) => {
+            userFilters.role = e.target.value;
+            userPage = 1;
+            loadUsers();
+        });
+
+        document.getElementById('userStatusFilter').addEventListener('change', (e) => {
+            userFilters.status = e.target.value;
+            userPage = 1;
+            loadUsers();
+        });
+
+        document.getElementById('clientSearch').addEventListener('input', (e) => {
+            clientFilters.search = e.target.value;
+            clientPage = 1;
+            loadClients();
+        });
+
+        document.getElementById('clientStatusFilter').addEventListener('change', (e) => {
+            clientFilters.status = e.target.value;
+            clientPage = 1;
+            loadClients();
+        });
+
+        // Auto-generate slug from client name
+        document.getElementById('newClientName').addEventListener('input', (e) => {
+            const slug = e.target.value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+            document.getElementById('newClientSlug').value = slug;
+        });
+
+        // Initialize on load
+        async function init() {
+            const hasAccess = await checkPageAccess();
+            if (!hasAccess) return;
+
+            loadUsers();
+        }
+
+        // Check for token and initialize
+        if (localStorage.getItem('token')) {
+            init();
+        } else {
+            window.location.href = '/login.html';
+        }
+    </script>
+
+    <style>
+        .tab-button.active {
+            font-weight: 600;
+        }
+        .tab-content {
+            animation: fadeIn 0.3s;
+        }
+        @keyframes fadeIn {
+            from { opacity: 0; }
+            to { opacity: 1; }
+        }
+    </style>
+</body>
+</html>

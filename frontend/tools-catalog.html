@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <title>All AI Tools - Prompt Engineer | AI Prompt Machine</title>
+    <meta name="description" content="Browse our complete catalog of AI-powered tools. Filter by category, search, and discover the perfect tool for your needs.">
+    <meta name="keywords" content="AI tools catalog, AI tool directory, prompt engineering tools">
+    <meta name="robots" content="index, follow">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    <meta name="theme-color" content="#7c3aed">
+
+    <style>
+        .tool-card {
+            transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .tool-card:hover {
+            transform: translateY(-4px);
+        }
+
+        html {
+            scroll-behavior: smooth;
+        }
+    </style>
+</head>
+<body class="bg-gray-50">
+    <!-- Navigation -->
+    <nav class="sticky top-0 z-50 bg-white border-b border-gray-200 shadow-sm">
+        <div class="container mx-auto px-4">
+            <div class="flex items-center justify-between h-16">
+                <a href="/" class="flex items-center space-x-3">
+                    <div class="w-10 h-10 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-brain text-white text-xl"></i>
+                    </div>
+                    <div>
+                        <div class="font-bold text-gray-900 text-lg">Prompt Engineer</div>
+                        <div class="text-xs text-gray-500">All Tools</div>
+                    </div>
+                </a>
+
+                <div class="flex items-center space-x-4">
+                    <a href="/" class="text-gray-700 hover:text-purple-600 transition font-medium">
+                        <i class="fas fa-home mr-2"></i>Home
+                    </a>
+                    <button onclick="showAuthModal('register')" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold">
+                        Get Started
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Header -->
+    <section class="bg-gradient-to-br from-purple-600 to-indigo-600 text-white py-12">
+        <div class="container mx-auto px-4">
+            <div class="max-w-3xl">
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">All AI Tools</h1>
+                <p class="text-xl text-purple-100">
+                    Explore our complete collection of AI-powered tools. Find the perfect solution for your needs.
+                </p>
+            </div>
+        </div>
+    </section>
+
+    <!-- Filters and Search -->
+    <section class="bg-white border-b border-gray-200 py-6">
+        <div class="container mx-auto px-4">
+            <div class="flex flex-col lg:flex-row gap-4 items-center justify-between">
+                <!-- Search -->
+                <div class="w-full lg:w-96">
+                    <div class="relative">
+                        <input
+                            type="text"
+                            id="searchInput"
+                            placeholder="Search tools..."
+                            class="w-full pl-12 pr-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        >
+                        <i class="fas fa-search absolute left-4 top-1/2 transform -translate-y-1/2 text-gray-400"></i>
+                    </div>
+                </div>
+
+                <!-- Category Filter -->
+                <div class="flex flex-wrap gap-2">
+                    <button onclick="filterCategory('all')" data-category="all" class="category-filter px-4 py-2 rounded-lg font-medium transition bg-purple-600 text-white">
+                        All
+                    </button>
+                    <button onclick="filterCategory('content')" data-category="content" class="category-filter px-4 py-2 rounded-lg font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Content
+                    </button>
+                    <button onclick="filterCategory('productivity')" data-category="productivity" class="category-filter px-4 py-2 rounded-lg font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Productivity
+                    </button>
+                    <button onclick="filterCategory('fun')" data-category="fun" class="category-filter px-4 py-2 rounded-lg font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        Fun
+                    </button>
+                    <button onclick="filterCategory('free')" data-category="free" class="category-filter px-4 py-2 rounded-lg font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300">
+                        <i class="fas fa-gift mr-1"></i>Free
+                    </button>
+                </div>
+
+                <!-- Sort -->
+                <div>
+                    <select id="sortSelect" class="px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="recent">Most Recent</option>
+                        <option value="popular">Most Popular</option>
+                        <option value="name">Name (A-Z)</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Results Count -->
+            <div class="mt-4 text-gray-600">
+                Showing <span id="resultsCount" class="font-semibold">0</span> tools
+            </div>
+        </div>
+    </section>
+
+    <!-- Tools Grid -->
+    <section class="py-12">
+        <div class="container mx-auto px-4">
+            <!-- Loading State -->
+            <div id="loadingState" class="grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Skeleton cards shown during initial load -->
+                <div class="bg-white rounded-xl shadow-md p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+                <div class="bg-white rounded-xl shadow-md p-6 animate-pulse">
+                    <div class="flex items-start justify-between mb-4">
+                        <div class="w-12 h-12 bg-gray-200 rounded-lg"></div>
+                        <div class="w-16 h-6 bg-gray-200 rounded-full"></div>
+                    </div>
+                    <div class="h-6 bg-gray-200 rounded mb-2"></div>
+                    <div class="h-4 bg-gray-200 rounded mb-4"></div>
+                    <div class="h-10 bg-gray-200 rounded"></div>
+                </div>
+            </div>
+
+            <!-- Tools Grid -->
+            <div id="toolsGrid" class="hidden grid md:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+                <!-- Tools loaded here -->
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-20">
+                <i class="fas fa-search text-6xl text-gray-300 mb-6"></i>
+                <h3 class="text-2xl font-bold text-gray-900 mb-3">No Tools Found</h3>
+                <p class="text-gray-600 mb-6">Try adjusting your search or filter criteria</p>
+                <button onclick="resetFilters()" class="px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold">
+                    <i class="fas fa-redo mr-2"></i>Reset Filters
+                </button>
+            </div>
+        </div>
+    </section>
+
+    <!-- Pagination -->
+    <section class="py-8 border-t border-gray-200">
+        <div class="container mx-auto px-4">
+            <div id="pagination" class="flex justify-center items-center space-x-2">
+                <!-- Pagination buttons loaded here -->
+            </div>
+        </div>
+    </section>
+
+    <!-- Footer -->
+    <footer class="bg-gray-900 text-gray-300 py-8 mt-12">
+        <div class="container mx-auto px-4 text-center">
+            <p class="text-sm">&copy; 2025 Prompt Engineer. Developed by <a href="https://prompt-machine.com" class="text-purple-400 hover:text-purple-300">AI Prompt Machine</a>. All rights reserved.</p>
+            <div class="mt-4 space-x-4">
+                <a href="/" class="text-sm hover:text-white">Home</a>
+                <a href="/privacy.html" class="text-sm hover:text-white">Privacy</a>
+                <a href="/terms.html" class="text-sm hover:text-white">Terms</a>
+                <a href="/contact" class="text-sm hover:text-white">Contact</a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <!-- Performance Enhancements -->
+    <script src="/js/offline-indicator.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/debounce-utils.js"></script>
+    <script src="/js/sw-register.js"></script>
+
+    <script>
+        // State
+        const state = {
+            tools: [],
+            filteredTools: [],
+            currentCategory: 'all',
+            searchTerm: '',
+            sortBy: 'recent',
+            currentPage: 1,
+            itemsPerPage: 12
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', () => {
+            loadTools();
+            setupSearch();
+            setupSort();
+        });
+
+        // Load all tools
+        async function loadTools() {
+            try {
+                const response = await fetch(getApiUrl('/tools/public?limit=100'), {
+                    credentials: 'include'
+                });
+
+                if (!response.ok) throw new Error('Failed to load tools');
+
+                const data = await response.json();
+                state.tools = data.projects || [];
+                state.filteredTools = [...state.tools];
+
+                renderTools();
+                updateResultsCount();
+
+                document.getElementById('loadingState').classList.add('hidden');
+                document.getElementById('toolsGrid').classList.remove('hidden');
+            } catch (error) {
+                console.error('Error loading tools:', error);
+                document.getElementById('loadingState').innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-exclamation-triangle text-4xl text-red-500 mb-4"></i>
+                        <p class="text-gray-600">Failed to load tools. Please try again later.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Filter by category
+        function filterCategory(category) {
+            state.currentCategory = category;
+            state.currentPage = 1;
+
+            // Update button styles
+            document.querySelectorAll('.category-filter').forEach(btn => {
+                if (btn.dataset.category === category) {
+                    btn.className = 'category-filter px-4 py-2 rounded-lg font-medium transition bg-purple-600 text-white';
+                } else {
+                    btn.className = 'category-filter px-4 py-2 rounded-lg font-medium transition bg-gray-200 text-gray-700 hover:bg-gray-300';
+                }
+            });
+
+            applyFilters();
+        }
+
+        // Apply all filters
+        function applyFilters() {
+            let filtered = [...state.tools];
+
+            // Category filter
+            if (state.currentCategory !== 'all') {
+                filtered = filtered.filter(tool => {
+                    if (state.currentCategory === 'free') {
+                        return !(tool.metadata?.isPremium);
+                    }
+                    return tool.category === state.currentCategory;
+                });
+            }
+
+            // Search filter
+            if (state.searchTerm) {
+                const search = state.searchTerm.toLowerCase();
+                filtered = filtered.filter(tool => {
+                    const name = (tool.name || '').toLowerCase();
+                    const desc = (tool.description || '').toLowerCase();
+                    const publicDesc = (tool.metadata?.publicDescription || '').toLowerCase();
+                    return name.includes(search) || desc.includes(search) || publicDesc.includes(search);
+                });
+            }
+
+            // Sort
+            filtered.sort((a, b) => {
+                switch (state.sortBy) {
+                    case 'popular':
+                        return (b.usage_count || 0) - (a.usage_count || 0);
+                    case 'name':
+                        return (a.name || '').localeCompare(b.name || '');
+                    case 'recent':
+                    default:
+                        return new Date(b.created_at) - new Date(a.created_at);
+                }
+            });
+
+            state.filteredTools = filtered;
+            renderTools();
+            updateResultsCount();
+        }
+
+        // Render tools
+        function renderTools() {
+            const grid = document.getElementById('toolsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (state.filteredTools.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            // Pagination
+            const startIndex = (state.currentPage - 1) * state.itemsPerPage;
+            const endIndex = startIndex + state.itemsPerPage;
+            const toolsToShow = state.filteredTools.slice(startIndex, endIndex);
+
+            grid.innerHTML = toolsToShow.map(tool => {
+                const publicDesc = tool.metadata?.publicDescription || tool.description;
+                const isPremium = tool.metadata?.isPremium || false;
+                const hasDeployment = tool.deployments && Array.isArray(tool.deployments) && tool.deployments.length > 0;
+                const toolUrl = hasDeployment ? `https://${tool.deployments[0].subdomain}.tool.prompt-machine.com` : null;
+
+                const categoryColors = {
+                    'content': 'bg-blue-100 text-blue-800',
+                    'productivity': 'bg-green-100 text-green-800',
+                    'fun': 'bg-pink-100 text-pink-800',
+                    'business': 'bg-orange-100 text-orange-800',
+                    'education': 'bg-purple-100 text-purple-800',
+                    'default': 'bg-gray-100 text-gray-800'
+                };
+                const categoryColor = categoryColors[tool.category] || categoryColors.default;
+
+                return `
+                    <div class="tool-card bg-white rounded-xl shadow-md overflow-hidden hover:shadow-xl">
+                        <div class="p-6">
+                            <div class="flex items-start justify-between mb-4">
+                                <div class="w-12 h-12 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                                    <i class="${tool.icon_url || 'fas fa-magic'} text-white text-xl"></i>
+                                </div>
+                                ${isPremium ? `
+                                    <span class="px-3 py-1 bg-yellow-100 text-yellow-800 text-xs font-semibold rounded-full">
+                                        <i class="fas fa-crown mr-1"></i>Pro
+                                    </span>
+                                ` : `
+                                    <span class="px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full">
+                                        <i class="fas fa-gift mr-1"></i>Free
+                                    </span>
+                                `}
+                            </div>
+
+                            <h3 class="text-lg font-bold text-gray-900 mb-2 line-clamp-1">${escapeHtml(tool.name)}</h3>
+                            <p class="text-gray-600 text-sm mb-4 line-clamp-2">${escapeHtml(publicDesc || 'AI-powered tool')}</p>
+
+                            <div class="flex items-center gap-2 text-xs mb-4 flex-wrap">
+                                ${tool.category ? `
+                                    <span class="px-2 py-1 ${categoryColor} rounded-full font-medium">
+                                        <i class="fas fa-tag mr-1"></i>${tool.category}
+                                    </span>
+                                ` : ''}
+                                ${tool.usage_count ? `
+                                    <span class="px-2 py-1 bg-gray-100 text-gray-700 rounded-full font-medium">
+                                        <i class="fas fa-chart-line mr-1"></i>${formatNumber(tool.usage_count)}
+                                    </span>
+                                ` : ''}
+                            </div>
+
+                            ${toolUrl ? `
+                                <a href="${toolUrl}" class="block w-full text-center px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold">
+                                    <i class="fas fa-play mr-2"></i>Try Now
+                                </a>
+                            ` : `
+                                <button class="block w-full text-center px-6 py-3 bg-gray-400 text-white rounded-lg cursor-not-allowed font-semibold" disabled>
+                                    <i class="fas fa-lock mr-2"></i>Coming Soon
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            renderPagination();
+        }
+
+        // Render pagination
+        function renderPagination() {
+            const totalPages = Math.ceil(state.filteredTools.length / state.itemsPerPage);
+            const pagination = document.getElementById('pagination');
+
+            if (totalPages <= 1) {
+                pagination.innerHTML = '';
+                return;
+            }
+
+            let buttons = [];
+
+            // Previous button
+            buttons.push(`
+                <button onclick="changePage(${state.currentPage - 1})"
+                        ${state.currentPage === 1 ? 'disabled' : ''}
+                        class="px-4 py-2 rounded-lg font-medium transition ${state.currentPage === 1 ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'}">
+                    <i class="fas fa-chevron-left"></i>
+                </button>
+            `);
+
+            // Page numbers
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === 1 || i === totalPages || (i >= state.currentPage - 2 && i <= state.currentPage + 2)) {
+                    buttons.push(`
+                        <button onclick="changePage(${i})"
+                                class="px-4 py-2 rounded-lg font-medium transition ${i === state.currentPage ? 'bg-purple-600 text-white' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'}">
+                            ${i}
+                        </button>
+                    `);
+                } else if (i === state.currentPage - 3 || i === state.currentPage + 3) {
+                    buttons.push(`<span class="px-2 text-gray-400">...</span>`);
+                }
+            }
+
+            // Next button
+            buttons.push(`
+                <button onclick="changePage(${state.currentPage + 1})"
+                        ${state.currentPage === totalPages ? 'disabled' : ''}
+                        class="px-4 py-2 rounded-lg font-medium transition ${state.currentPage === totalPages ? 'bg-gray-200 text-gray-400 cursor-not-allowed' : 'bg-white text-gray-700 hover:bg-gray-100 border border-gray-300'}">
+                    <i class="fas fa-chevron-right"></i>
+                </button>
+            `);
+
+            pagination.innerHTML = buttons.join('');
+        }
+
+        // Change page
+        function changePage(page) {
+            const totalPages = Math.ceil(state.filteredTools.length / state.itemsPerPage);
+            if (page < 1 || page > totalPages) return;
+
+            state.currentPage = page;
+            renderTools();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Setup search (using global debounce utility)
+        function setupSearch() {
+            const searchInput = document.getElementById('searchInput');
+
+            // Use the global debounce function from debounce-utils.js
+            const debouncedSearch = window.debounce((value) => {
+                state.searchTerm = value.trim();
+                state.currentPage = 1;
+                applyFilters();
+            }, 300);
+
+            searchInput.addEventListener('input', (e) => {
+                debouncedSearch(e.target.value);
+            });
+        }
+
+        // Setup sort
+        function setupSort() {
+            const sortSelect = document.getElementById('sortSelect');
+            sortSelect.addEventListener('change', (e) => {
+                state.sortBy = e.target.value;
+                applyFilters();
+            });
+        }
+
+        // Update results count
+        function updateResultsCount() {
+            document.getElementById('resultsCount').textContent = state.filteredTools.length;
+        }
+
+        // Reset filters
+        function resetFilters() {
+            state.currentCategory = 'all';
+            state.searchTerm = '';
+            state.sortBy = 'recent';
+            state.currentPage = 1;
+
+            document.getElementById('searchInput').value = '';
+            document.getElementById('sortSelect').value = 'recent';
+
+            filterCategory('all');
+        }
+
+        // Utility functions
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        // Make functions global
+        window.filterCategory = filterCategory;
+        window.changePage = changePage;
+        window.resetFilters = resetFilters;
+    </script>
+</body>
+</html>

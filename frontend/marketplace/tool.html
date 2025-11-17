@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Tool Details - Prompt Machine</title>
+    
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+</head>
+<body class="bg-gray-50" data-page-type="marketplace-tool">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-6 sm:px-6 lg:px-8">
+        <div class="px-4 sm:px-0">
+            <!-- Back Button -->
+            <a href="/marketplace/" class="inline-flex items-center text-purple-600 hover:text-purple-800 mb-4">
+                <i class="fas fa-arrow-left mr-2"></i>
+                Back to Marketplace
+            </a>
+            
+            <div id="toolContent" class="mt-4">
+                <div class="text-center py-12">
+                    <i class="fas fa-spinner fa-spin text-3xl text-gray-400"></i>
+                    <p class="mt-4 text-gray-500">Loading tool details...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+    
+    <!-- Frontend Configuration -->
+    <script src="/frontend-config.js"></script>
+    
+    </body>
+</html>

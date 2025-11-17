@@ -1,0 +1,738 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>AI Model Management - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="ai-config">
+    <!-- Header component loads here -->
+    <div id="headerContainer"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb component -->
+        <div id="breadcrumbContainer"></div>
+
+        <!-- Status Messages -->
+        <div id="statusMessage" class="mb-6 hidden"></div>
+
+        <!-- Model Sync Status Bar -->
+        <div id="syncStatusBar" class="bg-white rounded-lg shadow-md p-4 mb-6">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center">
+                    <i class="fas fa-sync-alt text-purple-600 mr-3 text-xl"></i>
+                    <div>
+                        <h3 class="text-sm font-semibold text-gray-900">Model Sync Status</h3>
+                        <p id="syncStatusText" class="text-xs text-gray-600 mt-1">
+                            <span class="animate-pulse">Checking model freshness...</span>
+                        </p>
+                    </div>
+                </div>
+                <div class="flex items-center space-x-3">
+                    <button onclick="checkModelFreshness()" class="px-3 py-1 bg-gray-100 hover:bg-gray-200 text-gray-700 rounded-md text-sm">
+                        <i class="fas fa-info-circle mr-1"></i>Check Status
+                    </button>
+                    <button onclick="syncModels()" id="syncButton" class="px-4 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-md text-sm font-medium">
+                        <i class="fas fa-sync mr-2"></i>Sync Models
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <!-- Available Models Grid -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-lg font-semibold text-gray-900">
+                    <i class="fas fa-brain text-purple-600 mr-2"></i>
+                    Available AI Models
+                </h2>
+                <div class="flex items-center space-x-2">
+                    <select id="tierFilter" onchange="filterModels()" class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                        <option value="">All Tiers</option>
+                        <option value="fast">Fast</option>
+                        <option value="balanced">Balanced</option>
+                        <option value="best">Best Quality</option>
+                    </select>
+                    <select id="providerFilter" onchange="filterModels()" class="px-3 py-1 border border-gray-300 rounded-md text-sm">
+                        <option value="">All Providers</option>
+                        <option value="anthropic">Anthropic</option>
+                        <option value="openai">OpenAI</option>
+                        <option value="google">Google</option>
+                    </select>
+                </div>
+            </div>
+
+            <!-- Model Cards Grid -->
+            <div id="modelsGrid" class="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-4">
+                <!-- Model cards will be dynamically generated here -->
+            </div>
+        </div>
+
+        <!-- Model Comparison Tool -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-balance-scale text-purple-600 mr-2"></i>
+                Model Comparison
+            </h2>
+            <div class="mb-4">
+                <p class="text-sm text-gray-600 mb-2">Select models to compare side by side:</p>
+                <div id="comparisonSelector" class="flex flex-wrap gap-2 mb-4">
+                    <!-- Model checkboxes will be added here -->
+                </div>
+                <button onclick="compareModels()" class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm">
+                    <i class="fas fa-chart-bar mr-2"></i>Compare Selected Models
+                </button>
+            </div>
+            <div id="comparisonResult" class="hidden">
+                <!-- Comparison table will appear here -->
+            </div>
+        </div>
+
+        <!-- Current Configuration -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-lg font-semibold text-gray-900 mb-4">
+                <i class="fas fa-cog text-purple-600 mr-2"></i>
+                API Configuration
+            </h2>
+            <div id="currentConfig" class="text-gray-600">
+                <!-- Current configuration will be displayed here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Model Details Modal -->
+    <div id="modelModal" class="fixed inset-0 bg-black bg-opacity-50 hidden items-center justify-center z-50">
+        <div class="bg-white rounded-lg p-6 w-full max-w-2xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-lg font-semibold" id="modalModelName">Model Details</h3>
+                <button onclick="closeModelModal()" class="text-gray-500 hover:text-gray-700">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+            <div id="modelDetails">
+                <!-- Model details will be populated here -->
+            </div>
+        </div>
+    </div>
+
+    <!-- Load components in correct order -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+
+    <script>
+        let availableModels = [];
+        let selectedModelsForComparison = new Set();
+
+        // Page initialization after DOM is ready
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Check page access with required permissions
+            const hasAccess = await checkPageAccess(['edit:settings', 'admin:access']);
+
+            if (!hasAccess) {
+                return;
+            }
+
+            // Initialize header and breadcrumb
+            if (typeof initializeHeader === 'function') {
+                initializeHeader();
+            }
+
+            if (typeof initializeBreadcrumb === 'function') {
+                initializeBreadcrumb();
+            }
+
+            // Load models and check freshness
+            await loadAvailableModels();
+            await checkModelFreshness();
+            await loadCurrentConfig();
+        });
+
+        // Load available models from API
+        async function loadAvailableModels() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/ai-models/available'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error(`HTTP ${response.status}`);
+                }
+
+                const data = await response.json();
+
+                if (data.success) {
+                    availableModels = data.models;
+                    displayModels(data.models);
+                    setupComparisonSelector(data.models);
+                } else {
+                    showStatus('Error loading models: ' + (data.error || 'Unknown error'), 'error');
+                }
+
+            } catch (error) {
+                console.error('Load models error:', error);
+                showStatus('Failed to load AI models', 'error');
+            }
+        }
+
+        // Display model cards
+        function displayModels(models) {
+            const container = document.getElementById('modelsGrid');
+            container.innerHTML = '';
+
+            const tierIcons = {
+                fast: 'fa-bolt',
+                balanced: 'fa-balance-scale',
+                best: 'fa-crown'
+            };
+
+            const tierColors = {
+                fast: 'text-green-600 bg-green-50',
+                balanced: 'text-blue-600 bg-blue-50',
+                best: 'text-purple-600 bg-purple-50'
+            };
+
+            models.forEach(model => {
+                const card = document.createElement('div');
+                card.className = 'border rounded-lg p-4 hover:shadow-lg transition-shadow cursor-pointer model-card';
+                card.dataset.tier = model.speed_tier;
+                card.dataset.provider = model.provider;
+
+                const totalCost = parseFloat(model.cost_per_1k_input_tokens) + parseFloat(model.cost_per_1k_output_tokens);
+                const freshnessColor = model.data_freshness === 'fresh' ? 'text-green-500' :
+                                      model.data_freshness === 'stale' ? 'text-yellow-500' : 'text-red-500';
+
+                card.innerHTML = `
+                    <div class="flex items-start justify-between mb-3">
+                        <div>
+                            <h3 class="font-semibold text-gray-900">${model.display_name}</h3>
+                            <p class="text-xs text-gray-500 mt-1">${model.provider} • ${model.model_name}</p>
+                        </div>
+                        ${model.is_default ? '<span class="px-2 py-1 bg-green-100 text-green-700 text-xs rounded-full">Default</span>' : ''}
+                    </div>
+
+                    <div class="space-y-2 text-sm">
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Speed Tier:</span>
+                            <span class="${tierColors[model.speed_tier]} px-2 py-1 rounded-full text-xs font-medium">
+                                <i class="fas ${tierIcons[model.speed_tier]} mr-1"></i>${model.speed_tier}
+                            </span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Quality:</span>
+                            <div class="flex items-center">
+                                ${generateStars(model.quality_score)}
+                                <span class="ml-1 text-xs text-gray-500">${model.quality_score}/10</span>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Cost/1K:</span>
+                            <span class="font-mono text-xs">$${totalCost.toFixed(4)}</span>
+                        </div>
+
+                        <div class="flex items-center justify-between">
+                            <span class="text-gray-600">Context:</span>
+                            <span class="text-xs">${formatNumber(model.context_window)} tokens</span>
+                        </div>
+
+                        <div class="flex items-center gap-2 mt-2">
+                            ${model.supports_vision ? '<span class="px-2 py-1 bg-blue-50 text-blue-600 text-xs rounded">Vision</span>' : ''}
+                            ${model.supports_tools ? '<span class="px-2 py-1 bg-green-50 text-green-600 text-xs rounded">Tools</span>' : ''}
+                        </div>
+
+                        <div class="pt-2 border-t mt-2">
+                            <p class="text-xs text-gray-600">${model.description}</p>
+                        </div>
+
+                        <div class="flex items-center justify-between mt-2">
+                            <span class="text-xs ${freshnessColor}">
+                                <i class="fas fa-clock mr-1"></i>${model.data_freshness}
+                            </span>
+                            <button onclick="showModelDetails('${model.model_name}')" class="text-purple-600 hover:text-purple-700 text-xs font-medium">
+                                View Details →
+                            </button>
+                        </div>
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+        }
+
+        // Generate star rating display
+        function generateStars(score) {
+            const fullStars = Math.floor(score / 2);
+            const halfStar = (score % 2) >= 1;
+            let stars = '';
+
+            for (let i = 0; i < fullStars; i++) {
+                stars += '<i class="fas fa-star text-yellow-500"></i>';
+            }
+            if (halfStar) {
+                stars += '<i class="fas fa-star-half-alt text-yellow-500"></i>';
+            }
+            const emptyStars = 5 - fullStars - (halfStar ? 1 : 0);
+            for (let i = 0; i < emptyStars; i++) {
+                stars += '<i class="far fa-star text-gray-300"></i>';
+            }
+
+            return stars;
+        }
+
+        // Format large numbers
+        function formatNumber(num) {
+            if (num >= 1000000) {
+                return (num / 1000000).toFixed(1) + 'M';
+            } else if (num >= 1000) {
+                return (num / 1000).toFixed(0) + 'K';
+            }
+            return num.toString();
+        }
+
+        // Filter models by tier and provider
+        function filterModels() {
+            const tierFilter = document.getElementById('tierFilter').value;
+            const providerFilter = document.getElementById('providerFilter').value;
+            const cards = document.querySelectorAll('.model-card');
+
+            cards.forEach(card => {
+                const matchesTier = !tierFilter || card.dataset.tier === tierFilter;
+                const matchesProvider = !providerFilter || card.dataset.provider === providerFilter;
+                card.style.display = matchesTier && matchesProvider ? 'block' : 'none';
+            });
+        }
+
+        // Setup comparison selector
+        function setupComparisonSelector(models) {
+            const container = document.getElementById('comparisonSelector');
+            container.innerHTML = '';
+
+            models.slice(0, 6).forEach(model => {
+                const label = document.createElement('label');
+                label.className = 'flex items-center px-3 py-2 bg-gray-50 rounded-md cursor-pointer hover:bg-gray-100';
+                label.innerHTML = `
+                    <input type="checkbox" value="${model.model_name}" onchange="toggleModelComparison(this)" class="mr-2">
+                    <span class="text-sm">${model.display_name}</span>
+                `;
+                container.appendChild(label);
+            });
+        }
+
+        // Toggle model for comparison
+        function toggleModelComparison(checkbox) {
+            if (checkbox.checked) {
+                selectedModelsForComparison.add(checkbox.value);
+            } else {
+                selectedModelsForComparison.delete(checkbox.value);
+            }
+        }
+
+        // Compare selected models
+        async function compareModels() {
+            if (selectedModelsForComparison.size < 2) {
+                showStatus('Please select at least 2 models to compare', 'warning');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                const models = Array.from(selectedModelsForComparison).join(',');
+                const response = await fetch(getApiUrl(`/ai-models/compare?models=${models}`), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayComparison(data.comparison);
+                } else {
+                    showStatus('Failed to compare models', 'error');
+                }
+
+            } catch (error) {
+                console.error('Compare error:', error);
+                showStatus('Failed to compare models', 'error');
+            }
+        }
+
+        // Display model comparison
+        function displayComparison(comparison) {
+            const resultDiv = document.getElementById('comparisonResult');
+            resultDiv.classList.remove('hidden');
+
+            let html = '<div class="overflow-x-auto"><table class="w-full text-sm">';
+            html += '<thead><tr class="border-b"><th class="text-left py-2">Attribute</th>';
+
+            comparison.models.forEach(model => {
+                const isBest = {
+                    quality: model.name === comparison.bestForQuality,
+                    cost: model.name === comparison.bestForCost,
+                    speed: model.name === comparison.bestForSpeed
+                };
+
+                html += `<th class="text-left py-2 px-2">
+                    ${model.displayName}
+                    ${isBest.quality ? '<span class="ml-1 text-xs bg-purple-100 text-purple-700 px-1 rounded">Best Quality</span>' : ''}
+                    ${isBest.cost ? '<span class="ml-1 text-xs bg-green-100 text-green-700 px-1 rounded">Best Value</span>' : ''}
+                    ${isBest.speed ? '<span class="ml-1 text-xs bg-blue-100 text-blue-700 px-1 rounded">Fastest</span>' : ''}
+                </th>`;
+            });
+
+            html += '</tr></thead><tbody>';
+
+            // Add comparison rows
+            const rows = [
+                { label: 'Provider', key: 'provider' },
+                { label: 'Speed Tier', key: 'speedTier' },
+                { label: 'Quality Score', key: 'qualityScore' },
+                { label: 'Input Cost/1K', key: 'inputCost', format: v => `$${v}` },
+                { label: 'Output Cost/1K', key: 'outputCost', format: v => `$${v}` },
+                { label: 'Total Cost/1K', key: 'totalCostPer1k', format: v => `$${v.toFixed(4)}` },
+                { label: 'Context Window', key: 'contextWindow', format: v => formatNumber(v) }
+            ];
+
+            rows.forEach(row => {
+                html += `<tr class="border-b"><td class="py-2 font-medium">${row.label}</td>`;
+                comparison.models.forEach(model => {
+                    const value = model[row.key];
+                    const formatted = row.format ? row.format(value) : value;
+                    html += `<td class="py-2 px-2">${formatted}</td>`;
+                });
+                html += '</tr>';
+            });
+
+            html += '</tbody></table></div>';
+            resultDiv.innerHTML = html;
+        }
+
+        // Check model freshness
+        async function checkModelFreshness() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/ai-models/freshness'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const freshness = data.freshness;
+                    const statusText = document.getElementById('syncStatusText');
+
+                    if (freshness.needsSync) {
+                        statusText.innerHTML = `
+                            <i class="fas fa-exclamation-triangle text-yellow-500 mr-1"></i>
+                            Models are ${freshness.outdatedModels > 0 ? 'outdated' : 'stale'}.
+                            Last sync: ${freshness.newestSync ? new Date(freshness.newestSync).toLocaleDateString() : 'Never'}
+                        `;
+                        document.getElementById('syncButton').classList.add('animate-pulse');
+                    } else {
+                        statusText.innerHTML = `
+                            <i class="fas fa-check-circle text-green-500 mr-1"></i>
+                            Models are up to date.
+                            ${freshness.totalModels} models available.
+                        `;
+                        document.getElementById('syncButton').classList.remove('animate-pulse');
+                    }
+
+                    // Display notifications if admin
+                    if (data.notifications && data.notifications.length > 0) {
+                        data.notifications.forEach(notif => {
+                            showStatus(notif.message, notif.severity);
+                        });
+                    }
+                }
+
+            } catch (error) {
+                console.error('Freshness check error:', error);
+            }
+        }
+
+        // Sync models from provider APIs
+        async function syncModels() {
+            const button = document.getElementById('syncButton');
+            button.disabled = true;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Syncing...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/ai-models/sync'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ forceRefresh: true })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus(`Successfully synced ${data.syncResult?.synced?.length || 0} models`, 'success');
+                    await loadAvailableModels();
+                    await checkModelFreshness();
+                } else {
+                    showStatus('Sync failed: ' + (data.error || 'Unknown error'), 'error');
+                }
+
+            } catch (error) {
+                console.error('Sync error:', error);
+                showStatus('Failed to sync models', 'error');
+            } finally {
+                button.disabled = false;
+                button.innerHTML = '<i class="fas fa-sync mr-2"></i>Sync Models';
+            }
+        }
+
+        // Show model details
+        function showModelDetails(modelName) {
+            const model = availableModels.find(m => m.model_name === modelName);
+            if (!model) return;
+
+            const modal = document.getElementById('modelModal');
+            const modelNameEl = document.getElementById('modalModelName');
+            const detailsEl = document.getElementById('modelDetails');
+
+            modelNameEl.textContent = model.display_name;
+
+            const totalCost = parseFloat(model.cost_per_1k_input_tokens) + parseFloat(model.cost_per_1k_output_tokens);
+            const example1kCost = totalCost;
+            const example10kCost = totalCost * 10;
+            const example100kCost = totalCost * 100;
+
+            detailsEl.innerHTML = `
+                <div class="space-y-4">
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-semibold mb-2">Model Information</h4>
+                        <div class="grid grid-cols-2 gap-3 text-sm">
+                            <div>
+                                <span class="text-gray-600">Model ID:</span>
+                                <p class="font-mono text-xs mt-1">${model.model_name}</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Provider:</span>
+                                <p class="font-medium mt-1">${model.provider}</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Speed Tier:</span>
+                                <p class="font-medium mt-1">${model.speed_tier}</p>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Quality Score:</span>
+                                <p class="font-medium mt-1">${model.quality_score}/10</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-blue-50 rounded-lg p-4">
+                        <h4 class="font-semibold mb-2">Capabilities</h4>
+                        <div class="flex flex-wrap gap-2">
+                            <span class="px-3 py-1 bg-white rounded-full text-sm">
+                                Context: ${formatNumber(model.context_window)} tokens
+                            </span>
+                            ${model.supports_vision ? '<span class="px-3 py-1 bg-white rounded-full text-sm">✓ Vision Support</span>' : ''}
+                            ${model.supports_tools ? '<span class="px-3 py-1 bg-white rounded-full text-sm">✓ Tool/Function Calling</span>' : ''}
+                        </div>
+                    </div>
+
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h4 class="font-semibold mb-2">Pricing</h4>
+                        <div class="space-y-2 text-sm">
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Input tokens (per 1K):</span>
+                                <span class="font-mono">$${model.cost_per_1k_input_tokens}</span>
+                            </div>
+                            <div class="flex justify-between">
+                                <span class="text-gray-600">Output tokens (per 1K):</span>
+                                <span class="font-mono">$${model.cost_per_1k_output_tokens}</span>
+                            </div>
+                            <div class="border-t pt-2 mt-2">
+                                <p class="text-xs text-gray-600 mb-2">Example costs (mixed input/output):</p>
+                                <div class="space-y-1">
+                                    <div class="flex justify-between text-xs">
+                                        <span>1K tokens:</span>
+                                        <span class="font-mono">$${example1kCost.toFixed(4)}</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span>10K tokens:</span>
+                                        <span class="font-mono">$${example10kCost.toFixed(3)}</span>
+                                    </div>
+                                    <div class="flex justify-between text-xs">
+                                        <span>100K tokens:</span>
+                                        <span class="font-mono">$${example100kCost.toFixed(2)}</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="bg-purple-50 rounded-lg p-4">
+                        <h4 class="font-semibold mb-2">Recommended For</h4>
+                        <div class="flex flex-wrap gap-2">
+                            ${(model.recommended_for || []).map(use =>
+                                `<span class="px-3 py-1 bg-white rounded-full text-sm">${use}</span>`
+                            ).join('')}
+                        </div>
+                    </div>
+
+                    <div class="text-sm text-gray-600">
+                        <p>${model.description}</p>
+                        ${model.deprecated ? '<p class="mt-2 text-orange-600"><i class="fas fa-exclamation-triangle mr-1"></i>This model is deprecated</p>' : ''}
+                    </div>
+                </div>
+            `;
+
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+        }
+
+        // Close model modal
+        function closeModelModal() {
+            const modal = document.getElementById('modelModal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        // Load current configuration
+        async function loadCurrentConfig() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/api-config'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    displayCurrentConfig(data.aiProviders);
+                }
+
+            } catch (error) {
+                console.error('Load config error:', error);
+            }
+        }
+
+        // Display current configuration
+        function displayCurrentConfig(providers) {
+            const configDiv = document.getElementById('currentConfig');
+
+            let activeProvider = null;
+            for (const [id, provider] of Object.entries(providers)) {
+                if (provider.isActive && provider.hasKey) {
+                    activeProvider = { id, ...provider };
+                    break;
+                }
+            }
+
+            if (!activeProvider) {
+                configDiv.innerHTML = `
+                    <div class="flex items-center text-orange-600">
+                        <i class="fas fa-exclamation-triangle mr-3 text-xl"></i>
+                        <div>
+                            <div class="font-medium">No AI provider is currently configured</div>
+                            <div class="text-sm mt-1">Configure an AI provider to enable AI features</div>
+                        </div>
+                    </div>
+                `;
+                return;
+            }
+
+            configDiv.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="bg-green-50 rounded-lg p-4">
+                        <h4 class="font-semibold text-green-800 mb-2">Active Provider</h4>
+                        <div class="space-y-2 text-sm">
+                            <div>
+                                <span class="text-gray-600">Provider:</span>
+                                <span class="ml-2 font-medium">${activeProvider.name}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">Model:</span>
+                                <span class="ml-2 font-mono text-xs">${activeProvider.selectedModel}</span>
+                            </div>
+                            <div>
+                                <span class="text-gray-600">API Key:</span>
+                                <span class="ml-2 font-mono text-xs">${activeProvider.keyPreview}</span>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <h4 class="font-semibold text-gray-800 mb-2">Quick Actions</h4>
+                        <div class="space-y-2">
+                            <a href="/ai-config.html" class="block px-3 py-2 bg-white hover:bg-gray-100 rounded text-sm">
+                                <i class="fas fa-key text-purple-600 mr-2"></i>Manage API Keys
+                            </a>
+                            <button onclick="syncModels()" class="w-full text-left px-3 py-2 bg-white hover:bg-gray-100 rounded text-sm">
+                                <i class="fas fa-sync text-blue-600 mr-2"></i>Sync Latest Models
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `;
+        }
+
+        // Show status message
+        function showStatus(message, type) {
+            const statusDiv = document.getElementById('statusMessage');
+            let className;
+
+            switch (type) {
+                case 'success':
+                    className = 'mb-6 p-4 rounded-lg bg-green-100 text-green-800 border border-green-200';
+                    break;
+                case 'error':
+                    className = 'mb-6 p-4 rounded-lg bg-red-100 text-red-800 border border-red-200';
+                    break;
+                case 'warning':
+                    className = 'mb-6 p-4 rounded-lg bg-yellow-100 text-yellow-800 border border-yellow-200';
+                    break;
+                case 'info':
+                    className = 'mb-6 p-4 rounded-lg bg-blue-100 text-blue-800 border border-blue-200';
+                    break;
+                default:
+                    className = 'mb-6 p-4 rounded-lg bg-gray-100 text-gray-800 border border-gray-200';
+            }
+
+            statusDiv.className = className;
+            statusDiv.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas fa-${type === 'success' ? 'check-circle' : type === 'error' ? 'exclamation-circle' : 'info-circle'} mr-2"></i>
+                    <span>${message}</span>
+                </div>
+            `;
+            statusDiv.classList.remove('hidden');
+
+            setTimeout(() => {
+                statusDiv.classList.add('hidden');
+            }, 8000);
+        }
+    </script>
+</body>
+</html>

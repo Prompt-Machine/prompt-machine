@@ -1,0 +1,372 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>Referral Dashboard - InstaVibe | Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/version-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe-referrals">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-lg p-6 mb-6">
+            <div class="flex items-center justify-between flex-wrap gap-4">
+                <div>
+                    <h1 class="text-3xl font-bold bg-gradient-to-r from-purple-600 to-indigo-600 bg-clip-text text-transparent">
+                        <i class="fas fa-link mr-2"></i>Referral Dashboard
+                    </h1>
+                    <p class="text-gray-600 mt-2">Share your apps and earn rewards</p>
+                </div>
+                <button onclick="createReferralLink()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition-opacity font-semibold">
+                    <i class="fas fa-plus mr-2"></i>Create Referral Link
+                </button>
+            </div>
+        </div>
+
+        <!-- Quick Navigation (NEW in v1.0.0-rc) -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-semibold text-gray-700">
+                    <i class="fas fa-compass mr-2"></i>Dashboards
+                </h3>
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-semibold">
+                    <i class="fas fa-rocket mr-1"></i>v1.0.0-rc
+                </span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <a href="/instavibe/analytics.html" class="bg-white border-2 border-blue-200 text-blue-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-blue-400 hover:bg-blue-50 transition-all font-semibold">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/instavibe/achievements.html" class="bg-white border-2 border-purple-200 text-purple-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-purple-400 hover:bg-purple-50 transition-all font-semibold">
+                    <i class="fas fa-trophy"></i>
+                    <span>Achievements</span>
+                </a>
+                <a href="/instavibe/referrals.html" class="bg-gradient-to-br from-green-500 to-emerald-500 text-white rounded-lg p-3 flex items-center justify-center gap-2 hover:shadow-lg transition-all font-semibold">
+                    <i class="fas fa-share-nodes"></i>
+                    <span>Referrals</span>
+                </a>
+                <a href="/instavibe/email-subscribers.html" class="bg-white border-2 border-orange-200 text-orange-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-orange-400 hover:bg-orange-50 transition-all font-semibold">
+                    <i class="fas fa-envelope"></i>
+                    <span>Email Lists</span>
+                </a>
+            </div>
+        </div>
+
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-link text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Total Links</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="total-links">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-mouse-pointer text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Total Clicks</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="total-clicks">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Conversions</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="total-conversions">0</p>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-lg p-6">
+                <div class="flex items-center justify-between mb-2">
+                    <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center">
+                        <i class="fas fa-percentage text-yellow-600 text-xl"></i>
+                    </div>
+                </div>
+                <h3 class="text-gray-600 text-sm font-medium">Conversion Rate</h3>
+                <p class="text-3xl font-bold text-gray-900 mt-1" id="conversion-rate">0%</p>
+            </div>
+        </div>
+
+        <!-- Referral Links List -->
+        <div class="bg-white rounded-lg shadow-lg p-6">
+            <h2 class="text-xl font-semibold text-gray-900 mb-4">
+                <i class="fas fa-list text-purple-600 mr-2"></i>Your Referral Links
+            </h2>
+
+            <div id="referral-links-list">
+                <!-- Links will be loaded here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Referral Modal -->
+    <div id="create-referral-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-md w-full p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h3 class="text-xl font-semibold text-gray-900">Create Referral Link</h3>
+                <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
+            </div>
+
+            <div class="space-y-4">
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Link Type</label>
+                    <select id="referral-type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="platform">Platform-wide (for InstaVibe)</option>
+                        <option value="project">Specific App</option>
+                    </select>
+                </div>
+
+                <div id="project-selector" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select App</label>
+                    <select id="project-id" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Loading apps...</option>
+                    </select>
+                </div>
+
+                <button onclick="submitCreateReferral()" class="w-full py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition-opacity font-semibold">
+                    <i class="fas fa-plus mr-2"></i>Create Link
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+
+    <script>
+        let stats = {};
+        let referralLinks = [];
+        let userProjects = [];
+
+        async function loadData() {
+            try {
+                // Load stats
+                const statsResponse = await smartFetch(`${getApiUrl()}/instavibe/referrals/stats`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (statsResponse.success) {
+                    stats = statsResponse.stats;
+                    renderStats();
+                }
+
+                // Load referral links
+                const linksResponse = await smartFetch(`${getApiUrl()}/instavibe/referrals`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (linksResponse.success) {
+                    referralLinks = linksResponse.links || [];
+                    renderReferralLinks();
+                }
+
+                // Load user projects for dropdown
+                const projectsResponse = await smartFetch(`${getApiUrl()}/instavibe/projects?limit=100`, {
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`
+                    }
+                });
+
+                if (projectsResponse.success) {
+                    userProjects = projectsResponse.projects || [];
+                }
+
+            } catch (error) {
+                console.error('Failed to load data:', error);
+                showNotification('Failed to load referral data', 'error');
+            }
+        }
+
+        function renderStats() {
+            document.getElementById('total-links').textContent = stats.total_links || 0;
+            document.getElementById('total-clicks').textContent = stats.total_clicks || 0;
+            document.getElementById('total-conversions').textContent = stats.total_conversions || 0;
+
+            const conversionRate = stats.total_clicks > 0
+                ? ((stats.total_conversions / stats.total_clicks) * 100).toFixed(1)
+                : 0;
+            document.getElementById('conversion-rate').textContent = conversionRate + '%';
+        }
+
+        function renderReferralLinks() {
+            const container = document.getElementById('referral-links-list');
+
+            if (referralLinks.length === 0) {
+                container.innerHTML = `
+                    <div class="text-center py-12">
+                        <i class="fas fa-link text-gray-300 text-5xl mb-4"></i>
+                        <p class="text-gray-600 mb-4">No referral links yet</p>
+                        <button onclick="createReferralLink()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            Create Your First Link
+                        </button>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="space-y-4">
+                    ${referralLinks.map(link => renderReferralLink(link)).join('')}
+                </div>
+            `;
+        }
+
+        function renderReferralLink(link) {
+            const isExpired = link.is_expired;
+            const createdDate = new Date(link.created_at).toLocaleDateString();
+            const clickRate = link.clicks > 0 ? ((link.conversions / link.clicks) * 100).toFixed(1) : 0;
+
+            return `
+                <div class="border border-gray-200 rounded-lg p-4 hover:border-purple-500 transition-colors ${isExpired ? 'opacity-50' : ''}">
+                    <div class="flex items-start justify-between mb-3">
+                        <div class="flex-1">
+                            <div class="flex items-center gap-2 mb-1">
+                                <h4 class="font-semibold text-gray-900">
+                                    ${link.project_name || 'Platform-wide Referral'}
+                                </h4>
+                                ${isExpired ? '<span class="text-xs px-2 py-1 bg-red-100 text-red-800 rounded">Expired</span>' : ''}
+                            </div>
+                            <p class="text-sm text-gray-600">Code: <code class="bg-gray-100 px-2 py-1 rounded">${link.referral_code}</code></p>
+                        </div>
+                        <div class="flex gap-2">
+                            <button onclick="copyReferralLink('${link.url}')"
+                                    class="px-3 py-2 bg-purple-100 text-purple-600 rounded-lg hover:bg-purple-200 transition-colors text-sm">
+                                <i class="fas fa-copy mr-1"></i>Copy
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="bg-gray-50 rounded p-3 mb-3">
+                        <div class="flex items-center">
+                            <input type="text" value="${link.url}" readonly
+                                   class="flex-1 bg-transparent text-sm text-gray-700 outline-none"
+                                   id="link-${link.id}">
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-4 text-center">
+                        <div>
+                            <div class="text-2xl font-bold text-gray-900">${link.clicks || 0}</div>
+                            <div class="text-xs text-gray-500">Clicks</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-green-600">${link.conversions || 0}</div>
+                            <div class="text-xs text-gray-500">Conversions</div>
+                        </div>
+                        <div>
+                            <div class="text-2xl font-bold text-purple-600">${clickRate}%</div>
+                            <div class="text-xs text-gray-500">Conv. Rate</div>
+                        </div>
+                    </div>
+
+                    <div class="text-xs text-gray-400 mt-3 text-center">
+                        Created ${createdDate}
+                    </div>
+                </div>
+            `;
+        }
+
+        async function createReferralLink() {
+            // Load projects into selector
+            const projectSelect = document.getElementById('project-id');
+            projectSelect.innerHTML = '<option value="">Select an app...</option>' +
+                userProjects.filter(p => p.is_deployed).map(p =>
+                    `<option value="${p.id}">${p.name}</option>`
+                ).join('');
+
+            // Show modal
+            document.getElementById('create-referral-modal').classList.remove('hidden');
+        }
+
+        function closeCreateModal() {
+            document.getElementById('create-referral-modal').classList.add('hidden');
+        }
+
+        async function submitCreateReferral() {
+            try {
+                const type = document.getElementById('referral-type').value;
+                const projectId = type === 'project' ? document.getElementById('project-id').value : null;
+
+                if (type === 'project' && !projectId) {
+                    showNotification('Please select an app', 'error');
+                    return;
+                }
+
+                const csrfToken = await getCSRFToken();
+                const response = await smartFetch(`${getApiUrl()}/instavibe/referrals`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${getAuthToken()}`,
+                        'Content-Type': 'application/json',
+                        'x-csrf-token': csrfToken
+                    },
+                    body: JSON.stringify({
+                        project_id: projectId
+                    })
+                });
+
+                if (response.success) {
+                    showNotification('Referral link created!', 'success');
+                    closeCreateModal();
+                    await loadData();
+                } else {
+                    showNotification('Failed to create referral link', 'error');
+                }
+
+            } catch (error) {
+                console.error('Error creating referral:', error);
+                showNotification('Failed to create referral link', 'error');
+            }
+        }
+
+        async function copyReferralLink(url) {
+            try {
+                await navigator.clipboard.writeText(url);
+                showNotification('Link copied to clipboard!', 'success');
+            } catch (error) {
+                console.error('Failed to copy:', error);
+                showNotification('Failed to copy link', 'error');
+            }
+        }
+
+        // Event listeners
+        document.getElementById('referral-type').addEventListener('change', (e) => {
+            const projectSelector = document.getElementById('project-selector');
+            if (e.target.value === 'project') {
+                projectSelector.classList.remove('hidden');
+            } else {
+                projectSelector.classList.add('hidden');
+            }
+        });
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', loadData);
+    </script>
+</body>
+</html>

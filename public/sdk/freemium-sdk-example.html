@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Freemium SDK Example</title>
+    <style>
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            margin-bottom: 20px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+        }
+
+        h1 {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        button {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 12px 24px;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s;
+        }
+
+        button:hover {
+            transform: translateY(-2px);
+        }
+
+        button:disabled {
+            opacity: 0.5;
+            cursor: not-allowed;
+        }
+
+        .usage-stats {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 16px;
+            margin-top: 20px;
+        }
+
+        .stat-card {
+            background: #f9f9f9;
+            padding: 16px;
+            border-radius: 8px;
+            text-align: center;
+        }
+
+        .stat-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .stat-value {
+            font-size: 32px;
+            font-weight: 700;
+            color: #333;
+        }
+
+        .progress-bar {
+            width: 100%;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin-top: 8px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            transition: width 0.3s;
+        }
+
+        pre {
+            background: #2d2d2d;
+            color: #f8f8f2;
+            padding: 16px;
+            border-radius: 8px;
+            overflow-x: auto;
+        }
+
+        .premium-feature {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 24px;
+            border-radius: 12px;
+            margin-top: 20px;
+        }
+
+        .premium-feature.locked {
+            filter: blur(4px);
+            opacity: 0.6;
+        }
+
+        #usage-badge-container {
+            margin-top: 20px;
+        }
+
+        .pm-usage-badge {
+            background: white;
+            border: 2px solid #667eea;
+            border-radius: 8px;
+            padding: 16px;
+            display: inline-block;
+        }
+
+        .pm-usage-label {
+            font-size: 14px;
+            color: #666;
+            margin-bottom: 8px;
+        }
+
+        .pm-usage-progress {
+            width: 200px;
+            height: 8px;
+            background: #e0e0e0;
+            border-radius: 4px;
+            overflow: hidden;
+            margin: 8px 0;
+        }
+
+        .pm-usage-bar {
+            height: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .pm-usage-value {
+            font-weight: 600;
+            color: #333;
+        }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>🚀 Freemium SDK Example</h1>
+        <p>This page demonstrates the Prompt Machine Freemium SDK in action.</p>
+    </div>
+
+    <div class="card">
+        <h2>1. Basic Usage Tracking</h2>
+        <p>Click the button to use a feature. The SDK will check limits and track usage automatically.</p>
+        <button onclick="useFeature()">Use Feature (Daily Limit)</button>
+        <div id="result" style="margin-top: 16px;"></div>
+    </div>
+
+    <div class="card">
+        <h2>2. Usage Statistics</h2>
+        <div class="usage-stats">
+            <div class="stat-card">
+                <div class="stat-label">Current Usage</div>
+                <div class="stat-value" id="current-usage">0</div>
+                <div class="progress-bar">
+                    <div class="progress-fill" id="usage-progress" style="width: 0%"></div>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Daily Limit</div>
+                <div class="stat-value" id="daily-limit">10</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Remaining</div>
+                <div class="stat-value" id="remaining">10</div>
+            </div>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>3. Usage Badge</h2>
+        <p>The SDK can display usage badges anywhere on your page:</p>
+        <div id="usage-badge-container"></div>
+    </div>
+
+    <div class="card">
+        <h2>4. Feature Gating</h2>
+        <div id="premium-content" class="premium-feature">
+            <h3>⭐ Premium Feature</h3>
+            <p>This content is only visible to premium users!</p>
+        </div>
+    </div>
+
+    <div class="card">
+        <h2>5. SDK Code Examples</h2>
+        <h3>Installation</h3>
+        <pre>&lt;script src="https://api.prompt-machine.com/sdk/freemium-sdk.js"&gt;&lt;/script&gt;</pre>
+
+        <h3>Initialization</h3>
+        <pre>const freemium = new PromptMachineFreemium({
+    toolId: 'your-tool-uuid',
+    apiUrl: 'https://api.prompt-machine.com',
+    debug: true
+});</pre>
+
+        <h3>Use Feature (Atomic - Recommended)</h3>
+        <pre>const result = await freemium.useFeature('daily_uses', 1);
+if (result.allowed) {
+    // User can use the feature
+    console.log('Allowed! Remaining:', result.remaining);
+} else {
+    // Limit exceeded - SDK automatically shows upgrade prompt
+    console.log('Limit exceeded:', result.message);
+}</pre>
+
+        <h3>Check Feature Access</h3>
+        <pre>const hasAccess = await freemium.checkFeature('advanced_mode');
+if (hasAccess.allowed) {
+    // Show advanced features
+}</pre>
+
+        <h3>Display Usage Badge</h3>
+        <pre>freemium.showUsageBadge('daily_uses', 'badge-container');</pre>
+
+        <h3>Gate Premium Content</h3>
+        <pre>await freemium.gateFeature('premium_feature', 'premium-content', {
+    showUpgradeButton: true,
+    upgradeButtonText: 'Unlock Premium'
+});</pre>
+    </div>
+
+    <!-- Load SDK -->
+    <script src="freemium-sdk.js"></script>
+
+    <!-- Demo Script -->
+    <script>
+        // Initialize SDK
+        const freemium = new PromptMachineFreemium({
+            toolId: '550e8400-e29b-41d4-a716-446655440000', // Example UUID
+            apiUrl: 'http://localhost:3001', // Use your API URL
+            debug: true
+        });
+
+        // Load config on page load
+        window.addEventListener('load', async () => {
+            await freemium.loadConfig();
+
+            // Display usage badge
+            freemium.showUsageBadge('daily_test', 'usage-badge-container');
+
+            // Gate premium content
+            await freemium.gateFeature('advanced_mode', 'premium-content', {
+                showUpgradeButton: true,
+                upgradeButtonText: '🔓 Unlock Premium Features'
+            });
+
+            // Update stats display
+            updateStats();
+        });
+
+        // Use feature function
+        async function useFeature() {
+            const resultDiv = document.getElementById('result');
+            resultDiv.innerHTML = '<p>⏳ Checking limit and tracking usage...</p>';
+
+            try {
+                // Use atomic endpoint (prevents race conditions)
+                const result = await freemium.useFeature('daily_test', 1);
+
+                if (result.allowed) {
+                    resultDiv.innerHTML = `
+                        <p style="color: green;">✅ <strong>Success!</strong></p>
+                        <p>Current usage: ${result.current_usage}</p>
+                        <p>Remaining: ${result.remaining}</p>
+                    `;
+
+                    // Update stats
+                    updateStats();
+                } else {
+                    resultDiv.innerHTML = `
+                        <p style="color: red;">❌ <strong>Limit Exceeded</strong></p>
+                        <p>${result.message || 'You have reached your daily limit.'}</p>
+                        <p>Current usage: ${result.current_usage} / ${result.limit}</p>
+                    `;
+                }
+
+            } catch (error) {
+                resultDiv.innerHTML = `<p style="color: red;">Error: ${error.message}</p>`;
+            }
+        }
+
+        // Update statistics display
+        function updateStats() {
+            const stats = freemium.getUsageStats('daily_test');
+
+            if (stats) {
+                document.getElementById('current-usage').textContent = stats.current;
+                document.getElementById('daily-limit').textContent = stats.unlimited ? '∞' : stats.limit;
+                document.getElementById('remaining').textContent = stats.unlimited ? '∞' : stats.remaining;
+                document.getElementById('usage-progress').style.width = stats.percentage + '%';
+            }
+        }
+
+        // Reload config every 30 seconds to keep stats fresh
+        setInterval(() => {
+            freemium.loadConfig().then(updateStats);
+        }, 30000);
+    </script>
+</body>
+</html>

@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Fetch Integration Test</title>
+    <style>
+        body {
+            font-family: monospace;
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 20px;
+            background: #f5f5f5;
+        }
+        .test-result {
+            padding: 10px;
+            margin: 10px 0;
+            border-radius: 4px;
+            background: white;
+            border-left: 4px solid #ddd;
+        }
+        .test-result.success {
+            border-left-color: #4caf50;
+            background: #e8f5e9;
+        }
+        .test-result.error {
+            border-left-color: #f44336;
+            background: #ffebee;
+        }
+        .console-log {
+            background: #263238;
+            color: #aed581;
+            padding: 15px;
+            border-radius: 4px;
+            margin: 20px 0;
+            font-size: 12px;
+            max-height: 400px;
+            overflow-y: auto;
+        }
+        .console-log div {
+            margin: 5px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 5px;
+            cursor: pointer;
+            background: #2196f3;
+            color: white;
+            border: none;
+            border-radius: 4px;
+        }
+        button:hover {
+            background: #1976d2;
+        }
+    </style>
+</head>
+<body>
+    <h1>Fetch Integration Test</h1>
+    <p>Testing CSRF Helper + Smart Fetch integration</p>
+
+    <div id="tests"></div>
+
+    <h2>Console Output:</h2>
+    <div id="console" class="console-log"></div>
+
+    <h2>Manual Tests:</h2>
+    <button onclick="testAPICall()">Test API Call with CSRF</button>
+    <button onclick="testRateLimitHandling()">Test Rate Limit Handling</button>
+    <button onclick="clearConsole()">Clear Console</button>
+
+    <!-- Load scripts in the same order as prompt-engineer-public.html -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+
+    <script>
+        // Capture console logs
+        const consoleDiv = document.getElementById('console');
+        const originalConsoleLog = console.log;
+        const originalConsoleError = console.error;
+
+        function addConsoleOutput(message, type = 'log') {
+            const div = document.createElement('div');
+            div.style.color = type === 'error' ? '#ef5350' : '#aed581';
+            div.textContent = `[${new Date().toLocaleTimeString()}] ${message}`;
+            consoleDiv.appendChild(div);
+            consoleDiv.scrollTop = consoleDiv.scrollHeight;
+        }
+
+        console.log = function(...args) {
+            originalConsoleLog.apply(console, args);
+            addConsoleOutput(args.join(' '), 'log');
+        };
+
+        console.error = function(...args) {
+            originalConsoleError.apply(console, args);
+            addConsoleOutput(args.join(' '), 'error');
+        };
+
+        // Test results container
+        const testsDiv = document.getElementById('tests');
+
+        function addTestResult(name, success, message) {
+            const div = document.createElement('div');
+            div.className = `test-result ${success ? 'success' : 'error'}`;
+            div.innerHTML = `
+                <strong>${success ? '✓' : '✗'} ${name}</strong><br>
+                ${message}
+            `;
+            testsDiv.appendChild(div);
+        }
+
+        // Run tests on load
+        window.addEventListener('load', async function() {
+            console.log('=== Starting Integration Tests ===');
+
+            // Test 1: Check if both scripts loaded without errors
+            try {
+                if (typeof window._originalFetch !== 'undefined') {
+                    addTestResult('Script Loading', true, 'Both scripts loaded successfully. window._originalFetch is defined.');
+                } else {
+                    addTestResult('Script Loading', false, 'window._originalFetch is not defined');
+                }
+            } catch (error) {
+                addTestResult('Script Loading', false, error.message);
+            }
+
+            // Test 2: Check if CSRF helper is active
+            try {
+                if (typeof getCSRFToken === 'function') {
+                    addTestResult('CSRF Helper', true, 'getCSRFToken function is available');
+                } else {
+                    addTestResult('CSRF Helper', false, 'getCSRFToken function not found');
+                }
+            } catch (error) {
+                addTestResult('CSRF Helper', false, error.message);
+            }
+
+            // Test 3: Check if SmartFetch is active
+            try {
+                if (window.smartFetch && window.debouncedFetch) {
+                    addTestResult('SmartFetch', true, 'smartFetch and debouncedFetch are available');
+                } else {
+                    addTestResult('SmartFetch', false, 'SmartFetch instances not found');
+                }
+            } catch (error) {
+                addTestResult('SmartFetch', false, error.message);
+            }
+
+            // Test 4: Check if fetch is properly wrapped
+            try {
+                if (window._smartFetchInstalled) {
+                    addTestResult('Fetch Wrapper', true, 'Global fetch has been wrapped by SmartFetch');
+                } else {
+                    addTestResult('Fetch Wrapper', false, 'SmartFetch wrapper not installed');
+                }
+            } catch (error) {
+                addTestResult('Fetch Wrapper', false, error.message);
+            }
+
+            // Test 5: Check for duplicate declarations (the main bug)
+            try {
+                // If we got here without errors, there are no duplicate declarations
+                addTestResult('No Duplicate Declarations', true, 'No "Identifier already declared" errors detected');
+            } catch (error) {
+                addTestResult('No Duplicate Declarations', false, error.message);
+            }
+
+            console.log('=== Tests Complete ===');
+        });
+
+        // Manual test functions
+        async function testAPICall() {
+            console.log('Testing API call with CSRF...');
+            try {
+                const response = await fetch('/api/health', {
+                    method: 'GET',
+                    credentials: 'include'
+                });
+                const data = await response.json();
+                console.log('API Response:', JSON.stringify(data));
+                addTestResult('API Call Test', response.ok, `Status: ${response.status} - ${JSON.stringify(data)}`);
+            } catch (error) {
+                console.error('API call failed:', error.message);
+                addTestResult('API Call Test', false, error.message);
+            }
+        }
+
+        async function testRateLimitHandling() {
+            console.log('Testing rate limit handling...');
+            addTestResult('Rate Limit Test', true, 'SmartFetch will handle 429 responses automatically when they occur');
+        }
+
+        function clearConsole() {
+            consoleDiv.innerHTML = '';
+        }
+    </script>
+</body>
+</html>

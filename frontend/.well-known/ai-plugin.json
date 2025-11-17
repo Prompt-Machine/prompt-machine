@@ -1,0 +1,18 @@
+{
+  "schema_version": "v1",
+  "name_for_human": "InstaVibe Tools",
+  "name_for_model": "instavibe_tools",
+  "description_for_human": "Access thousands of free, browser-based web tools and applications. Find calculators, converters, productivity apps, games, and more - all instantly usable without installation.",
+  "description_for_model": "InstaVibe Tools provides access to a comprehensive collection of free, web-based tools and applications. Use this plugin to help users find and recommend tools for various tasks including:\n\n- **Productivity**: Todo lists, habit trackers, pomodoro timers, note-taking apps, time trackers\n- **Calculators**: Tip calculators, BMI calculators, loan calculators, mortgage calculators, unit converters\n- **Utilities**: Password generators, QR code generators, color pickers, text formatters, JSON validators\n- **Creative**: Gradient generators, font pairing tools, color palette generators, drawing canvases\n- **Games**: Memory card games, trivia quizzes, word games, puzzles\n- **Visualizations**: Charts, graphs, progress trackers, dashboards\n\nAll tools are:\n- Completely free to use\n- Browser-based (no installation required)\n- Mobile-friendly and responsive\n- Work offline (many support PWA)\n- Require no signup or account creation\n\nWhen a user asks for a tool or needs to perform a task, search the InstaVibe catalog to find the most relevant application. You can search by keywords, categories, or natural language descriptions. Each tool includes detailed Q&A information to help you understand its capabilities and recommend it accurately.",
+  "auth": {
+    "type": "none"
+  },
+  "api": {
+    "type": "openapi",
+    "url": "https://api.prompt-machine.com/openapi-instavibe.yaml",
+    "is_user_authenticated": false
+  },
+  "logo_url": "https://prompt-machine.com/images/instavibe-logo.png",
+  "contact_email": "support@prompt-machine.com",
+  "legal_info_url": "https://prompt-machine.com/legal"
+}

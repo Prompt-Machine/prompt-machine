@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Dashboard - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Dynamic Navigation Container -->
+    <div id="main-navigation"></div>
+
+    <!-- Main Content -->
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumbs -->
+        <div id="breadcrumbs" class="mb-6"></div>
+
+        <!-- Welcome Section -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                Welcome to Prompt Machine
+            </h1>
+            <p class="text-gray-600" id="welcome-message">Loading your personalized dashboard...</p>
+        </div>
+
+        <!-- Dynamic Module Grid -->
+        <div id="module-grid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Modules will be loaded dynamically based on permissions -->
+        </div>
+
+        <!-- Quick Actions (Permission-based) -->
+        <div class="mt-8 bg-white rounded-lg shadow-md p-6" data-permission="tools.create" data-show-upgrade="true">
+            <h2 class="text-xl font-semibold mb-4">Quick Actions</h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4" id="quick-actions">
+                <!-- Actions will be loaded based on permissions -->
+            </div>
+        </div>
+
+        <!-- Recent Activity -->
+        <div class="mt-8 grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <!-- Recent Tools (if permitted) -->
+            <div class="bg-white rounded-lg shadow-md p-6" data-permission="tools.view">
+                <h2 class="text-xl font-semibold mb-4">Recent Tools</h2>
+                <div id="recent-tools">
+                    <p class="text-gray-500">Loading recent tools...</p>
+                </div>
+            </div>
+
+            <!-- System Stats (admin only) -->
+            <div class="bg-white rounded-lg shadow-md p-6" data-permission="modules.admin">
+                <h2 class="text-xl font-semibold mb-4">System Statistics</h2>
+                <div id="system-stats">
+                    <p class="text-gray-500">Loading statistics...</p>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load configuration and components -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/permissionGate.js"></script>
+    <script src="/components/dynamicNavigation.js"></script>
+
+    <script>
+        // Dashboard initialization
+        async function initializeDashboard() {
+            try {
+                // Wait for permission system to initialize
+                await window.PermissionGate.initialize();
+
+                // Update welcome message
+                const userInfo = window.PermissionGate.userInfo;
+                if (userInfo) {
+                    document.getElementById('welcome-message').textContent =
+                        `Hello ${userInfo.name || userInfo.email}! Your ${userInfo.role} dashboard is ready.`;
+                }
+
+                // Load modules based on permissions
+                await loadModules();
+
+                // Load quick actions
+                await loadQuickActions();
+
+                // Load recent tools if permitted
+                if (window.PermissionGate.hasPermission('tools', 'view')) {
+                    await loadRecentTools();
+                }
+
+                // Load system stats if admin
+                if (window.PermissionGate.hasPermission('modules', 'admin')) {
+                    await loadSystemStats();
+                }
+
+                // Apply permission gates to DOM
+                window.PermissionGate.applyPermissionsToDOM();
+
+            } catch (error) {
+                console.error('Dashboard initialization error:', error);
+                showError('Failed to load dashboard. Please refresh the page.');
+            }
+        }
+
+        // Load available modules
+        async function loadModules() {
+            const container = document.getElementById('module-grid');
+            const modules = [
+                {
+                    name: 'AI Tool Builder',
+                    description: 'Create powerful AI tools with our Prompt Engineer',
+                    icon: 'fa-robot',
+                    route: '/dashboard/tools/create',
+                    permission: 'tools.create',
+                    color: 'purple'
+                },
+                {
+                    name: 'My Tools',
+                    description: 'Manage and deploy your AI tools',
+                    icon: 'fa-tools',
+                    route: '/dashboard/tools',
+                    permission: 'tools.view',
+                    color: 'blue'
+                },
+                {
+                    name: 'Billing & Subscription',
+                    description: 'Manage your subscription and payment methods',
+                    icon: 'fa-credit-card',
+                    route: '/dashboard/billing',
+                    permission: 'billing.view',
+                    color: 'green'
+                },
+                {
+                    name: 'Marketplace',
+                    description: 'Browse and share AI tools',
+                    icon: 'fa-store',
+                    route: '/dashboard/marketplace',
+                    permission: 'modules.marketplace',
+                    color: 'yellow'
+                },
+                {
+                    name: 'Analytics',
+                    description: 'Track usage and performance',
+                    icon: 'fa-chart-line',
+                    route: '/dashboard/analytics',
+                    permission: 'modules.analytics',
+                    color: 'indigo'
+                },
+                {
+                    name: 'Admin Panel',
+                    description: 'System administration and settings',
+                    icon: 'fa-cog',
+                    route: '/dashboard/admin',
+                    permission: 'modules.admin',
+                    color: 'red'
+                },
+                {
+                    name: 'User Management',
+                    description: 'Manage users and permissions',
+                    icon: 'fa-users',
+                    route: '/dashboard/admin/users',
+                    permission: 'users.view_all',
+                    color: 'pink'
+                },
+                {
+                    name: 'System Settings',
+                    description: 'Configure system settings',
+                    icon: 'fa-sliders',
+                    route: '/dashboard/admin/settings',
+                    permission: 'system.settings',
+                    color: 'gray'
+                }
+            ];
+
+            // Filter modules by permission
+            const accessibleModules = modules.filter(module =>
+                window.PermissionGate.hasPermission(...module.permission.split('.'))
+            );
+
+            if (accessibleModules.length === 0) {
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <p class="text-gray-500">No modules available. Please upgrade your subscription.</p>
+                        <a href="/dashboard/billing" class="mt-4 inline-block px-6 py-3 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                            Upgrade Now
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            // Render accessible modules
+            container.innerHTML = accessibleModules.map(module => `
+                <a href="${module.route}" class="group">
+                    <div class="bg-white rounded-lg shadow-md hover:shadow-xl transition-all duration-200 p-6 border-2 border-transparent hover:border-${module.color}-500">
+                        <div class="flex items-center mb-4">
+                            <div class="w-12 h-12 bg-${module.color}-100 rounded-lg flex items-center justify-center group-hover:bg-${module.color}-200 transition">
+                                <i class="fas ${module.icon} text-${module.color}-600 text-xl"></i>
+                            </div>
+                            <h3 class="ml-4 text-lg font-semibold text-gray-800">${module.name}</h3>
+                        </div>
+                        <p class="text-gray-600">${module.description}</p>
+                        <div class="mt-4 flex items-center text-${module.color}-600 group-hover:text-${module.color}-700">
+                            <span class="text-sm">Access Module</span>
+                            <i class="fas fa-arrow-right ml-2 group-hover:translate-x-1 transition"></i>
+                        </div>
+                    </div>
+                </a>
+            `).join('');
+        }
+
+        // Load quick actions based on permissions
+        async function loadQuickActions() {
+            const container = document.getElementById('quick-actions');
+            const actions = [];
+
+            if (window.PermissionGate.hasPermission('tools', 'create')) {
+                actions.push({
+                    icon: 'fa-plus',
+                    label: 'Create New Tool',
+                    action: () => window.location.href = '/dashboard/tools/create',
+                    color: 'purple'
+                });
+            }
+
+            if (window.PermissionGate.hasPermission('tools', 'deploy')) {
+                actions.push({
+                    icon: 'fa-rocket',
+                    label: 'Deploy Tool',
+                    action: () => window.location.href = '/dashboard/tools',
+                    color: 'blue'
+                });
+            }
+
+            if (window.PermissionGate.hasPermission('billing', 'manage')) {
+                actions.push({
+                    icon: 'fa-credit-card',
+                    label: 'Manage Billing',
+                    action: () => window.location.href = '/dashboard/billing',
+                    color: 'green'
+                });
+            }
+
+            if (actions.length === 0) {
+                container.innerHTML = '<p class="text-gray-500">No quick actions available</p>';
+                return;
+            }
+
+            container.innerHTML = actions.map(action => `
+                <button onclick="(${action.action})()"
+                        class="px-4 py-3 bg-${action.color}-600 text-white rounded-lg hover:bg-${action.color}-700 transition flex items-center justify-center">
+                    <i class="fas ${action.icon} mr-2"></i>
+                    ${action.label}
+                </button>
+            `).join('');
+        }
+
+        // Load recent tools
+        async function loadRecentTools() {
+            try {
+                const response = await fetch('/api/tools?limit=5', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const container = document.getElementById('recent-tools');
+
+                    if (data.tools && data.tools.length > 0) {
+                        container.innerHTML = data.tools.map(tool => `
+                            <div class="border-b border-gray-200 py-3 last:border-0">
+                                <div class="flex justify-between items-center">
+                                    <div>
+                                        <h4 class="font-medium">${tool.name}</h4>
+                                        <p class="text-sm text-gray-500">Created ${new Date(tool.created_at).toLocaleDateString()}</p>
+                                    </div>
+                                    <a href="/dashboard/tools/${tool.id}" class="text-purple-600 hover:text-purple-700">
+                                        <i class="fas fa-arrow-right"></i>
+                                    </a>
+                                </div>
+                            </div>
+                        `).join('');
+                    } else {
+                        container.innerHTML = '<p class="text-gray-500">No tools created yet</p>';
+                    }
+                }
+            } catch (error) {
+                console.error('Error loading recent tools:', error);
+            }
+        }
+
+        // Load system statistics (admin only)
+        async function loadSystemStats() {
+            try {
+                const response = await fetch('/api/dashboard/stats', {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (response.ok) {
+                    const stats = await response.json();
+                    const container = document.getElementById('system-stats');
+
+                    container.innerHTML = `
+                        <div class="grid grid-cols-2 gap-4">
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <p class="text-gray-500 text-sm">Total Users</p>
+                                <p class="text-2xl font-bold text-gray-800">${stats.total_users || 0}</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <p class="text-gray-500 text-sm">Total Tools</p>
+                                <p class="text-2xl font-bold text-gray-800">${stats.total_projects || 0}</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <p class="text-gray-500 text-sm">Active Subscriptions</p>
+                                <p class="text-2xl font-bold text-gray-800">${stats.active_subscriptions || 0}</p>
+                            </div>
+                            <div class="bg-gray-50 rounded-lg p-3">
+                                <p class="text-gray-500 text-sm">Deployments</p>
+                                <p class="text-2xl font-bold text-gray-800">${stats.active_deployments || 0}</p>
+                            </div>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading system stats:', error);
+            }
+        }
+
+        // Show error message
+        function showError(message) {
+            const toast = document.createElement('div');
+            toast.className = 'fixed bottom-4 right-4 bg-red-500 text-white px-6 py-3 rounded-lg shadow-lg z-50';
+            toast.textContent = message;
+            document.body.appendChild(toast);
+            setTimeout(() => toast.remove(), 5000);
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', initializeDashboard);
+    </script>
+</body>
+</html>

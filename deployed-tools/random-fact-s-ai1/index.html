@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Random Fact's AI - Powered by Prompt Machine</title>
+    <meta name="description" content="Create a page which will present the user a random fact about absolutely anything you wish. The AI will ensure the facts are random, and that every time the page is loaded, a new fact is presented.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="tool.css">
+    
+
+    <!-- Tool Configuration -->
+    <script>
+        window.toolConfig = {
+            id: '5958b89b-3bed-4ecb-a3f5-99018105f664',
+            name: 'Random Fact's AI',
+            subdomain: 'random-fact-s-ai1',
+            apiUrl: 'https://api.prompt-machine.ca',
+            version: '3.5.0'
+        };
+    </script>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    
+    <div class="container mx-auto px-4 py-8 max-w-4xl">
+        <!-- Header -->
+        <header class="mb-8 text-center">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Random Fact's AI</h1>
+            <p class="text-lg text-gray-600">Create a page which will present the user a random fact about absolutely anything you wish. The AI will ensure the facts are random, and that every time the page is loaded, a new fact is presented.</p>
+            <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
+        </header>
+        
+        <!-- Main Form -->
+        <div class="bg-white rounded-lg shadow-lg p-8">
+            <form id="toolForm" class="space-y-6">
+                
+    <div class="field-group">
+        <label for="fact_category" class="block text-sm font-medium text-gray-700 mb-2">
+            Fact Category Preference
+            
+        </label><p class="text-sm text-gray-500 mb-2">Choose a category or leave as 'Surprise Me' for completely random facts</p><select id="fact_category" name="fact_category"  
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                     <option value="">Select an option</option>
+                     <option value="surprise">🎲 Surprise Me (Truly Random)</option><option value="science">🔬 Science & Nature</option><option value="history">📜 History & Culture</option><option value="technology">💻 Technology & Innovation</option><option value="space">🚀 Space & Astronomy</option><option value="animals">🦁 Animals & Wildlife</option><option value="human_body">🧠 Human Body & Health</option><option value="geography">🌍 Geography & Earth</option><option value="arts">🎨 Arts & Entertainment</option><option value="bizarre">🤯 Bizarre & Unusual</option>
+                     </select></div>
+
+    <div class="field-group">
+        <label for="fact_length" class="block text-sm font-medium text-gray-700 mb-2">
+            Fact Length
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">How detailed should the fact be?</p><div class="space-y-2">
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="fact_length" 
+                                    value="brief" required
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Brief (1-2 sentences)</span>
+                         </label><br>
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="fact_length" 
+                                    value="standard" required
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Standard (3-4 sentences)</span>
+                         </label><br>
+                     
+                         <label class="inline-flex items-center">
+                             <input type="radio" name="fact_length" 
+                                    value="detailed" required
+                                    class="form-radio text-purple-600">
+                             <span class="ml-2">Detailed (5-6 sentences with context)</span>
+                         </label><br>
+                     
+                     </div></div>
+
+    <div class="field-group">
+        <label for="include_source" class="block text-sm font-medium text-gray-700 mb-2">
+            Include Source Context
+            
+        </label><p class="text-sm text-gray-500 mb-2">Add information about where this fact comes from or how it was discovered</p><div class="space-y-2">
+                     
+                         <label class="inline-flex items-center">
+                             <input type="checkbox" name="include_source" 
+                                    value="yes"
+                                    class="form-checkbox text-purple-600">
+                             <span class="ml-2">Yes, include source context</span>
+                         </label><br>
+                     
+                     </div></div>
+
+    <div class="field-group">
+        <label for="audience_level" class="block text-sm font-medium text-gray-700 mb-2">
+            Audience Level
+            <span class="text-red-500">*</span>
+        </label><p class="text-sm text-gray-500 mb-2">Adjust the complexity and language for your audience</p><select id="audience_level" name="audience_level" required 
+                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
+                     <option value="">Select an option</option>
+                     <option value="kids">Kids (Ages 8-12)</option><option value="teens">Teens (Ages 13-17)</option><option value="general">General Adult Audience</option><option value="expert">Expert/Academic Level</option>
+                     </select></div>
+                
+                <!-- Submit Button -->
+                <div class="pt-6">
+                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
+                        Generate Result
+                    </button>
+                </div>
+            </form>
+            
+            <!-- Loading Indicator -->
+            <div id="loading" class="hidden mt-8 text-center">
+                <div class="inline-flex items-center">
+                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                    </svg>
+                    <span class="text-gray-600">Generating your result...</span>
+                </div>
+            </div>
+            
+            <!-- Result Container -->
+            <div id="resultContainer" class="hidden mt-8">
+                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Result:</h2>
+                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
+                
+                <!-- Action Buttons -->
+                <div class="mt-6 flex space-x-4">
+                    <button onclick="copyResult()" class="flex-1 bg-gray-600 text-white py-2 px-4 rounded-lg hover:bg-gray-700 transition">
+                        Copy to Clipboard
+                    </button>
+                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
+                        Generate Another
+                    </button>
+                </div>
+            </div>
+            
+            <!-- Error Container -->
+            <div id="errorContainer" class="hidden mt-8">
+                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                    <p class="font-semibold">Error:</p>
+                    <p id="errorMessage"></p>
+                </div>
+            </div>
+        </div>
+
+        
+
+        <!-- Footer -->
+        <footer class="mt-12 text-center text-gray-500 text-sm">
+            <p>Powered by <a href="https://prompt-machine.ca" class="text-purple-600 hover:text-purple-700">Prompt Machine</a></p>
+            <p class="mt-2">© 2025 All rights reserved</p>
+        </footer>
+    </div>
+
+    
+
+    <!-- Tool JavaScript -->
+    <script src="tool.js"></script>
+</body>
+</html>

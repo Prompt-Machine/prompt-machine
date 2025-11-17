@@ -1,0 +1,34 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(PGPASSWORD=your_secure_password_here psql:*)",
+      "Bash(cat:*)",
+      "Bash(PGPASSWORD=94oE1q7K psql -h mtlsql.llnet-inc.ca -p 5432 -U promptmachine_user061619 -d promptmachine_db061619 -f database/migrations/020_tool_freemium_features.sql)",
+      "Bash(pm2 restart:*)",
+      "Bash(pm2 list:*)",
+      "Bash(pm2 logs:*)",
+      "Bash(node -c:*)",
+      "Bash(node -e \"require(''''./src/routes/freemium.js'''')\")",
+      "Bash(curl:*)",
+      "Bash(PGPASSWORD=94oE1q7K psql:*)",
+      "Bash(node -e:*)",
+      "Bash(node:*)",
+      "Bash(source .env)",
+      "Bash(PGPASSWORD=$DB_PASSWORD psql:*)",
+      "Bash(python3:*)",
+      "Bash(chmod:*)",
+      "Bash(PGPASSWORD=$DB_PASSWORD pg_dump:*)",
+      "Bash(sudo cp:*)",
+      "Bash(rsync:*)",
+      "Bash(tar:*)",
+      "Bash(find:*)",
+      "Bash(pm2 status:*)",
+      "Bash(git init:*)",
+      "Bash(git branch:*)",
+      "Bash(git config:*)",
+      "Bash(git add:*)"
+    ],
+    "deny": [],
+    "ask": []
+  }
+}

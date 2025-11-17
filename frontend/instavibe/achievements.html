@@ -1,0 +1,64 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>Achievements - InstaVibe | Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script src="/version-config.js"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe-achievements">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Quick Navigation (NEW in v1.0.0-rc) -->
+        <div class="bg-white rounded-lg shadow-lg p-4 mb-6">
+            <div class="flex items-center justify-between mb-2">
+                <h3 class="text-sm font-semibold text-gray-700">
+                    <i class="fas fa-compass mr-2"></i>Dashboards
+                </h3>
+                <span class="bg-blue-100 text-blue-800 px-2 py-1 rounded-full text-xs font-semibold">
+                    <i class="fas fa-rocket mr-1"></i>v1.0.0-rc
+                </span>
+            </div>
+            <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
+                <a href="/instavibe/analytics.html" class="bg-white border-2 border-blue-200 text-blue-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-blue-400 hover:bg-blue-50 transition-all font-semibold">
+                    <i class="fas fa-chart-line"></i>
+                    <span>Analytics</span>
+                </a>
+                <a href="/instavibe/achievements.html" class="bg-gradient-to-br from-purple-500 to-pink-500 text-white rounded-lg p-3 flex items-center justify-center gap-2 hover:shadow-lg transition-all font-semibold">
+                    <i class="fas fa-trophy"></i>
+                    <span>Achievements</span>
+                </a>
+                <a href="/instavibe/referrals.html" class="bg-white border-2 border-green-200 text-green-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-green-400 hover:bg-green-50 transition-all font-semibold">
+                    <i class="fas fa-share-nodes"></i>
+                    <span>Referrals</span>
+                </a>
+                <a href="/instavibe/email-subscribers.html" class="bg-white border-2 border-orange-200 text-orange-600 rounded-lg p-3 flex items-center justify-center gap-2 hover:border-orange-400 hover:bg-orange-50 transition-all font-semibold">
+                    <i class="fas fa-envelope"></i>
+                    <span>Email Lists</span>
+                </a>
+            </div>
+        </div>
+
+        <div id="achievements-widget"></div>
+    </main>
+
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+    <script src="/instavibe/components/achievements-widget.js"></script>
+
+    <script>
+        document.addEventListener('DOMContentLoaded', () => {
+            achievementsWidget.init('achievements-widget');
+        });
+    </script>
+</body>
+</html>

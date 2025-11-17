@@ -1,0 +1,548 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Scheduled Jobs - Prompt Machine</title>
+    <meta name="description" content="Automate your AI tools with cron-style scheduling">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header component loads here -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-clock text-purple-600 mr-2"></i>
+                        Scheduled Jobs
+                    </h1>
+                    <p class="text-gray-600">Automate tool execution with cron-style scheduling</p>
+                </div>
+                <button id="createJobBtn" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    Create Schedule
+                </button>
+            </div>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-6">
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Total Jobs</p>
+                        <p id="totalJobs" class="text-2xl font-bold text-gray-800">0</p>
+                    </div>
+                    <div class="bg-purple-100 p-3 rounded-lg">
+                        <i class="fas fa-calendar-alt text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Active Jobs</p>
+                        <p id="activeJobs" class="text-2xl font-bold text-green-600">0</p>
+                    </div>
+                    <div class="bg-green-100 p-3 rounded-lg">
+                        <i class="fas fa-play-circle text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Runs Today</p>
+                        <p id="runsToday" class="text-2xl font-bold text-blue-600">0</p>
+                    </div>
+                    <div class="bg-blue-100 p-3 rounded-lg">
+                        <i class="fas fa-rocket text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-gray-500 text-sm">Success Rate</p>
+                        <p id="successRate" class="text-2xl font-bold text-emerald-600">100%</p>
+                    </div>
+                    <div class="bg-emerald-100 p-3 rounded-lg">
+                        <i class="fas fa-check-double text-emerald-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Jobs List -->
+        <div class="bg-white rounded-lg shadow-md p-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800">Your Scheduled Jobs</h2>
+                <div class="flex space-x-2">
+                    <button onclick="filterJobs('all')" class="filter-btn active px-4 py-2 rounded-lg text-sm font-medium">All</button>
+                    <button onclick="filterJobs('active')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium">Active</button>
+                    <button onclick="filterJobs('inactive')" class="filter-btn px-4 py-2 rounded-lg text-sm font-medium">Inactive</button>
+                </div>
+            </div>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-600">Loading scheduled jobs...</p>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="text-center py-12 hidden">
+                <i class="fas fa-clock text-6xl text-gray-300 mb-4"></i>
+                <h3 class="text-xl font-semibold text-gray-700 mb-2">No Scheduled Jobs Yet</h3>
+                <p class="text-gray-600 mb-6">Create your first scheduled job to automate tool execution</p>
+                <button onclick="document.getElementById('createJobBtn').click()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors">
+                    <i class="fas fa-plus mr-2"></i>
+                    Create Schedule
+                </button>
+            </div>
+
+            <!-- Jobs Grid -->
+            <div id="jobsGrid" class="hidden grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Jobs will be inserted here -->
+            </div>
+        </div>
+    </main>
+
+    <!-- Create Job Modal -->
+    <div id="createJobModal" class="hidden fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-lg shadow-xl w-full max-w-3xl mx-4 max-h-[90vh] overflow-y-auto">
+            <div class="p-6 border-b border-gray-200">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold text-gray-800">Create Scheduled Job</h3>
+                    <button onclick="closeCreateModal()" class="text-gray-400 hover:text-gray-600">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+            </div>
+
+            <form id="createJobForm" class="p-6 space-y-6">
+                <!-- Job Name -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Job Name *</label>
+                    <input type="text" id="jobName" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Daily Report Generation">
+                </div>
+
+                <!-- Select Tool -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Select Tool *</label>
+                    <select id="projectId" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Loading tools...</option>
+                    </select>
+                </div>
+
+                <!-- Schedule (Cron Expression) -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Schedule *</label>
+                    <div class="grid grid-cols-2 gap-4 mb-3">
+                        <button type="button" onclick="setCronExpression('0 9 * * *')" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-left">
+                            <div class="font-medium text-gray-900">Daily at 9 AM</div>
+                            <div class="text-sm text-gray-500">0 9 * * *</div>
+                        </button>
+                        <button type="button" onclick="setCronExpression('0 */6 * * *')" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-left">
+                            <div class="font-medium text-gray-900">Every 6 hours</div>
+                            <div class="text-sm text-gray-500">0 */6 * * *</div>
+                        </button>
+                        <button type="button" onclick="setCronExpression('0 9 * * 1')" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-left">
+                            <div class="font-medium text-gray-900">Weekly (Monday 9 AM)</div>
+                            <div class="text-sm text-gray-500">0 9 * * 1</div>
+                        </button>
+                        <button type="button" onclick="setCronExpression('0 0 1 * *')" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-left">
+                            <div class="font-medium text-gray-900">Monthly (1st at midnight)</div>
+                            <div class="text-sm text-gray-500">0 0 1 * *</div>
+                        </button>
+                    </div>
+                    <input type="text" id="cronExpression" required class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 font-mono" placeholder="0 9 * * *">
+                    <p class="text-sm text-gray-500 mt-1">Format: minute hour day month weekday</p>
+                </div>
+
+                <!-- Tool Inputs -->
+                <div id="toolInputsContainer" class="hidden">
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Tool Inputs</label>
+                    <div id="toolInputs" class="space-y-3">
+                        <!-- Dynamic inputs will be inserted here -->
+                    </div>
+                </div>
+
+                <!-- Timezone -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-2">Timezone</label>
+                    <select id="timezone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="UTC">UTC</option>
+                        <option value="America/New_York">America/New_York (EST)</option>
+                        <option value="America/Los_Angeles">America/Los_Angeles (PST)</option>
+                        <option value="Europe/London">Europe/London (GMT)</option>
+                        <option value="Asia/Tokyo">Asia/Tokyo (JST)</option>
+                    </select>
+                </div>
+
+                <!-- Notifications -->
+                <div>
+                    <label class="block text-sm font-medium text-gray-700 mb-3">Notifications (Optional)</label>
+                    <div class="space-y-3">
+                        <input type="email" id="notificationEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Email for notifications">
+                        <input type="url" id="webhookUrl" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Webhook URL">
+                    </div>
+                </div>
+
+                <!-- Submit -->
+                <div class="flex justify-end space-x-3 pt-4 border-t border-gray-200">
+                    <button type="button" onclick="closeCreateModal()" class="px-6 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition-colors">
+                        Cancel
+                    </button>
+                    <button type="submit" class="px-6 py-2 bg-purple-600 hover:bg-purple-700 text-white rounded-lg transition-colors">
+                        <i class="fas fa-plus mr-2"></i>
+                        Create Schedule
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Load components -->
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let jobs = [];
+        let tools = [];
+        let currentFilter = 'all';
+
+        // Initialize page
+        async function init() {
+            setupBreadcrumb([
+                { label: 'Dashboard', url: '/dashboard.html' },
+                { label: 'Scheduled Jobs', url: '/scheduled-jobs.html' }
+            ]);
+
+            await Promise.all([
+                loadJobs(),
+                loadTools()
+            ]);
+        }
+
+        // Load scheduled jobs
+        async function loadJobs() {
+            try {
+                const response = await fetch(getApiUrl('/scheduled-jobs'), {
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    jobs = data.data;
+                    renderJobs();
+                    updateStats();
+                } else {
+                    showError('Failed to load scheduled jobs');
+                }
+            } catch (error) {
+                console.error('Error loading jobs:', error);
+                showError('Network error loading jobs');
+            } finally {
+                document.getElementById('loadingState').classList.add('hidden');
+            }
+        }
+
+        // Load user tools
+        async function loadTools() {
+            try {
+                const response = await fetch(getApiUrl('/tools'), {
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    tools = data.data;
+                    const select = document.getElementById('projectId');
+                    select.innerHTML = '<option value="">Select a tool...</option>' +
+                        tools.map(tool => `<option value="${tool.id}">${escapeHtml(tool.name)}</option>`).join('');
+                } else {
+                    showError('Failed to load tools');
+                }
+            } catch (error) {
+                console.error('Error loading tools:', error);
+            }
+        }
+
+        // Render jobs
+        function renderJobs() {
+            const grid = document.getElementById('jobsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            const filteredJobs = jobs.filter(job => {
+                if (currentFilter === 'all') return true;
+                if (currentFilter === 'active') return job.is_active;
+                if (currentFilter === 'inactive') return !job.is_active;
+                return true;
+            });
+
+            if (filteredJobs.length === 0) {
+                emptyState.classList.remove('hidden');
+                grid.classList.add('hidden');
+                return;
+            }
+
+            emptyState.classList.add('hidden');
+            grid.classList.remove('hidden');
+
+            grid.innerHTML = filteredJobs.map(job => {
+                const statusClass = job.is_active ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800';
+                const statusText = job.is_active ? 'Active' : 'Inactive';
+                const lastRun = job.last_run_at ? new Date(job.last_run_at).toLocaleString() : 'Never';
+
+                return `
+                    <div class="border border-gray-200 rounded-lg p-6 hover:shadow-md transition-shadow">
+                        <div class="flex items-start justify-between mb-4">
+                            <div class="flex-1">
+                                <h3 class="text-lg font-semibold text-gray-900 mb-1">${escapeHtml(job.name)}</h3>
+                                <p class="text-sm text-gray-600">${job.job_type}</p>
+                            </div>
+                            <span class="px-3 py-1 text-xs font-semibold rounded-full ${statusClass}">
+                                ${statusText}
+                            </span>
+                        </div>
+
+                        <div class="space-y-2 mb-4">
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-clock w-5"></i>
+                                <code class="ml-2 bg-gray-100 px-2 py-1 rounded font-mono text-xs">${job.cron_expression}</code>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-history w-5"></i>
+                                <span class="ml-2">Last run: ${lastRun}</span>
+                            </div>
+                            <div class="flex items-center text-sm text-gray-600">
+                                <i class="fas fa-globe w-5"></i>
+                                <span class="ml-2">${job.timezone || 'UTC'}</span>
+                            </div>
+                        </div>
+
+                        <div class="flex space-x-2 pt-4 border-t border-gray-200">
+                            <button onclick="viewJobDetails('${job.id}')" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium">
+                                <i class="fas fa-chart-line mr-2"></i>
+                                View Stats
+                            </button>
+                            ${job.is_active ? `
+                                <button onclick="executeJobNow('${job.id}')" class="px-4 py-2 border border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 text-sm font-medium" title="Run Now">
+                                    <i class="fas fa-play"></i>
+                                </button>
+                            ` : ''}
+                            <button onclick="toggleJobStatus('${job.id}', ${!job.is_active})" class="px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 text-sm font-medium" title="${job.is_active ? 'Pause' : 'Resume'}">
+                                <i class="fas fa-${job.is_active ? 'pause' : 'play'}"></i>
+                            </button>
+                            <button onclick="deleteJob('${job.id}')" class="px-4 py-2 border border-red-300 text-red-600 rounded-lg hover:bg-red-50 text-sm font-medium" title="Delete">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        // Update stats
+        function updateStats() {
+            const activeCount = jobs.filter(j => j.is_active).length;
+            document.getElementById('totalJobs').textContent = jobs.length;
+            document.getElementById('activeJobs').textContent = activeCount;
+        }
+
+        // Filter jobs
+        function filterJobs(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-btn').forEach(btn => {
+                btn.classList.remove('active', 'bg-purple-100', 'text-purple-700');
+                btn.classList.add('text-gray-600');
+            });
+            event.target.classList.add('active', 'bg-purple-100', 'text-purple-700');
+            event.target.classList.remove('text-gray-600');
+            renderJobs();
+        }
+
+        // Create job
+        document.getElementById('createJobBtn').addEventListener('click', () => {
+            document.getElementById('createJobModal').classList.remove('hidden');
+        });
+
+        document.getElementById('createJobForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+
+            const name = document.getElementById('jobName').value;
+            const projectId = document.getElementById('projectId').value;
+            const cronExpression = document.getElementById('cronExpression').value;
+            const timezone = document.getElementById('timezone').value;
+            const notificationEmail = document.getElementById('notificationEmail').value;
+            const webhookUrl = document.getElementById('webhookUrl').value;
+
+            // Get tool inputs
+            const inputs = {};
+            document.querySelectorAll('.tool-input').forEach(input => {
+                inputs[input.dataset.fieldName] = input.value;
+            });
+
+            try {
+                const response = await fetch(getApiUrl('/scheduled-jobs'), {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        name,
+                        cronExpression,
+                        jobType: 'tool_execution',
+                        config: {
+                            projectId,
+                            inputs
+                        },
+                        timezone,
+                        notificationEmail: notificationEmail || undefined,
+                        webhookUrl: webhookUrl || undefined
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess('Scheduled job created successfully!');
+                    closeCreateModal();
+                    await loadJobs();
+                } else {
+                    showError(data.message || 'Failed to create scheduled job');
+                }
+            } catch (error) {
+                console.error('Error creating job:', error);
+                showError('Network error creating job');
+            }
+        });
+
+        function closeCreateModal() {
+            document.getElementById('createJobModal').classList.add('hidden');
+            document.getElementById('createJobForm').reset();
+        }
+
+        function setCronExpression(expression) {
+            document.getElementById('cronExpression').value = expression;
+        }
+
+        async function executeJobNow(jobId) {
+            try {
+                const response = await fetch(getApiUrl(`/scheduled-jobs/${jobId}/execute`), {
+                    method: 'POST',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess('Job executed successfully!');
+                    await loadJobs();
+                } else {
+                    showError(data.message || 'Failed to execute job');
+                }
+            } catch (error) {
+                console.error('Error executing job:', error);
+                showError('Network error executing job');
+            }
+        }
+
+        async function toggleJobStatus(jobId, isActive) {
+            try {
+                const response = await fetch(getApiUrl(`/scheduled-jobs/${jobId}`), {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ isActive })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess(`Job ${isActive ? 'activated' : 'paused'} successfully!`);
+                    await loadJobs();
+                } else {
+                    showError(data.message || 'Failed to update job');
+                }
+            } catch (error) {
+                console.error('Error updating job:', error);
+                showError('Network error updating job');
+            }
+        }
+
+        async function deleteJob(jobId) {
+            if (!confirm('Are you sure you want to delete this scheduled job?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(getApiUrl(`/scheduled-jobs/${jobId}`), {
+                    method: 'DELETE',
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showSuccess('Job deleted successfully!');
+                    await loadJobs();
+                } else {
+                    showError(data.message || 'Failed to delete job');
+                }
+            } catch (error) {
+                console.error('Error deleting job:', error);
+                showError('Network error deleting job');
+            }
+        }
+
+        function viewJobDetails(jobId) {
+            window.location.href = `/scheduled-job-details.html?jobId=${jobId}`;
+        }
+
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function showError(message) {
+            alert('Error: ' + message);
+        }
+
+        function showSuccess(message) {
+            alert(message);
+        }
+
+        // Initialize on page load
+        init();
+    </script>
+
+    <style>
+        .filter-btn.active {
+            background-color: rgb(243 232 255);
+            color: rgb(126 34 206);
+        }
+    </style>
+</body>
+</html>

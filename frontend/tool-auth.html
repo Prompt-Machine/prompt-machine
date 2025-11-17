@@ -1,0 +1,71 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Tool Authentication - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen flex items-center justify-center p-4">
+    <div class="bg-white rounded-2xl shadow-2xl p-8 max-w-md w-full">
+        <div class="text-center mb-6">
+            <i class="fas fa-lock text-purple-600 text-5xl mb-4"></i>
+            <h1 class="text-2xl font-bold text-gray-900 mb-2">Authenticating...</h1>
+            <p class="text-gray-600">Redirecting you back to the tool with authentication</p>
+        </div>
+
+        <div class="flex justify-center">
+            <div class="animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600"></div>
+        </div>
+
+        <div id="status" class="mt-6 text-center text-sm text-gray-500"></div>
+    </div>
+
+    <script>
+        (function() {
+            const urlParams = new URLSearchParams(window.location.search);
+            const returnUrl = urlParams.get('return');
+            const toolId = urlParams.get('tool_id');
+            const status = document.getElementById('status');
+
+            // Check if user is already logged in
+            const token = localStorage.getItem('token');
+
+            if (!token) {
+                status.textContent = 'Not logged in. Redirecting to login...';
+                // Store return URL in sessionStorage
+                sessionStorage.setItem('auth_return_url', returnUrl);
+                sessionStorage.setItem('auth_return_tool_id', toolId);
+
+                // Redirect to login
+                setTimeout(() => {
+                    window.location.href = `/login.html?redirect=${encodeURIComponent('/tool-auth.html?return=' + returnUrl + '&tool_id=' + toolId)}`;
+                }, 1000);
+            } else {
+                status.textContent = 'Authenticated! Redirecting back to tool...';
+
+                // User is logged in, redirect back to tool with token
+                try {
+                    const decodedReturnUrl = decodeURIComponent(returnUrl);
+
+                    // Add auth_token parameter
+                    const separator = decodedReturnUrl.includes('?') ? '&' : '?';
+                    const authenticatedUrl = `${decodedReturnUrl}${separator}auth_token=${encodeURIComponent(token)}`;
+
+                    setTimeout(() => {
+                        window.location.href = authenticatedUrl;
+                    }, 1000);
+                } catch (error) {
+                    status.textContent = 'Error: Invalid return URL';
+                    console.error('Authentication error:', error);
+                }
+            }
+        })();
+    </script>
+</body>
+</html>
