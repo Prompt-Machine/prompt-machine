@@ -323,7 +323,7 @@ const emailCapture = {
                 setTimeout(() => errorMsg.style.display = 'none', 5000);
             }
         } catch (error) {
-            console.error('Email capture error:', error);
+            logger.error('Email capture error:', error);
             errorMsg.style.display = 'block';
             setTimeout(() => errorMsg.style.display = 'none', 5000);
         } finally {

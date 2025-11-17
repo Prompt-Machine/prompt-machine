@@ -546,7 +546,7 @@ document.addEventListener('DOMContentLoaded', function() {
             trackEvent('tool_execution', 'success');
             
         } catch (error) {
-            console.error('Error:', error);
+            logger.error('Error:', error);
             errorMessage.textContent = error.message || 'An error occurred. Please try again.';
             errorContainer.classList.remove('hidden');
             
@@ -624,7 +624,7 @@ async function shareResult() {
         }
 
     } catch (error) {
-        console.error('Error sharing result:', error);
+        logger.error('Error sharing result:', error);
         alert('Failed to prepare sharing. Please try again.');
     } finally {
         btn.disabled = false;
@@ -737,7 +737,7 @@ function trackEvent(action, status) {
                 timestamp: new Date().toISOString()
             }
         })
-    }).catch(err => console.error('Analytics error:', err));
+    }).catch(err => logger.error('Analytics error:', err));
 }
 
 // Load gallery if enabled
@@ -769,7 +769,7 @@ async function loadGallery() {
             document.getElementById('galleryEmpty').classList.remove('hidden');
         }
     } catch (error) {
-        console.error('Error loading gallery:', error);
+        logger.error('Error loading gallery:', error);
         document.getElementById('galleryLoading').classList.add('hidden');
         document.getElementById('galleryEmpty').classList.remove('hidden');
     }
@@ -922,7 +922,7 @@ async function voteOutput(outputId) {
             loadGallery();
         }
     } catch (error) {
-        console.error('Error voting:', error);
+        logger.error('Error voting:', error);
     }
 }
 
@@ -945,7 +945,7 @@ function copyOutputText(outputId) {
             btn.classList.add('bg-purple-50', 'text-purple-600');
         }, 2000);
     }).catch(err => {
-        console.error('Failed to copy:', err);
+        logger.error('Failed to copy:', err);
         alert('Failed to copy to clipboard');
     });
 }
@@ -1164,7 +1164,7 @@ function copyShareLink(shareToken) {
             }, 2000);
         }
     }).catch(err => {
-        console.error('Failed to copy link:', err);
+        logger.error('Failed to copy link:', err);
         alert('Failed to copy link to clipboard');
     });
 }
@@ -1177,7 +1177,7 @@ function trackShare(outputId, platform) {
             'Content-Type': 'application/json',
         },
         body: JSON.stringify({ platform })
-    }).catch(err => console.error('Share tracking error:', err));
+    }).catch(err => logger.error('Share tracking error:', err));
 }
 
 // Load gallery on page load

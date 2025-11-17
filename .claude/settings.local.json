@@ -32,7 +32,8 @@
       "Bash(git push:*)",
       "Bash(git tag -a v4.0.0 -m \"$(cat <<''EOF''\nPrompt Machine v4.0.0 - Official Production Release\n\nComplete RBAC permission system with white-label capabilities.\n\nMajor Features:\n- 23 granular permissions\n- White-label branding system\n- Database backup/restore\n- Self-service administration\n- Freemium monetization\n- Multi-tenant support\n\nCore Modules:\n- Prompt Engineer v2 (PE2)\n- InstaVibe web app generator\n- Enhanced Demo assessment tools\n- Tool Marketplace\n- Output Gallery\n\nStatus: Production Ready ✅\nRelease Date: November 17, 2025\nEOF\n)\")",
       "Bash(git remote:*)",
-      "Bash(git commit:*)"
+      "Bash(git commit:*)",
+      "Bash(npm audit:*)"
     ],
     "deny": [],
     "ask": []

@@ -23,33 +23,33 @@ const DEPLOYMENTS_DIR = process.env.DEPLOYMENTS_DIR || path.join(__dirname, '../
  */
 async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
     try {
-        console.log('=== DEPLOY PE2 TOOL CALLED ===', { deploymentId, projectId: pe2Project.id, subdomain });
+        logger.info('=== DEPLOY PE2 TOOL CALLED ===', { deploymentId, projectId: pe2Project.id, subdomain });
         logger.info(`Starting PE2 deployment for project ${pe2Project.id} to subdomain ${subdomain}`);
 
         // Get domain configuration
-        console.log('Step 1: Fetching domain configuration...');
+        logger.info('Step 1: Fetching domain configuration...');
         const domainConfig = await domainSettings.getToolDomainConfig();
-        console.log('Domain config retrieved:', domainConfig);
+        logger.info('Domain config retrieved:', domainConfig);
 
-        console.log('Step 2: Fetching API URL...');
+        logger.info('Step 2: Fetching API URL...');
         const apiUrl = await domainSettings.getApiUrl();
-        console.log('API URL retrieved:', apiUrl);
+        logger.info('API URL retrieved:', apiUrl);
 
-        console.log('Step 3: Fetching App URL...');
+        logger.info('Step 3: Fetching App URL...');
         const appUrl = await domainSettings.getAppUrl();
-        console.log('App URL retrieved:', appUrl);
+        logger.info('App URL retrieved:', appUrl);
 
         // Get deployment record
-        console.log('Step 4: Fetching deployment record...');
+        logger.info('Step 4: Fetching deployment record...');
         const deploymentResult = await query(
             'SELECT * FROM deployments WHERE id = $1',
             [deploymentId]
         );
         const deployment = deploymentResult.rows[0];
-        console.log('Deployment record retrieved:', deployment ? 'found' : 'not found');
+        logger.info('Deployment record retrieved:', deployment ? 'found' : 'not found');
 
         // Get PE2 project fields
-        console.log('Step 5: Fetching project fields...');
+        logger.info('Step 5: Fetching project fields...');
         const fieldsResult = await query(`
             SELECT f.*,
                    json_agg(
@@ -68,24 +68,24 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
         `, [pe2Project.id]);
 
         const fields = fieldsResult.rows;
-        console.log(`Fields retrieved: ${fields.length} fields found`);
+        logger.info(`Fields retrieved: ${fields.length} fields found`);
 
         // Create deployment directory
         const deploymentPath = path.join(DEPLOYMENTS_DIR, subdomain);
-        console.log(`Step 6: Creating deployment directory: ${deploymentPath}`);
+        logger.info(`Step 6: Creating deployment directory: ${deploymentPath}`);
         await fs.mkdir(deploymentPath, { recursive: true });
-        console.log('Directory created successfully');
+        logger.info('Directory created successfully');
 
         // Generate PE2 tool HTML
-        console.log('Step 7: Generating HTML...');
+        logger.info('Step 7: Generating HTML...');
         let toolHtml = await generatePE2ToolHTML(pe2Project, fields, subdomain, apiUrl, appUrl);
-        console.log(`HTML generated: ${toolHtml.length} bytes`);
+        logger.info(`HTML generated: ${toolHtml.length} bytes`);
 
         // Get user ID from deployment config
         const userId = deployment.deployment_config?.user_id || null;
 
         // Load advertising configuration for this PE2 project from tool_advertising table
-        console.log('Step 7a: Loading advertising configuration...');
+        logger.info('Step 7a: Loading advertising configuration...');
         let advertisingConfig = { enabled: false };
 
         try {
@@ -108,9 +108,9 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
                     custom_body_code: adConfig.custom_body_code,
                     use_custom_code: adConfig.use_custom_code
                 };
-                console.log(`Advertising config loaded for PE2 project: provider=${adConfig.provider_slug}, enabled=true`);
+                logger.info(`Advertising config loaded for PE2 project: provider=${adConfig.provider_slug}, enabled=true`);
             } else {
-                console.log('No advertising configuration found for PE2 project');
+                logger.info('No advertising configuration found for PE2 project');
             }
         } catch (adError) {
             logger.error('Error loading advertising config for PE2:', adError);
@@ -118,7 +118,7 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
         }
 
         // Apply standardized deployment injection (header, footer, ads, tier info, feature gating)
-        console.log('Step 7b: Applying standardized deployment injection...');
+        logger.info('Step 7b: Applying standardized deployment injection...');
         toolHtml = await DeploymentInjector.injectAll({
             html: toolHtml,
             appName: pe2Project.name,
@@ -142,46 +142,46 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
                 showAnalytics: false // PE2 tools typically show analytics in-app
             }
         });
-        console.log(`Standardized injection complete: ${toolHtml.length} bytes`);
+        logger.info(`Standardized injection complete: ${toolHtml.length} bytes`);
 
         const htmlPath = path.join(deploymentPath, 'index.html');
-        console.log(`Writing HTML to: ${htmlPath}`);
+        logger.info(`Writing HTML to: ${htmlPath}`);
         await fs.writeFile(htmlPath, toolHtml);
-        console.log('HTML file written successfully');
+        logger.info('HTML file written successfully');
 
         // Generate PE2 tool JavaScript
-        console.log('Step 8: Generating JavaScript...');
+        logger.info('Step 8: Generating JavaScript...');
         const toolJs = generatePE2ToolJS(pe2Project, subdomain, apiUrl);
-        console.log(`JavaScript generated: ${toolJs.length} bytes`);
+        logger.info(`JavaScript generated: ${toolJs.length} bytes`);
 
         const jsPath = path.join(deploymentPath, 'tool.js');
-        console.log(`Writing JavaScript to: ${jsPath}`);
+        logger.info(`Writing JavaScript to: ${jsPath}`);
         await fs.writeFile(jsPath, toolJs);
-        console.log('JavaScript file written successfully');
+        logger.info('JavaScript file written successfully');
 
         // Generate tool CSS
-        console.log('Step 9: Generating CSS...');
+        logger.info('Step 9: Generating CSS...');
         const toolCss = generatePE2ToolCSS(pe2Project);
-        console.log(`CSS generated: ${toolCss.length} bytes`);
+        logger.info(`CSS generated: ${toolCss.length} bytes`);
 
         const cssPath = path.join(deploymentPath, 'tool.css');
-        console.log(`Writing CSS to: ${cssPath}`);
+        logger.info(`Writing CSS to: ${cssPath}`);
         await fs.writeFile(cssPath, toolCss);
-        console.log('CSS file written successfully');
+        logger.info('CSS file written successfully');
 
         // Update deployment record
-        console.log('Step 10: Updating deployment record...');
+        logger.info('Step 10: Updating deployment record...');
         const fullUrl = `${domainConfig.protocol}://${subdomain}.${domainConfig.domain}`;
-        console.log(`Full URL: ${fullUrl}`);
+        logger.info(`Full URL: ${fullUrl}`);
 
         await query(
             'UPDATE deployments SET status = $1, deployed_at = NOW() WHERE id = $2',
             ['active', deploymentId]
         );
-        console.log('Deployment record updated to active');
+        logger.info('Deployment record updated to active');
 
         logger.info(`Successfully deployed PE2 project ${pe2Project.id} to ${subdomain}`);
-        console.log('=== DEPLOYMENT COMPLETED SUCCESSFULLY ===');
+        logger.info('=== DEPLOYMENT COMPLETED SUCCESSFULLY ===');
 
         return {
             success: true,
@@ -189,9 +189,9 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
         };
 
     } catch (error) {
-        console.error('=== DEPLOYMENT ERROR ===');
-        console.error('Error details:', error);
-        console.error('Error stack:', error.stack);
+        logger.error('=== DEPLOYMENT ERROR ===');
+        logger.error('Error details:', error);
+        logger.error('Error stack:', error.stack);
         logger.error('PE2 Deployment error:', error);
 
         // Update deployment record with error
@@ -201,7 +201,7 @@ async function deployPE2Tool(deploymentId, pe2Project, subdomain) {
                 ['failed', error.message, deploymentId]
             );
         } catch (updateError) {
-            console.error('Failed to update deployment status:', updateError);
+            logger.error('Failed to update deployment status:', updateError);
         }
 
         throw error;
@@ -760,7 +760,7 @@ document.addEventListener('DOMContentLoaded', function() {
             trackEvent('pe2_tool_execution', 'success');
 
         } catch (error) {
-            console.error('Error:', error);
+            logger.error('Error:', error);
             errorMessage.textContent = error.message || 'An error occurred. Please try again.';
             errorContainer.classList.remove('hidden');
 
@@ -872,7 +872,7 @@ async function shareResult() {
         }
 
     } catch (error) {
-        console.error('Error sharing result:', error);
+        logger.error('Error sharing result:', error);
         alert('Failed to prepare sharing. Please try again.');
     } finally {
         btn.disabled = false;
@@ -899,7 +899,7 @@ async function checkAuthentication() {
             document.getElementById('authNotice')?.classList.add('hidden');
         }
     } catch (error) {
-        console.error('Auth check error:', error);
+        logger.error('Auth check error:', error);
         isAuthenticated = false;
     }
 }
@@ -955,7 +955,7 @@ async function exportToPDF() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        console.error('PDF export error:', error);
+        logger.error('PDF export error:', error);
         showNotification('Failed to export PDF. Please try again.', 'error');
         event.target.disabled = false;
         event.target.innerHTML = '<i class="fas fa-file-pdf mr-2"></i>Download PDF';
@@ -1014,7 +1014,7 @@ async function savePDFToFiles() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        console.error('PDF save error:', error);
+        logger.error('PDF save error:', error);
         showNotification('Failed to save PDF. Please try again.', 'error');
         event.target.disabled = false;
         event.target.innerHTML = '<i class="fas fa-save mr-2"></i>Save PDF to Files';
@@ -1076,7 +1076,7 @@ async function generateImage() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        console.error('Image generation error:', error);
+        logger.error('Image generation error:', error);
         showNotification(error.message || 'Failed to generate image. Please try again.', 'error');
         const btn = document.getElementById('generateImageBtn');
         if (btn) {
@@ -1154,7 +1154,7 @@ async function saveImageToFiles() {
         btn.innerHTML = originalHTML;
 
     } catch (error) {
-        console.error('Image save error:', error);
+        logger.error('Image save error:', error);
         showNotification('Failed to save image. Please try again.', 'error');
         const btn = document.getElementById('saveImageBtn');
         if (btn) {
@@ -1240,7 +1240,7 @@ function trackEvent(action, status) {
                 timestamp: new Date().toISOString()
             }
         })
-    }).catch(err => console.error('Analytics error:', err));
+    }).catch(err => logger.error('Analytics error:', err));
 }
 
 async function loadGallery() {
@@ -1253,7 +1253,7 @@ async function loadGallery() {
             displayGalleryItems(data.outputs || []);
         }
     } catch (error) {
-        console.error('Gallery load error:', error);
+        logger.error('Gallery load error:', error);
     }
 }
 
