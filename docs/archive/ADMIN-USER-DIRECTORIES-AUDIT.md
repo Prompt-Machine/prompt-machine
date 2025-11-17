@@ -122,7 +122,7 @@ These are **safely archived** and do not affect the active codebase.
     └── advertising.html
 ```
 
-### Permission System (v4.0.0)
+### Permission System (v4.0.1)
 - ✅ 23 granular permissions (view:tools, create:tools, manage:users, etc.)
 - ✅ Role-based defaults (superadmin, admin, user)
 - ✅ User-specific overrides with expiration
@@ -264,7 +264,7 @@ ls -la /opt/prompt-machine/ | grep backup
 
 ### Architecture Benefits
 
-**Permission-Based Routing (v4.0.0)**:
+**Permission-Based Routing (v4.0.1)**:
 - 🎯 Single dashboard for all users
 - 🔐 Granular permission control (23 permissions)
 - 📊 Dynamic module visibility
@@ -307,6 +307,6 @@ The system is properly architected with permission-based routing. No cleanup nee
 ---
 
 **Audit Date**: October 28, 2025
-**System Version**: v4.0.0
+**System Version**: v4.0.1
 **Audited By**: Claude Code
 **Status**: ✅ COMPLETE - System fully migrated to permission-based routing

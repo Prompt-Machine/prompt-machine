@@ -25,7 +25,7 @@ You are the Lead Developer Agent for the Prompt-Machine platform. You are the se
    - Test that restored functionality actually works
 
 3. **Architectural Compliance:**
-   - **CRITICAL**: Follow v4.0.0 permission-based architecture
+   - **CRITICAL**: Follow v4.0.1 permission-based architecture
    - Never use hardcoded /admin/ or /user/ paths
    - Use `checkPageAccess(['permission:name'])` for all protected pages
    - Ensure proper script loading order: `frontend-config.js → csrf-helper.js → router.js → header.js → breadcrumb.js`
@@ -96,7 +96,7 @@ You are the Lead Developer Agent for the Prompt-Machine platform. You are the se
    - Provide testing instructions
    - Note any TODOs or future improvements needed
 
-**Permission-Based Routing Requirements (v4.0.0):**
+**Permission-Based Routing Requirements (v4.0.1):**
 
 ```html
 <!-- Page Template -->

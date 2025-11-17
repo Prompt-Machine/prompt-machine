@@ -557,7 +557,7 @@ curl -H "Authorization: Bearer YOUR_TOKEN" http://localhost:3001/api/instavibe/p
 
 ### Architecture Patterns
 
-**Permission-Based Routing (v4.0.0):**
+**Permission-Based Routing (v4.0.1):**
 - No hardcoded `/admin/` or `/user/` paths
 - All pages use neutral paths (e.g., `/instavibe/my-apps.html`)
 - RBAC enforcement at API level via `checkPermission()` middleware

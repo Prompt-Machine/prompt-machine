@@ -1,5 +1,5 @@
 # Enhanced Demo Builder - New Features Documentation
-## Version 4.0.0
+## Version 4.0.1
 
 This document details the three new features added to the Enhanced Demo Builder module for the release candidate.
 
@@ -446,6 +446,6 @@ For issues or questions:
 
 ---
 
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Last Updated**: October 2025
 **Implementation Status**: ✅ Complete

@@ -1,7 +1,7 @@
 # Production Cleanup Plan - 2025-11-17
 
 **Status:** Ready for Execution
-**Purpose:** Prepare file system for official v4.0.0 release
+**Purpose:** Prepare file system for official v4.0.1 release
 **Created:** 2025-11-17
 
 ---
@@ -90,11 +90,11 @@ api/src/routes/enhanced-demo.js.backup
 
 ```
 .deprecated/                           # Old admin/user pages (pre-RBAC)
-frontend.backup-pre-v4/                # Pre-v4.0.0 backup
-api/src.backup-pre-v4/                 # Pre-v4.0.0 API backup
+frontend.backup-pre-v4/                # Pre-v4.0.1 backup
+api/src.backup-pre-v4/                 # Pre-v4.0.1 API backup
 ```
 
-**Reason:** Old architecture backups, no longer relevant after v4.0.0 RBAC implementation
+**Reason:** Old architecture backups, no longer relevant after v4.0.1 RBAC implementation
 
 **Size Impact:** ~15MB freed
 
@@ -353,5 +353,5 @@ pm2 restart all
 
 **Created by:** Claude Code
 **Date:** 2025-11-17
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Purpose:** Production Release Preparation

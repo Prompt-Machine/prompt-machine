@@ -451,7 +451,7 @@ If issues arise, rollback procedure:
 ## Version History
 
 - **v1.5.0-beta** (Oct 2025) - Media handling system
-- **v4.0.0** (Sep 2025) - RBAC implementation
+- **v4.0.1** (Sep 2025) - RBAC implementation
 - **v3.5.0rc** - Modular monetization
 - **v3.0.0** - Multi-processor billing
 

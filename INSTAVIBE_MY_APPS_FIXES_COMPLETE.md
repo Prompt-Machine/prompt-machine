@@ -290,7 +290,7 @@ The My Apps page now follows the same UX patterns as AI Prompt Engineer module's
 
 ### ✅ API Server
 - **Status:** Online (restart #41)
-- **Version:** 4.0.0
+- **Version:** 4.0.1
 - **Environment:** Production
 - **URL:** https://api.prompt-machine.com
 - **RBAC:** Active ✅

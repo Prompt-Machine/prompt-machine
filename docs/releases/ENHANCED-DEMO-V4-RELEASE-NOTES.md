@@ -1,8 +1,8 @@
-# Enhanced Demo Builder v4.0.0 - Release Notes
+# Enhanced Demo Builder v4.0.1 - Release Notes
 ## Major Feature Update: Privacy Controls, PDF Storage & UX Enhancements
 
 **Release Date**: October 2025
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Status**: ✅ Production Ready
 
 ---
@@ -570,6 +570,6 @@ For issues or questions: admin@prompt-machine.com
 
 ---
 
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Last Updated**: October 2025
 **Implementation Status**: ✅ Backend Complete, ⏳ Frontend UI Pending

@@ -181,4 +181,4 @@ If you still can't locate the features:
 ---
 
 **Last Updated:** October 20, 2025
-**Version:** 4.0.0 - AI Optimization Release
+**Version:** 4.0.1 - AI Optimization Release

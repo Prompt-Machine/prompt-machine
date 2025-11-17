@@ -1,6 +1,6 @@
 # Prompt Machine Documentation
 
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Last Updated:** October 31, 2025
 
 ---
@@ -298,4 +298,4 @@ ls -lt /opt/prompt-machine/docs/ | head -20
 
 **Maintained By:** Prompt Machine Development Team
 **License:** Internal Documentation
-**Version:** 4.0.0
+**Version:** 4.0.1

@@ -13,7 +13,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - ❌ **NEVER create separate versions of pages for admin vs user**
 - ❌ **NEVER hardcode role-based URL paths**
 
-### ✅ ALWAYS DO THIS (v4.0.0 Permission System):
+### ✅ ALWAYS DO THIS (v4.0.1 Permission System):
 - ✅ **Use single unified pages for all users** (e.g., `/dashboard.html`, `/settings.html`)
 - ✅ **Check permissions, NOT roles**: `requirePermission('view:tools')` NOT `if (role === 'admin')`
 - ✅ **Dynamic UI rendering**: Show/hide elements based on permissions
@@ -21,7 +21,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 - ✅ **Database-driven access**: All permissions stored in database, not in code
 
 ### Why This Matters:
-The old admin/user directory system is **permanently deprecated**. The v4.0.0 RBAC system with 23 granular permissions provides:
+The old admin/user directory system is **permanently deprecated**. The v4.0.1 RBAC system with 23 granular permissions provides:
 - Better security (granular control)
 - Easier maintenance (single codebase)
 - Multi-tenancy support (client-scoped permissions)
@@ -53,9 +53,9 @@ pwd  # Check current directory
 
 ## Project Overview
 
-**Prompt Machine** is an enterprise-grade AI SaaS platform (v4.0.0) for creating, deploying, and monetizing custom AI tools without coding. It features AI-powered tool generation, comprehensive RBAC (Role-Based Access Control) with granular permissions, multi-tier user management, subscription billing, and dynamic subdomain deployment.
+**Prompt Machine** is an enterprise-grade AI SaaS platform (v4.0.1) for creating, deploying, and monetizing custom AI tools without coding. It features AI-powered tool generation, comprehensive RBAC (Role-Based Access Control) with granular permissions, multi-tier user management, subscription billing, and dynamic subdomain deployment.
 
-### What's New in v4.0.0
+### What's New in v4.0.1
 - **Comprehensive RBAC System**: Granular permission-based access control replacing hardcoded role checks
 - **23 Core Permissions**: Resources mapped to actions (view:tools, create:tools, manage:users, etc.)
 - **Dynamic Routing**: Permission-based routing eliminates hardcoded /admin/ and /user/ paths
@@ -239,14 +239,14 @@ prompt-machine/
 
 ### Database Architecture (database/schema.sql)
 
-**Core Tables (37 total, including 4 new RBAC tables in v4.0.0):**
+**Core Tables (37 total, including 4 new RBAC tables in v4.0.1):**
 
 **User Management:**
 - `users` - Authentication, roles (user/admin/superadmin), 2FA, email verification
 - `clients` - B2B organizations with custom branding
 - `client_team_members` - Team access and permissions
 
-**RBAC Permission System (NEW in v4.0.0):**
+**RBAC Permission System (NEW in v4.0.1):**
 - `permissions` - All available permissions (23 core permissions: view:tools, create:tools, etc.)
 - `role_permissions` - Default permissions for each role (superadmin, admin, user)
 - `user_permissions` - User-specific permission overrides with expiration
@@ -355,7 +355,7 @@ Routes follow RESTful conventions:
 
 ## Important Patterns
 
-### RBAC Permission System (v4.0.0)
+### RBAC Permission System (v4.0.1)
 
 **IMPORTANT**: Prompt Machine now uses a comprehensive RBAC (Role-Based Access Control) system with granular permissions.
 

@@ -327,7 +327,7 @@ git checkout HEAD~1 frontend/js/smart-fetch.js
 
 **Fixed By**: Claude Code Agent
 **Date**: October 23, 2025
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Severity**: Critical → Resolved
 **Time to Fix**: ~1 hour
 

@@ -60,7 +60,7 @@ psql -h $DB_HOST -p $DB_PORT -U $DB_USER -d $DB_NAME -c "SELECT COUNT(*) FROM us
 
 **Expected Output**:
 - PM2 should show running processes
-- Version should show 4.0.0
+- Version should show 4.0.1
 - Database query should return user count
 
 ---
@@ -240,7 +240,7 @@ pm2 logs --lines 50
 
 **Expected Output**:
 ```
-🚀 Prompt Machine API Server v4.0.0
+🚀 Prompt Machine API Server v4.0.1
 🔐 RBAC Permission System Active
 📡 Server running on localhost:3001
 File storage initialized successfully
@@ -399,7 +399,7 @@ If critical issues occur, rollback steps:
 
 3. **Revert Code** (if needed):
    ```bash
-   git checkout v4.0.0  # or previous stable version
+   git checkout v4.0.1  # or previous stable version
    npm install
    ```
 

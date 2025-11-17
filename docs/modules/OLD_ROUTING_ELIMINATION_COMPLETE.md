@@ -1,14 +1,14 @@
 # Complete Elimination of Path-Based Routing
 
 **Date**: October 18, 2025
-**Version**: v4.0.0
+**Version**: v4.0.1
 **Status**: ✅ **COMPLETE - NO BACKWARD COMPATIBILITY**
 
 ---
 
 ## Executive Summary
 
-The old `/admin/` and `/user/` path-based routing system has been **COMPLETELY ELIMINATED** from Prompt Machine v4.0.0. The system now uses **100% permission-based routing** with NO backward compatibility.
+The old `/admin/` and `/user/` path-based routing system has been **COMPLETELY ELIMINATED** from Prompt Machine v4.0.1. The system now uses **100% permission-based routing** with NO backward compatibility.
 
 As requested: **"I would prefer a broken link instead"** - All old paths now return HTTP 404.
 
@@ -44,7 +44,7 @@ ai-prompt-engineer/  components/  js/  marketplace/  monetization/  public/
 
 **Code**:
 ```javascript
-// v4.0.0 - Pure Permission-Based Router
+// v4.0.1 - Pure Permission-Based Router
 // NO backward compatibility with /admin/ or /user/ paths
 async function checkPageAccess(requiredPermissions = []) {
     // Check permissions via API call
@@ -455,13 +455,13 @@ curl -k https://app.prompt-machine.com/marketplace/
 - NO special Nginx routing for old paths
 - ALL old paths return HTTP 404 (broken, as requested)
 
-**Prompt Machine v4.0.0 now uses 100% permission-based routing with ZERO backward compatibility.**
+**Prompt Machine v4.0.1 now uses 100% permission-based routing with ZERO backward compatibility.**
 
 The system is cleaner, more secure, and ready for multi-tenancy.
 
 ---
 
 **Completed**: October 18, 2025
-**Version**: v4.0.0
+**Version**: v4.0.1
 **Status**: Production Ready
 **Backward Compatibility**: NONE (by design)

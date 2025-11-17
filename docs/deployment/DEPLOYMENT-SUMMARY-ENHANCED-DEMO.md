@@ -561,7 +561,7 @@ LIMIT 20;
 - Advanced A/B testing UI
 - Collaborative editing
 
-### v4.0.0 (Long-term)
+### v4.0.1 (Long-term)
 - AI-to-AI optimization (fully automated)
 - Federated learning across tools
 - Custom model fine-tuning

@@ -323,5 +323,5 @@ All critical security issues have been resolved. The system is now:
 
 **Audit performed by:** Claude Code
 **Date:** 2025-11-17
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Environment:** Production

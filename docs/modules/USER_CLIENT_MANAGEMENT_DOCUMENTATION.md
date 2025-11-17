@@ -2,7 +2,7 @@
 
 ## Overview
 
-This document provides comprehensive information about the newly unified **User & Client Management** module for Prompt Machine v4.0.0. This module combines what were previously two separate "Client Management" and "User Management" modules into a single, cohesive interface with tabbed navigation.
+This document provides comprehensive information about the newly unified **User & Client Management** module for Prompt Machine v4.0.1. This module combines what were previously two separate "Client Management" and "User Management" modules into a single, cohesive interface with tabbed navigation.
 
 ---
 
@@ -1142,4 +1142,4 @@ For any questions or issues, refer to the Troubleshooting section or contact the
 **Document Version**: 1.0.0
 **Last Updated**: October 18, 2025
 **Author**: Claude Code (GUI Developer Agent)
-**Project**: Prompt Machine v4.0.0
+**Project**: Prompt Machine v4.0.1

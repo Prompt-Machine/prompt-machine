@@ -1,4 +1,4 @@
-// Prompt Machine SAAS v4.0.0 - Main API Server
+// Prompt Machine SAAS v4.0.1 - Main API Server
 // Complete RBAC implementation with granular permissions
 
 const express = require('express');
@@ -416,7 +416,7 @@ app.use('/api/custom-packages', authenticate, customPackageRoutes);
 app.use('/api/expert-options', expertOptionsRoutes);
 app.use('/api/waitlist', waitlistRoutes); // Public endpoint for waitlist signups
 app.use('/api/prompt-engineer/v2', promptEngineerV2Routes); // Prompt Engineer v2 Universal Generator
-app.use('/api/prompt-engineer/enhanced-demo', enhancedDemoRoutes); // Enhanced Demo v4.0.0
+app.use('/api/prompt-engineer/enhanced-demo', enhancedDemoRoutes); // Enhanced Demo v4.0.1
 app.use('/api/version', require('./routes/version')); // Semantic Versioning System
 app.use('/api/api-config', authenticate, aiConfigRoutes); // AI Configuration (admin only)
 app.use('/api/ai-models', aiModelsRoutes); // Dynamic AI model management
@@ -426,10 +426,10 @@ app.use('/api/tools', authenticate, toolsOptimizeRoutes); // Tool AI optimizatio
 app.use('/api/models', authenticate, modelsRoutes); // AI model management endpoints
 app.use('/api/ai-settings', authenticate, aiSettingsRoutes); // AI optimization global settings (admin only)
 app.use('/api/ai-settings-unified', authenticate, aiSettingsUnifiedRoutes); // Unified AI settings management (super admin only)
-app.use('/api/ai-analytics', aiAnalyticsRoutes); // AI cost monitoring and analytics (auth handled internally) v4.0.0
+app.use('/api/ai-analytics', aiAnalyticsRoutes); // AI cost monitoring and analytics (auth handled internally) v4.0.1
 app.use('/api/files', filesRoutes); // File management (auth handled internally)
 app.use('/api/media', mediaRoutes); // Media generation (PDF, images, GIFs) - auth handled internally
-app.use('/api/pdf-storage', authenticate, pdfStorageRoutes); // PDF storage management (requires auth) v4.0.0
+app.use('/api/pdf-storage', authenticate, pdfStorageRoutes); // PDF storage management (requires auth) v4.0.1
 app.use('/api/api-keys', authenticate, apiKeysRoutes); // API key management (requires auth)
 app.use('/api/scheduled-jobs', authenticate, scheduledJobsRoutes); // Scheduled jobs automation (requires auth)
 app.use('/api/batch', authenticate, batchProcessingRoutes); // Batch processing (requires auth)
@@ -540,7 +540,7 @@ async function startServer() {
 
         // Start server on localhost (backend)
         const server = app.listen(PORT, 'localhost', () => {
-            logger.info(`🚀 Prompt Machine API Server v4.0.0`);
+            logger.info(`🚀 Prompt Machine API Server v4.0.1`);
             logger.info(`🔐 RBAC Permission System Active`);
             logger.info(`📡 Server running on localhost:${PORT}`);
             logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);

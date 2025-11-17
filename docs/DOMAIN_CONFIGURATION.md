@@ -534,6 +534,6 @@ The 5-minute cache TTL limits the impact of temporary database issues. Cache is 
 
 ---
 
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Last Updated**: October 19, 2025
 **Migration Completed By**: Lead Developer Agent

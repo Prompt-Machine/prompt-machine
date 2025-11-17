@@ -1,7 +1,7 @@
 /**
  * PE2 Tool Output PDF Generation Service
  * Creates printable 8.5" x 11" PDFs for PE2 tool test results
- * Prompt Machine v4.0.0
+ * Prompt Machine v4.0.1
  */
 
 const PDFDocument = require('pdfkit');

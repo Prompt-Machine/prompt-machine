@@ -433,7 +433,7 @@ curl -X POST http://localhost:3001/api/prompt-engineer/enhanced-demo/analyze-dee
 - [ ] Advanced analytics dashboard
 - [ ] Automated optimization application
 
-### v4.0.0 (Vision)
+### v4.0.1 (Vision)
 - [ ] Multi-language support
 - [ ] Voice-based tool creation
 - [ ] AI-to-AI tool optimization

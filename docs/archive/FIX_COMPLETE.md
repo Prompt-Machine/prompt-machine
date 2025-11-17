@@ -352,6 +352,6 @@ The Prompt Engineer landing page is now fully functional with properly integrate
 
 **Fixed by**: Claude Code Agent
 **Date**: October 23, 2025
-**Version**: 4.0.0
+**Version**: 4.0.1
 **Status**: ✅ COMPLETE & VERIFIED
 

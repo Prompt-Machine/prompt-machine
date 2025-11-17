@@ -356,5 +356,5 @@ api_base_url = https://api.prompt-machine.com/v2/api
 
 **Implemented by:** Claude Code
 **Date:** 2025-11-17
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Impact:** High (fixes critical bug + adds major scalability feature)

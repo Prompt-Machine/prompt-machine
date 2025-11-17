@@ -139,7 +139,7 @@ location /gallery {
 **PM2 Process**:
 - Name: prompt-machine-api
 - PID: 133033
-- Version: 4.0.0
+- Version: 4.0.1
 - Restart Count: 40
 - Status: Online
 - Memory: 18.5MB

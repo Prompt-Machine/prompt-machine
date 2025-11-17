@@ -1,6 +1,6 @@
 # Production Deployment Summary
 **Date:** 2025-11-17
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Deployment Type:** Hot deployment (in-place updates)
 **Status:** ✅ DEPLOYED & LIVE
 
@@ -148,7 +148,7 @@ $ curl -s -o /dev/null -w "%{http_code}" http://localhost:3001/dashboard/freemiu
 ┌────┬───────────────────────┬─────────┬────────┬────────┬──────────────┐
 │ id │ name                  │ version │ status │ uptime │ cpu/mem      │
 ├────┼───────────────────────┼─────────┼────────┼────────┼──────────────┤
-│ 0  │ prompt-machine-api    │ 4.0.0 │ online │ 28s    │ 0% / 135.5mb │
+│ 0  │ prompt-machine-api    │ 4.0.1 │ online │ 28s    │ 0% / 135.5mb │
 └────┴───────────────────────┴─────────┴────────┴────────┴──────────────┘
 ```
 

@@ -221,4 +221,4 @@ For issues related to this fix:
 
 **Fixed by**: Claude Code Agent
 **Date**: October 23, 2025
-**Version**: 4.0.0
+**Version**: 4.0.1

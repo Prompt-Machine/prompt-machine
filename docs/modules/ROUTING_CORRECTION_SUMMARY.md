@@ -6,7 +6,7 @@ I initially created monetization pages in the **deprecated directory structure**
 - `/opt/prompt-machine/frontend/admin/monetization.html` ❌
 - `/opt/prompt-machine/frontend/admin/advertising-settings.html` ❌
 
-This violated the **permission-based routing** principle that Prompt Machine v4.0.0 uses.
+This violated the **permission-based routing** principle that Prompt Machine v4.0.1 uses.
 
 ## What Was Fixed ✅
 
@@ -223,12 +223,12 @@ The monetization system now correctly uses **permission-based routing**:
 ✅ Access controlled by `checkPageAccess()` function
 ✅ No hardcoded `/admin/` or `/user/` path dependencies
 ✅ Compatible with future multi-tenancy architecture
-✅ Follows v4.0.0 architectural principles
+✅ Follows v4.0.1 architectural principles
 
 **No more directory-based routing - all access is permission-based!**
 
 ---
 
 **Date**: October 18, 2025
-**Version**: v4.0.0
+**Version**: v4.0.1
 **Status**: Corrected and Production-Ready

@@ -2,7 +2,7 @@
 ## Prompt Engineer v3.5.0 Enhanced Demo Security Model
 
 **Date:** 2025-10-18
-**System:** Prompt Machine v4.0.0
+**System:** Prompt Machine v4.0.1
 **Module:** Prompt Engineer v3.5.0 Enhanced Demo
 
 ---
@@ -564,7 +564,7 @@ The implementation follows security best practices including defense in depth, f
 **Status:** Ready for Implementation
 **Priority:** High
 **Estimated Effort:** 2-3 days (backend + frontend + testing)
-**Dependencies:** Existing RBAC v4.0.0 system
+**Dependencies:** Existing RBAC v4.0.1 system
 
 **Created by:** Security RBAC Architect
 **Date:** 2025-10-18

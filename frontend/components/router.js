@@ -1,4 +1,4 @@
-// v4.0.0 - Pure Permission-Based Router
+// v4.0.1 - Pure Permission-Based Router
 // NO backward compatibility with /admin/ or /user/ paths
 // Access is controlled ONLY by permissions, not by URL paths
 

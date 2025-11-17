@@ -1,4 +1,4 @@
-# Prompt Machine v4.0.0 - RBAC Upgrade Summary
+# Prompt Machine v4.0.1 - RBAC Upgrade Summary
 ## Completed: 2025-10-18
 
 ### ✅ What Was Implemented
@@ -46,7 +46,7 @@
   - 16 admin pages
 
 #### 5. Version & Documentation (Complete)
-- ✅ Updated `package.json` to v4.0.0
+- ✅ Updated `package.json` to v4.0.1
 - ✅ Updated `api/src/index.js` with v4 branding
 - ✅ Updated `CLAUDE.md` with comprehensive RBAC documentation
 - ✅ Backend displays "🔐 RBAC Permission System Active"
@@ -119,7 +119,7 @@
 - `frontend.backup-pre-v4/` (directory)
 
 **Modified Files:**
-- `package.json` (version → 4.0.0)
+- `package.json` (version → 4.0.1)
 - `api/src/index.js` (version, startup message)
 - `frontend/components/header.js` (permissions, unified dashboard)
 - `frontend/dashboard.html` (navigation links, router.js)
@@ -144,7 +144,7 @@
 
 ### 🎉 Ready for Production
 
-The system is now v4.0.0 with:
+The system is now v4.0.1 with:
 - Complete RBAC infrastructure
 - Backward compatible navigation
 - Enhanced security

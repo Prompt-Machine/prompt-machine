@@ -362,7 +362,7 @@ git checkout HEAD~1 ai-prompt-engineer/pe-enhanced-landing.html
 ---
 
 **Implementation Complete:** October 22, 2025
-**Version:** Prompt Machine v4.0.0 - Enhanced Beta v3.5.0
+**Version:** Prompt Machine v4.0.1 - Enhanced Beta v3.5.0
 **Status:** ✅ **PRODUCTION READY**
 
 ## Page Purposes Reference

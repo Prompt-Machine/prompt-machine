@@ -45,7 +45,7 @@ When you include CSRF protection:
 ## Authentication & Authorization
 
 - Always check user authentication state before rendering protected content
-- Respect RBAC permissions (23 core permissions in v4.0.0)
+- Respect RBAC permissions (23 core permissions in v4.0.1)
 - Use permission-based routing, NEVER hardcode /admin/ or /user/ paths
 - Implement PermissionGate patterns for conditional UI rendering
 - Handle unauthorized access gracefully with clear error messages

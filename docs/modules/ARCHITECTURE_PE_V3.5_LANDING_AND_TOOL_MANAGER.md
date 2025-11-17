@@ -6,7 +6,7 @@ This document defines the complete architecture for the **Prompt Engineer v3.5.0
 
 1. **Welcoming Landing Page** - Entry point showcasing PE v3.5.0 capabilities
 2. **Advanced Tool Manager** - CRUD interface for managing PE v3.5.0 tools with multi-layered prompts
-3. **Seamless Integration** - Full integration with existing Prompt Machine v4.0.0 infrastructure
+3. **Seamless Integration** - Full integration with existing Prompt Machine v4.0.1 infrastructure
 
 ---
 
@@ -3282,7 +3282,7 @@ DELETE FROM ai_optimization_metrics WHERE project_id = $1;
 - **Total: 36-48 hours**
 
 **Dependencies:**
-- Existing Prompt Machine v4.0.0 infrastructure
+- Existing Prompt Machine v4.0.1 infrastructure
 - PostgreSQL database with migration-enhanced-demo-v3.5.0.sql applied
 - Anthropic Claude API access
 - Node.js + Express backend

@@ -1,7 +1,7 @@
 # RBAC Permission System - Critical Fixes Applied
 
 **Date**: October 26, 2025
-**Version**: v4.0.0
+**Version**: v4.0.1
 **Status**: ✅ ALL CRITICAL ISSUES RESOLVED
 
 ---
@@ -408,4 +408,4 @@ The fixes maintain security while ensuring superadmin has the elevated privilege
 ---
 
 *Generated: October 26, 2025*
-*Prompt Machine v4.0.0 - RBAC Permission System*
+*Prompt Machine v4.0.1 - RBAC Permission System*

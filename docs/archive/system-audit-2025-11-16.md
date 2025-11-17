@@ -637,5 +637,5 @@ email_subscriptions
 **End of Report**
 
 Generated: November 16, 2025
-System Version: Prompt Machine v4.0.0
+System Version: Prompt Machine v4.0.1
 InstaVibe Version: v1.0.0-rc

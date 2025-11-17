@@ -1,7 +1,7 @@
 # PE2 PDF Generation Implementation Report
 
 **Implementation Date:** October 28, 2025
-**Version:** v4.0.0
+**Version:** v4.0.1
 **Feature:** PDF Export for Prompt Engineer 2 (PE2) Tool Outputs
 **Status:** ✅ COMPLETE
 
@@ -931,7 +931,7 @@ Submit via GitHub Issues with:
 
 ## Change Log
 
-### v4.0.0 - October 28, 2025
+### v4.0.1 - October 28, 2025
 
 **Added:**
 - PE2 PDF generation service

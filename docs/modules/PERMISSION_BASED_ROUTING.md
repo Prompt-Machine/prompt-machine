@@ -2,7 +2,7 @@
 
 ## Overview
 
-Prompt Machine v4.0.0 uses **permission-based routing**, NOT directory-based routing.
+Prompt Machine v4.0.1 uses **permission-based routing**, NOT directory-based routing.
 
 ## ❌ OLD Way (Being Phased Out)
 - Pages in `/admin/` directory for admins

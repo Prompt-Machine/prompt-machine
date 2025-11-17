@@ -290,5 +290,5 @@ Two critical issues fixed:
 ---
 
 **Implementation Complete:** October 22, 2025
-**Version:** Prompt Machine v4.0.0
+**Version:** Prompt Machine v4.0.1
 **Status:** ✅ **PRODUCTION READY**

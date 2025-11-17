@@ -1,7 +1,7 @@
 /**
  * Tool Features Library
  * Shared functionality for deployed tools including PDF, Image, and Share features
- * Version: 4.0.0
+ * Version: 4.0.1
  */
 
 // ============================================
@@ -325,4 +325,4 @@ window.toolFeatures = {
     copyShareLink
 };
 
-console.log('✅ Tool Features Library Loaded (v4.0.0)');
+console.log('✅ Tool Features Library Loaded (v4.0.1)');

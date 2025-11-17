@@ -2,7 +2,7 @@
  * PE2 Image Generation Service
  * Handles AI image generation for PE2 tools
  * Supports multiple AI image generation providers
- * Prompt Machine v4.0.0
+ * Prompt Machine v4.0.1
  */
 
 const fs = require('fs').promises;

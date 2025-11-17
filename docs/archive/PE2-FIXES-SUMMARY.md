@@ -1,7 +1,7 @@
 # PE2 Bug Fixes Summary
 
 **Date:** October 28, 2025
-**Version:** Prompt Machine v4.0.0
+**Version:** Prompt Machine v4.0.1
 **Module:** Prompt Engineer 2 (PE2) v1.0.0-beta
 
 ---

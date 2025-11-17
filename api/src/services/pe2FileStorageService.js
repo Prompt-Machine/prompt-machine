@@ -2,7 +2,7 @@
  * PE2 File Storage Service
  * Handles saving PE2-generated files to user's Saved Files module
  * Integrates with existing file storage and database systems
- * Prompt Machine v4.0.0
+ * Prompt Machine v4.0.1
  */
 
 const fs = require('fs').promises;

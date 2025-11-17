@@ -205,7 +205,7 @@ An iframe which has both allow-scripts and allow-same-origin for its sandbox att
 ### After Fixes:
 ```
 ✅ [Service Worker] Serving from cache: ... (multiple files)
-✅ [Version] Prompt Machine 4.0.0-rc - Vibe Coder
+✅ [Version] Prompt Machine 4.0.1-rc - Vibe Coder
 ✅ [Config] Configuration ready
 ℹ️ Failed to load templates: Error: HTTP 401: Unauthorized
    (This is expected and handled gracefully)

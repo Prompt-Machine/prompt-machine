@@ -764,7 +764,7 @@ The combination of natural conversation, intelligent code generation, and automa
 
 **Version**: 1.0.0-beta
 **Status**: Production Ready (Beta)
-**Compatibility**: Prompt Machine v4.0.0+
+**Compatibility**: Prompt Machine v4.0.1+
 **License**: Proprietary
 **Support**: support@prompt-machine.com
 **Documentation**: https://docs.prompt-machine.com/instavibe

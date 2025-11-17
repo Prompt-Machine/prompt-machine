@@ -1,6 +1,6 @@
 # Universal PDF and Image Generation System
 
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Date:** October 31, 2025
 **Status:** Production Ready (PDF), Planned (Image)
 
@@ -653,5 +653,5 @@ For questions or issues, contact the development team or file a GitHub issue.
 ---
 
 **Last Updated:** October 31, 2025
-**Version:** 4.0.0
+**Version:** 4.0.1
 **Maintained By:** Prompt Machine Development Team

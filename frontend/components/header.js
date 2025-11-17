@@ -1,5 +1,5 @@
 // Header Component for Hub & Spoke Model
-// v4.0.0 - Permission-based navigation
+// v4.0.1 - Permission-based navigation
 // Lightweight top navigation bar with purple gradient theme
 
 // Flag to track if global document listener is attached

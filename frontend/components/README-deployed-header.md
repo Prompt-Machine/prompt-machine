@@ -13,7 +13,7 @@ All InstaVibe deployed applications now include a consistent branded header with
 ```
 ┌─────────────────────────────────────────────────────────────────────────────┐
 │  [PM Logo] Prompt Machine    │    ⚡ App Name                    Home  My Apps  Login │
-│             v4.0.0-rc         │      Built with InstaVibe v1.0.0-rc              │
+│             v4.0.1-rc         │      Built with InstaVibe v1.0.0-rc              │
 └─────────────────────────────────────────────────────────────────────────────┘
 ```
 
