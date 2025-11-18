@@ -215,7 +215,10 @@ Return ONLY the HTML code, no explanations.`;
             });
         }
 
-        const htmlCode = response.content[0].text;
+        let htmlCode = response.content[0].text;
+
+        // Clean markdown code fences from HTML
+        htmlCode = htmlCode.replace(/```html\n?/g, '').replace(/```\n?$/g, '').trim();
 
         return {
             success: true,
@@ -280,7 +283,10 @@ Return ONLY the CSS code, no explanations. Include both:
             }]
         });
 
-        const cssCode = response.content[0].text;
+        let cssCode = response.content[0].text;
+
+        // Clean markdown code fences from CSS
+        cssCode = cssCode.replace(/```css\n?/g, '').replace(/```\n?$/g, '').trim();
 
         return {
             success: true,
@@ -352,7 +358,10 @@ Return ONLY the JavaScript code, no explanations. Include:
             }]
         });
 
-        const jsCode = response.content[0].text;
+        let jsCode = response.content[0].text;
+
+        // Clean markdown code fences from JavaScript
+        jsCode = jsCode.replace(/```javascript\n?/g, '').replace(/```js\n?/g, '').replace(/```\n?$/g, '').trim();
 
         return {
             success: true,
