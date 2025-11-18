@@ -34,7 +34,10 @@
       "Bash(git remote:*)",
       "Bash(git commit:*)",
       "Bash(npm audit:*)",
-      "Bash(done)"
+      "Bash(done)",
+      "Bash(pm2 describe:*)",
+      "Bash(sed:*)",
+      "Bash(for file in index.html my-apps.html gallery.html builder.html)"
     ],
     "deny": [],
     "ask": []

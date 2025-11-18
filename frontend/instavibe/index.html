@@ -18,11 +18,6 @@
 
     <!-- Component Scripts -->
     <script src="/version-config.js"></script>
-    <script src="/components/header.js"></script>
-    <script src="/components/breadcrumb.js"></script>
-    <script src="/components/auto-init.js"></script>
-    <script src="/js/permissionContext.js"></script>
-    <script src="/js/permissionUI.js"></script>
 
     <style>
         .feature-card {
@@ -52,13 +47,6 @@
 </head>
 <body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe">
     <!-- Header Container (auto-populated by auto-init.js) -->
-    <script src="/js/permissionContext.js"></script>
-    <script src="/js/permissionUI.js"></script>
-    <div id="headerContainer"></div>
-
-    <!-- Breadcrumb Container (auto-populated by auto-init.js) -->
-    <script src="/js/permissionContext.js"></script>
-    <script src="/js/permissionUI.js"></script>
     <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
 
     <main class="container mx-auto px-4 py-8">
@@ -455,7 +443,6 @@
     </main>
 
     <!-- Load components -->
-    <script src="/frontend-config.js"></script>
 
     <script>
         // Load platform stats
@@ -601,5 +588,14 @@
             return date.toLocaleDateString();
         }
     </script>
+    <!-- Core Scripts - Load Order Critical -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
 </body>
 </html>

@@ -1,0 +1,605 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>InstaVibe - AI Web App Builder | Prompt Machine</title>
+    <meta name="description" content="Build functional web applications instantly with AI. Create calculators, games, utilities, and more - no coding required.">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts -->
+    <script src="/version-config.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+
+    <style>
+        .feature-card {
+            transition: transform 0.3s ease, box-shadow 0.3s ease;
+        }
+
+        .feature-card:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 20px 40px rgba(147, 51, 234, 0.2);
+        }
+
+        .gradient-text {
+            background: linear-gradient(135deg, #9333EA 0%, #6366F1 100%);
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+        }
+
+        .example-card {
+            transition: all 0.3s ease;
+        }
+
+        .example-card:hover {
+            transform: scale(1.05);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="instavibe">
+    <!-- Header Container (auto-populated by auto-init.js) -->
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container (auto-populated by auto-init.js) -->
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="container mx-auto px-4 py-8">
+        <!-- Hero Section -->
+        <div class="bg-white rounded-lg shadow-2xl p-8 md:p-12 mb-8">
+            <div class="text-center max-w-4xl mx-auto">
+                <div class="inline-block mb-4">
+                    <span class="bg-blue-100 text-blue-800 px-4 py-1 rounded-full text-sm font-semibold">
+                        <i class="fas fa-rocket mr-2"></i>v1.0.0-rc
+                    </span>
+                </div>
+
+                <h1 class="text-5xl md:text-6xl font-bold mb-6">
+                    <span class="gradient-text">InstaVibe</span>
+                </h1>
+
+                <p class="text-2xl text-gray-600 mb-4">
+                    AI-Powered Web Application Builder
+                </p>
+
+                <p class="text-lg text-gray-500 mb-8 max-w-2xl mx-auto">
+                    Describe your idea in plain English, and our AI builds a fully functional web app in minutes.
+                    No coding required. Deploy instantly. Monetize with ads.
+                </p>
+
+                <div class="flex flex-col sm:flex-row justify-center gap-4">
+                    <a href="/instavibe/builder.html" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:opacity-90 transition-opacity inline-block">
+                        <i class="fas fa-magic mr-2"></i>
+                        Start Building
+                    </a>
+                    <a href="/instavibe/my-apps.html" class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white px-8 py-4 rounded-lg text-lg font-semibold hover:opacity-90 transition-opacity inline-block">
+                        <i class="fas fa-folder-open mr-2"></i>
+                        My Apps
+                    </a>
+                    <a href="/instavibe/gallery.html" class="bg-white border-2 border-purple-600 text-purple-600 px-8 py-4 rounded-lg text-lg font-semibold hover:bg-purple-50 transition-colors inline-block">
+                        <i class="fas fa-th mr-2"></i>
+                        View Examples
+                    </a>
+                </div>
+
+                <!-- Stats -->
+                <div class="grid grid-cols-3 gap-6 mt-12 pt-8 border-t border-gray-200">
+                    <div>
+                        <div class="text-3xl font-bold text-purple-600" id="stats-apps">0</div>
+                        <div class="text-sm text-gray-600">Apps Created</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-bold text-purple-600" id="stats-deployments">0</div>
+                        <div class="text-sm text-gray-600">Deployments</div>
+                    </div>
+                    <div>
+                        <div class="text-3xl font-bold text-purple-600" id="stats-views">0</div>
+                        <div class="text-sm text-gray-600">Total Views</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- How It Works -->
+        <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+            <h2 class="text-3xl font-bold text-center mb-8">
+                <span class="gradient-text">How It Works</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-comment text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">1. Describe</h3>
+                    <p class="text-gray-600 text-sm">Tell the AI what you want to build in plain English</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-comments text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">2. Clarify</h3>
+                    <p class="text-gray-600 text-sm">AI asks questions to understand your requirements</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-purple-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-magic text-purple-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">3. Generate</h3>
+                    <p class="text-gray-600 text-sm">AI builds your app with HTML, CSS, and JavaScript</p>
+                </div>
+
+                <div class="text-center">
+                    <div class="w-16 h-16 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-4">
+                        <i class="fas fa-rocket text-indigo-600 text-2xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2">4. Deploy</h3>
+                    <p class="text-gray-600 text-sm">Launch your app to a subdomain instantly</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- What You Can Build -->
+        <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+            <h2 class="text-3xl font-bold text-center mb-8">
+                <span class="gradient-text">What You Can Build</span>
+            </h2>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Productivity Apps -->
+                <div class="feature-card bg-purple-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">📝</div>
+                    <h3 class="font-semibold text-lg mb-2 text-purple-800">Productivity</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Todo lists with categories</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Habit trackers</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Pomodoro timers</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Note-taking apps</li>
+                    </ul>
+                </div>
+
+                <!-- Utilities -->
+                <div class="feature-card bg-indigo-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">🔧</div>
+                    <h3 class="font-semibold text-lg mb-2 text-indigo-800">Utilities</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Unit converters</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Calculators (tip, BMI, loan)</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Password generators</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>QR code creators</li>
+                    </ul>
+                </div>
+
+                <!-- Games -->
+                <div class="feature-card bg-purple-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">🎮</div>
+                    <h3 class="font-semibold text-lg mb-2 text-purple-800">Games</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Memory card games</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Tic-tac-toe</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Snake game</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Trivia quizzes</li>
+                    </ul>
+                </div>
+
+                <!-- Content Generators -->
+                <div class="feature-card bg-indigo-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">✨</div>
+                    <h3 class="font-semibold text-lg mb-2 text-indigo-800">Generators</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Quote generators</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Color palette creators</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Name generators</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Lorem ipsum tools</li>
+                    </ul>
+                </div>
+
+                <!-- Visualizations -->
+                <div class="feature-card bg-purple-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">📊</div>
+                    <h3 class="font-semibold text-lg mb-2 text-purple-800">Visualizations</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Charts and graphs</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Progress trackers</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Data dashboards</li>
+                        <li><i class="fas fa-check text-purple-600 mr-2"></i>Statistics displays</li>
+                    </ul>
+                </div>
+
+                <!-- Creative Tools -->
+                <div class="feature-card bg-indigo-50 rounded-lg p-6">
+                    <div class="text-3xl mb-3">🎨</div>
+                    <h3 class="font-semibold text-lg mb-2 text-indigo-800">Creative</h3>
+                    <ul class="text-sm text-gray-700 space-y-1">
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Drawing canvases</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Gradient generators</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>Font pairing tools</li>
+                        <li><i class="fas fa-check text-indigo-600 mr-2"></i>ASCII art creators</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Features -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+            <!-- Capabilities -->
+            <div class="bg-green-50 rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-green-800 mb-4">
+                    <i class="fas fa-check-circle mr-2"></i>
+                    Capabilities
+                </h3>
+                <ul class="space-y-2 text-gray-700">
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Conversational AI guidance</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Production-ready code generation</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>LocalStorage data persistence</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Mobile-responsive designs</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Dark mode support</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Charts and visualizations</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>API integrations (weather, news, etc.)</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>Instant subdomain deployment</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>SEO optimization</li>
+                    <li><i class="fas fa-check text-green-600 mr-2"></i>AdSense monetization</li>
+                </ul>
+            </div>
+
+            <!-- Limitations -->
+            <div class="bg-yellow-50 rounded-lg shadow-lg p-6">
+                <h3 class="text-xl font-semibold text-yellow-800 mb-4">
+                    <i class="fas fa-exclamation-triangle mr-2"></i>
+                    Current Limitations
+                </h3>
+                <ul class="space-y-2 text-gray-700">
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>No backend/database (client-side only)</li>
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>No user authentication systems</li>
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>No real-time multiplayer features</li>
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>No file uploads to server</li>
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>No payment processing (use external widgets)</li>
+                    <li><i class="fas fa-times text-yellow-600 mr-2"></i>Browser-based applications only</li>
+                </ul>
+                <p class="mt-4 text-sm text-yellow-800">
+                    <i class="fas fa-lightbulb mr-2"></i>
+                    <strong>Tip:</strong> For apps requiring these features, use our Prompt Engineer module instead!
+                </p>
+            </div>
+        </div>
+
+        <!-- Monetization -->
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-lg shadow-2xl p-8 text-white mb-8">
+            <div class="text-center max-w-3xl mx-auto">
+                <h2 class="text-3xl font-bold mb-4">
+                    <i class="fas fa-dollar-sign mr-2"></i>
+                    Built-In Monetization
+                </h2>
+                <p class="text-lg mb-6 opacity-90">
+                    Every deployed app includes Google AdSense integration. As your app gains organic traffic
+                    through search engines and social sharing, you earn revenue from ad impressions and clicks.
+                </p>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-6 mt-8">
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <div class="text-2xl mb-2">🔍</div>
+                        <h4 class="font-semibold mb-1">SEO Optimized</h4>
+                        <p class="text-sm opacity-80">Auto-generated meta tags and structured data</p>
+                    </div>
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <div class="text-2xl mb-2">📱</div>
+                        <h4 class="font-semibold mb-1">Social Sharing</h4>
+                        <p class="text-sm opacity-80">Open Graph tags for beautiful social previews</p>
+                    </div>
+                    <div class="bg-white bg-opacity-10 rounded-lg p-4">
+                        <div class="text-2xl mb-2">💰</div>
+                        <h4 class="font-semibold mb-1">Ad Revenue</h4>
+                        <p class="text-sm opacity-80">Earn from traffic without any extra setup</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Management Dashboards (NEW in v1.0.0-rc) -->
+        <div class="bg-white rounded-lg shadow-lg p-8 mb-8">
+            <div class="text-center mb-8">
+                <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-xs font-semibold">
+                    <i class="fas fa-sparkles mr-1"></i>NEW IN v1.0.0-rc
+                </span>
+            </div>
+            <h2 class="text-3xl font-bold text-center mb-4">
+                <span class="gradient-text">Management Dashboards</span>
+            </h2>
+            <p class="text-center text-gray-600 mb-8 max-w-2xl mx-auto">
+                Track performance, grow your audience, and maximize revenue with powerful analytics and management tools.
+            </p>
+
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
+                <!-- Analytics -->
+                <a href="/instavibe/analytics.html" class="feature-card bg-gradient-to-br from-blue-50 to-indigo-50 rounded-lg p-6 hover:shadow-xl transition-all">
+                    <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-chart-line text-blue-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2 text-gray-900">Analytics</h3>
+                    <p class="text-sm text-gray-600 mb-3">Real-time metrics, charts, and performance tracking</p>
+                    <span class="text-xs text-blue-600 font-semibold">View Dashboard →</span>
+                </a>
+
+                <!-- Achievements -->
+                <a href="/instavibe/achievements.html" class="feature-card bg-gradient-to-br from-purple-50 to-pink-50 rounded-lg p-6 hover:shadow-xl transition-all">
+                    <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-trophy text-purple-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2 text-gray-900">Achievements</h3>
+                    <p class="text-sm text-gray-600 mb-3">Unlock badges, earn points, and climb the leaderboard</p>
+                    <span class="text-xs text-purple-600 font-semibold">View Achievements →</span>
+                </a>
+
+                <!-- Referrals -->
+                <a href="/instavibe/referrals.html" class="feature-card bg-gradient-to-br from-green-50 to-emerald-50 rounded-lg p-6 hover:shadow-xl transition-all">
+                    <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-share-nodes text-green-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2 text-gray-900">Referrals</h3>
+                    <p class="text-sm text-gray-600 mb-3">Create referral links and track viral growth</p>
+                    <span class="text-xs text-green-600 font-semibold">Manage Referrals →</span>
+                </a>
+
+                <!-- Email Subscribers -->
+                <a href="/instavibe/email-subscribers.html" class="feature-card bg-gradient-to-br from-orange-50 to-red-50 rounded-lg p-6 hover:shadow-xl transition-all">
+                    <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mb-4">
+                        <i class="fas fa-envelope text-orange-600 text-xl"></i>
+                    </div>
+                    <h3 class="font-semibold text-lg mb-2 text-gray-900">Email Lists</h3>
+                    <p class="text-sm text-gray-600 mb-3">Manage subscribers and export email lists</p>
+                    <span class="text-xs text-orange-600 font-semibold">View Subscribers →</span>
+                </a>
+            </div>
+
+            <!-- Features List -->
+            <div class="mt-8 pt-8 border-t border-gray-200">
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Real-time Analytics:</strong> Track views, interactions, and shares
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Gamification:</strong> 20+ achievements with points and tiers
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Viral Growth:</strong> Referral codes with conversion tracking
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Email Marketing:</strong> Build lists and export to CSV
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Performance Metrics:</strong> Core Web Vitals monitoring
+                        </div>
+                    </div>
+                    <div class="flex items-start">
+                        <i class="fas fa-check-circle text-green-500 mr-2 mt-1"></i>
+                        <div class="text-sm text-gray-700">
+                            <strong>Public Leaderboard:</strong> Compete with other creators
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Apps -->
+        <section class="mb-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-900">
+                    <i class="fas fa-clock text-purple-600 mr-2"></i>
+                    Recent Apps
+                </h2>
+                <a href="/instavibe/my-apps.html" class="text-purple-600 hover:text-purple-700 font-semibold text-sm">
+                    View All <i class="fas fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+
+            <div id="recent-apps" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <!-- Recent apps will be loaded dynamically -->
+                <div class="bg-white rounded-lg shadow-md p-6 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+                    <p>Loading recent apps...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- CTA -->
+        <div class="bg-white rounded-lg shadow-lg p-12 text-center">
+            <h2 class="text-3xl font-bold mb-4">
+                <span class="gradient-text">Ready to Build Your First App?</span>
+            </h2>
+            <p class="text-gray-600 mb-6 text-lg">
+                Join the future of web development. No coding skills required.
+            </p>
+            <a href="/instavibe/builder.html" class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-10 py-4 rounded-lg text-lg font-semibold hover:opacity-90 transition-opacity inline-block">
+                <i class="fas fa-rocket mr-2"></i>
+                Start Building Now
+            </a>
+            <div class="mt-4">
+                <a href="/instavibe/my-apps.html" class="text-purple-600 hover:underline">
+                    <i class="fas fa-folder mr-1"></i>
+                    Or view your existing apps
+                </a>
+            </div>
+        </div>
+    </main>
+
+    <!-- Load components -->
+    <script src="/frontend-config.js"></script>
+
+    <script>
+        // Load platform stats
+        document.addEventListener('DOMContentLoaded', async () => {
+            try {
+                const response = await fetch(`${getApiUrl()}/instavibe/stats`);
+                const data = await response.json();
+
+                if (data.success) {
+                    const stats = data.data;
+
+                    // Animate numbers
+                    animateNumber('stats-apps', stats.totalApps || 0);
+                    animateNumber('stats-deployments', stats.deployedApps || 0);
+                    animateNumber('stats-views', stats.totalViews || 0);
+                }
+            } catch (error) {
+                console.error('Failed to load stats:', error);
+            }
+
+            // Load recent apps
+            loadRecentApps();
+        });
+
+        function animateNumber(elementId, target) {
+            const element = document.getElementById(elementId);
+            const duration = 2000;
+            const start = 0;
+            const increment = target / (duration / 16);
+            let current = start;
+
+            const timer = setInterval(() => {
+                current += increment;
+                if (current >= target) {
+                    element.textContent = target.toLocaleString();
+                    clearInterval(timer);
+                } else {
+                    element.textContent = Math.floor(current).toLocaleString();
+                }
+            }, 16);
+        }
+
+        // Load recent apps
+        async function loadRecentApps() {
+            const container = document.getElementById('recent-apps');
+
+            try {
+                const response = await fetch(`${getApiUrl()}/instavibe/apps?limit=3&sort=created_at&order=desc`, {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load apps');
+                }
+
+                const data = await response.json();
+                const apps = data.apps || data.data || [];
+
+                if (apps.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                            <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">No Apps Yet</h3>
+                            <p class="text-gray-500 mb-4">Create your first InstaVibe app to get started</p>
+                            <a href="/instavibe/builder.html" class="inline-flex items-center bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Your First App
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = apps.map(app => `
+                    <div class="feature-card bg-white rounded-lg shadow-md p-6 border-l-4 border-purple-500">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="font-bold text-lg text-gray-900">${escapeHtml(app.name || app.title)}</h3>
+                            <span class="text-xs px-2 py-1 rounded ${
+                                app.deployed ? 'bg-green-100 text-green-800' : 'bg-gray-100 text-gray-800'
+                            }">
+                                ${app.deployed ? 'deployed' : 'draft'}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">
+                            ${escapeHtml(app.description || 'No description')}
+                        </p>
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
+                            <span><i class="fas fa-calendar mr-1"></i>${formatDate(app.created_at)}</span>
+                            <span><i class="fas fa-mobile-alt mr-1"></i>InstaVibe</span>
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="/instavibe/builder.html?id=${app.id}"
+                               class="flex-1 text-center bg-purple-600 text-white py-2 rounded hover:bg-purple-700 transition text-sm">
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </a>
+                            ${app.deployed ? `
+                            <a href="${app.url}" target="_blank"
+                               class="flex-1 text-center bg-green-600 text-white py-2 rounded hover:bg-green-700 transition text-sm">
+                                <i class="fas fa-external-link-alt mr-1"></i>View
+                            </a>
+                            ` : `
+                            <button onclick="alert('Deploy your app first!')"
+                               class="flex-1 text-center bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">
+                                <i class="fas fa-rocket mr-1"></i>Deploy
+                            </button>
+                            `}
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading recent apps:', error);
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                        <i class="fas fa-exclamation-circle text-5xl text-red-300 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-600 mb-2">Failed to Load Apps</h3>
+                        <p class="text-gray-500">Please try refreshing the page</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Helper: Escape HTML
+        function escapeHtml(text) {
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Helper: Format date
+        function formatDate(dateString) {
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffTime = Math.abs(now - date);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays} days ago`;
+            if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+            return date.toLocaleDateString();
+        }
+    </script>
+</body>
+</html>
