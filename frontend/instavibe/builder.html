@@ -743,7 +743,10 @@
                         document.getElementById('app-category').value = existingProject.app_type;
                     }
                     if (existingProject.is_public !== undefined) {
-                        document.getElementById('is-public').checked = existingProject.is_public;
+                        const isPublicEl = document.getElementById('is-public');
+                        if (isPublicEl) {
+                            isPublicEl.checked = existingProject.is_public;
+                        }
                     }
 
                     // Load advertising config if available
@@ -753,8 +756,11 @@
                             : existingProject.advertising_config;
 
                         if (adConfig.enabled !== undefined) {
-                            document.getElementById('enable-ads').checked = adConfig.enabled;
-                            toggleMonetizationOptions();
+                            const enableAdsEl = document.getElementById('enable-ads');
+                            if (enableAdsEl) {
+                                enableAdsEl.checked = adConfig.enabled;
+                                toggleMonetizationOptions();
+                            }
                         }
                         if (adConfig.provider) {
                             document.getElementById('ad-provider').value = adConfig.provider;
@@ -765,13 +771,22 @@
                         }
                         if (adConfig.placements) {
                             if (adConfig.placements.header) {
-                                document.getElementById('ad-header').checked = adConfig.placements.header.enabled || false;
+                                const adHeaderEl = document.getElementById('ad-header');
+                                if (adHeaderEl) {
+                                    adHeaderEl.checked = adConfig.placements.header.enabled || false;
+                                }
                             }
                             if (adConfig.placements.footer) {
-                                document.getElementById('ad-footer').checked = adConfig.placements.footer.enabled || false;
+                                const adFooterEl = document.getElementById('ad-footer');
+                                if (adFooterEl) {
+                                    adFooterEl.checked = adConfig.placements.footer.enabled || false;
+                                }
                             }
                             if (adConfig.placements.content) {
-                                document.getElementById('ad-content').checked = adConfig.placements.content.enabled || false;
+                                const adContentEl = document.getElementById('ad-content');
+                                if (adContentEl) {
+                                    adContentEl.checked = adConfig.placements.content.enabled || false;
+                                }
                             }
                         }
                     }
