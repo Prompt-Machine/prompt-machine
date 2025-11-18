@@ -49,7 +49,34 @@ function parseAIJSON(content) {
         throw new Error('No valid JSON object or array found in AI response');
     }
 
-    return JSON.parse(jsonContent);
+    // Remove any trailing commas before closing braces/brackets (common AI mistake)
+    jsonContent = jsonContent.replace(/,\s*([}\]])/g, '$1');
+
+    // Try to parse, and if it fails, try to fix common issues
+    try {
+        return JSON.parse(jsonContent);
+    } catch (error) {
+        // Log the problematic JSON for debugging
+        logger.warn('Initial JSON parse failed, attempting to fix common issues:', {
+            error: error.message,
+            jsonLength: jsonContent.length,
+            preview: jsonContent.substring(0, 200)
+        });
+
+        // Try to fix unescaped quotes in strings
+        // This is a simple heuristic and may not catch all cases
+        try {
+            // Remove any control characters that might break JSON
+            jsonContent = jsonContent.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+            return JSON.parse(jsonContent);
+        } catch (secondError) {
+            logger.error('JSON parse failed after cleanup attempt:', {
+                error: secondError.message,
+                jsonLength: jsonContent.length
+            });
+            throw new Error(`Failed to parse AI JSON response: ${secondError.message}`);
+        }
+    }
 }
 
 /**
@@ -1482,7 +1509,9 @@ async function generateApplication({
         let totalTokensOutput = requirementsResult.tokens.output;
 
         // Create tracking context for all AI calls
-        const trackingContext = { userId, projectId, clientId: null };
+        // InstaVibe projects are in 'instavibe_projects' table, not 'projects'
+        // Set projectId to null to avoid foreign key violation in ai_usage_log
+        const trackingContext = { userId, projectId: null, clientId: null };
 
         // Step 2: Generate HTML
         logger.info('Generating HTML...');
