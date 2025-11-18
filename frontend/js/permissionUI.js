@@ -179,13 +179,26 @@ function showTierBadge(targetElement) {
     `;
 }
 
+// Flag to prevent re-entrant calls during DOM mutations
+let isApplyingPermissionUI = false;
+
 /**
  * Apply all permission-based UI changes
  */
 function applyAllPermissionUI() {
-    applyPermissionUI();
-    filterPermissionOptions();
-    applyPermissionButtons();
+    // Prevent re-entrant calls (avoid infinite loop with MutationObserver)
+    if (isApplyingPermissionUI) {
+        return;
+    }
+
+    isApplyingPermissionUI = true;
+    try {
+        applyPermissionUI();
+        filterPermissionOptions();
+        applyPermissionButtons();
+    } finally {
+        isApplyingPermissionUI = false;
+    }
 }
 
 /**
