@@ -3,6 +3,9 @@
  * Manages user permissions and tier information on the frontend
  */
 
+// Prevent duplicate execution if script is loaded multiple times
+if (typeof PermissionContext === 'undefined') {
+
 class PermissionContext {
     constructor() {
         this.permissions = {};
@@ -192,8 +195,12 @@ class PermissionContext {
     }
 }
 
-// Create global instance
-window.permissionContext = new PermissionContext();
+} // End of duplicate execution check
+
+// Create global instance (only if it doesn't already exist)
+if (!window.permissionContext) {
+    window.permissionContext = new PermissionContext();
+}
 
 // Auto-load on DOM ready if user is logged in
 document.addEventListener('DOMContentLoaded', async () => {

@@ -394,9 +394,10 @@ app.use('/api/auth', authRoutes);
 // Note: routes/tools.js has public endpoints (execute, public/:slug) without authentication
 app.use('/api/tools', toolRoutes);
 
-app.use('/api/users', authenticate, userRoutes);
-app.use('/api/user', authenticate, userRoutes);
+// Mount permissions routes BEFORE user routes to avoid :id param conflicts
 app.use('/api', permissionsRoutes); // Permission management (auth handled internally)
+app.use('/api/users', authenticate, userRoutes);
+app.use('/api/user', authenticate, userRoutes)
 app.use('/api/dashboard', authenticate, dashboardRoutes);
 app.use('/api/expertise', authenticate, expertiseRoutes);
 app.use('/api/deployments', authenticate, deploymentRoutes);
