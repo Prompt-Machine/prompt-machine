@@ -3,9 +3,6 @@
  * Manages user permissions and tier information on the frontend
  */
 
-// Prevent duplicate execution if script is loaded multiple times
-if (typeof PermissionContext === 'undefined') {
-
 class PermissionContext {
     constructor() {
         this.permissions = {};
@@ -194,8 +191,6 @@ class PermissionContext {
         return results;
     }
 }
-
-} // End of duplicate execution check
 
 // Create global instance (only if it doesn't already exist)
 if (!window.permissionContext) {
