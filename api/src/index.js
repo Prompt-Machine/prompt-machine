@@ -272,8 +272,8 @@ const getClientIp = (req) => {
 // Rate limiting with secure IP detection
 const limiter = rateLimit({
     windowMs: 15 * 60 * 1000, // 15 minutes
-    max: 100, // limit each IP to 100 requests per windowMs
-    message: 'Too many requests from this IP, please try again later.',
+    max: 500, // Increased from 100 - allows normal browsing without hitting limit
+    message: { error: 'Too many requests from this IP, please try again later.' },
     standardHeaders: true,
     legacyHeaders: false,
     // Custom key generator to properly extract IP
@@ -284,8 +284,12 @@ const limiter = rateLimit({
     skipFailedRequests: false,
     // Skip successful requests from counting (disabled by default)
     skipSuccessfulRequests: false,
-    // Skip rate limiting for authenticated InstaVibe status checks
+    // Skip rate limiting for high-frequency endpoints
     skip: (req) => {
+        // Exempt public settings endpoint (called on every page load)
+        if (req.path === '/settings/public') {
+            return true;
+        }
         // Exempt InstaVibe project status checks for authenticated users
         if (req.path.match(/^\/instavibe\/projects\/[a-f0-9-]+$/) && req.method === 'GET' && req.headers.authorization) {
             return true;
@@ -299,8 +303,8 @@ app.use('/api/', limiter);
 // Stricter rate limit for auth endpoints
 const authLimiter = rateLimit({
     windowMs: 15 * 60 * 1000,
-    max: process.env.NODE_ENV === 'production' ? 5 : 100, // More reasonable dev limit
-    message: 'Too many authentication attempts, please try again later.',
+    max: process.env.NODE_ENV === 'production' ? 20 : 100, // Increased from 5 to 20 for production
+    message: { error: 'Too many authentication attempts, please try again later.' },
     skipSuccessfulRequests: true,
     standardHeaders: true,
     legacyHeaders: false,

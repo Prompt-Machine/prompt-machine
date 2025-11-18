@@ -37,7 +37,8 @@
       "Bash(done)",
       "Bash(pm2 describe:*)",
       "Bash(sed:*)",
-      "Bash(for file in index.html my-apps.html gallery.html builder.html)"
+      "Bash(for file in index.html my-apps.html gallery.html builder.html)",
+      "Bash(xargs -I {} bash -c 'c=$(grep -c \"\"\"\"permissionContext.js\"\"\"\" \"\"\"\"{}\"\"\"\"); if [ $c -gt 1 ]; then echo \"\"\"\"{}: $c loads\"\"\"\"; fi')"
     ],
     "deny": [],
     "ask": []
