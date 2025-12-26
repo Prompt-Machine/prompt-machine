@@ -102,7 +102,7 @@ router.post('/execute/:slug', async (req, res) => {
                            'required', f.required,
                            'help_text', f.help_text,
                            'placeholder', f.placeholder
-                       ) ORDER BY f.sort_order
+                       ) ORDER BY f.display_order
                    ) FILTER (WHERE f.id IS NOT NULL) as fields
             FROM pe25_projects p
             LEFT JOIN pe25_fields f ON f.project_id = p.id
