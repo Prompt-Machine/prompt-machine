@@ -58,5 +58,6 @@
     "node": ">=18.0.0"
   },
   "author": "Prompt Machine Team",
-  "license": "MIT"
+  "license": "MIT",
+  "_securityAudit": "2025-12-26T05:30:00Z"
 }
