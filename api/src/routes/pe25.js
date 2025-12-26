@@ -1552,6 +1552,33 @@ AVAILABLE ACTION TYPES:
 16. update_config - Update tool configuration
     data: {complexity_level, target_audience}
 
+=== CAPABILITY SYSTEM ACTIONS ===
+
+17. request_capability - Request a server-side capability for the tool
+    data: {
+      capability: "capability_key",  // e.g., "dns.lookup.mx", "storage.user.documents"
+      justification: "Why this capability is needed"
+    }
+
+18. query_capabilities - Query available capabilities
+    data: {type: "catalog|search|category", term?: "search term", category?: "dns|smtp|storage|ai"}
+
+CAPABILITY CATEGORIES (server-side functionality for tools):
+- storage: User data storage (documents, files, sessions)
+- dns: DNS lookups (MX, A, TXT records, domain validation)
+- smtp: Email testing (connection tests, validation, deliverability)
+- ai: AI services (text generation, translation, sentiment analysis)
+- process: Data processing (PDF generation, image manipulation)
+- validate: Input validation (email, phone, credit card, etc.)
+- security: Security utilities (hashing, encryption, tokens)
+- comm: Communication (webhooks, email sending, Slack/Discord)
+- db: Custom database tables for tool data
+- api: Custom API endpoints for tools
+
+When a user needs server-side functionality (like saving user data, calling external APIs,
+sending emails, etc.), use request_capability to grant the tool those abilities. Most
+capabilities are auto-approved; some require admin approval.
+
 WORKFLOW GUIDELINES:
 - On Step 1: Have a conversation to understand what the user wants to build
 - Once you understand the concept, provide set_tool_name and set_tool_description actions

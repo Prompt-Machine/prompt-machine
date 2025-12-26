@@ -67,6 +67,7 @@ const permissionsRoutes = require('./routes/permissions');
 const freemiumRoutes = require('./routes/freemium');
 const adminSystemRoutes = require('./routes/admin-system');
 const paymentsRoutes = require('./routes/payments'); // Payment gateway settings and checkout
+const capabilitiesRoutes = require('./routes/capabilities'); // Capability system for PE 2.5
 
 // Import services
 const { initializeDatabase } = require('./config/database');
@@ -471,6 +472,7 @@ app.use('/api/pe25', authenticate, pe25Routes); // PE2.5 Unified AI Tool Builder
 app.use('/api/pe2-runtime', require('./routes/pe2-runtime')); // PE2 Runtime for executing deployed PE2 tools (public)
 app.use('/api/instavibe', require('./routes/instavibe')); // InstaVibe AI web app builder v1.0.0-beta (auth handled per endpoint)
 app.use('/api/payments', paymentsRoutes); // Payment gateway settings and checkout (auth handled per endpoint)
+app.use('/api/capabilities', capabilitiesRoutes); // Capability system for PE 2.5 AI (auth handled internally)
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));
