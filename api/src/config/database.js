@@ -32,7 +32,7 @@ dbConfig = {
     port: process.env.DB_PORT || 5432,
     max: 20,
     idleTimeoutMillis: 30000,
-    connectionTimeoutMillis: 5000,
+    connectionTimeoutMillis: 30000,
     ssl: process.env.DB_SSL === 'true' ? { rejectUnauthorized: false } : false
 };
 

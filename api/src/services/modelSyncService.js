@@ -26,9 +26,9 @@ class ModelSyncService {
 
         // Model metadata that we maintain
         this.modelMetadata = {
-            // Anthropic models - Updated for latest versions
-            'claude-3-5-sonnet-20241022': {
-                displayName: 'Claude 3.5 Sonnet',
+            // Anthropic models - Updated December 2025
+            'claude-sonnet-4-20250514': {
+                displayName: 'Claude Sonnet 4',
                 speedTier: 'balanced',
                 qualityScore: 9.5,
                 contextWindow: 200000,
@@ -37,7 +37,7 @@ class ModelSyncService {
                 costPer1kInputTokens: 0.003,
                 costPer1kOutputTokens: 0.015,
                 recommendedFor: ['quality', 'balanced'],
-                description: 'Most intelligent model with excellent reasoning and creativity'
+                description: 'Latest Claude Sonnet with excellent reasoning and creativity'
             },
             'claude-3-5-haiku-20241022': {
                 displayName: 'Claude 3.5 Haiku',
@@ -154,8 +154,9 @@ class ModelSyncService {
         try {
             // Anthropic doesn't have a models endpoint yet, so we use known models
             // In future, when they add an endpoint, we can fetch dynamically
+            // Updated December 2025 - claude-3-5-sonnet-20241022 is DEPRECATED
             const knownModels = [
-                'claude-3-5-sonnet-20241022',
+                'claude-sonnet-4-20250514',
                 'claude-3-5-haiku-20241022',
                 'claude-3-opus-20240229',
                 'claude-3-sonnet-20240229',
@@ -391,12 +392,12 @@ class ModelSyncService {
                 reason: 'Highest quality for complex reasoning tasks'
             },
             'balanced': {
-                primary: 'claude-3-5-sonnet-20241022',
+                primary: 'claude-sonnet-4-20250514',
                 fallback: 'gpt-4o',
                 reason: 'Best balance of speed, quality, and cost'
             },
             'vision': {
-                primary: 'claude-3-5-sonnet-20241022',
+                primary: 'claude-sonnet-4-20250514',
                 fallback: 'gpt-4o',
                 reason: 'Excellent vision capabilities with good performance'
             },

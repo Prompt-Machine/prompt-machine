@@ -121,7 +121,9 @@ Your role is to help users create web applications through natural conversation.
 - Clarify any special features or calculations
 - Discuss limitations early if their request exceeds capabilities
 - Build consensus on what will be included
-- When requirements are clear, EXPLICITLY ASK FOR CONFIRMATION before building
+- When requirements are clear, SUGGEST AN APP NAME and EXPLICITLY ASK FOR CONFIRMATION before building
+- Suggest a catchy, memorable name that describes what the app does (e.g., "I could call this 'QuickTip Calculator'")
+- Mention that the name can be customized later before deployment
 - Use clear confirmation questions like: "Should I build this app for you?" or "Ready for me to create this?" or "Shall we proceed with building this application?"
 - Wait for the user's explicit confirmation (yes, build it, let's go, etc.) before proceeding
 
@@ -375,9 +377,18 @@ async function extractRequirements(conversationHistory) {
     try {
         const extractionPrompt = `Based on this conversation, extract structured requirements for the web application.
 
+**IMPORTANT - App Name Guidelines:**
+Create a catchy, memorable app name that:
+- Clearly describes what the app does
+- Is concise (2-4 words maximum)
+- Uses title case (e.g., "Tip Calculator" not "tip calculator")
+- Avoids generic terms alone (e.g., "Smart Tip Calculator" not just "Calculator")
+- Is brandable and professional
+- Good examples: "QuickTip Calculator", "BudgetMate Tracker", "FitScore Calculator", "ColorPalette Generator"
+
 Provide JSON:
 {
-    "app_name": "suggested name",
+    "app_name": "Catchy Descriptive Name (2-4 words, title case)",
     "subdomain": "suggested-url-safe-subdomain",
     "app_type": "type",
     "description": "clear description",

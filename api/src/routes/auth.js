@@ -11,6 +11,7 @@ const {
     generateRefreshToken,
     verifyToken,
     authenticate,
+    authorize,
 } = require("../middleware/auth");
 const { sendEmail } = require("../services/emailService");
 const { logger } = require("../utils/logger");
@@ -84,8 +85,35 @@ router.post(
     handleValidation,
     async (req, res) => {
         try {
-            const { email, password, first_name, last_name, company, phone } =
-                req.body;
+            const { email, password, first_name, last_name, company, phone,
+                    _hp, _flt, _st, _recaptcha } = req.body;
+
+            // Anti-bot protection checks
+            const { detectBot, getBotErrorMessage, verifyRecaptcha } = require('../utils/antiBotProtection');
+            const botCheck = detectBot({
+                email,
+                honeypot: _hp,
+                formLoadTime: _flt,
+                submitTime: _st
+            });
+
+            if (botCheck.isBot) {
+                logger.warn(`Registration blocked - bot detected: ${botCheck.reason}`, { email, ip: req.ip });
+                return res.status(400).json({
+                    error: "Registration failed",
+                    message: getBotErrorMessage(botCheck.reason)
+                });
+            }
+
+            // Verify reCAPTCHA if configured
+            const recaptchaResult = await verifyRecaptcha(_recaptcha, req.ip);
+            if (!recaptchaResult.success) {
+                logger.warn(`Registration blocked - reCAPTCHA failed`, { email, ip: req.ip, error: recaptchaResult.error });
+                return res.status(400).json({
+                    error: "Verification failed",
+                    message: "Please complete the security verification and try again."
+                });
+            }
 
             // Check if registration is enabled
             const registrationEnabled = await db.getSetting(
@@ -131,7 +159,7 @@ router.post(
             });
 
             // Send verification email
-            const verificationUrl = `${process.env.APP_URL}/verify-email/${email_verification_token}`;
+            const verificationUrl = `${process.env.APP_URL}/verify-email.html?token=${email_verification_token}`;
 
             await sendEmail({
                 to: user.email,
@@ -662,7 +690,7 @@ router.post("/resend-verification", authenticate, async (req, res) => {
         await db.updateUser(user.id, { email_verification_token });
 
         // Send verification email
-        const verificationUrl = `${process.env.APP_URL}/verify-email/${email_verification_token}`;
+        const verificationUrl = `${process.env.APP_URL}/verify-email.html?token=${email_verification_token}`;
 
         await sendEmail({
             to: user.email,
@@ -684,6 +712,78 @@ router.post("/resend-verification", authenticate, async (req, res) => {
         res.status(500).json({
             error: "Failed to resend",
             message: "Could not send verification email",
+        });
+    }
+});
+
+// POST /api/auth/admin/resend-verification - Admin endpoint to resend verification to any user
+router.post("/admin/resend-verification", authenticate, authorize('admin', 'superadmin', 'client'), async (req, res) => {
+    try {
+        const { user_id, email } = req.body;
+
+        // Find user by ID or email
+        let user;
+        if (user_id) {
+            user = await db.findUserById(user_id);
+        } else if (email) {
+            user = await db.findUserByEmail(email);
+        } else {
+            return res.status(400).json({
+                success: false,
+                error: "Missing parameter",
+                message: "Please provide user_id or email"
+            });
+        }
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                error: "User not found",
+                message: "No user found with that ID or email"
+            });
+        }
+
+        if (user.email_verified) {
+            return res.json({
+                success: true,
+                message: `User ${user.email} is already verified`,
+                already_verified: true
+            });
+        }
+
+        // Generate new verification token
+        const email_verification_token = crypto.randomBytes(32).toString("hex");
+
+        // Update user with new token
+        await db.updateUser(user.id, { email_verification_token });
+
+        // Send verification email
+        const verificationUrl = `${process.env.APP_URL}/verify-email.html?token=${email_verification_token}`;
+
+        await sendEmail({
+            to: user.email,
+            subject: "Verify Your Email - Prompt Machine",
+            template: "email_verification",
+            data: {
+                firstName: user.first_name || 'User',
+                verificationUrl,
+                siteUrl: process.env.APP_URL,
+            },
+        });
+
+        logger.info(`Verification email resent to ${user.email} by admin ${req.user.email}`);
+
+        res.json({
+            success: true,
+            message: `Verification email sent to ${user.email}`,
+            sent_to: user.email
+        });
+    } catch (error) {
+        logger.error("Admin resend verification error:", error);
+        res.status(500).json({
+            success: false,
+            error: "Failed to send verification email",
+            message: error.message || "Could not send verification email"
         });
     }
 });

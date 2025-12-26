@@ -6,6 +6,7 @@ const { logger } = require('../utils/logger');
 const { query, transaction } = require('../config/database');
 const { extractRequirements } = require('./instavibeConversation');
 const AICostTracker = require('./aiCostTracker');
+const { getToolTemplate, suggestTemplate } = require('../config/instavibe-tool-templates');
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -63,20 +64,109 @@ function parseAIJSON(content) {
             preview: jsonContent.substring(0, 200)
         });
 
-        // Try to fix unescaped quotes in strings
-        // This is a simple heuristic and may not catch all cases
+        // Try multiple cleanup strategies
         try {
             // Remove any control characters that might break JSON
             jsonContent = jsonContent.replace(/[\x00-\x1F\x7F-\x9F]/g, '');
+
+            // Fix missing commas between properties (common AI error)
+            // Look for patterns like: "value"\n    "nextKey": and add comma
+            jsonContent = jsonContent.replace(/"\s*\n\s*"/g, '",\n    "');
+
+            // Fix missing commas between array elements
+            jsonContent = jsonContent.replace(/}\s*\n\s*{/g, '},\n    {');
+
+            // Remove any trailing commas before closing braces (already done above, but do again)
+            jsonContent = jsonContent.replace(/,(\s*[}\]])/g, '$1');
+
             return JSON.parse(jsonContent);
         } catch (secondError) {
-            logger.error('JSON parse failed after cleanup attempt:', {
+            // Last attempt: try to find properly balanced JSON
+            try {
+                const balanced = findBalancedJSON(jsonContent);
+                if (balanced) {
+                    return JSON.parse(balanced);
+                }
+            } catch (thirdError) {
+                // Give up
+            }
+
+            logger.error('JSON parse failed after all cleanup attempts:', {
                 error: secondError.message,
-                jsonLength: jsonContent.length
+                jsonLength: jsonContent.length,
+                sample: jsonContent.substring(0, 500)
             });
             throw new Error(`Failed to parse AI JSON response: ${secondError.message}`);
         }
     }
+}
+
+/**
+ * Find properly balanced JSON by counting braces
+ */
+function findBalancedJSON(content) {
+    const start = content.indexOf('{');
+    if (start === -1) return null;
+
+    let depth = 0;
+    let inString = false;
+    let escapeNext = false;
+
+    for (let i = start; i < content.length; i++) {
+        const char = content[i];
+
+        if (escapeNext) {
+            escapeNext = false;
+            continue;
+        }
+
+        if (char === '\\') {
+            escapeNext = true;
+            continue;
+        }
+
+        if (char === '"' && !escapeNext) {
+            inString = !inString;
+            continue;
+        }
+
+        if (inString) continue;
+
+        if (char === '{') depth++;
+        if (char === '}') depth--;
+
+        if (depth === 0) {
+            return content.substring(start, i + 1);
+        }
+    }
+
+    return null;
+}
+
+/**
+ * Helper function to strip markdown code fences from HTML responses
+ * Handles cases where AI wraps HTML in ```html ... ``` blocks
+ */
+function stripCodeFences(content) {
+    let cleanContent = content.trim();
+
+    // Check if content starts with code fence
+    const htmlFencePattern = /^```(?:html)?\s*\n?/;
+    if (htmlFencePattern.test(cleanContent)) {
+        // Remove opening fence (```html or just ```)
+        cleanContent = cleanContent.replace(htmlFencePattern, '');
+
+        // Remove closing fence (```)
+        // Find last occurrence of ``` and remove everything from there
+        const closingFenceIndex = cleanContent.lastIndexOf('```');
+        if (closingFenceIndex !== -1) {
+            cleanContent = cleanContent.substring(0, closingFenceIndex);
+        }
+
+        cleanContent = cleanContent.trim();
+    }
+
+    return cleanContent;
 }
 
 /**
@@ -410,6 +500,75 @@ Return ONLY the JavaScript code, no explanations. Include:
 }
 
 /**
+ * Create default SEO metadata as fallback when AI generation fails
+ */
+function createDefaultSEO(requirements) {
+    const appName = requirements.app_name || 'Web Application';
+    const description = requirements.description || 'A powerful web application';
+
+    return {
+        title: `${appName} - Free Online Tool`,
+        description: description.substring(0, 160),
+        keywords: [
+            appName.toLowerCase(),
+            requirements.app_type || 'web app',
+            'free online tool',
+            'web application'
+        ],
+        og_tags: {
+            'og:title': appName,
+            'og:description': description,
+            'og:type': 'website',
+            'og:image': 'https://prompt-machine.com/images/default-og.jpg'
+        },
+        twitter_tags: {
+            'twitter:card': 'summary_large_image',
+            'twitter:title': appName,
+            'twitter:description': description,
+            'twitter:image': 'https://prompt-machine.com/images/default-twitter.jpg'
+        },
+        schemas: {
+            WebApplication: {
+                '@context': 'https://schema.org',
+                '@type': 'WebApplication',
+                name: appName,
+                description: description,
+                applicationCategory: 'UtilityApplication',
+                offers: {
+                    '@type': 'Offer',
+                    price: '0',
+                    priceCurrency: 'USD'
+                }
+            }
+        }
+    };
+}
+
+/**
+ * Create default Q&A pairs as fallback when AI generation fails
+ */
+function createDefaultQA(requirements) {
+    const appName = requirements.app_name || 'this application';
+
+    return {
+        qa_pairs: [
+            {
+                question: `What is ${appName}?`,
+                answer: requirements.description || `${appName} is a free web application designed to help users accomplish their tasks efficiently.`
+            },
+            {
+                question: `How do I use ${appName}?`,
+                answer: `Simply visit the application, enter your information, and click the appropriate button to get results.`
+            },
+            {
+                question: `Is ${appName} free?`,
+                answer: `Yes, ${appName} is completely free to use with no registration required.`
+            }
+        ]
+    };
+}
+
+/**
  * Generate SEO metadata with advanced schemas for AI search optimization
  */
 async function generateSEO(requirements) {
@@ -446,7 +605,10 @@ Generate COMPLETE SEO metadata including:
    - Use cases (3-5 specific scenarios)
    - Feature list in conversational format
 
-Provide as JSON:
+**CRITICAL: Return ONLY valid JSON. No markdown, no code fences, no explanatory text before or after.**
+**Start your response with { and end with }. Nothing else.**
+
+Return this exact JSON structure:
 {
     "title": "...",
     "description": "...",
@@ -556,7 +718,15 @@ Provide as JSON:
         });
 
         const content = response.content[0].text;
-        const seoData = parseAIJSON(content);
+
+        let seoData;
+        try {
+            seoData = parseAIJSON(content);
+        } catch (parseError) {
+            logger.warn('SEO JSON parse failed, using fallback defaults:', parseError.message);
+            // Use comprehensive fallback
+            seoData = createDefaultSEO(requirements);
+        }
 
         return {
             success: true,
@@ -572,11 +742,7 @@ Provide as JSON:
         return {
             success: false,
             error: error.message,
-            seo: {
-                title: requirements.app_name,
-                description: requirements.description,
-                keywords: []
-            },
+            seo: createDefaultSEO(requirements),
             tokens: { input: 0, output: 0 }
         };
     }
@@ -933,35 +1099,50 @@ const socialSharing = {
         localStorage.setItem('userShares', JSON.stringify(shares));
     },
 
-    // Share on Twitter/X
+    // Native share using Web Share API (recommended for mobile)
+    async shareNative() {
+        if (navigator.share) {
+            try {
+                await navigator.share({
+                    title: this.appName,
+                    text: this.appDescription,
+                    url: this.appUrl
+                });
+                this.trackShare('native');
+                return true;
+            } catch (err) {
+                if (err.name === 'AbortError') return false;
+            }
+        }
+        return false;
+    },
+
+    // Share on Twitter/X - navigates directly (no popup)
     shareOnTwitter() {
         const text = encodeURIComponent(\`Check out \${this.appName}! \${this.appDescription}\`);
         const url = encodeURIComponent(this.appUrl);
-        window.open(\`https://twitter.com/intent/tweet?text=\${text}&url=\${url}\`, '_blank', 'width=550,height=420');
+        window.location.href = \`https://twitter.com/intent/tweet?text=\${text}&url=\${url}\`;
         this.trackShare('twitter');
     },
 
-    // Share on Facebook
+    // Share on Facebook - navigates directly (no popup)
     shareOnFacebook() {
         const url = encodeURIComponent(this.appUrl);
-        window.open(\`https://www.facebook.com/sharer/sharer.php?u=\${url}\`, '_blank', 'width=550,height=420');
+        window.location.href = \`https://www.facebook.com/sharer/sharer.php?u=\${url}\`;
         this.trackShare('facebook');
     },
 
-    // Share on LinkedIn
+    // Share on LinkedIn - navigates directly (no popup)
     shareOnLinkedIn() {
         const url = encodeURIComponent(this.appUrl);
-        const title = encodeURIComponent(this.appName);
-        window.open(\`https://www.linkedin.com/sharing/share-offsite/?url=\${url}\`, '_blank', 'width=550,height=420');
+        window.location.href = \`https://www.linkedin.com/sharing/share-offsite/?url=\${url}\`;
         this.trackShare('linkedin');
     },
 
-    // Share on WhatsApp
+    // Share on WhatsApp - uses wa.me (works on all devices, no popup)
     shareOnWhatsApp() {
         const text = encodeURIComponent(\`\${this.appName}: \${this.appDescription} - \${this.appUrl}\`);
-        const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
-        const whatsappUrl = isMobile ? \`whatsapp://send?text=\${text}\` : \`https://web.whatsapp.com/send?text=\${text}\`;
-        window.open(whatsappUrl, '_blank');
+        window.location.href = \`https://wa.me/?text=\${text}\`;
         this.trackShare('whatsapp');
     },
 
@@ -1050,7 +1231,10 @@ Generate Q&A pairs that:
 - Define use cases
 - Answer "why" questions
 
-Format as JSON array:
+**CRITICAL: Return ONLY a valid JSON array. No markdown, no code fences, no explanatory text.**
+**Start your response with [ and end with ]. Nothing else.**
+
+Format as this exact JSON array:
 [
     {
         "question": "Natural question a user might ask",
@@ -1083,7 +1267,16 @@ Focus on questions like:
         });
 
         const content = response.content[0].text;
-        const qaPairs = parseAIJSON(content);
+
+        let qaPairs;
+        try {
+            qaPairs = parseAIJSON(content);
+        } catch (parseError) {
+            logger.warn('Q&A JSON parse failed, using fallback defaults:', parseError.message);
+            // Use fallback defaults
+            const fallback = createDefaultQA(requirements);
+            qaPairs = fallback.qa_pairs;
+        }
 
         return {
             success: true,
@@ -1096,10 +1289,11 @@ Focus on questions like:
 
     } catch (error) {
         logger.error('Q&A generation error:', error);
+        const fallback = createDefaultQA(requirements);
         return {
             success: false,
             error: error.message,
-            qa_pairs: [],
+            qa_pairs: fallback.qa_pairs,
             tokens: { input: 0, output: 0 }
         };
     }
@@ -1120,14 +1314,60 @@ async function synthesizeApplication({
 }) {
     try {
         const adSenseId = process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX';
+
+        // Detect tool category and get template guidance
+        const toolCategory = suggestTemplate(requirements.description || requirements.app_name || '');
+        const template = toolCategory ? getToolTemplate(toolCategory) : null;
+
+        // Build template-specific enhancements
+        let templateGuidance = '';
+        if (template) {
+            logger.info(`Detected tool category: ${toolCategory} for "${requirements.app_name}"`);
+
+            templateGuidance = `
+
+**TOOL CATEGORY DETECTED: ${template.category}**
+
+**SEO Strategy for ${template.category}:**
+- Primary Keywords: ${template.seoStrategy.primaryKeywords.join(', ')}
+- Long-tail Keywords: ${template.seoStrategy.longTailKeywords.join(', ')}
+- Schema Type: ${template.seoStrategy.schemaType}
+- Featured Snippet Opportunity: ${template.seoStrategy.featuredSnippetOpportunity}
+
+**Content Structure Guidelines:**
+${JSON.stringify(template.contentStructure, null, 2)}
+
+**Monetization Strategy:**
+- Ad Placements: ${template.monetization.adPlacements.join(', ')}
+- Affiliate Opportunities: ${JSON.stringify(template.monetization.affiliateOpportunities)}
+- Lead Capture: ${template.monetization.leadCapture.offer} (trigger: ${template.monetization.leadCapture.trigger})
+
+**Engagement Features to Include:**
+${template.engagementFeatures.map(f => `- ${f}`).join('\n')}
+
+**Category-Specific Requirements:**
+${template.prompt_enhancements}
+`;
+        }
+
         const prompt = `Integrate these components into a final, production-ready web application:
 
 **Requirements:** ${requirements.app_name} - ${requirements.description}
 
-**Components:**
-1. HTML (${htmlCode.length} chars)
-2. CSS (${cssCode.length} chars)
-3. JavaScript (${jsCode.length} chars)
+**Components to Integrate:**
+1. HTML Structure (${htmlCode.length} chars) - The base HTML structure
+2. CSS Styles (${cssCode.length} chars) - Styling to be placed in <style> tags
+3. JavaScript Code (${jsCode.length} chars) - **MUST BE EMBEDDED in <script> tags for functionality**
+
+**CSS Styles to Embed:**
+\`\`\`css
+${cssCode}
+\`\`\`
+
+**JavaScript Code to Embed:**
+\`\`\`javascript
+${jsCode}
+\`\`\`
 
 **SEO Metadata:**
 ${JSON.stringify(seoData, null, 2)}
@@ -1139,6 +1379,7 @@ ${JSON.stringify(qaPairs.slice(0, 3), null, 2)}... (${qaPairs.length > 3 ? qaPai
 - Advertising: ${advertisingEnabled ? `YES - Google AdSense (Publisher ID: ${adSenseId})` : 'NO'}
 - PWA Support: YES - add manifest link
 - Offline Support: YES - add service worker registration
+${templateGuidance}
 
 ${advertisingEnabled ? `
 **Ad Placement Strategy:**
@@ -1167,19 +1408,119 @@ Use this AdSense code structure for each ad:
 \`\`\`
 
 Add CSS for ad containers:
-- Center ads visually
-- Add margins/padding for spacing
+- **CRITICAL: Center ads using flexbox (display: flex; justify-content: center;)**
+- Wrap ad in max-width container (max-width: 1200px) for better layout
+- Add margins/padding for spacing (margin: 20px 0)
 - Make ads responsive
-- Add "Advertisement" label for transparency
+- Add "Advertisement" label centered above ad
+- Ensure all ad containers use consistent centering
 ` : ''}
 
+**CRITICAL HEADER/FOOTER REQUIREMENTS:**
+DO NOT generate any platform navigation headers or footers (no Prompt Machine branding, no site-wide navigation).
+ONLY generate the application-specific content: the tool's title, form, functionality, and results display.
+
+The platform header and footer will be loaded dynamically. You MUST include these in your HTML:
+
+1. In the <head> section, add this configuration script BEFORE any other scripts:
+\`\`\`html
+<script>
+    window.DEPLOYED_APP_CONFIG = {
+        appName: '${requirements.app_name}',
+        appDescription: '${requirements.description}',
+        moduleType: 'instavibe',
+        platformUrl: 'https://prompt-machine.com'
+    };
+</script>
+\`\`\`
+
+2. At the START of the <body> tag, add this script to load the dynamic header:
+\`\`\`html
+<div id="pm-app-header"></div>
+<script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+\`\`\`
+
+3. At the END of the <body> tag (before closing </body>), add this script to load the dynamic footer:
+\`\`\`html
+<div id="pm-app-footer"></div>
+<script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
+\`\`\`
+
+**SCHEMA.ORG MARKUP EXAMPLES:**
+
+For **WebApplication** schema (most tools):
+\`\`\`html
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "WebApplication",
+  "name": "${requirements.app_name}",
+  "description": "${requirements.description}",
+  "url": "https://YOUR-SUBDOMAIN.tool.prompt-machine.com",
+  "applicationCategory": "UtilityApplication",
+  "offers": {
+    "@type": "Offer",
+    "price": "0",
+    "priceCurrency": "USD"
+  },
+  "aggregateRating": {
+    "@type": "AggregateRating",
+    "ratingValue": "4.8",
+    "ratingCount": "1247"
+  }
+}
+</script>
+\`\`\`
+
+For **FAQPage** schema (include if FAQ section present):
+\`\`\`html
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "FAQPage",
+  "mainEntity": [{
+    "@type": "Question",
+    "name": "Question text here?",
+    "acceptedAnswer": {
+      "@type": "Answer",
+      "text": "Answer text here."
+    }
+  }]
+}
+</script>
+\`\`\`
+
+For **HowTo** schema (step-by-step tools):
+\`\`\`html
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "HowTo",
+  "name": "How to use ${requirements.app_name}",
+  "description": "Step-by-step guide",
+  "step": [{
+    "@type": "HowToStep",
+    "name": "Step 1",
+    "text": "Step description"
+  }]
+}
+</script>
+\`\`\`
+
+**IMPORTANT:** Add schema markup in the <head> section for better SEO!
+
 Create the final HTML document that:
-1. Integrates all components properly
-2. Includes all meta tags and SEO data
-3. ${advertisingEnabled ? 'Adds Google AdSense ads in strategic positions with proper styling' : 'No advertising'}
-4. Includes PWA manifest link
-5. Adds service worker registration
-6. Optimizes load performance with these CRITICAL performance techniques:
+1. Integrates all components properly - HTML structure, CSS styles, and JavaScript functionality
+2. **CRITICAL: Include the JavaScript code in a <script> tag before the closing </body> tag**
+3. The JavaScript code provided above MUST be embedded in the HTML for the app to function
+4. Includes all meta tags and SEO data
+5. ${advertisingEnabled ? 'Adds Google AdSense ads in strategic positions with proper styling' : 'No advertising'}
+6. Includes PWA manifest link
+7. Adds service worker registration
+8. Includes the DEPLOYED_APP_CONFIG script in <head>
+9. Includes dynamic header/footer script tags as specified above
+10. Does NOT generate any platform headers, navigation bars, or footers
+11. Optimizes load performance with these CRITICAL performance techniques:
    - Add 'async' or 'defer' to all script tags except inline critical scripts
    - Add 'rel="preload"' for critical resources (fonts, hero images)
    - Add 'rel="preconnect"' for external domains (fonts.googleapis.com, cdn.tailwindcss.com)
@@ -1190,11 +1531,31 @@ Create the final HTML document that:
    - Move non-critical CSS to external file or defer loading
    - Minify inline JavaScript (remove comments, extra whitespace)
    - Add resource hints: dns-prefetch, preconnect for CDNs
-7. Includes error boundaries
-8. Adds Core Web Vitals tracking
-9. Includes social sharing buttons
-10. Implements responsive images with srcset for different screen sizes
-11. Adds proper caching headers via meta tags
+12. Includes error boundaries
+13. Adds Core Web Vitals tracking
+14. **TRAFFIC & ENGAGEMENT FEATURES (CRITICAL):**
+    - **Social Sharing Buttons:** Add "Share Result" buttons for Twitter, Facebook, LinkedIn with pre-filled text
+    - **Result Sharing:** Generate shareable result text/image that users can post
+    - **Copy Result Button:** Allow users to copy results to clipboard
+    - **Email Result:** Optional email capture to send results
+    - **Bookmark/Save:** Browser bookmark prompt or save to localStorage
+15. Implements responsive images with srcset for different screen sizes
+16. Adds proper caching headers via meta tags
+17. **SEO OPTIMIZATION (CRITICAL FOR TRAFFIC):**
+    - **Schema.org Markup:** Add appropriate schema (WebApplication, FAQPage, HowTo, or SoftwareApplication)
+    - **Enhanced Open Graph:** Complete og:title, og:description, og:image, og:type, og:url
+    - **Twitter Cards:** Add twitter:card, twitter:title, twitter:description, twitter:image
+    - **FAQ Section:** Generate 5-8 common questions and answers related to the tool (targets long-tail keywords)
+    - **How It Works:** Step-by-step explanation section (good for featured snippets)
+    - **Benefits Section:** "Why Use This Tool" with bullet points
+    - **Related Tools:** Section with 3-5 related tool suggestions (internal linking placeholder)
+    - **Semantic HTML:** Proper use of <article>, <section>, <aside>, heading hierarchy
+    - **Alt Text:** Descriptive alt text on ALL images
+18. **MONETIZATION FEATURES:**
+    - **Affiliate Callout Sections:** Add 2-3 contextual product/service recommendation sections
+    - **Lead Capture:** "Save Your Results" email capture form (optional)
+    - **CTA Buttons:** Clear calls-to-action for premium features or related products
+    - **Exit Intent:** Add data attribute for exit-intent modal (script injected separately)
 
 **Performance Budget:**
 - First Contentful Paint (FCP): < 1.8s
@@ -1202,7 +1563,12 @@ Create the final HTML document that:
 - Cumulative Layout Shift (CLS): < 0.1
 - First Input Delay (FID): < 100ms
 
-Return ONLY the complete, performance-optimized HTML document.`;
+**CRITICAL JAVASCRIPT INTEGRATION:**
+The JavaScript code provided above contains ALL the functionality for the application (event handlers, calculations, interactions, etc.).
+You MUST embed this JavaScript code within a <script> tag in the HTML document, typically before the closing </body> tag.
+Without the JavaScript, the application will be non-functional - just a static wireframe.
+
+Return ONLY the complete, performance-optimized HTML document with CSS styles and JavaScript functionality fully integrated.`;
 
         const response = await anthropic.messages.create({
             model: CODE_GENERATION_MODEL,
@@ -1214,7 +1580,9 @@ Return ONLY the complete, performance-optimized HTML document.`;
             }]
         });
 
-        const finalCode = response.content[0].text;
+        // Extract and clean the generated code (strip markdown code fences if present)
+        const rawCode = response.content[0].text;
+        const finalCode = stripCodeFences(rawCode);
 
         return {
             success: true,
@@ -1372,6 +1740,16 @@ function createFallbackIntegration({
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#6366f1">
 
+    <!-- Deployed App Configuration -->
+    <script>
+        window.DEPLOYED_APP_CONFIG = {
+            appName: '${requirements.app_name}',
+            appDescription: '${requirements.description}',
+            moduleType: 'instavibe',
+            platformUrl: 'https://prompt-machine.com'
+        };
+    </script>
+
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
@@ -1381,38 +1759,50 @@ ${cssCode}
     </style>
 </head>
 <body>
+    <!-- Dynamic Platform Header -->
+    <div id="pm-app-header"></div>
+    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+
     ${advertisingEnabled ? `<!-- AdSense Header Banner -->
-    <div class="ad-container" style="text-align: center; margin: 20px 0;">
-        <div style="font-size: 10px; color: #999; margin-bottom: 5px;">Advertisement</div>
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
-             crossorigin="anonymous"></script>
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
-             data-ad-slot="1234567890"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-             (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
+    <div class="ad-container" style="display: flex; justify-content: center; margin: 20px 0;">
+        <div style="width: 100%; max-width: 1200px;">
+            <div style="font-size: 10px; color: #999; margin-bottom: 5px; text-align: center;">Advertisement</div>
+            <div style="display: flex; justify-content: center;">
+                <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
+                     crossorigin="anonymous"></script>
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
+                     data-ad-slot="1234567890"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+                <script>
+                     (adsbygoogle = window.adsbygoogle || []).push({});
+                </script>
+            </div>
+        </div>
     </div>\n\n    ` : ''}
 
 ${bodyContent}
 
     ${advertisingEnabled ? `\n\n    <!-- AdSense Footer Banner -->
-    <div class="ad-container" style="text-align: center; margin: 20px 0;">
-        <div style="font-size: 10px; color: #999; margin-bottom: 5px;">Advertisement</div>
-        <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
-             crossorigin="anonymous"></script>
-        <ins class="adsbygoogle"
-             style="display:block"
-             data-ad-client="${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
-             data-ad-slot="9876543210"
-             data-ad-format="auto"
-             data-full-width-responsive="true"></ins>
-        <script>
-             (adsbygoogle = window.adsbygoogle || []).push({});
-        </script>
+    <div class="ad-container" style="display: flex; justify-content: center; margin: 20px 0;">
+        <div style="width: 100%; max-width: 1200px;">
+            <div style="font-size: 10px; color: #999; margin-bottom: 5px; text-align: center;">Advertisement</div>
+            <div style="display: flex; justify-content: center;">
+                <script async src="https://pagead2.googlesyndication.com/pagead/js/adsbygoogle.js?client=${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
+                     crossorigin="anonymous"></script>
+                <ins class="adsbygoogle"
+                     style="display:block"
+                     data-ad-client="${process.env.ADSENSE_PUBLISHER_ID || 'ca-pub-XXXXXXXXXXXXXXXX'}"
+                     data-ad-slot="9876543210"
+                     data-ad-format="auto"
+                     data-full-width-responsive="true"></ins>
+                <script>
+                     (adsbygoogle = window.adsbygoogle || []).push({});
+                </script>
+            </div>
+        </div>
     </div>` : ''}
 
     <!-- Application JavaScript -->
@@ -1439,6 +1829,10 @@ ${generateSocialSharingCode(requirements.app_name, requirements.description, '')
 
     <!-- Email Capture Widget for Growth -->
     ${generateEmailCaptureWidget(requirements.app_name, 'PROJECT_ID_PLACEHOLDER', 'bottom')}
+
+    <!-- Dynamic Platform Footer -->
+    <div id="pm-app-footer"></div>
+    <script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
 </body>
 </html>`;
 }
@@ -1627,7 +2021,7 @@ async function generateApplication({
                 generation_tokens_output = $11,
                 generation_cost = $12,
                 optimization_score = $13,
-                status = 'ready',
+                status = 'generated',
                 updated_at = CURRENT_TIMESTAMP
             WHERE id = $14
         `, [

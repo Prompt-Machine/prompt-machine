@@ -1,5 +1,6 @@
 // Email Service
 // Handles all email sending functionality with templates
+// NOW USES DATABASE-STORED SETTINGS with encrypted passwords
 
 const nodemailer = require('nodemailer');
 const path = require('path');
@@ -9,30 +10,67 @@ const { logger, logEmail } = require('../utils/logger');
 
 // Email transporter configuration
 let transporter = null;
+let currentSmtpConfig = null;
 
-// Initialize email transporter
-function initializeEmailTransport() {
+// Initialize email transporter from database settings
+async function initializeEmailTransport() {
     try {
-        const config = {
-            host: process.env.SMTP_HOST || 'smtp.gmail.com',
-            port: parseInt(process.env.SMTP_PORT) || 587,
-            // Port 587 uses STARTTLS (secure: false), port 465 uses SSL (secure: true)
-            // Check SMTP_SECURE env var first, then fall back to port-based detection
-            secure: process.env.SMTP_SECURE === 'true' || process.env.SMTP_PORT === '465',
-            auth: {
-                user: process.env.SMTP_USER,
-                pass: process.env.SMTP_PASS || process.env.SMTP_PASSWORD
-            },
-            // Set proper hostname for SMTP HELO/EHLO
-            name: 'prompt-machine.com',
-            // Add tls options for better compatibility
-            tls: {
-                rejectUnauthorized: false
-            }
-        };
+        // Try to get settings from database first
+        let config;
+        try {
+            const emailSettingsService = require('./emailSettingsService');
+            const smtpConfig = await emailSettingsService.getSmtpConfig();
 
-        // Debug logging to see what config is being used
-        logger.info('📧 Email transporter config:', {
+            // For port 587, MUST use secure:false (STARTTLS)
+            // For port 465, MUST use secure:true (direct SSL)
+            // Ignore the stored "secure" setting - it's determined by port number
+            const portNum = parseInt(smtpConfig.port) || 587;
+            const useSecure = portNum === 465;
+
+            config = {
+                host: smtpConfig.host || 'smtp.gmail.com',
+                port: portNum,
+                secure: useSecure,
+                auth: {
+                    user: smtpConfig.user,
+                    pass: smtpConfig.pass
+                },
+                name: 'prompt-machine.com',
+                tls: {
+                    rejectUnauthorized: false
+                }
+            };
+
+            // Store current config for comparison
+            currentSmtpConfig = {
+                host: config.host,
+                port: config.port,
+                user: config.auth.user
+            };
+
+            logger.info('Email config loaded from database');
+        } catch (dbError) {
+            // Fallback to environment variables if database service fails
+            logger.warn('Could not load email settings from database, using env vars:', dbError.message);
+
+            const envPort = parseInt(process.env.SMTP_PORT) || 587;
+            config = {
+                host: process.env.SMTP_HOST || 'smtp.gmail.com',
+                port: envPort,
+                secure: envPort === 465, // Only use SSL for port 465
+                auth: {
+                    user: process.env.SMTP_USER,
+                    pass: process.env.SMTP_PASS || process.env.SMTP_PASSWORD
+                },
+                name: 'prompt-machine.com',
+                tls: {
+                    rejectUnauthorized: false
+                }
+            };
+        }
+
+        // Debug logging (without exposing password)
+        logger.info('Email transporter config:', {
             host: config.host,
             port: config.port,
             secure: config.secure,
@@ -44,7 +82,7 @@ function initializeEmailTransport() {
         // Only create transporter if credentials are provided
         if (config.auth.user && config.auth.pass) {
             transporter = nodemailer.createTransport(config);
-            
+
             // Verify transporter configuration
             transporter.verify((error, success) => {
                 if (error) {
@@ -55,6 +93,7 @@ function initializeEmailTransport() {
             });
         } else {
             logger.warn('Email credentials not configured - emails will not be sent');
+            transporter = null;
         }
     } catch (error) {
         logger.error('Failed to initialize email transporter:', error);
@@ -63,13 +102,36 @@ function initializeEmailTransport() {
     }
 }
 
-// Initialize on module load (with error handling to prevent app crash)
-try {
-    initializeEmailTransport();
-} catch (error) {
-    logger.error('Email service initialization failed:', error);
-    logger.warn('Application starting without email support');
+// Reinitialize transporter (called after settings are saved)
+async function reinitializeEmailTransport() {
+    logger.info('Reinitializing email transporter with new settings...');
+
+    // Close existing transporter if any
+    if (transporter) {
+        try {
+            transporter.close();
+        } catch (e) {
+            // Ignore close errors
+        }
+    }
+
+    transporter = null;
+    currentSmtpConfig = null;
+
+    // Initialize with new settings
+    await initializeEmailTransport();
 }
+
+// Initialize on module load (with error handling to prevent app crash)
+// Use setTimeout to allow database to be ready
+setTimeout(async () => {
+    try {
+        await initializeEmailTransport();
+    } catch (error) {
+        logger.error('Email service initialization failed:', error);
+        logger.warn('Application starting without email support');
+    }
+}, 1000);
 
 // Get email template from database
 async function getEmailTemplate(templateName) {
@@ -231,11 +293,25 @@ async function sendEmail(options) {
             text,
             template,
             data = {},
-            attachments = [],
-            from = process.env.EMAIL_FROM || 'noreply@prompt-machine.ca',
-            fromName = process.env.EMAIL_FROM_NAME || 'Prompt Machine'
+            attachments = []
         } = options;
-        
+
+        // Get from address from database settings if not explicitly provided
+        let from = options.from;
+        let fromName = options.fromName;
+
+        if (!from || !fromName) {
+            try {
+                const emailSettingsService = require('./emailSettingsService');
+                const smtpConfig = await emailSettingsService.getSmtpConfig();
+                from = from || smtpConfig.fromAddress || smtpConfig.user || process.env.EMAIL_FROM || 'noreply@prompt-machine.ca';
+                fromName = fromName || smtpConfig.fromName || process.env.EMAIL_FROM_NAME || 'Prompt Machine';
+            } catch (e) {
+                from = from || process.env.EMAIL_FROM || 'noreply@prompt-machine.ca';
+                fromName = fromName || process.env.EMAIL_FROM_NAME || 'Prompt Machine';
+            }
+        }
+
         // Check if transporter is configured
         if (!transporter) {
             logger.warn('Email not sent - transporter not configured:', { to, subject });
@@ -501,5 +577,6 @@ module.exports = {
     sendEmail,
     sendBulkEmails,
     ...emails,
-    initializeEmailTransport
+    initializeEmailTransport,
+    reinitializeEmailTransport
 };

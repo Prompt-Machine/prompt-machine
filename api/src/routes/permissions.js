@@ -2,13 +2,14 @@ const express = require('express');
 const router = express.Router();
 const permissionService = require('../services/permissionService');
 const { authenticate } = require('../middleware/auth');
+const { cacheMiddleware, clearCache } = require('../config/redis');
 const { logger } = require('../utils/logger');
 
 /**
  * GET /api/user/permissions
  * Get current user's permissions and tier info
  */
-router.get('/user/permissions', authenticate, async (req, res) => {
+router.get('/user/permissions', authenticate, cacheMiddleware('permissions:user', 300), async (req, res) => {
     try {
         const [permissions, tier] = await Promise.all([
             permissionService.getUserPermissions(req.user.id),
@@ -18,7 +19,8 @@ router.get('/user/permissions', authenticate, async (req, res) => {
         res.json({
             permissions,
             tier,
-            user_id: req.user.id
+            user_id: req.user.id,
+            role: req.user.role // Include user's role for UI visibility checks
         });
     } catch (error) {
         logger.error('Get user permissions error:', error);
@@ -33,7 +35,7 @@ router.get('/user/permissions', authenticate, async (req, res) => {
  * GET /api/permissions/tiers
  * Get all available permission tiers
  */
-router.get('/permissions/tiers', async (req, res) => {
+router.get('/permissions/tiers', cacheMiddleware('permissions:tiers', 600), async (req, res) => {
     try {
         const tiers = await permissionService.getAllTiers();
 
@@ -56,7 +58,7 @@ router.get('/permissions/tiers', async (req, res) => {
  * Query params:
  *   - tier_id: Optional tier ID to filter by
  */
-router.get('/permissions/modules', async (req, res) => {
+router.get('/permissions/modules', cacheMiddleware('permissions:modules', 600), async (req, res) => {
     try {
         const { tier_id } = req.query;
         const modules = await permissionService.getAllModules(

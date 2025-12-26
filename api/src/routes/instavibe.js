@@ -481,6 +481,213 @@ router.post('/projects/:id/generate',
 );
 
 /**
+ * POST /api/instavibe/projects/:id/regenerate
+ * Regenerate application code with updated prompts/templates
+ * Useful for applying new features to existing apps without re-conversing
+ */
+router.post('/projects/:id/regenerate',
+    authenticate,
+    checkPermission('instavibe', 'create'),
+    [
+        param('id').isUUID().withMessage('Invalid project ID'),
+        body('advertising_enabled').optional().isBoolean(),
+        body('auto_redeploy').optional().isBoolean()
+    ],
+    async (req, res) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    details: errors.array()
+                });
+            }
+
+            // Verify project ownership
+            const projectResult = await query(
+                'SELECT * FROM instavibe_projects WHERE id = $1 AND user_id = $2',
+                [req.params.id, req.user.id]
+            );
+
+            if (projectResult.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Not found',
+                    message: 'Project not found'
+                });
+            }
+
+            const project = projectResult.rows[0];
+            const conversationHistory = project.conversation_history || [];
+
+            // Check if project has conversation history
+            if (conversationHistory.length === 0) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    message: 'No conversation history found. Cannot regenerate without conversation data.'
+                });
+            }
+
+            // Check if project has existing generated code
+            if (!project.generated_code || Object.keys(project.generated_code).length === 0) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    message: 'No existing generated code found. Please use the /generate endpoint first.'
+                });
+            }
+
+            logger.info(`Regenerating code for project ${project.id} (${project.name})`);
+
+            // Update status to regenerating
+            await query(
+                'UPDATE instavibe_projects SET status = $1 WHERE id = $2',
+                ['generating', project.id]
+            );
+
+            // Regenerate application code with existing conversation
+            const generationResult = await codeGeneratorService.generateApplication({
+                projectId: project.id,
+                userId: req.user.id,
+                conversationHistory: conversationHistory,
+                advertisingEnabled: req.body.advertising_enabled !== undefined
+                    ? req.body.advertising_enabled
+                    : (project.advertising_config?.enabled || false)
+            });
+
+            if (!generationResult.success) {
+                // Revert status to previous
+                const previousStatus = project.is_deployed ? 'deployed' : 'ready';
+                await query(
+                    'UPDATE instavibe_projects SET status = $1 WHERE id = $2',
+                    [previousStatus, project.id]
+                );
+
+                return res.status(500).json({
+                    error: 'Regeneration failed',
+                    message: generationResult.error
+                });
+            }
+
+            logger.info(`Code regeneration successful for project ${project.id}`);
+
+            // Auto-redeploy if requested and project is already deployed
+            let redeploymentResult = null;
+            if (req.body.auto_redeploy && project.is_deployed && project.deployment_url) {
+                try {
+                    // Extract subdomain from deployment URL
+                    const urlMatch = project.deployment_url.match(/https?:\/\/([^.]+)\./);
+                    if (urlMatch && urlMatch[1]) {
+                        const subdomain = urlMatch[1];
+                        logger.info(`Auto-redeploying ${subdomain} after regeneration`);
+
+                        // Trigger redeployment (this will use the new generated code)
+                        // Note: We don't await this to avoid timeout, just trigger it
+                        const deploymentPath = path.join('/opt/prompt-machine/deployed-tools', subdomain);
+
+                        // Get updated project with new generated code
+                        const updatedProjectResult = await query(
+                            'SELECT * FROM instavibe_projects WHERE id = $1',
+                            [project.id]
+                        );
+                        const updatedProject = updatedProjectResult.rows[0];
+
+                        // Get advertising configuration
+                        const advertisingConfig = updatedProject.advertising_config || { enabled: false };
+
+                        // Use deployment injector
+                        let finalHTML = await DeploymentInjector.injectAll({
+                            html: updatedProject.generated_code.final,
+                            appName: updatedProject.name,
+                            moduleName: 'InstaVibe',
+                            moduleSlug: 'instavibe',
+                            subdomain: subdomain,
+                            userId: req.user.id,
+                            toolId: updatedProject.id,
+                            advertisingConfig: advertisingConfig,
+                            customLinks: [],
+                            additionalFooterLinks: [],
+                            analytics: {},
+                            options: {
+                                injectHeader: false,  // Disabled - InstaVibe uses dynamic header loading
+                                injectFooter: false,  // Disabled - InstaVibe uses dynamic footer loading
+                                injectAds: advertisingConfig.enabled,
+                                injectTierInfo: true,
+                                injectFeatureGate: true,
+                                injectCookieConsent: advertisingConfig.enabled,
+                                showBreadcrumbs: false,
+                                showAnalytics: false
+                            }
+                        });
+
+                        // Inject app ID into DEPLOYED_APP_CONFIG for disable check
+                        if (finalHTML.includes('window.DEPLOYED_APP_CONFIG')) {
+                            finalHTML = finalHTML.replace(
+                                'window.DEPLOYED_APP_CONFIG = {',
+                                `window.DEPLOYED_APP_CONFIG = {\n            appId: '${updatedProject.id}',`
+                            );
+                        }
+
+                        // Inject disable-check script before closing body tag
+                        finalHTML = finalHTML.replace(
+                            '</body>',
+                            `    <script src="https://prompt-machine.com/components/deployed-app-disable-check.js" defer></script>\n</body>`
+                        );
+
+                        // Write updated index.html
+                        await fs.writeFile(
+                            path.join(deploymentPath, 'index.html'),
+                            finalHTML,
+                            'utf8'
+                        );
+
+                        // Write updated app.js if it exists
+                        if (updatedProject.generated_code.js) {
+                            await fs.writeFile(
+                                path.join(deploymentPath, 'app.js'),
+                                updatedProject.generated_code.js,
+                                'utf8'
+                            );
+                        }
+
+                        logger.info(`Auto-redeployment completed for ${subdomain}`);
+                        redeploymentResult = {
+                            success: true,
+                            subdomain: subdomain,
+                            url: project.deployment_url
+                        };
+                    }
+                } catch (redeployError) {
+                    logger.error('Auto-redeploy failed after regeneration:', redeployError);
+                    redeploymentResult = {
+                        success: false,
+                        error: redeployError.message
+                    };
+                }
+            }
+
+            res.json({
+                success: true,
+                message: 'Code regenerated successfully with updated prompts',
+                regeneration: generationResult,
+                redeployment: redeploymentResult,
+                project: {
+                    id: project.id,
+                    name: project.name,
+                    is_deployed: project.is_deployed,
+                    deployment_url: project.deployment_url
+                }
+            });
+
+        } catch (error) {
+            logger.error('Error regenerating application:', error);
+            res.status(500).json({
+                error: 'Internal server error',
+                message: 'Failed to regenerate application'
+            });
+        }
+    }
+);
+
+/**
  * GET /api/instavibe/projects/:id/preview
  * Get preview HTML for project (public endpoint with token)
  */
@@ -695,16 +902,30 @@ router.post('/projects/:id/deploy',
                     additionalFooterLinks: [],
                     analytics: {},
                     options: {
-                        injectHeader: true,
-                        injectFooter: true,
+                        injectHeader: false,  // Disabled - InstaVibe uses dynamic header loading
+                        injectFooter: false,  // Disabled - InstaVibe uses dynamic footer loading
                         injectAds: advertisingConfig.enabled,
                         injectTierInfo: true,
                         injectFeatureGate: true,
                         injectCookieConsent: advertisingConfig.enabled,
-                        showBreadcrumbs: true,
+                        showBreadcrumbs: false,  // Not needed without header injection
                         showAnalytics: false
                     }
                 });
+
+                // Inject app ID into DEPLOYED_APP_CONFIG for disable check
+                if (finalHTML.includes('window.DEPLOYED_APP_CONFIG')) {
+                    finalHTML = finalHTML.replace(
+                        'window.DEPLOYED_APP_CONFIG = {',
+                        `window.DEPLOYED_APP_CONFIG = {\n            appId: '${project.id}',`
+                    );
+                }
+
+                // Inject disable-check script before closing body tag
+                finalHTML = finalHTML.replace(
+                    '</body>',
+                    `    <script src="https://prompt-machine.com/components/deployed-app-disable-check.js" defer></script>\n</body>`
+                );
 
                 // Write index.html
                 await fs.writeFile(
@@ -873,6 +1094,201 @@ Crawl-delay: 1
             res.status(500).json({
                 error: 'Internal server error',
                 message: 'Failed to deploy project'
+            });
+        }
+    }
+);
+
+/**
+ * POST /api/instavibe/projects/:id/toggle-disable
+ * Enable or disable a deployed app without undeploying it
+ */
+router.post('/projects/:id/toggle-disable',
+    authenticate,
+    [
+        param('id').isUUID().withMessage('Invalid project ID'),
+        body('is_disabled').isBoolean().withMessage('is_disabled must be boolean'),
+        body('disabled_message').optional().isString().withMessage('disabled_message must be string')
+    ],
+    async (req, res) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    details: errors.array()
+                });
+            }
+
+            // Verify project ownership
+            const projectResult = await query(
+                'SELECT * FROM instavibe_projects WHERE id = $1 AND user_id = $2',
+                [req.params.id, req.user.id]
+            );
+
+            if (projectResult.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Not found',
+                    message: 'Project not found'
+                });
+            }
+
+            const project = projectResult.rows[0];
+            const { is_disabled, disabled_message } = req.body;
+
+            // Update project disable status
+            await query(`
+                UPDATE instavibe_projects
+                SET
+                    is_disabled = $1,
+                    disabled_message = $2,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = $3
+            `, [
+                is_disabled,
+                disabled_message || 'This app is currently unavailable. Please check back later.',
+                req.params.id
+            ]);
+
+            logger.info(`Project ${req.params.id} ${is_disabled ? 'disabled' : 'enabled'} by user ${req.user.id}`);
+
+            res.json({
+                success: true,
+                message: `App ${is_disabled ? 'disabled' : 'enabled'} successfully`,
+                is_disabled,
+                disabled_message
+            });
+
+        } catch (error) {
+            logger.error('Error toggling project disable status:', error);
+            res.status(500).json({
+                error: 'Internal server error',
+                message: 'Failed to update app status'
+            });
+        }
+    }
+);
+
+/**
+ * POST /api/instavibe/projects/:id/ai-settings
+ * Update AI settings for a specific app
+ */
+router.post('/projects/:id/ai-settings',
+    authenticate,
+    [
+        param('id').isUUID().withMessage('Invalid project ID'),
+        body('ai_settings').isObject().withMessage('ai_settings must be an object')
+    ],
+    async (req, res) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    details: errors.array()
+                });
+            }
+
+            // Verify project ownership
+            const projectResult = await query(
+                'SELECT * FROM instavibe_projects WHERE id = $1 AND user_id = $2',
+                [req.params.id, req.user.id]
+            );
+
+            if (projectResult.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Not found',
+                    message: 'Project not found'
+                });
+            }
+
+            const { ai_settings } = req.body;
+
+            // Validate ai_settings structure
+            const validSettings = {
+                model: ai_settings.model || 'claude-sonnet-4',
+                temperature: parseFloat(ai_settings.temperature) || 0.7,
+                max_tokens: parseInt(ai_settings.max_tokens) || 2000,
+                top_p: parseFloat(ai_settings.top_p) || 0.9,
+                system_prompt: ai_settings.system_prompt || '',
+                frequency_penalty: parseFloat(ai_settings.frequency_penalty) || 0,
+                presence_penalty: parseFloat(ai_settings.presence_penalty) || 0
+            };
+
+            // Update project ai_settings
+            await query(`
+                UPDATE instavibe_projects
+                SET
+                    ai_settings = $1,
+                    updated_at = CURRENT_TIMESTAMP
+                WHERE id = $2
+            `, [
+                JSON.stringify(validSettings),
+                req.params.id
+            ]);
+
+            logger.info(`AI settings updated for project ${req.params.id} by user ${req.user.id}`);
+
+            res.json({
+                success: true,
+                message: 'AI settings saved successfully',
+                ai_settings: validSettings
+            });
+
+        } catch (error) {
+            logger.error('Error updating AI settings:', error);
+            res.status(500).json({
+                error: 'Internal server error',
+                message: 'Failed to update AI settings'
+            });
+        }
+    }
+);
+
+/**
+ * GET /api/instavibe/projects/:id/disable-status
+ * Public endpoint to check if an app is disabled (for deployed apps)
+ */
+router.get('/projects/:id/disable-status',
+    [
+        param('id').isUUID().withMessage('Invalid project ID')
+    ],
+    async (req, res) => {
+        try {
+            const errors = validationResult(req);
+            if (!errors.isEmpty()) {
+                return res.status(400).json({
+                    error: 'Validation error',
+                    details: errors.array()
+                });
+            }
+
+            // Get project disable status (no authentication required - public endpoint)
+            const result = await query(
+                'SELECT is_disabled, disabled_message FROM instavibe_projects WHERE id = $1',
+                [req.params.id]
+            );
+
+            if (result.rows.length === 0) {
+                return res.status(404).json({
+                    error: 'Not found',
+                    message: 'Project not found'
+                });
+            }
+
+            const project = result.rows[0];
+
+            res.json({
+                success: true,
+                is_disabled: project.is_disabled || false,
+                disabled_message: project.disabled_message || 'This app is currently unavailable. Please check back later.'
+            });
+
+        } catch (error) {
+            logger.error('Error checking project disable status:', error);
+            res.status(500).json({
+                error: 'Internal server error',
+                message: 'Failed to check project status'
             });
         }
     }

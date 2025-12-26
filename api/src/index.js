@@ -60,11 +60,13 @@ const batchProcessingRoutes = require('./routes/batchProcessing');
 const modelRouterRoutes = require('./routes/modelRouter');
 const workflowsRoutes = require('./routes/workflows');
 const pe2Routes = require('./routes/pe2');
+const pe25Routes = require('./routes/pe25'); // PE2.5 Unified AI Tool Builder
 const userStorageRoutes = require('./routes/user-storage');
 const aiAnalyticsRoutes = require('./routes/ai-analytics');
 const permissionsRoutes = require('./routes/permissions');
 const freemiumRoutes = require('./routes/freemium');
 const adminSystemRoutes = require('./routes/admin-system');
+const paymentsRoutes = require('./routes/payments'); // Payment gateway settings and checkout
 
 // Import services
 const { initializeDatabase } = require('./config/database');
@@ -114,13 +116,17 @@ app.use(helmet({
     contentSecurityPolicy: {
         directives: {
             defaultSrc: ["'self'"],
-            styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com"],
-            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net"],
-            imgSrc: ["'self'", "data:", "https:"],
-            connectSrc: ["'self'", "https://api.stripe.com", "https://api.square.com", "https://api.paypal.com"],
+            styleSrc: ["'self'", "'unsafe-inline'", "https://cdn.tailwindcss.com", "https://cdnjs.cloudflare.com", "https://fonts.googleapis.com"],
+            scriptSrc: ["'self'", "'unsafe-inline'", "https://cdn.jsdelivr.net", "https://cdn.tailwindcss.com", "https://cdnjs.cloudflare.com"],
+            fontSrc: ["'self'", "https://cdnjs.cloudflare.com", "https://fonts.gstatic.com", "data:"],
+            imgSrc: ["'self'", "data:", "https:", "blob:"],
+            connectSrc: ["'self'", "https://api.stripe.com", "https://api.square.com", "https://api.paypal.com", "https://api.anthropic.com", "https://api.openai.com"],
+            frameSrc: ["'self'", "https://js.stripe.com"],
+            workerSrc: ["'self'", "blob:"],
         },
     },
     crossOriginEmbedderPolicy: false,
+    crossOriginResourcePolicy: { policy: "cross-origin" },
 }));
 
 // CORS configuration
@@ -137,12 +143,12 @@ const corsOptions = {
                 'http://localhost:3000',
                 'http://localhost:3001'
             ];
-            
+
             if (!origin) return callback(null, true);
-            
+
             // Allow configured domains and tool subdomains for both .ca and .com
-            if (allowedOrigins.indexOf(origin) !== -1 || 
-                origin.endsWith('.tool.prompt-machine.ca') || 
+            if (allowedOrigins.indexOf(origin) !== -1 ||
+                origin.endsWith('.tool.prompt-machine.ca') ||
                 origin.endsWith('.tool.prompt-machine.com')) {
                 callback(null, true);
             } else {
@@ -151,6 +157,10 @@ const corsOptions = {
         }
     },
     credentials: true,
+    // Explicitly allow CSRF token header for cross-origin requests
+    allowedHeaders: ['Content-Type', 'Authorization', 'X-CSRF-Token', 'x-csrf-token'],
+    // Expose CSRF token header in responses so frontend can read it
+    exposedHeaders: ['X-CSRF-Token'],
     optionsSuccessStatus: 200
 };
 
@@ -315,8 +325,24 @@ const authLimiter = rateLimit({
 });
 
 app.use('/api/auth/login', authLimiter);
-app.use('/api/auth/register', authLimiter);
 app.use('/api/auth/forgot-password', authLimiter);
+
+// Even stricter rate limit for registration (prevent mass account creation)
+const registrationLimiter = rateLimit({
+    windowMs: 60 * 60 * 1000, // 1 hour window
+    max: process.env.NODE_ENV === 'production' ? 5 : 50, // 5 registrations per hour per IP
+    message: {
+        error: 'Too many accounts created',
+        message: 'Too many registration attempts from this IP address. Please try again later.'
+    },
+    skipSuccessfulRequests: false, // Count all attempts, not just failures
+    standardHeaders: true,
+    legacyHeaders: false,
+    keyGenerator: (req) => {
+        return getClientIp(req);
+    },
+});
+app.use('/api/auth/register', registrationLimiter);
 
 // Static files (for uploaded content)
 app.use('/uploads', express.static(path.join(__dirname, '../../uploads')));
@@ -441,8 +467,10 @@ app.use('/api/batch', authenticate, batchProcessingRoutes); // Batch processing 
 app.use('/api/model-router', authenticate, modelRouterRoutes); // AI model router for cost optimization (requires auth)
 app.use('/api/workflows', authenticate, workflowsRoutes); // Workflow engine for tool chaining (requires auth)
 app.use('/api/pe2', authenticate, pe2Routes); // Prompt Engineer 2 v1.0.0-beta - Advanced AI Tool Builder (requires auth)
+app.use('/api/pe25', authenticate, pe25Routes); // PE2.5 Unified AI Tool Builder v2.5.0-beta (requires auth)
 app.use('/api/pe2-runtime', require('./routes/pe2-runtime')); // PE2 Runtime for executing deployed PE2 tools (public)
 app.use('/api/instavibe', require('./routes/instavibe')); // InstaVibe AI web app builder v1.0.0-beta (auth handled per endpoint)
+app.use('/api/payments', paymentsRoutes); // Payment gateway settings and checkout (auth handled per endpoint)
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));

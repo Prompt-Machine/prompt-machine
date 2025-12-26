@@ -234,30 +234,29 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
         };
     </script>
 
+    <!-- Deployed App Configuration -->
+    <script>
+        window.DEPLOYED_APP_CONFIG = {
+            appName: '${project.name.replace(/'/g, "\\'")}',
+            appDescription: '${project.metadata?.publicDescription || project.description}',
+            moduleType: 'prompt-engineer',
+            platformUrl: '${appUrl}'
+        };
+    </script>
+
     ${headerAdScript ? `<!-- Advertising Provider Header Code -->\n    ${headerAdScript}` : ''}
 </head>
 <body class="bg-gray-50 min-h-screen">
-    <!-- Prompt Engineer Branded Header -->
-    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2 shadow-md">
-        <div class="container mx-auto px-4 flex items-center justify-between">
-            <div class="flex items-center gap-2 text-sm">
-                <i class="fas fa-robot"></i>
-                <span class="font-semibold">Powered by</span>
-                <a href="${appUrl}" target="_blank" class="hover:underline font-bold">Prompt Machine</a>
-            </div>
-            <a href="${appUrl}" target="_blank" class="text-xs hover:underline flex items-center gap-1">
-                <span>Create Your Own AI Tool</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </a>
-        </div>
-    </div>
+    <!-- Dynamic Platform Header -->
+    <div id="pm-app-header"></div>
+    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
 
     ${placements?.header?.enabled ? generateAdSlot('header', advertisingConfig, providerConfig, placements.header) : ''}
 
     <div id="topAdContainer"></div>
 
     <div class="container mx-auto px-4 py-8 max-w-4xl">
-        <!-- Header -->
+        <!-- Tool Title Section -->
         <header class="mb-8 text-center">
             <h1 class="text-4xl font-bold text-gray-800 mb-2">${project.name}</h1>
             <p class="text-lg text-gray-600">${project.metadata?.publicDescription || project.description}</p>
@@ -352,31 +351,9 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
         <div id="bottomAdContainer" class="mt-8"></div>
     </div>
 
-    <!-- Prompt Engineer Branded Footer -->
-    <footer class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-6 mt-12">
-        <div class="container mx-auto px-4">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <i class="fas fa-robot text-2xl"></i>
-                    <div>
-                        <div class="font-bold text-lg">Powered by Prompt Machine</div>
-                        <div class="text-sm text-purple-200">Create AI Tools Without Coding</div>
-                    </div>
-                </div>
-                <div class="flex gap-4">
-                    <a href="${appUrl}/marketplace" target="_blank" class="hover:text-purple-200 transition text-sm">
-                        <i class="fas fa-store mr-1"></i>Marketplace
-                    </a>
-                    <a href="${appUrl}/register.html" target="_blank" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-purple-50 transition text-sm">
-                        <i class="fas fa-plus-circle mr-1"></i>Create Your Tool
-                    </a>
-                </div>
-            </div>
-            <div class="text-center text-purple-200 text-xs mt-4">
-                © ${new Date().getFullYear()} Prompt Machine. All rights reserved.
-            </div>
-        </div>
-    </footer>
+    <!-- Dynamic Platform Footer -->
+    <div id="pm-app-footer"></div>
+    <script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
 
     <!-- Tool JavaScript -->
     <script src="tool.js"></script>
@@ -1025,11 +1002,21 @@ function showSharePopup(event, outputId, shareToken) {
             <p class="text-sm text-gray-700">\${escapeHtml(output.output.substring(0, 200))}\${output.output.length > 200 ? '...' : ''}</p>
         </div>
 
+        \${navigator.share ? \`
+        <div class="mb-3">
+            <button onclick="shareNative('\${outputId}', '\${escapeHtml(shareToken)}').then(success => { if(success) closeSharePopup(); });"
+                    class="w-full flex items-center justify-center gap-2 px-4 py-3 bg-gradient-to-r from-purple-500 to-indigo-600 text-white rounded-lg hover:from-purple-600 hover:to-indigo-700 transition shadow-md">
+                <i class="fas fa-share-alt text-lg"></i>
+                <span class="font-medium">Share (Native)</span>
+            </button>
+        </div>
+        \` : ''}
+
         <div class="grid grid-cols-2 gap-3">
             <button onclick="shareToTwitter('\${outputId}', '\${escapeHtml(shareToken)}'); closeSharePopup();"
-                    class="flex items-center justify-center gap-2 px-4 py-3 bg-blue-50 text-blue-600 rounded-lg hover:bg-blue-100 transition">
-                <i class="fab fa-twitter text-lg"></i>
-                <span class="font-medium">Twitter</span>
+                    class="flex items-center justify-center gap-2 px-4 py-3 bg-gray-900 text-white rounded-lg hover:bg-black transition">
+                <i class="fab fa-x-twitter text-lg"></i>
+                <span class="font-medium">X</span>
             </button>
             <button onclick="shareToFacebook('\${escapeHtml(shareToken)}'); closeSharePopup();"
                     class="flex items-center justify-center gap-2 px-4 py-3 bg-blue-700 text-white rounded-lg hover:bg-blue-800 transition">
@@ -1078,15 +1065,42 @@ function closeSharePopup() {
     }
 }
 
+// Native share using Web Share API (mobile-first approach)
+async function shareNative(outputId, shareToken) {
+    const output = getOutputById(outputId);
+    if (!output) return false;
+
+    const shareUrl = getShareUrl(shareToken);
+    const text = output.output.substring(0, 200) + '...';
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: window.toolConfig.name || 'Check this out!',
+                text: text,
+                url: shareUrl
+            });
+            trackShare(outputId, 'native');
+            return true;
+        } catch (err) {
+            if (err.name === 'AbortError') return false;
+            // Fall through
+        }
+    }
+    return false;
+}
+
+// Share functions - No popups, uses direct navigation
 function shareToTwitter(outputId, shareToken) {
     const output = getOutputById(outputId);
     if (!output) return;
 
     const shareUrl = getShareUrl(shareToken);
-    const text = output.output.substring(0, 240) + '...'; // Twitter character limit
+    const text = output.output.substring(0, 240) + '...';
     const twitterUrl = \`https://twitter.com/intent/tweet?text=\${encodeURIComponent(text)}&url=\${encodeURIComponent(shareUrl)}\`;
 
-    window.open(twitterUrl, '_blank', 'width=600,height=400');
+    // Navigate directly - no popup
+    window.location.href = twitterUrl;
     trackShare(outputId, 'twitter');
 }
 
@@ -1094,7 +1108,8 @@ function shareToFacebook(shareToken) {
     const shareUrl = getShareUrl(shareToken);
     const facebookUrl = \`https://www.facebook.com/sharer/sharer.php?u=\${encodeURIComponent(shareUrl)}\`;
 
-    window.open(facebookUrl, '_blank', 'width=600,height=400');
+    // Navigate directly - no popup
+    window.location.href = facebookUrl;
 }
 
 function shareToLinkedIn(outputId, shareToken) {
@@ -1104,7 +1119,8 @@ function shareToLinkedIn(outputId, shareToken) {
     const shareUrl = getShareUrl(shareToken);
     const linkedInUrl = \`https://www.linkedin.com/sharing/share-offsite/?url=\${encodeURIComponent(shareUrl)}\`;
 
-    window.open(linkedInUrl, '_blank', 'width=600,height=400');
+    // Navigate directly - no popup
+    window.location.href = linkedInUrl;
     trackShare(outputId, 'linkedin');
 }
 
@@ -1116,7 +1132,8 @@ function shareToReddit(outputId, shareToken) {
     const title = output.output.substring(0, 300);
     const redditUrl = \`https://reddit.com/submit?url=\${encodeURIComponent(shareUrl)}&title=\${encodeURIComponent(title)}\`;
 
-    window.open(redditUrl, '_blank', 'width=800,height=600');
+    // Navigate directly - no popup
+    window.location.href = redditUrl;
     trackShare(outputId, 'reddit');
 }
 
@@ -1128,7 +1145,8 @@ function shareToWhatsApp(outputId, shareToken) {
     const text = \`Check this out: \${output.output.substring(0, 200)}... \${shareUrl}\`;
     const whatsappUrl = \`https://wa.me/?text=\${encodeURIComponent(text)}\`;
 
-    window.open(whatsappUrl, '_blank');
+    // Navigate directly - no popup
+    window.location.href = whatsappUrl;
     trackShare(outputId, 'whatsapp');
 }
 

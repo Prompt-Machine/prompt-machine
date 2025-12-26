@@ -75,24 +75,45 @@ const EXCLUDED_PATHS = [
 // Generate and attach CSRF token to request
 function generateToken(req, res) {
     const token = generateCSRFToken();
-    
+
     // Store token in session
     if (req.session) {
         req.session.csrfToken = token;
     }
-    
+
+    // Determine cookie domain - use parent domain to work across subdomains
+    // This allows cookies to be shared between app.prompt-machine.com and api.prompt-machine.com
+    let cookieDomain = null;
+    const host = req.get('host') || '';
+    if (host.includes('prompt-machine.com')) {
+        cookieDomain = '.prompt-machine.com'; // Leading dot allows subdomain sharing
+    } else if (host.includes('prompt-machine.ca')) {
+        cookieDomain = '.prompt-machine.ca'; // Support .ca domain as well
+    }
+
     // Set token in cookie (double-submit pattern)
-    res.cookie(CSRF_COOKIE_NAME, token, {
-        httpOnly: true,
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
+    // CRITICAL: For cross-subdomain requests (app.prompt-machine.com -> api.prompt-machine.com),
+    // we MUST use sameSite: 'none' with secure: true, otherwise cookies won't be sent with
+    // PUT/POST/DELETE requests due to browser security policies.
+    const isProduction = process.env.NODE_ENV === 'production';
+    const cookieOptions = {
+        httpOnly: false, // Allow JS to read for CSRF token retrieval
+        secure: isProduction, // Required when sameSite is 'none'
+        sameSite: isProduction ? 'none' : 'lax', // 'none' required for cross-subdomain in production
         maxAge: CSRF_COOKIE_MAX_AGE,
         path: '/'
-    });
-    
+    };
+
+    // Only set domain if we determined one (allows localhost to work)
+    if (cookieDomain) {
+        cookieOptions.domain = cookieDomain;
+    }
+
+    res.cookie(CSRF_COOKIE_NAME, token, cookieOptions);
+
     // Attach token to request for API responses
     req.csrfToken = () => token;
-    
+
     return token;
 }
 
@@ -160,16 +181,55 @@ function csrfProtection(options = {}) {
         if (PROTECTED_METHODS.includes(req.method)) {
             const cookieToken = req.cookies[CSRF_COOKIE_NAME];
             const requestToken = getTokenFromRequest(req);
-            
+
+            // Debug logging for CSRF issues
+            if (process.env.DEBUG_CSRF || (!cookieToken || !requestToken)) {
+                logger.info(`CSRF Debug: ${req.method} ${req.path}`, {
+                    hasCookieToken: !!cookieToken,
+                    hasRequestToken: !!requestToken,
+                    cookieTokenLength: cookieToken ? cookieToken.length : 0,
+                    requestTokenLength: requestToken ? requestToken.length : 0,
+                    origin: req.get('origin'),
+                    host: req.get('host'),
+                    cookies: Object.keys(req.cookies || {}),
+                    hasAuthHeader: !!req.headers.authorization
+                });
+            }
+
             // Check if tokens exist
             if (!cookieToken || !requestToken) {
-                logger.warn(`CSRF token missing for ${req.method} ${req.path} from ${req.ip}`);
+                // FALLBACK: For cross-origin requests where cookie may be blocked,
+                // allow request if:
+                // 1. Header token exists (client has the token)
+                // 2. Request has valid JWT authentication (proves user identity)
+                // 3. Request origin is from our allowed domains
+                const origin = req.get('origin') || '';
+                const isAuthenticatedRequest = req.headers.authorization && req.headers.authorization.startsWith('Bearer ');
+                const isFromAllowedOrigin = origin.includes('prompt-machine.com') ||
+                                           origin.includes('prompt-machine.ca') ||
+                                           origin.includes('localhost');
+
+                if (!cookieToken && requestToken && isAuthenticatedRequest && isFromAllowedOrigin) {
+                    // Allow the request - JWT provides authentication, header token proves
+                    // the request wasn't from a malicious site (attacker wouldn't know the token)
+                    logger.info(`CSRF cookie missing but allowing authenticated request from ${origin} for ${req.method} ${req.path}`);
+                    // Regenerate token for next request
+                    generateToken(req, res);
+                    return next();
+                }
+
+                logger.warn(`CSRF token missing for ${req.method} ${req.path} from ${req.ip}`, {
+                    hasCookieToken: !!cookieToken,
+                    hasRequestToken: !!requestToken,
+                    origin: origin,
+                    isAuthenticated: isAuthenticatedRequest
+                });
                 return res.status(403).json({
                     error: 'CSRF token missing',
                     message: 'This request requires a valid CSRF token'
                 });
             }
-            
+
             // Validate tokens match (timing-safe comparison)
             if (!validateCSRFToken(cookieToken, requestToken)) {
                 logger.warn(`CSRF token mismatch for ${req.method} ${req.path} from ${req.ip}`);
