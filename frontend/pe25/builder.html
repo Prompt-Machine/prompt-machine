@@ -817,8 +817,72 @@
             currentStep = step;
             updateStepUI();
 
+            // Auto-generate subdomain when entering Step 4
+            if (step === 4 && !projectData.currentSubdomain) {
+                generateCleverSubdomain();
+            }
+
             // Populate the new step with any existing data
             populateCurrentStep();
+        }
+
+        // Generate a clever subdomain from the tool name
+        function generateCleverSubdomain() {
+            const toolName = projectData.name || '';
+            if (!toolName) return;
+
+            // Start with a clean slug from the tool name
+            let subdomain = toolName
+                .toLowerCase()
+                .replace(/[^a-z0-9\s-]/g, '') // Remove special chars
+                .replace(/\s+/g, '-')          // Spaces to dashes
+                .replace(/-+/g, '-')           // Multiple dashes to single
+                .replace(/^-|-$/g, '')         // Trim dashes
+                .substring(0, 30);             // Limit length
+
+            // Make it clever - common word replacements for shorter/catchier subdomains
+            const cleverness = {
+                'email': 'mail',
+                'testing': 'test',
+                'security': 'sec',
+                'wizard': 'wiz',
+                'generator': 'gen',
+                'analyzer': 'scan',
+                'checker': 'check',
+                'validator': 'valid',
+                'assistant': 'ai',
+                'professional': 'pro',
+                'business': 'biz',
+                'application': 'app'
+            };
+
+            for (const [long, short] of Object.entries(cleverness)) {
+                subdomain = subdomain.replace(new RegExp(long, 'g'), short);
+            }
+
+            // Remove filler words for brevity
+            subdomain = subdomain
+                .replace(/-and-/g, '-')
+                .replace(/-the-/g, '-')
+                .replace(/-for-/g, '-')
+                .replace(/-with-/g, '-')
+                .replace(/-a-/g, '-')
+                .replace(/-an-/g, '-')
+                .replace(/^(the|a|an)-/, '')
+                .replace(/-+/g, '-')
+                .replace(/^-|-$/g, '');
+
+            // Ensure we have something valid
+            if (!subdomain || subdomain.length < 3) {
+                subdomain = 'my-tool';
+            }
+
+            // Set the subdomain field
+            const subdomainInput = document.getElementById('subdomain');
+            if (subdomainInput && !subdomainInput.value) {
+                subdomainInput.value = subdomain;
+                projectData.subdomain = subdomain;
+            }
         }
 
         // Sync all form fields FROM projectData (opposite of saveCurrentStepData)
@@ -2296,14 +2360,6 @@
                     <span class="text-purple-200 text-xs font-semibold">
                         <i class="fas fa-magic mr-1"></i>${actions.length} Suggested Change${actions.length > 1 ? 's' : ''}
                     </span>
-                    <div class="flex gap-1">
-                        <button onclick="applyAllInlineActions('${actionSetId}')" class="inline-action-btn inline-action-btn-apply">
-                            <i class="fas fa-check-double mr-1"></i>Apply All
-                        </button>
-                        <button onclick="dismissAllInlineActions('${actionSetId}')" class="inline-action-btn inline-action-btn-dismiss">
-                            <i class="fas fa-times mr-1"></i>Dismiss
-                        </button>
-                    </div>
                 </div>`;
 
             actions.forEach((action, index) => {
@@ -2335,7 +2391,17 @@
                     </div>`;
             });
 
-            html += `</div>`;
+            // Apply All / Dismiss All buttons at the BOTTOM for better UX flow
+            html += `
+                <div class="inline-actions-footer mt-2 pt-2 border-t border-white/10 flex justify-end gap-2">
+                    <button onclick="dismissAllInlineActions('${actionSetId}')" class="inline-action-btn inline-action-btn-dismiss">
+                        <i class="fas fa-times mr-1"></i>Dismiss All
+                    </button>
+                    <button onclick="applyAllInlineActions('${actionSetId}')" class="inline-action-btn inline-action-btn-apply">
+                        <i class="fas fa-check-double mr-1"></i>Apply All
+                    </button>
+                </div>
+            </div>`;
             return html;
         }
 
