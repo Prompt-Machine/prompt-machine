@@ -157,14 +157,16 @@
         let adElement;
 
         // Create ad based on provider
-        if (AD_CONFIG.provider === 'google-adsense' || AD_CONFIG.provider === 'adsense') {
+        const provider = AD_CONFIG.provider || '';
+        if (provider === 'google-adsense' || provider === 'adsense') {
             adElement = createAdSenseAd(placement, config);
-        } else if (AD_CONFIG.provider === 'demo') {
+        } else if (provider === 'demo' || provider.startsWith('demo-')) {
+            // Handle all demo providers: demo, demo-adsense, demo-amazon, demo-native, etc.
             adElement = createDemoAd(placement, config);
-        } else if (AD_CONFIG.provider === 'custom') {
+        } else if (provider === 'custom') {
             adElement = createCustomAd(placement, config);
         } else {
-            console.warn(`Unknown ad provider: ${AD_CONFIG.provider}`);
+            console.warn(`Unknown ad provider: ${provider}`);
             return;
         }
 
