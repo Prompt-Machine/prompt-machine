@@ -45,6 +45,7 @@ class DeploymentInjector {
                 userId,
                 toolId = null,
                 advertisingConfig = null,
+                toolConfig = null,  // Unified tool configuration for header/footer
                 customLinks = [],
                 additionalFooterLinks = [],
                 analytics = {},
@@ -97,6 +98,7 @@ class DeploymentInjector {
                 advertisingConfig,
                 tierInfo,
                 toolId,
+                toolConfig,  // Pass unified tool config
                 injectAds: settings.injectAds,
                 injectTierInfo: settings.injectTierInfo,
                 injectFeatureGate: settings.injectFeatureGate,
@@ -176,10 +178,20 @@ class DeploymentInjector {
             injectTierInfo,
             injectFeatureGate,
             injectCookieConsent,
-            toolId = null
+            toolId = null,
+            toolConfig = null  // New: unified tool config
         } = config;
 
         let scriptsHTML = '\n';
+
+        // Unified Tool Configuration (for header/footer components)
+        if (toolConfig) {
+            scriptsHTML += `    <!-- Unified Tool Configuration -->\n`;
+            scriptsHTML += `    <script>\n`;
+            scriptsHTML += `        window.DEPLOYED_TOOL_CONFIG = ${JSON.stringify(toolConfig, null, 2)};\n`;
+            scriptsHTML += `    </script>\n`;
+            scriptsHTML += `    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">\n\n`;
+        }
 
         // Freemium SDK (always inject for deployed tools)
         if (toolId) {
@@ -303,6 +315,16 @@ class DeploymentInjector {
                 injectFeatureGate: true,
                 injectCookieConsent: true,
                 showBreadcrumbs: true,
+                showAnalytics: true
+            },
+            'pe25': {
+                injectHeader: true,
+                injectFooter: true,
+                injectAds: true,
+                injectTierInfo: true,
+                injectFeatureGate: true,
+                injectCookieConsent: true,
+                showBreadcrumbs: false,
                 showAnalytics: true
             },
             'gallery': {

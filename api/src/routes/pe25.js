@@ -3311,6 +3311,10 @@ function generatePE25ToolHTML(project, subdomain) {
         }
     }).join('\n');
 
+    // Get platform URL from environment or default
+    const platformUrl = process.env.PLATFORM_URL || 'https://prompt-machine.com';
+    const apiUrl = process.env.API_URL || 'https://api.prompt-machine.com';
+
     return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -3318,58 +3322,96 @@ function generatePE25ToolHTML(project, subdomain) {
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${project.name} - Powered by Prompt Machine</title>
     <meta name="description" content="${project.public_description || project.description || ''}">
+    <meta name="theme-color" content="#7c3aed">
+    <meta property="og:title" content="${project.name}">
+    <meta property="og:description" content="${project.public_description || project.description || ''}">
+    <meta property="og:type" content="website">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <link rel="stylesheet" href="${platformUrl}/css/deployed-tool.css">
     <style>
         .field-group { margin-bottom: 1.5rem; }
         .loading { opacity: 0.7; pointer-events: none; }
         .output-section { display: none; }
-        .output-section.visible { display: block; }
+        .output-section.visible { display: block; animation: pm-fadeIn 0.4s ease; }
+        @keyframes pm-fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
     </style>
+    <script>
+        // Tool configuration for header/footer components
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: '${project.id}',
+            toolName: '${project.name.replace(/'/g, "\\'")}',
+            toolDescription: '${(project.public_description || project.description || '').replace(/'/g, "\\'")}',
+            toolSlug: '${project.slug}',
+            creatorName: '',
+            moduleType: 'pe25',
+            moduleVersion: '2.5.1',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: '${platformUrl}',
+            logoUrl: '${platformUrl}/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: true
+        };
+    </script>
 </head>
-<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
-    <div class="container mx-auto px-4 py-8 max-w-3xl">
-        <div class="bg-white rounded-xl shadow-lg p-8">
-            <div class="text-center mb-8">
-                <h1 class="text-3xl font-bold text-gray-900 mb-2">${project.name}</h1>
-                <p class="text-gray-600">${project.description || ''}</p>
-            </div>
+<body class="pm-tool-container">
+    <!-- Platform Header -->
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="${platformUrl}/components/deployed-tool-header.js"></script>
 
-            <form id="toolForm" class="space-y-6">
-                ${fieldsHtml}
+    <!-- Header Ad Container -->
+    <div class="ad-container ad-header"></div>
 
-                <button type="submit" id="submitBtn"
-                    class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2">
-                    <i class="fas fa-magic"></i>
-                    <span>Generate</span>
-                </button>
-            </form>
+    <!-- Main Content -->
+    <main>
+        <div class="container mx-auto px-4 py-8 max-w-3xl">
+            <div class="pm-tool-card">
+                <div class="pm-tool-header">
+                    <h1 class="pm-tool-title">${project.name}</h1>
+                    <p class="pm-tool-description">${project.description || ''}</p>
+                </div>
 
-            <div id="outputSection" class="output-section mt-8">
-                <div class="border-t pt-6">
-                    <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-sparkles text-purple-600 mr-2"></i>Results</h2>
-                    <div id="output" class="prose max-w-none bg-gray-50 rounded-lg p-6"></div>
-                    <div class="mt-4 flex gap-3">
-                        <button onclick="copyOutput()" class="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition">
-                            <i class="fas fa-copy mr-2"></i>Copy
+                <form id="toolForm" class="pm-form">
+                    ${fieldsHtml}
+
+                    <button type="submit" id="submitBtn" class="pm-submit-btn">
+                        <i class="fas fa-magic"></i>
+                        <span>Generate</span>
+                    </button>
+                </form>
+
+                <div id="outputSection" class="pm-output-section">
+                    <div class="pm-output-divider"></div>
+                    <div class="pm-output-header">
+                        <i class="fas fa-sparkles pm-output-icon"></i>
+                        <h2 class="pm-output-title">Results</h2>
+                    </div>
+                    <div id="output" class="pm-output-content"></div>
+                    <div class="pm-output-actions">
+                        <button onclick="copyOutput()" class="pm-action-btn pm-action-btn-secondary">
+                            <i class="fas fa-copy"></i>Copy
                         </button>
-                        <button onclick="downloadPDF()" class="flex-1 bg-purple-100 text-purple-700 py-2 px-4 rounded-lg hover:bg-purple-200 transition">
-                            <i class="fas fa-file-pdf mr-2"></i>Download PDF
+                        <button onclick="downloadPDF()" class="pm-action-btn pm-action-btn-primary">
+                            <i class="fas fa-file-pdf"></i>Download PDF
                         </button>
                     </div>
                 </div>
             </div>
         </div>
+    </main>
 
-        <div class="text-center mt-6 text-gray-500 text-sm">
-            <a href="https://prompt-machine.com" target="_blank" class="hover:text-purple-600">
-                Powered by Prompt Machine
-            </a>
-        </div>
-    </div>
+    <!-- Footer Ad Container -->
+    <div class="ad-container ad-footer"></div>
+
+    <!-- Platform Footer -->
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="${platformUrl}/components/deployed-tool-footer.js"></script>
 
     <script>
-        const API_URL = 'https://api.prompt-machine.com';
+        const API_URL = '${apiUrl}';
         const PROJECT_SLUG = '${project.slug}';
 
         document.getElementById('toolForm').addEventListener('submit', async (e) => {

@@ -1425,25 +1425,41 @@ The platform header and footer will be loaded dynamically. You MUST include thes
 1. In the <head> section, add this configuration script BEFORE any other scripts:
 \`\`\`html
 <script>
-    window.DEPLOYED_APP_CONFIG = {
-        appName: '${requirements.app_name}',
-        appDescription: '${requirements.description}',
+    window.DEPLOYED_TOOL_CONFIG = {
+        toolId: '',
+        toolName: '${requirements.app_name}',
+        toolDescription: '${requirements.description}',
+        toolSlug: '',
+        creatorName: '',
         moduleType: 'instavibe',
-        platformUrl: 'https://prompt-machine.com'
+        moduleVersion: '1.0.0',
+        platformName: 'Prompt Machine',
+        platformVersion: '4.1.0',
+        platformUrl: 'https://prompt-machine.com',
+        logoUrl: 'https://prompt-machine.com/public/images/favicon.svg',
+        requiresAuth: false,
+        showSearch: false,
+        enableSharing: true,
+        adsEnabled: true
     };
 </script>
+<link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
 \`\`\`
 
-2. At the START of the <body> tag, add this script to load the dynamic header:
+2. At the START of the <body> tag, add this to load the dynamic header:
 \`\`\`html
-<div id="pm-app-header"></div>
-<script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+<div id="pm-tool-header-placeholder"></div>
+<script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
+<div class="ad-container ad-header"></div>
 \`\`\`
 
-3. At the END of the <body> tag (before closing </body>), add this script to load the dynamic footer:
+3. Wrap your main application content in a <main> tag for proper structure.
+
+4. At the END of the <body> tag (before closing </body>), add this to load the dynamic footer:
 \`\`\`html
-<div id="pm-app-footer"></div>
-<script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
+<div class="ad-container ad-footer"></div>
+<div id="pm-tool-footer-placeholder"></div>
+<script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
 \`\`\`
 
 **SCHEMA.ORG MARKUP EXAMPLES:**
@@ -1740,18 +1756,32 @@ function createFallbackIntegration({
     <link rel="manifest" href="/manifest.json">
     <meta name="theme-color" content="#6366f1">
 
-    <!-- Deployed App Configuration -->
+    <!-- Deployed Tool Configuration -->
     <script>
-        window.DEPLOYED_APP_CONFIG = {
-            appName: '${requirements.app_name}',
-            appDescription: '${requirements.description}',
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: '',
+            toolName: '${requirements.app_name}',
+            toolDescription: '${requirements.description}',
+            toolSlug: '',
+            creatorName: '',
             moduleType: 'instavibe',
-            platformUrl: 'https://prompt-machine.com'
+            moduleVersion: '1.0.0',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: 'https://prompt-machine.com',
+            logoUrl: 'https://prompt-machine.com/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: ${advertisingEnabled}
         };
     </script>
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Unified Tool Styles -->
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
 
     <!-- Custom Styles -->
     <style>
@@ -1760,8 +1790,8 @@ ${cssCode}
 </head>
 <body>
     <!-- Dynamic Platform Header -->
-    <div id="pm-app-header"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
 
     ${advertisingEnabled ? `<!-- AdSense Header Banner -->
     <div class="ad-container" style="display: flex; justify-content: center; margin: 20px 0;">
@@ -1831,8 +1861,8 @@ ${generateSocialSharingCode(requirements.app_name, requirements.description, '')
     ${generateEmailCaptureWidget(requirements.app_name, 'PROJECT_ID_PLACEHOLDER', 'bottom')}
 
     <!-- Dynamic Platform Footer -->
-    <div id="pm-app-footer"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
 </body>
 </html>`;
 }
