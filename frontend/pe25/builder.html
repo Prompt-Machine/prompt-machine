@@ -1758,8 +1758,9 @@
 
         async function selectTemplate(templateType) {
             if (templateType === 'blank') {
-                // Reset to blank state
-                projectData = {
+                // Reset to blank state - preserve object reference for action handler
+                Object.keys(projectData).forEach(key => delete projectData[key]);
+                Object.assign(projectData, {
                     name: '',
                     description: '',
                     category: 'general',
@@ -1770,8 +1771,10 @@
                     system_prompt: '',
                     execution_prompt: '',
                     fields: [],
-                    prompt_layers: []
-                };
+                    prompt_layers: [],
+                    pendingCapabilities: [],
+                    enabledFeatures: []
+                });
                 populateForm();
                 showNotification('Starting with blank template', 'success');
                 return;
@@ -1862,8 +1865,11 @@
                     const result = await response.json();
                     if (result.success && result.data) {
                         projectId = id;
-                        // Extract project data from nested structure
-                        projectData = result.data.project || {};
+                        // Clear and repopulate projectData - preserve reference for action handler
+                        Object.keys(projectData).forEach(key => delete projectData[key]);
+                        const loadedData = result.data.project || {};
+                        Object.assign(projectData, loadedData);
+
                         // Also load fields and prompt layers if present
                         if (result.data.fields) {
                             projectData.fields = result.data.fields;
@@ -1880,6 +1886,10 @@
                                 projectData.currentSubdomain = activeDeployment.subdomain;
                             }
                         }
+                        // Initialize capability arrays if not present
+                        if (!projectData.pendingCapabilities) projectData.pendingCapabilities = [];
+                        if (!projectData.enabledFeatures) projectData.enabledFeatures = [];
+
                         populateForm();
                         showNotification('Project loaded successfully', 'success');
                     } else {
