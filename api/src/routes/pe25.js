@@ -3155,34 +3155,77 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
             await fs.mkdir(deploymentPath, { recursive: true });
 
             // Fetch advertising configuration for this PE2.5 project
+            // Uses module-level settings from system_settings since PE2.5 uses integer IDs
             let advertisingConfig = { enabled: false };
             try {
-                const adConfigResult = await query(
-                    `SELECT ta.*, ap.display_name as provider_name, ap.slug as provider_slug
-                     FROM tool_advertising ta
-                     LEFT JOIN advertising_providers ap ON ta.provider_id = ap.id
-                     WHERE ta.tool_id = $1 AND ta.enabled = true`,
-                    [projectId]
+                // Check PE2.5 module-level advertising settings from system_settings
+                const moduleSettingsResult = await query(
+                    `SELECT value FROM system_settings WHERE key = 'advertising_module_pe25'`
                 );
 
-                if (adConfigResult.rows.length > 0) {
-                    const adConfig = adConfigResult.rows[0];
+                let moduleSettings = null;
+                if (moduleSettingsResult.rows.length > 0) {
+                    try {
+                        moduleSettings = typeof moduleSettingsResult.rows[0].value === 'string'
+                            ? JSON.parse(moduleSettingsResult.rows[0].value)
+                            : moduleSettingsResult.rows[0].value;
+                    } catch (e) {
+                        logger.warn('Failed to parse PE2.5 module advertising settings');
+                    }
+                }
+
+                // If module settings exist and don't inherit, use them
+                if (moduleSettings && !moduleSettings.inherit && moduleSettings.enabled) {
                     advertisingConfig = {
                         enabled: true,
-                        provider: adConfig.provider_slug || 'demo',
-                        provider_config: typeof adConfig.provider_config === 'string'
-                            ? JSON.parse(adConfig.provider_config)
-                            : (adConfig.provider_config || {}),
-                        placements: typeof adConfig.placements === 'string'
-                            ? JSON.parse(adConfig.placements)
-                            : (adConfig.placements || {}),
-                        custom_header_code: adConfig.custom_header_code,
-                        custom_body_code: adConfig.custom_body_code,
-                        use_custom_code: adConfig.use_custom_code
+                        provider: moduleSettings.provider || 'demo',
+                        provider_config: {
+                            publisher_id: moduleSettings.publisher_id || '',
+                            client_id: moduleSettings.publisher_id || ''
+                        },
+                        placements: {
+                            header: { enabled: moduleSettings.slots?.header || false },
+                            sidebar: { enabled: moduleSettings.slots?.sidebar || false },
+                            content: { enabled: moduleSettings.slots?.content || false },
+                            footer: { enabled: moduleSettings.slots?.footer || false }
+                        }
                     };
-                    logger.info(`Advertising config loaded for PE2.5 project ${projectId}: provider=${advertisingConfig.provider}`);
+                    logger.info(`PE2.5 module-level advertising enabled: provider=${advertisingConfig.provider}`);
+                } else if (moduleSettings && moduleSettings.inherit) {
+                    // Check global default settings
+                    const globalSettingsResult = await query(
+                        `SELECT value FROM system_settings WHERE key = 'advertising_default_config'`
+                    );
+
+                    if (globalSettingsResult.rows.length > 0) {
+                        try {
+                            const globalSettings = typeof globalSettingsResult.rows[0].value === 'string'
+                                ? JSON.parse(globalSettingsResult.rows[0].value)
+                                : globalSettingsResult.rows[0].value;
+
+                            if (globalSettings.enabled) {
+                                advertisingConfig = {
+                                    enabled: true,
+                                    provider: globalSettings.provider || 'demo',
+                                    provider_config: {
+                                        publisher_id: globalSettings.publisher_id || '',
+                                        client_id: globalSettings.publisher_id || ''
+                                    },
+                                    placements: {
+                                        header: { enabled: globalSettings.default_slots?.header?.enabled || false },
+                                        sidebar: { enabled: globalSettings.default_slots?.sidebar?.enabled || false },
+                                        content: { enabled: globalSettings.default_slots?.content?.enabled || false },
+                                        footer: { enabled: globalSettings.default_slots?.footer?.enabled || false }
+                                    }
+                                };
+                                logger.info(`PE2.5 using global advertising config: provider=${advertisingConfig.provider}`);
+                            }
+                        } catch (e) {
+                            logger.warn('Failed to parse global advertising settings');
+                        }
+                    }
                 } else {
-                    logger.info(`No advertising config found for PE2.5 project ${projectId}`);
+                    logger.info(`Advertising disabled for PE2.5 module`);
                 }
             } catch (adError) {
                 logger.error('Error loading advertising config for PE2.5:', adError);
