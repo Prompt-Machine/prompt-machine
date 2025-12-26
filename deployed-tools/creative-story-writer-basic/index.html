@@ -5,17 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Creative Story Writer - Powered by Prompt Machine</title>
     <meta name="description" content="Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.">
+    <meta name="theme-color" content="#7c3aed">
+    <meta property="og:title" content="Creative Story Writer">
+    <meta property="og:description" content="Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.">
+    <meta property="og:type" content="website">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom CSS -->
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
     <link rel="stylesheet" href="tool.css">
 
-    <!-- Tool Configuration -->
     <script>
         window.toolConfig = {
             id: '36945313-0959-475a-98e8-7142c5ee5968',
@@ -27,169 +26,104 @@
         };
     </script>
 
-    
+    <script>
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: '36945313-0959-475a-98e8-7142c5ee5968',
+            toolName: 'Creative Story Writer',
+            toolDescription: 'Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.',
+            toolSlug: 'creative-story-writer-1761365711670',
+            creatorName: '',
+            moduleType: 'pe2',
+            moduleVersion: '2.0.0',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: 'https://app.prompt-machine.com',
+            logoUrl: 'https://app.prompt-machine.com/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: true
+        };
+    </script>
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <!-- Prompt Engineer Branded Header -->
-    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2 shadow-md">
-        <div class="container mx-auto px-4 flex items-center justify-between">
-            <div class="flex items-center gap-2 text-sm">
-                <i class="fas fa-robot"></i>
-                <span class="font-semibold">Powered by</span>
-                <a href="https://app.prompt-machine.com" target="_blank" class="hover:underline font-bold">Prompt Machine</a>
-            </div>
-            <a href="https://app.prompt-machine.com" target="_blank" class="text-xs hover:underline flex items-center gap-1">
-                <span>Create Your Own AI Tool</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </a>
-        </div>
-    </div>
+<body class="pm-tool-container">
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
 
-    
+    <div class="ad-container ad-header"></div>
 
-    <div id="topAdContainer"></div>
+    <main>
+        <div class="container mx-auto px-4 py-8 max-w-3xl">
+            <div class="pm-tool-card">
+                <div class="pm-tool-header">
+                    <h1 class="pm-tool-title">Creative Story Writer</h1>
+                    <p class="pm-tool-description">Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.</p>
+                    <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
+                </div>
 
-    <div class="container mx-auto px-4 py-8 max-w-4xl">
-        <!-- Header -->
-        <header class="mb-8 text-center">
-            <h1 class="text-4xl font-bold text-gray-800 mb-2">Creative Story Writer</h1>
-            <p class="text-lg text-gray-600">Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.</p>
-            <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
-        </header>
-        
-        <!-- Main Form -->
-        <div class="bg-white rounded-lg shadow-lg p-8">
-            <form id="toolForm" class="space-y-6">
-                
-    <div class="field-group">
-        <label for="story_prompt" class="block text-sm font-medium text-gray-700 mb-2">
-            Story Prompt
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Describe the story you want created. Include key elements like characters, situations, or events.</p><textarea id="story_prompt" name="story_prompt" 
-                     placeholder="A detective discovers their partner has been hiding a secret identity..." 
-                     rows="4" required 
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></textarea></div>
+                <form id="toolForm" class="pm-form">
+                    
+        <div class="pm-field-group">
+            <label class="pm-label">Story Prompt <span class="text-red-500">*</span></label><p class="pm-help-text">Describe the story you want created. Include key elements like characters, situations, or events.</p><textarea id="story_prompt" name="story_prompt"
+                         placeholder="A detective discovers their partner has been hiding a secret identity..."
+                         rows="4" required
+                         class="pm-textarea"></textarea></div>
 
-    <div class="field-group">
-        <label for="genre" class="block text-sm font-medium text-gray-700 mb-2">
-            Genre
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Select the primary genre for your story</p><select id="genre" name="genre" required 
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
-                     <option value="">Select an option</option>
-                     <option value="fantasy">Fantasy</option><option value="sci-fi">Science Fiction</option><option value="mystery">Mystery/Thriller</option><option value="romance">Romance</option><option value="horror">Horror</option><option value="literary">Literary Fiction</option><option value="adventure">Adventure</option><option value="historical">Historical Fiction</option><option value="comedy">Comedy</option><option value="drama">Drama</option>
-                     </select></div>
-                
-                <!-- Submit Button -->
-                <div class="pt-6">
-                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
-                        Generate Result
+        <div class="pm-field-group">
+            <label class="pm-label">Genre <span class="text-red-500">*</span></label><p class="pm-help-text">Select the primary genre for your story</p><select id="genre" name="genre" required
+                         class="pm-select">
+                         <option value="">Select an option</option>
+                         <option value="fantasy">Fantasy</option><option value="sci-fi">Science Fiction</option><option value="mystery">Mystery/Thriller</option><option value="romance">Romance</option><option value="horror">Horror</option><option value="literary">Literary Fiction</option><option value="adventure">Adventure</option><option value="historical">Historical Fiction</option><option value="comedy">Comedy</option><option value="drama">Drama</option>
+                         </select></div>
+
+                    <button type="submit" id="submitBtn" class="pm-submit-btn">
+                        <i class="fas fa-magic"></i>
+                        <span>Generate Result</span>
                     </button>
-                </div>
-            </form>
-            
-            <!-- Loading Indicator -->
-            <div id="loading" class="hidden mt-8 text-center">
-                <div class="inline-flex items-center">
-                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span class="text-gray-600">Generating your result...</span>
-                </div>
-            </div>
-            
-            <!-- Result Container -->
-            <div id="resultContainer" class="hidden mt-8">
-                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Result:</h2>
-                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
+                </form>
 
-                <!-- Action Buttons -->
-                <div class="mt-6 flex space-x-4">
-                    <button onclick="shareResult()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition" id="shareResultBtn">
-                        <i class="fas fa-share-alt mr-2"></i>Share Result
-                    </button>
-                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
-                        Generate Another
-                    </button>
-                </div>
-
-                
-            </div>
-            
-            <!-- Error Container -->
-            <div id="errorContainer" class="hidden mt-8">
-                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                    <p class="font-semibold">Error:</p>
-                    <p id="errorMessage"></p>
-                </div>
-            </div>
-        </div>
-
-        
-        <!-- Gallery Section -->
-        <div id="gallerySection" class="hidden mt-8">
-            <div class="bg-white rounded-xl shadow-lg p-8">
-                <div class="flex justify-between items-center mb-6">
-                    <h2 class="text-2xl font-semibold text-gray-800">
-                        <i class="fas fa-images text-purple-600 mr-2"></i>
-                        Recent Examples
-                    </h2>
-                    <a href="https://app.prompt-machine.com/gallery" class="text-purple-600 hover:text-purple-800 text-sm font-medium">
-                        View All <i class="fas fa-arrow-right ml-1"></i>
-                    </a>
-                </div>
-
-                <div id="galleryGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    <!-- Gallery items loaded here -->
-                </div>
-
-                <div id="galleryEmpty" class="hidden text-center py-8 text-gray-500">
-                    <i class="fas fa-inbox text-4xl mb-3"></i>
-                    <p>No examples yet. Be the first to generate content!</p>
-                </div>
-
-                <div id="galleryLoading" class="text-center py-8">
-                    <i class="fas fa-spinner fa-spin text-2xl text-purple-600"></i>
-                    <p class="text-gray-600 mt-2">Loading examples...</p>
-                </div>
-            </div>
-        </div>
-        
-
-        
-
-        <!-- Bottom Ad Container (legacy) -->
-        <div id="bottomAdContainer" class="mt-8"></div>
-    </div>
-
-    <!-- Prompt Engineer Branded Footer -->
-    <footer class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-6 mt-12">
-        <div class="container mx-auto px-4">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <i class="fas fa-robot text-2xl"></i>
-                    <div>
-                        <div class="font-bold text-lg">Powered by Prompt Machine</div>
-                        <div class="text-sm text-purple-200">Create AI Tools Without Coding</div>
+                <div id="loading" class="hidden mt-8 text-center">
+                    <div class="inline-flex items-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-gray-600">Generating your result...</span>
                     </div>
                 </div>
-                <div class="flex gap-4">
-                    <a href="https://app.prompt-machine.com/marketplace" target="_blank" class="hover:text-purple-200 transition text-sm">
-                        <i class="fas fa-store mr-1"></i>Marketplace
-                    </a>
-                    <a href="https://app.prompt-machine.com/register.html" target="_blank" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-purple-50 transition text-sm">
-                        <i class="fas fa-plus-circle mr-1"></i>Create Your Tool
-                    </a>
+
+                <div id="resultContainer" class="pm-output-section">
+                    <div class="pm-output-divider"></div>
+                    <div class="pm-output-header">
+                        <i class="fas fa-sparkles pm-output-icon"></i>
+                        <h2 class="pm-output-title">Result</h2>
+                    </div>
+                    <div id="result" class="pm-output-content"></div>
+                    <div class="pm-output-actions">
+                        <button onclick="resetForm()" class="pm-action-btn pm-action-btn-secondary">
+                            <i class="fas fa-redo"></i>Generate Another
+                        </button>
+                        <button onclick="shareResult()" class="pm-action-btn pm-action-btn-primary" id="shareResultBtn">
+                            <i class="fas fa-share-alt"></i>Share Result
+                        </button>
+                    </div>
+                </div>
+
+                <div id="errorContainer" class="hidden mt-8">
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                        <p class="font-semibold">Error:</p>
+                        <p id="errorMessage"></p>
+                    </div>
                 </div>
             </div>
-            <div class="text-center text-purple-200 text-xs mt-4">
-                © 2025 Prompt Machine. All rights reserved.
-            </div>
         </div>
-    </footer>
+    </main>
 
-    <!-- Tool JavaScript -->
+    <div class="ad-container ad-footer"></div>
+
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
+
     <script src="tool.js"></script>
 </body>
 </html>

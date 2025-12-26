@@ -5,173 +5,154 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Compare Half Ton Pickup Trucks By The Numbers - Powered by Prompt Machine</title>
     <meta name="description" content="Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.">
+    <meta name="theme-color" content="#7c3aed">
+    <meta property="og:title" content="Compare Half Ton Pickup Trucks By The Numbers">
+    <meta property="og:description" content="Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.">
+    <meta property="og:type" content="website">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom CSS -->
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
     <link rel="stylesheet" href="tool.css">
 
-    <!-- Tool Configuration -->
     <script>
         window.toolConfig = {
             id: '99c53cb2-1d78-426f-9a0c-e8fdebe46c81',
             name: 'Compare Half Ton Pickup Trucks By The Numbers',
             slug: 'compare-half-ton-pickup-trucks-by-the-numbers-1765346491674',
             subdomain: 'half-ton-pickup-trucks-by-the-numbers',
-            apiUrl: 'https://prompt-machine.com',
+            apiUrl: 'https://api.prompt-machine.com',
             version: '3.5.0'
         };
     </script>
 
-    <!-- Deployed App Configuration -->
     <script>
-        window.DEPLOYED_APP_CONFIG = {
-            appName: 'Compare Half Ton Pickup Trucks By The Numbers',
-            appDescription: 'Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.',
-            moduleType: 'prompt-engineer',
-            platformUrl: 'https://app.prompt-machine.com'
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: '99c53cb2-1d78-426f-9a0c-e8fdebe46c81',
+            toolName: 'Compare Half Ton Pickup Trucks By The Numbers',
+            toolDescription: 'Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.',
+            toolSlug: 'compare-half-ton-pickup-trucks-by-the-numbers-1765346491674',
+            creatorName: '',
+            moduleType: 'pe2',
+            moduleVersion: '2.0.0',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: 'https://app.prompt-machine.com',
+            logoUrl: 'https://app.prompt-machine.com/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: true
         };
     </script>
-
-    
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <!-- Dynamic Platform Header -->
-    <div id="pm-app-header"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+<body class="pm-tool-container">
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
 
-    
+    <div class="ad-container ad-header"></div>
 
-    <div id="topAdContainer"></div>
-
-    <div class="container mx-auto px-4 py-8 max-w-4xl">
-        <!-- Tool Title Section -->
-        <header class="mb-8 text-center">
-            <h1 class="text-4xl font-bold text-gray-800 mb-2">Compare Half Ton Pickup Trucks By The Numbers</h1>
-            <p class="text-lg text-gray-600">Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.</p>
-            <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
-        </header>
-        
-        <!-- Main Form -->
-        <div class="bg-white rounded-lg shadow-lg p-8">
-            <form id="toolForm" class="space-y-6">
-                
-    <div class="field-group">
-        <label for="brand" class="block text-sm font-medium text-gray-700 mb-2">
-            Brand
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Select the brand(s) you want to compare.</p><div class="space-y-2">
-                     
-                         <label class="inline-flex items-center">
-                             <input type="checkbox" name="brand" 
-                                    value="ford"
-                                    class="form-checkbox text-purple-600">
-                             <span class="ml-2">Ford</span>
-                         </label><br>
-                     
-                         <label class="inline-flex items-center">
-                             <input type="checkbox" name="brand" 
-                                    value="chevrolet"
-                                    class="form-checkbox text-purple-600">
-                             <span class="ml-2">Chevrolet</span>
-                         </label><br>
-                     
-                         <label class="inline-flex items-center">
-                             <input type="checkbox" name="brand" 
-                                    value="ram"
-                                    class="form-checkbox text-purple-600">
-                             <span class="ml-2">Ram</span>
-                         </label><br>
-                     
-                         <label class="inline-flex items-center">
-                             <input type="checkbox" name="brand" 
-                                    value="toyota"
-                                    class="form-checkbox text-purple-600">
-                             <span class="ml-2">Toyota</span>
-                         </label><br>
-                     
-                         <label class="inline-flex items-center">
-                             <input type="checkbox" name="brand" 
-                                    value="nissan"
-                                    class="form-checkbox text-purple-600">
-                             <span class="ml-2">Nissan</span>
-                         </label><br>
-                     
-                     </div></div>
-
-    <div class="field-group">
-        <label for="year" class="block text-sm font-medium text-gray-700 mb-2">
-            Year
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Select the year you want to compare.</p><select id="year" name="year" required 
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
-                     <option value="">Select an option</option>
-                     <option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020</option><option value="2019">2019</option>
-                     </select></div>
-                
-                <!-- Submit Button -->
-                <div class="pt-6">
-                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
-                        Generate Result
-                    </button>
-                </div>
-            </form>
-            
-            <!-- Loading Indicator -->
-            <div id="loading" class="hidden mt-8 text-center">
-                <div class="inline-flex items-center">
-                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span class="text-gray-600">Generating your result...</span>
-                </div>
-            </div>
-            
-            <!-- Result Container -->
-            <div id="resultContainer" class="hidden mt-8">
-                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Result:</h2>
-                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
-
-                <!-- Action Buttons -->
-                <div class="mt-6 flex space-x-4">
-                    <button onclick="shareResult()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition" id="shareResultBtn">
-                        <i class="fas fa-share-alt mr-2"></i>Share Result
-                    </button>
-                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
-                        Generate Another
-                    </button>
+    <main>
+        <div class="container mx-auto px-4 py-8 max-w-3xl">
+            <div class="pm-tool-card">
+                <div class="pm-tool-header">
+                    <h1 class="pm-tool-title">Compare Half Ton Pickup Trucks By The Numbers</h1>
+                    <p class="pm-tool-description">Compare the top half-ton pickup trucks side-by-side with our powerful, data-driven tool. Quickly analyze key specs like towing, payload, and performance to find your perfect match. Start your truck research now.</p>
+                    <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
                 </div>
 
-                
-            </div>
-            
-            <!-- Error Container -->
-            <div id="errorContainer" class="hidden mt-8">
-                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                    <p class="font-semibold">Error:</p>
-                    <p id="errorMessage"></p>
+                <form id="toolForm" class="pm-form">
+                    
+        <div class="pm-field-group">
+            <label class="pm-label">Brand <span class="text-red-500">*</span></label><p class="pm-help-text">Select the brand(s) you want to compare.</p><div class="pm-checkbox-group">
+                         
+                             <label class="pm-checkbox-item">
+                                 <input type="checkbox" name="brand"
+                                        value="ford">
+                                 <span>Ford</span>
+                             </label>
+                         
+                             <label class="pm-checkbox-item">
+                                 <input type="checkbox" name="brand"
+                                        value="chevrolet">
+                                 <span>Chevrolet</span>
+                             </label>
+                         
+                             <label class="pm-checkbox-item">
+                                 <input type="checkbox" name="brand"
+                                        value="ram">
+                                 <span>Ram</span>
+                             </label>
+                         
+                             <label class="pm-checkbox-item">
+                                 <input type="checkbox" name="brand"
+                                        value="toyota">
+                                 <span>Toyota</span>
+                             </label>
+                         
+                             <label class="pm-checkbox-item">
+                                 <input type="checkbox" name="brand"
+                                        value="nissan">
+                                 <span>Nissan</span>
+                             </label>
+                         
+                         </div></div>
+
+        <div class="pm-field-group">
+            <label class="pm-label">Year <span class="text-red-500">*</span></label><p class="pm-help-text">Select the year you want to compare.</p><select id="year" name="year" required
+                         class="pm-select">
+                         <option value="">Select an option</option>
+                         <option value="2023">2023</option><option value="2022">2022</option><option value="2021">2021</option><option value="2020">2020</option><option value="2019">2019</option>
+                         </select></div>
+
+                    <button type="submit" id="submitBtn" class="pm-submit-btn">
+                        <i class="fas fa-magic"></i>
+                        <span>Generate Result</span>
+                    </button>
+                </form>
+
+                <div id="loading" class="hidden mt-8 text-center">
+                    <div class="inline-flex items-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-gray-600">Generating your result...</span>
+                    </div>
+                </div>
+
+                <div id="resultContainer" class="pm-output-section">
+                    <div class="pm-output-divider"></div>
+                    <div class="pm-output-header">
+                        <i class="fas fa-sparkles pm-output-icon"></i>
+                        <h2 class="pm-output-title">Result</h2>
+                    </div>
+                    <div id="result" class="pm-output-content"></div>
+                    <div class="pm-output-actions">
+                        <button onclick="resetForm()" class="pm-action-btn pm-action-btn-secondary">
+                            <i class="fas fa-redo"></i>Generate Another
+                        </button>
+                        <button onclick="shareResult()" class="pm-action-btn pm-action-btn-primary" id="shareResultBtn">
+                            <i class="fas fa-share-alt"></i>Share Result
+                        </button>
+                    </div>
+                </div>
+
+                <div id="errorContainer" class="hidden mt-8">
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                        <p class="font-semibold">Error:</p>
+                        <p id="errorMessage"></p>
+                    </div>
                 </div>
             </div>
         </div>
+    </main>
 
-        
+    <div class="ad-container ad-footer"></div>
 
-        
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
 
-        <!-- Bottom Ad Container (legacy) -->
-        <div id="bottomAdContainer" class="mt-8"></div>
-    </div>
-
-    <!-- Dynamic Platform Footer -->
-    <div id="pm-app-footer"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
-
-    <!-- Tool JavaScript -->
     <script src="tool.js"></script>
 </body>
 </html>

@@ -5,17 +5,16 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Shipment Risk Assessment Tool - Powered by Prompt Machine</title>
     <meta name="description" content="Evaluate and score risks based on multiple factors. This tool will use factors such as mode of shipment, type of goods being shipped, value of shipment, country of origin/delivery, pickup, and drop off locations. It will then provide detailed analysis of risk factors such as theft, and include actionable recommendations which can be used to help mitigate the risk factors identified.">
+    <meta name="theme-color" content="#7c3aed">
+    <meta property="og:title" content="Shipment Risk Assessment Tool">
+    <meta property="og:description" content="Evaluate and score risks based on multiple factors. This tool will use factors such as mode of shipment, type of goods being shipped, value of shipment, country of origin/delivery, pickup, and drop off locations. It will then provide detailed analysis of risk factors such as theft, and include actionable recommendations which can be used to help mitigate the risk factors identified.">
+    <meta property="og:type" content="website">
 
-    <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
-
-    <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-
-    <!-- Custom CSS -->
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
     <link rel="stylesheet" href="tool.css">
 
-    <!-- Tool Configuration -->
     <script>
         window.toolConfig = {
             id: 'ccd8f547-9a64-4c11-968c-a04578b17e9e',
@@ -27,193 +26,135 @@
         };
     </script>
 
-    
+    <script>
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: 'ccd8f547-9a64-4c11-968c-a04578b17e9e',
+            toolName: 'Shipment Risk Assessment Tool',
+            toolDescription: 'Evaluate and score risks based on multiple factors. This tool will use factors such as mode of shipment, type of goods being shipped, value of shipment, country of origin/delivery, pickup, and drop off locations. It will then provide detailed analysis of risk factors such as theft, and include actionable recommendations which can be used to help mitigate the risk factors identified.',
+            toolSlug: 'shipment-risk-assessment-tool-1761626560348',
+            creatorName: '',
+            moduleType: 'pe2',
+            moduleVersion: '2.0.0',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: 'https://app.prompt-machine.com',
+            logoUrl: 'https://app.prompt-machine.com/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: true
+        };
+    </script>
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <!-- Prompt Engineer Branded Header -->
-    <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-2 shadow-md">
-        <div class="container mx-auto px-4 flex items-center justify-between">
-            <div class="flex items-center gap-2 text-sm">
-                <i class="fas fa-robot"></i>
-                <span class="font-semibold">Powered by</span>
-                <a href="https://app.prompt-machine.com" target="_blank" class="hover:underline font-bold">Prompt Machine</a>
-            </div>
-            <a href="https://app.prompt-machine.com" target="_blank" class="text-xs hover:underline flex items-center gap-1">
-                <span>Create Your Own AI Tool</span>
-                <i class="fas fa-arrow-right text-xs"></i>
-            </a>
-        </div>
-    </div>
+<body class="pm-tool-container">
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
 
-    
+    <div class="ad-container ad-header"></div>
 
-    <div id="topAdContainer"></div>
+    <main>
+        <div class="container mx-auto px-4 py-8 max-w-3xl">
+            <div class="pm-tool-card">
+                <div class="pm-tool-header">
+                    <h1 class="pm-tool-title">Shipment Risk Assessment Tool</h1>
+                    <p class="pm-tool-description">Evaluate and score risks based on multiple factors. This tool will use factors such as mode of shipment, type of goods being shipped, value of shipment, country of origin/delivery, pickup, and drop off locations. It will then provide detailed analysis of risk factors such as theft, and include actionable recommendations which can be used to help mitigate the risk factors identified.</p>
+                    <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
+                </div>
 
-    <div class="container mx-auto px-4 py-8 max-w-4xl">
-        <!-- Header -->
-        <header class="mb-8 text-center">
-            <h1 class="text-4xl font-bold text-gray-800 mb-2">Shipment Risk Assessment Tool</h1>
-            <p class="text-lg text-gray-600">Evaluate and score risks based on multiple factors. This tool will use factors such as mode of shipment, type of goods being shipped, value of shipment, country of origin/delivery, pickup, and drop off locations. It will then provide detailed analysis of risk factors such as theft, and include actionable recommendations which can be used to help mitigate the risk factors identified.</p>
-            <span class="inline-block mt-2 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-sm">utility</span>
-        </header>
-        
-        <!-- Main Form -->
-        <div class="bg-white rounded-lg shadow-lg p-8">
-            <form id="toolForm" class="space-y-6">
-                
-    <div class="field-group">
-        <label for="shipment_mode" class="block text-sm font-medium text-gray-700 mb-2">
-            Shipment Mode
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Select the mode of transportation for the shipment</p><select id="shipment_mode" name="shipment_mode" required 
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
-                     <option value="">Select an option</option>
-                     <option value="air">Air</option><option value="ground">Ground</option><option value="sea">Sea</option>
-                     </select></div>
+                <form id="toolForm" class="pm-form">
+                    
+        <div class="pm-field-group">
+            <label class="pm-label">Shipment Mode <span class="text-red-500">*</span></label><p class="pm-help-text">Select the mode of transportation for the shipment</p><select id="shipment_mode" name="shipment_mode" required
+                         class="pm-select">
+                         <option value="">Select an option</option>
+                         <option value="air">Air</option><option value="ground">Ground</option><option value="sea">Sea</option>
+                         </select></div>
 
-    <div class="field-group">
-        <label for="origin_country" class="block text-sm font-medium text-gray-700 mb-2">
-            Origin Country
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Enter the country of origin for the shipment</p><input type="text" id="origin_country" name="origin_country" 
-                     placeholder="United States" required
-                     value=""
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+        <div class="pm-field-group">
+            <label class="pm-label">Origin Country <span class="text-red-500">*</span></label><p class="pm-help-text">Enter the country of origin for the shipment</p><input type="text" id="origin_country" name="origin_country"
+                         placeholder="United States" required
+                         value=""
+                         class="pm-input"></div>
 
-    <div class="field-group">
-        <label for="pickup_location" class="block text-sm font-medium text-gray-700 mb-2">
-            Pickup Location
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Enter the pickup location for the shipment</p><input type="text" id="pickup_location" name="pickup_location" 
-                     placeholder="123 Main St, Anytown USA" required
-                     value=""
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+        <div class="pm-field-group">
+            <label class="pm-label">Pickup Location <span class="text-red-500">*</span></label><p class="pm-help-text">Enter the pickup location for the shipment</p><input type="text" id="pickup_location" name="pickup_location"
+                         placeholder="123 Main St, Anytown USA" required
+                         value=""
+                         class="pm-input"></div>
 
-    <div class="field-group">
-        <label for="dropoff_location" class="block text-sm font-medium text-gray-700 mb-2">
-            Drop-off Location
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Enter the drop-off location for the shipment</p><input type="text" id="dropoff_location" name="dropoff_location" 
-                     placeholder="456 Oak Rd, Anytown Canada" required
-                     value=""
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+        <div class="pm-field-group">
+            <label class="pm-label">Drop-off Location <span class="text-red-500">*</span></label><p class="pm-help-text">Enter the drop-off location for the shipment</p><input type="text" id="dropoff_location" name="dropoff_location"
+                         placeholder="456 Oak Rd, Anytown Canada" required
+                         value=""
+                         class="pm-input"></div>
 
-    <div class="field-group">
-        <label for="destination_country" class="block text-sm font-medium text-gray-700 mb-2">
-            Destination Country
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Enter the destination country for the shipment</p><input type="text" id="destination_country" name="destination_country" 
-                     placeholder="Canada" required
-                     value=""
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+        <div class="pm-field-group">
+            <label class="pm-label">Destination Country <span class="text-red-500">*</span></label><p class="pm-help-text">Enter the destination country for the shipment</p><input type="text" id="destination_country" name="destination_country"
+                         placeholder="Canada" required
+                         value=""
+                         class="pm-input"></div>
 
-    <div class="field-group">
-        <label for="shipment_value" class="block text-sm font-medium text-gray-700 mb-2">
-            Shipment Value
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Enter the total value of the shipment</p><input type="number" id="shipment_value" name="shipment_value" 
-                     placeholder="0.00" required
-                     value=""
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500"></div>
+        <div class="pm-field-group">
+            <label class="pm-label">Shipment Value <span class="text-red-500">*</span></label><p class="pm-help-text">Enter the total value of the shipment</p><input type="number" id="shipment_value" name="shipment_value"
+                         placeholder="0.00" required
+                         value=""
+                         class="pm-input"></div>
 
-    <div class="field-group">
-        <label for="goods_type" class="block text-sm font-medium text-gray-700 mb-2">
-            Goods Type
-            <span class="text-red-500">*</span>
-        </label><p class="text-sm text-gray-500 mb-2">Select the type of goods being shipped</p><select id="goods_type" name="goods_type" required 
-                     class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-purple-500">
-                     <option value="">Select an option</option>
-                     <option value="electronics">Electronics</option><option value="apparel">Apparel</option><option value="perishable">Perishable</option><option value="hazardous">Hazardous</option>
-                     </select></div>
-                
-                <!-- Submit Button -->
-                <div class="pt-6">
-                    <button type="submit" id="submitBtn" class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-semibold py-3 px-6 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition duration-200 transform hover:scale-105 shadow-lg">
-                        Generate Result
+        <div class="pm-field-group">
+            <label class="pm-label">Goods Type <span class="text-red-500">*</span></label><p class="pm-help-text">Select the type of goods being shipped</p><select id="goods_type" name="goods_type" required
+                         class="pm-select">
+                         <option value="">Select an option</option>
+                         <option value="electronics">Electronics</option><option value="apparel">Apparel</option><option value="perishable">Perishable</option><option value="hazardous">Hazardous</option>
+                         </select></div>
+
+                    <button type="submit" id="submitBtn" class="pm-submit-btn">
+                        <i class="fas fa-magic"></i>
+                        <span>Generate Result</span>
                     </button>
-                </div>
-            </form>
-            
-            <!-- Loading Indicator -->
-            <div id="loading" class="hidden mt-8 text-center">
-                <div class="inline-flex items-center">
-                    <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
-                        <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
-                        <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
-                    </svg>
-                    <span class="text-gray-600">Generating your result...</span>
-                </div>
-            </div>
-            
-            <!-- Result Container -->
-            <div id="resultContainer" class="hidden mt-8">
-                <h2 class="text-2xl font-semibold text-gray-800 mb-4">Result:</h2>
-                <div id="result" class="bg-gray-50 rounded-lg p-6 prose max-w-none"></div>
+                </form>
 
-                <!-- Action Buttons -->
-                <div class="mt-6 flex space-x-4">
-                    <button onclick="shareResult()" class="flex-1 bg-blue-600 text-white py-2 px-4 rounded-lg hover:bg-blue-700 transition" id="shareResultBtn">
-                        <i class="fas fa-share-alt mr-2"></i>Share Result
-                    </button>
-                    <button onclick="resetForm()" class="flex-1 bg-purple-600 text-white py-2 px-4 rounded-lg hover:bg-purple-700 transition">
-                        Generate Another
-                    </button>
-                </div>
-
-                
-            </div>
-            
-            <!-- Error Container -->
-            <div id="errorContainer" class="hidden mt-8">
-                <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
-                    <p class="font-semibold">Error:</p>
-                    <p id="errorMessage"></p>
-                </div>
-            </div>
-        </div>
-
-        
-
-        
-    <!-- Ad Zone: footer (Demo Native Ads (For Platform Approval)) -->
-    <div class="ad-zone-footer my-6 flex justify-center">
-        <div class="w-full max-w-4xl bg-white rounded-lg shadow-sm p-4">
-            <div class="text-xs text-gray-400 text-center mb-2">Advertisement</div>
-            <div style="border: 1px solid #e5e7eb; background: white; padding: 16px; border-radius: 8px; font-family: Arial, sans-serif; box-shadow: 0 1px 3px rgba(0,0,0,0.1);"><div style="font-size: 10px; color: #9ca3af; margin-bottom: 8px;">Sponsored Content</div><div style="display: flex; gap: 12px;"><div style="flex-shrink: 0; width: 80px; height: 80px; background: linear-gradient(135deg, #f59e0b 0%, #ef4444 100%); border-radius: 6px; display: flex; align-items: center; justify-content: center; color: white; font-size: 32px;">📱</div><div style="flex-grow: 1;"><div style="font-weight: bold; color: #111827; font-size: 14px; margin-bottom: 4px;">Discover Something Amazing</div><div style="font-size: 12px; color: #6b7280; line-height: 1.5;">Sponsored content recommendation tailored for your interests</div><div style="margin-top: 8px;"><span style="color: #3b82f6; font-size: 12px; font-weight: 500;">Learn More →</span></div></div></div><div style="font-size: 9px; color: #d1d5db; margin-top: 10px; text-align: right;">Demo Native Ad</div></div>
-        </div>
-    </div>
-
-        <!-- Bottom Ad Container (legacy) -->
-        <div id="bottomAdContainer" class="mt-8"></div>
-    </div>
-
-    <!-- Prompt Engineer Branded Footer -->
-    <footer class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-6 mt-12">
-        <div class="container mx-auto px-4">
-            <div class="flex flex-col md:flex-row items-center justify-between gap-4">
-                <div class="flex items-center gap-3">
-                    <i class="fas fa-robot text-2xl"></i>
-                    <div>
-                        <div class="font-bold text-lg">Powered by Prompt Machine</div>
-                        <div class="text-sm text-purple-200">Create AI Tools Without Coding</div>
+                <div id="loading" class="hidden mt-8 text-center">
+                    <div class="inline-flex items-center">
+                        <svg class="animate-spin h-5 w-5 mr-3 text-purple-600" viewBox="0 0 24 24">
+                            <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4" fill="none"></circle>
+                            <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z"></path>
+                        </svg>
+                        <span class="text-gray-600">Generating your result...</span>
                     </div>
                 </div>
-                <div class="flex gap-4">
-                    <a href="https://app.prompt-machine.com/marketplace" target="_blank" class="hover:text-purple-200 transition text-sm">
-                        <i class="fas fa-store mr-1"></i>Marketplace
-                    </a>
-                    <a href="https://app.prompt-machine.com/register.html" target="_blank" class="bg-white text-purple-600 px-4 py-2 rounded-lg font-semibold hover:bg-purple-50 transition text-sm">
-                        <i class="fas fa-plus-circle mr-1"></i>Create Your Tool
-                    </a>
+
+                <div id="resultContainer" class="pm-output-section">
+                    <div class="pm-output-divider"></div>
+                    <div class="pm-output-header">
+                        <i class="fas fa-sparkles pm-output-icon"></i>
+                        <h2 class="pm-output-title">Result</h2>
+                    </div>
+                    <div id="result" class="pm-output-content"></div>
+                    <div class="pm-output-actions">
+                        <button onclick="resetForm()" class="pm-action-btn pm-action-btn-secondary">
+                            <i class="fas fa-redo"></i>Generate Another
+                        </button>
+                        <button onclick="shareResult()" class="pm-action-btn pm-action-btn-primary" id="shareResultBtn">
+                            <i class="fas fa-share-alt"></i>Share Result
+                        </button>
+                    </div>
+                </div>
+
+                <div id="errorContainer" class="hidden mt-8">
+                    <div class="bg-red-50 border border-red-200 text-red-700 px-4 py-3 rounded-lg">
+                        <p class="font-semibold">Error:</p>
+                        <p id="errorMessage"></p>
+                    </div>
                 </div>
             </div>
-            <div class="text-center text-purple-200 text-xs mt-4">
-                © 2025 Prompt Machine. All rights reserved.
-            </div>
         </div>
-    </footer>
+    </main>
 
-    <!-- Tool JavaScript -->
+    <div class="ad-container ad-footer"></div>
+
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
+
     <script src="tool.js"></script>
 </body>
 </html>

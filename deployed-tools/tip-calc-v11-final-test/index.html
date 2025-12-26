@@ -43,7 +43,7 @@
     
     <!-- App Configuration (MUST BE FIRST) -->
     <script>
-        window.DEPLOYED_APP_CONFIG = {
+        window.DEPLOYED_TOOL_CONFIG = {
             appName: 'TipSplit Calculator',
             appDescription: 'A user-friendly tip calculator that computes tip amounts based on bill total and tip percentage, with built-in bill splitting functionality for groups of people. Displays per-person breakdown and total amounts with tip included.',
             moduleType: 'instavibe',
@@ -286,10 +286,11 @@
         }
     </style>
 
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
 </head>
 <body class="min-h-screen">
     <!-- Intelligent Deployed App Header -->
-    <header id="pm-app-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);">
+    <header id="pm-tool-header-placeholder" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);">
         <div style="max-width: 1400px; margin: 0 auto; padding: 12px 20px;">
             <!-- Main Header Row -->
             <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
@@ -356,7 +357,7 @@
 
     <!-- Dynamic Header -->
     <div id="pm-app-header"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js" defer></script>
     
     <div id="app">
         <!-- Hero Section -->
