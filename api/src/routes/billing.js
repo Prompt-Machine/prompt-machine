@@ -3,7 +3,7 @@
 
 const express = require('express');
 const Stripe = require('stripe');
-const { Client, Environment } = require('square');
+const { SquareClient, SquareEnvironment } = require('square');
 const paypal = require('@paypal/checkout-server-sdk');
 const { db, query, transaction } = require('../config/database');
 const { authenticate } = require('../middleware/auth');
@@ -16,11 +16,11 @@ const router = express.Router();
 const stripe = process.env.STRIPE_SECRET_KEY ? 
     new Stripe(process.env.STRIPE_SECRET_KEY) : null;
 
-const square = process.env.SQUARE_ACCESS_TOKEN ? 
-    new Client({
-        accessToken: process.env.SQUARE_ACCESS_TOKEN,
-        environment: process.env.SQUARE_ENVIRONMENT === 'production' ? 
-            Environment.Production : Environment.Sandbox
+const square = process.env.SQUARE_ACCESS_TOKEN ?
+    new SquareClient({
+        token: process.env.SQUARE_ACCESS_TOKEN,
+        environment: process.env.SQUARE_ENVIRONMENT === 'production' ?
+            SquareEnvironment.Production : SquareEnvironment.Sandbox
     }) : null;
 
 // PayPal configuration
