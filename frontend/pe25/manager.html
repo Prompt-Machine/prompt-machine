@@ -1,0 +1,431 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>PE2.5 Tool Manager - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="/version-config.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js?v=1734355200"></script>
+    <script src="/js/smart-fetch.js?v=1734355200"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+    <style>
+        .tool-card { transition: all 0.2s ease; }
+        .tool-card:hover { transform: translateY(-2px); box-shadow: 0 8px 25px rgba(0,0,0,0.12); }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe25-manager">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+        <!-- Header -->
+        <div class="flex justify-between items-center mb-8">
+            <div>
+                <h1 class="text-3xl font-bold text-gray-900">
+                    <i class="fas fa-folder-open text-purple-600 mr-3"></i>
+                    PE2.5 Tool Manager
+                </h1>
+                <p class="text-gray-600 mt-1">Manage, edit, and deploy your AI tools</p>
+            </div>
+            <a href="/pe25/builder.html" class="bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700 transition font-medium">
+                <i class="fas fa-plus mr-2"></i>Create New Tool
+            </a>
+        </div>
+
+        <!-- Filters -->
+        <div class="bg-white rounded-xl shadow-lg p-4 mb-6">
+            <div class="flex flex-wrap gap-4 items-center">
+                <div class="flex-1 min-w-64">
+                    <div class="relative">
+                        <i class="fas fa-search absolute left-3 top-1/2 -translate-y-1/2 text-gray-400"></i>
+                        <input type="text" id="searchInput" placeholder="Search tools..."
+                               class="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                               oninput="debounceSearch()">
+                    </div>
+                </div>
+                <select id="statusFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" onchange="loadProjects()">
+                    <option value="">All Status</option>
+                    <option value="draft">Draft</option>
+                    <option value="active">Active</option>
+                    <option value="archived">Archived</option>
+                </select>
+                <select id="categoryFilter" class="px-4 py-2 border rounded-lg focus:ring-2 focus:ring-purple-500" onchange="loadProjects()">
+                    <option value="">All Categories</option>
+                    <option value="general">General</option>
+                    <option value="business">Business</option>
+                    <option value="marketing">Marketing</option>
+                    <option value="education">Education</option>
+                    <option value="assessment">Assessment</option>
+                    <option value="creative">Creative</option>
+                    <option value="technical">Technical</option>
+                </select>
+            </div>
+        </div>
+
+        <!-- Projects Grid -->
+        <div id="projectsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <div class="col-span-full text-center py-12">
+                <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                <p class="text-gray-500">Loading your tools...</p>
+            </div>
+        </div>
+
+        <!-- Pagination -->
+        <div id="pagination" class="hidden mt-8 flex justify-center gap-2">
+        </div>
+    </main>
+
+    <!-- Delete Confirmation Modal -->
+    <div id="deleteModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-xl max-w-md w-full p-6">
+            <h3 class="text-xl font-bold text-gray-900 mb-4">
+                <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>Delete Tool
+            </h3>
+            <p class="text-gray-600 mb-6">Are you sure you want to delete "<span id="deleteToolName" class="font-semibold"></span>"? This action cannot be undone.</p>
+            <div class="flex gap-4">
+                <button onclick="closeDeleteModal()" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg hover:bg-gray-50 transition">Cancel</button>
+                <button onclick="confirmDelete()" class="flex-1 px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">Delete</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userData = null;
+        let projects = [];
+        let currentPage = 1;
+        let totalPages = 1;
+        let deleteProjectId = null;
+        let searchTimeout = null;
+
+        document.addEventListener('promptMachineInitialized', async function(event) {
+            userData = event.detail.userData;
+            // Prefetch CSRF token to ensure it's available for delete operations
+            if (typeof getCSRFToken === 'function') {
+                try {
+                    await getCSRFToken();
+                } catch (e) {
+                    console.warn('Failed to prefetch CSRF token:', e);
+                }
+            }
+            loadProjects();
+        });
+
+        function debounceSearch() {
+            clearTimeout(searchTimeout);
+            searchTimeout = setTimeout(() => loadProjects(), 300);
+        }
+
+        async function loadProjects() {
+            const grid = document.getElementById('projectsGrid');
+            grid.innerHTML = `
+                <div class="col-span-full text-center py-12">
+                    <i class="fas fa-spinner fa-spin text-4xl text-purple-600 mb-4"></i>
+                    <p class="text-gray-500">Loading your tools...</p>
+                </div>
+            `;
+
+            try {
+                const params = new URLSearchParams();
+                params.set('limit', '12');
+                params.set('offset', ((currentPage - 1) * 12).toString());
+
+                const search = document.getElementById('searchInput').value;
+                const status = document.getElementById('statusFilter').value;
+                const category = document.getElementById('categoryFilter').value;
+
+                if (search) params.set('search', search);
+                if (status) params.set('status', status);
+                if (category) params.set('category', category);
+
+                const response = await smartFetch.fetch(getApiUrl(`/pe25/projects?${params}`), {
+                    headers: { 'Authorization': `Bearer ${localStorage.getItem('token')}` }
+                });
+
+                if (!response.ok) throw new Error('Failed to load projects');
+
+                const data = await response.json();
+                projects = data.data?.projects || [];
+                const total = data.data?.total || 0;
+                totalPages = Math.ceil(total / 12);
+
+                renderProjects();
+                renderPagination();
+
+            } catch (error) {
+                console.error('Error loading projects:', error);
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-exclamation-circle text-5xl text-red-400 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-700 mb-2">Failed to Load Tools</h3>
+                        <p class="text-gray-500 mb-4">${error.message}</p>
+                        <button onclick="loadProjects()" class="bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-redo mr-2"></i>Retry
+                        </button>
+                    </div>
+                `;
+            }
+        }
+
+        function renderProjects() {
+            const grid = document.getElementById('projectsGrid');
+
+            if (projects.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12">
+                        <i class="fas fa-inbox text-6xl text-gray-300 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-700 mb-2">No Tools Found</h3>
+                        <p class="text-gray-500 mb-6">Create your first PE2.5 AI tool to get started</p>
+                        <a href="/pe25/builder.html" class="inline-flex items-center bg-purple-600 text-white px-6 py-3 rounded-lg hover:bg-purple-700">
+                            <i class="fas fa-plus mr-2"></i>Create Your First Tool
+                        </a>
+                    </div>
+                `;
+                return;
+            }
+
+            grid.innerHTML = projects.map(project => `
+                <div class="tool-card bg-white rounded-xl shadow-lg overflow-hidden">
+                    <div class="p-6">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="font-bold text-lg text-gray-900 truncate flex-1">${escapeHtml(project.name)}</h3>
+                            <span class="text-xs px-2 py-1 rounded ml-2 ${getStatusBadge(project.status)}">
+                                ${project.status || 'draft'}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">${escapeHtml(project.description || 'No description')}</p>
+
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            ${project.field_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded"><i class="fas fa-list-ul mr-1"></i>${project.field_count} fields</span>` : ''}
+                            ${project.layer_count > 0 ? `<span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded"><i class="fas fa-layer-group mr-1"></i>${project.layer_count} layers</span>` : ''}
+                            ${project.is_assessment_tool ? `<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"><i class="fas fa-calculator mr-1"></i>Assessment</span>` : ''}
+                            ${project.deployment_subdomain ? `<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"><i class="fas fa-globe mr-1"></i>Deployed</span>` : ''}
+                        </div>
+
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
+                            <span><i class="fas fa-calendar mr-1"></i>${formatDate(project.created_at)}</span>
+                            ${project.avg_rating ? `<span><i class="fas fa-star text-yellow-500 mr-1"></i>${parseFloat(project.avg_rating).toFixed(1)}</span>` : ''}
+                        </div>
+
+                        <div class="flex gap-2">
+                            <a href="/pe25/builder.html?id=${project.id}" class="flex-1 text-center bg-purple-600 text-white py-2 rounded-lg hover:bg-purple-700 transition text-sm">
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </a>
+                            ${project.deployment_subdomain ? `
+                                <a href="${buildToolUrl(project.deployment_subdomain)}" target="_blank"
+                                   class="px-3 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition text-sm" title="View deployed tool">
+                                    <i class="fas fa-external-link-alt"></i>
+                                </a>
+                                <button onclick="redeployTool(${project.id}, '${project.deployment_subdomain}')"
+                                   class="px-3 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm" title="Re-deploy tool">
+                                    <i class="fas fa-sync-alt"></i>
+                                </button>
+                            ` : `
+                                <a href="/pe25/builder.html?id=${project.id}&step=4"
+                                   class="flex-1 text-center bg-blue-600 text-white py-2 rounded-lg hover:bg-blue-700 transition text-sm">
+                                    <i class="fas fa-rocket mr-1"></i>Deploy
+                                </a>
+                            `}
+                            <button onclick="showDeleteModal(${project.id}, '${escapeHtml(project.name).replace(/'/g, "\\'")}')"
+                                    class="px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition text-sm">
+                                <i class="fas fa-trash"></i>
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function renderPagination() {
+            const pagination = document.getElementById('pagination');
+            if (totalPages <= 1) {
+                pagination.classList.add('hidden');
+                return;
+            }
+
+            pagination.classList.remove('hidden');
+            let html = '';
+
+            if (currentPage > 1) {
+                html += `<button onclick="goToPage(${currentPage - 1})" class="px-4 py-2 bg-white border rounded-lg hover:bg-gray-50"><i class="fas fa-chevron-left"></i></button>`;
+            }
+
+            for (let i = 1; i <= totalPages; i++) {
+                if (i === currentPage) {
+                    html += `<button class="px-4 py-2 bg-purple-600 text-white rounded-lg">${i}</button>`;
+                } else if (i === 1 || i === totalPages || Math.abs(i - currentPage) <= 1) {
+                    html += `<button onclick="goToPage(${i})" class="px-4 py-2 bg-white border rounded-lg hover:bg-gray-50">${i}</button>`;
+                } else if (Math.abs(i - currentPage) === 2) {
+                    html += `<span class="px-2">...</span>`;
+                }
+            }
+
+            if (currentPage < totalPages) {
+                html += `<button onclick="goToPage(${currentPage + 1})" class="px-4 py-2 bg-white border rounded-lg hover:bg-gray-50"><i class="fas fa-chevron-right"></i></button>`;
+            }
+
+            pagination.innerHTML = html;
+        }
+
+        function goToPage(page) {
+            currentPage = page;
+            loadProjects();
+        }
+
+        function showDeleteModal(id, name) {
+            deleteProjectId = id;
+            document.getElementById('deleteToolName').textContent = name;
+            document.getElementById('deleteModal').classList.remove('hidden');
+        }
+
+        function closeDeleteModal() {
+            deleteProjectId = null;
+            document.getElementById('deleteModal').classList.add('hidden');
+        }
+
+        async function confirmDelete() {
+            if (!deleteProjectId) return;
+
+            try {
+                // Get CSRF token explicitly before making the request
+                let csrfToken = null;
+
+                // Try the csrf-helper function first
+                if (typeof getCSRFToken === 'function') {
+                    try {
+                        csrfToken = await getCSRFToken();
+                    } catch (e) {
+                        console.warn('CSRF helper failed:', e);
+                    }
+                }
+
+                // Fallback: fetch token directly if helper failed
+                if (!csrfToken) {
+                    try {
+                        const tokenResponse = await fetch(getApiUrl('/auth/csrf-token'), {
+                            method: 'GET',
+                            credentials: 'include'
+                        });
+                        if (tokenResponse.ok) {
+                            const tokenData = await tokenResponse.json();
+                            csrfToken = tokenData.csrfToken;
+                        }
+                    } catch (e) {
+                        console.warn('Direct CSRF fetch failed:', e);
+                    }
+                }
+
+                const headers = {
+                    'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                    'Content-Type': 'application/json'
+                };
+
+                // Add CSRF token to headers if available
+                if (csrfToken) {
+                    headers['x-csrf-token'] = csrfToken;
+                } else {
+                    console.warn('No CSRF token available for delete request');
+                }
+
+                const response = await fetch(getApiUrl(`/pe25/projects/${deleteProjectId}`), {
+                    method: 'DELETE',
+                    headers: headers,
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || errorData.error || 'Failed to delete');
+                }
+
+                closeDeleteModal();
+                loadProjects();
+                showNotification('Tool deleted successfully', 'success');
+
+            } catch (error) {
+                showNotification('Failed to delete tool: ' + error.message, 'error');
+            }
+        }
+
+        async function redeployTool(projectId, subdomain) {
+            if (!confirm(`Re-deploy tool to ${subdomain}.tool.prompt-machine.com?`)) {
+                return;
+            }
+
+            try {
+                showNotification('Re-deploying tool...', 'info');
+
+                const response = await fetch(getApiUrl(`/pe25/projects/${projectId}/deploy`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({ subdomain })
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json().catch(() => ({}));
+                    throw new Error(errorData.message || errorData.error || 'Failed to re-deploy');
+                }
+
+                const result = await response.json();
+                showNotification('Tool re-deployed successfully!', 'success');
+                loadProjects(); // Refresh the list
+
+            } catch (error) {
+                showNotification('Failed to re-deploy: ' + error.message, 'error');
+            }
+        }
+
+        function buildToolUrl(subdomain) {
+            return `https://${subdomain}.tool.prompt-machine.com`;
+        }
+
+        function getStatusBadge(status) {
+            switch (status) {
+                case 'active': return 'bg-green-100 text-green-800';
+                case 'archived': return 'bg-gray-100 text-gray-800';
+                default: return 'bg-purple-100 text-purple-800';
+            }
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffDays = Math.floor((now - date) / (1000 * 60 * 60 * 24));
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays} days ago`;
+            return date.toLocaleDateString();
+        }
+
+        function showNotification(message, type = 'info') {
+            const colors = { success: 'bg-green-500', error: 'bg-red-500', info: 'bg-blue-500' };
+            const notification = document.createElement('div');
+            notification.className = `fixed top-4 right-4 ${colors[type]} text-white px-6 py-3 rounded-lg shadow-lg z-50`;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+            setTimeout(() => notification.remove(), 3000);
+        }
+
+        document.getElementById('deleteModal').addEventListener('click', function(e) {
+            if (e.target === this) closeDeleteModal();
+        });
+    </script>
+</body>
+</html>

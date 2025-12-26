@@ -1,0 +1,317 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+
+    <title>How-To Guides - Prompt Machine</title>
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .guide-card {
+            transition: all 0.3s ease;
+        }
+        .guide-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 20px 40px rgba(147, 51, 234, 0.2);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="guides">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+
+        <!-- Hero Section -->
+        <div class="text-center mb-12">
+            <div class="inline-flex items-center justify-center w-20 h-20 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl mb-6">
+                <i class="fas fa-book-open text-white text-3xl"></i>
+            </div>
+            <h1 class="text-5xl font-bold text-gray-900 mb-4">
+                How-To Guides
+            </h1>
+            <p class="text-xl text-gray-600 max-w-3xl mx-auto">
+                Master every module with step-by-step tutorials, best practices, and real-world examples.
+            </p>
+        </div>
+
+        <!-- Quick Start Guides -->
+        <div class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                <i class="fas fa-rocket text-purple-600"></i>
+                Quick Start Guides
+            </h2>
+            <div class="grid md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- PE2 Guide -->
+                <a href="/guides/pe2-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-purple-600 to-purple-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-robot text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Prompt Engineer v2</h3>
+                            <p class="text-sm text-gray-600">Advanced Tool Builder</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Learn how to build sophisticated AI tools with multi-layered prompts, calculations, and monetization.
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-purple-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Intermediate
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            15 min read
+                        </span>
+                    </div>
+                </a>
+
+                <!-- InstaVibe Guide -->
+                <a href="/guides/instavibe-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-blue-600 to-blue-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-magic text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">InstaVibe</h3>
+                            <p class="text-sm text-gray-600">Quick Web App Builder</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Build interactive web apps through conversation. No coding required - just describe what you want!
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-green-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Beginner
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            8 min read
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Marketplace Guide -->
+                <a href="/guides/marketplace-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-pink-600 to-pink-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-store text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Tool Marketplace</h3>
+                            <p class="text-sm text-gray-600">Discover & Share</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Browse community tools, deploy pre-built solutions, and share your own creations to earn revenue.
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-green-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Beginner
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            10 min read
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Output Gallery Guide -->
+                <a href="/guides/output-gallery-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-green-600 to-green-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-images text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Output Gallery</h3>
+                            <p class="text-sm text-gray-600">Manage AI Content</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Organize, share, and manage all your AI-generated outputs in one beautiful gallery interface.
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-green-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Beginner
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            6 min read
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Tool Manager Guide -->
+                <a href="/guides/tool-manager-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-indigo-600 to-indigo-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-screwdriver-wrench text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">My Tool Manager</h3>
+                            <p class="text-sm text-gray-600">Tool Management</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Learn to manage, optimize, deploy, and monetize your AI tools like a pro.
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-blue-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Intermediate
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            12 min read
+                        </span>
+                    </div>
+                </a>
+
+                <!-- Enhanced Demo Guide -->
+                <a href="/guides/enhanced-demo-getting-started.html" class="guide-card block bg-white rounded-xl shadow-lg p-6 hover:shadow-2xl">
+                    <div class="flex items-center gap-4 mb-4">
+                        <div class="w-14 h-14 bg-gradient-to-br from-indigo-600 to-purple-700 rounded-xl flex items-center justify-center">
+                            <i class="fas fa-clipboard-check text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Enhanced Demo</h3>
+                            <p class="text-sm text-gray-600">Assessment Tools</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Create powerful assessments, quizzes, and evaluation tools with custom scoring and reporting.
+                    </p>
+                    <div class="flex items-center justify-between">
+                        <span class="text-sm font-semibold text-blue-600">
+                            <i class="fas fa-signal mr-1"></i>
+                            Intermediate
+                        </span>
+                        <span class="text-sm text-gray-500">
+                            <i class="far fa-clock mr-1"></i>
+                            10 min read
+                        </span>
+                    </div>
+                </a>
+
+            </div>
+        </div>
+
+        <!-- Advanced Topics -->
+        <div class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6 flex items-center gap-3">
+                <i class="fas fa-graduation-cap text-purple-600"></i>
+                Advanced Topics
+            </h2>
+            <div class="grid md:grid-cols-2 gap-6">
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-purple-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-dollar-sign text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">Monetization Strategies</h3>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Learn how to price, package, and sell your AI tools for maximum revenue.
+                    </p>
+                    <a href="#" class="text-purple-600 hover:text-purple-700 font-semibold">
+                        Coming Soon <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-blue-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-chart-line text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">Analytics & Optimization</h3>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Use data to improve your tools and increase user engagement.
+                    </p>
+                    <a href="#" class="text-purple-600 hover:text-purple-700 font-semibold">
+                        Coming Soon <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-green-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-code text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">API Integration</h3>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Connect your tools to external services and APIs for enhanced functionality.
+                    </p>
+                    <a href="#" class="text-purple-600 hover:text-purple-700 font-semibold">
+                        Coming Soon <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+
+                <div class="bg-white rounded-xl shadow-lg p-6">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-12 h-12 bg-orange-600 rounded-lg flex items-center justify-center">
+                            <i class="fas fa-users text-white text-xl"></i>
+                        </div>
+                        <h3 class="text-xl font-bold text-gray-900">Team Collaboration</h3>
+                    </div>
+                    <p class="text-gray-700 mb-4">
+                        Work with team members and manage multi-user tool development projects.
+                    </p>
+                    <a href="#" class="text-purple-600 hover:text-purple-700 font-semibold">
+                        Coming Soon <i class="fas fa-arrow-right ml-1"></i>
+                    </a>
+                </div>
+
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-8 text-white">
+            <div class="text-center max-w-2xl mx-auto">
+                <i class="fas fa-question-circle text-5xl mb-4 opacity-90"></i>
+                <h2 class="text-3xl font-bold mb-4">Need More Help?</h2>
+                <p class="text-purple-100 mb-6 text-lg">
+                    Can't find what you're looking for? Our support team is here to help you succeed.
+                </p>
+                <div class="flex flex-col sm:flex-row gap-4 justify-center">
+                    <a href="/dashboard.html"
+                       class="px-6 py-3 bg-white text-purple-600 rounded-lg hover:bg-gray-100 transition font-semibold">
+                        <i class="fas fa-home mr-2"></i>
+                        Back to Dashboard
+                    </a>
+                    <a href="#"
+                       class="px-6 py-3 bg-purple-700 text-white rounded-lg hover:bg-purple-800 transition font-semibold border-2 border-white/30">
+                        <i class="fas fa-headset mr-2"></i>
+                        Contact Support
+                    </a>
+                </div>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Scripts -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/router.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+</body>
+</html>

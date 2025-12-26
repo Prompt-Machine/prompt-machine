@@ -1,0 +1,725 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Prompt Engineer 2.5 Beta - Unified AI Tool Builder</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts -->
+    <script src="/version-config.js"></script>
+    <script src="/frontend-config.js"></script>
+    <script src="/js/csrf-helper.js?v=1734355200"></script>
+    <script src="/js/smart-fetch.js?v=1734355200"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.15);
+        }
+        @keyframes pulse-glow {
+            0%, 100% { box-shadow: 0 0 20px rgba(102, 126, 234, 0.5); }
+            50% { box-shadow: 0 0 30px rgba(102, 126, 234, 0.8); }
+        }
+        .glow-badge {
+            animation: pulse-glow 2s ease-in-out infinite;
+        }
+        .feature-badge {
+            position: absolute;
+            top: -8px;
+            right: -8px;
+            font-size: 0.65rem;
+            padding: 2px 8px;
+            border-radius: 9999px;
+            font-weight: 700;
+            text-transform: uppercase;
+        }
+        .stat-card {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        }
+        .project-card {
+            transition: all 0.2s ease;
+        }
+        .project-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px rgba(0,0,0,0.1);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe25-index">
+
+    <!-- Header Container -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Hero Section -->
+        <div class="gradient-bg rounded-3xl shadow-2xl p-8 md:p-12 mb-12 text-white relative overflow-hidden">
+            <div class="absolute top-0 right-0 opacity-10">
+                <i class="fas fa-brain" style="font-size: 200px;"></i>
+            </div>
+            <div class="relative z-10">
+                <div class="flex items-center gap-3 mb-4">
+                    <span class="glow-badge bg-yellow-400 text-purple-900 px-4 py-2 rounded-full text-sm font-bold">
+                        UNIFIED MODULE
+                    </span>
+                    <span class="bg-green-400 text-green-900 px-3 py-1 rounded-full text-xs font-semibold">
+                        v2.5.0-beta
+                    </span>
+                </div>
+                <h1 class="text-4xl md:text-5xl font-bold mb-4">
+                    <i class="fas fa-wand-magic-sparkles mr-3"></i>
+                    Prompt Engineer 2.5
+                </h1>
+                <p class="text-xl md:text-2xl mb-6 text-purple-100">
+                    The Ultimate AI Tool Builder - Unified Power from Legacy & PE2
+                </p>
+                <p class="text-lg text-purple-50 max-w-3xl mb-8">
+                    Create sophisticated AI tools with multi-layered prompts, field-level monetization,
+                    assessment scoring, self-optimization, and wizard-based multi-step experiences.
+                </p>
+                <div class="flex flex-wrap gap-4">
+                    <a href="/pe25/builder.html"
+                       class="bg-white text-purple-600 px-8 py-3 rounded-lg font-semibold hover:bg-purple-50 transition shadow-lg inline-flex items-center">
+                        <i class="fas fa-plus-circle mr-2"></i>Create New Tool
+                    </a>
+                    <a href="/pe25/manager.html"
+                       class="bg-purple-800 bg-opacity-50 text-white px-8 py-3 rounded-lg font-semibold hover:bg-opacity-70 transition border-2 border-white border-opacity-50 inline-flex items-center">
+                        <i class="fas fa-folder-open mr-2"></i>Manage Tools
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <!-- Statistics Section -->
+        <section class="mb-12">
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <i class="fas fa-tools text-4xl text-purple-600 mb-3"></i>
+                    <p id="stat-total-projects" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Total Projects</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <i class="fas fa-rocket text-4xl text-blue-600 mb-3"></i>
+                    <p id="stat-deployments" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Active Deployments</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <i class="fas fa-layer-group text-4xl text-green-600 mb-3"></i>
+                    <p id="stat-multi-layer" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Multi-Layer Tools</p>
+                </div>
+                <div class="stat-card rounded-xl p-6 text-center">
+                    <i class="fas fa-star text-4xl text-yellow-500 mb-3"></i>
+                    <p id="stat-avg-rating" class="text-3xl font-bold text-gray-900">...</p>
+                    <p class="text-sm text-gray-600 mt-1">Avg. Rating</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Feature Highlights -->
+        <section class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">
+                <i class="fas fa-star text-yellow-500 mr-3"></i>
+                Unified Capabilities
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+
+                <!-- Multi-Layered Prompts -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-purple-500 relative">
+                    <span class="feature-badge bg-purple-600 text-white">Legacy</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-purple-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-layer-group text-purple-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Multi-Layered Prompts</h4>
+                            <p class="text-sm text-gray-600">
+                                Master, specialist, and synthesis prompts working together for sophisticated AI responses
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- AI Chat Assistant -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-blue-500 relative">
+                    <span class="feature-badge bg-blue-600 text-white">PE2</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-blue-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-comments text-blue-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">AI Chat Collaboration</h4>
+                            <p class="text-sm text-gray-600">
+                                Build tools through natural conversation with AI-powered assistance
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Field Monetization -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-yellow-500 relative">
+                    <span class="feature-badge bg-yellow-500 text-white">Legacy</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-yellow-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-dollar-sign text-yellow-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Field-Level Monetization</h4>
+                            <p class="text-sm text-gray-600">
+                                Mark fields as premium to create freemium revenue models
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Wizard Builder -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-green-500 relative">
+                    <span class="feature-badge bg-green-500 text-white">PE2</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-green-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-stairs text-green-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Multi-Step Wizard</h4>
+                            <p class="text-sm text-gray-600">
+                                Create guided multi-step experiences with AI-organized field grouping
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Assessment Tools -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-red-500 relative">
+                    <span class="feature-badge bg-red-500 text-white">Legacy</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-red-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-calculator text-red-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Assessment & Scoring</h4>
+                            <p class="text-sm text-gray-600">
+                                Build evaluation tools with weighted scoring algorithms
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Conditional Logic -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-indigo-500 relative">
+                    <span class="feature-badge bg-indigo-500 text-white">PE2</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-indigo-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-code-branch text-indigo-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Conditional Logic</h4>
+                            <p class="text-sm text-gray-600">
+                                Show/hide fields dynamically based on user selections
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Self-Optimization -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-pink-500 relative">
+                    <span class="feature-badge bg-pink-500 text-white">Legacy</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-pink-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-robot text-pink-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Self-Optimization</h4>
+                            <p class="text-sm text-gray-600">
+                                AI automatically improves prompts based on user feedback
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Visual Prompt Editor -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-cyan-500 relative">
+                    <span class="feature-badge bg-cyan-500 text-white">PE2</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-cyan-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-palette text-cyan-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Visual Prompt Editor</h4>
+                            <p class="text-sm text-gray-600">
+                                Syntax highlighting for variables with code/visual toggle
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Generation -->
+                <div class="bg-white rounded-xl p-6 shadow-md border-l-4 border-orange-500 relative">
+                    <span class="feature-badge bg-orange-500 text-white">Legacy</span>
+                    <div class="flex items-start">
+                        <div class="w-12 h-12 bg-orange-100 rounded-lg flex items-center justify-center mr-4 flex-shrink-0">
+                            <i class="fas fa-image text-orange-600 text-xl"></i>
+                        </div>
+                        <div>
+                            <h4 class="font-bold text-gray-900 mb-2">Image Generation</h4>
+                            <p class="text-sm text-gray-600">
+                                Integrate DALL-E/Stable Diffusion for AI image creation
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Action Cards -->
+        <section class="mb-12">
+            <h2 class="text-3xl font-bold text-gray-900 mb-8 text-center">
+                <i class="fas fa-bolt text-yellow-500 mr-3"></i>
+                Get Started
+            </h2>
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-8">
+
+                <!-- Create New Tool -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-purple-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-full flex items-center justify-center">
+                            <i class="fas fa-plus text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Create New Tool</h3>
+                        <p class="text-sm text-gray-600">
+                            Build advanced AI tools with the unified 4-step builder
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>AI-powered analysis & suggestions</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Multi-layered prompt architecture</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Field monetization & scoring</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>One-click deployment</span>
+                        </li>
+                    </ul>
+                    <a href="/pe25/builder.html"
+                       class="block w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white text-center font-semibold py-3 rounded-lg hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                        <i class="fas fa-magic mr-2"></i>Start Building
+                    </a>
+                </div>
+
+                <!-- Manage Tools -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-blue-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-blue-500 to-cyan-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-folder-open text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Manage Tools</h3>
+                        <p class="text-sm text-gray-600">
+                            View, edit, deploy, and optimize your existing tools
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Edit prompts & configurations</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Deploy to custom subdomains</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Track analytics & feedback</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Export/Import configurations</span>
+                        </li>
+                    </ul>
+                    <a href="/pe25/manager.html"
+                       class="block w-full bg-gradient-to-r from-blue-500 to-cyan-500 text-white text-center font-semibold py-3 rounded-lg hover:from-blue-600 hover:to-cyan-600 transition shadow-lg">
+                        <i class="fas fa-cogs mr-2"></i>Manage Tools
+                    </a>
+                </div>
+
+                <!-- Templates -->
+                <div class="card-hover bg-white rounded-2xl shadow-lg p-8 border-2 border-transparent hover:border-green-400">
+                    <div class="text-center mb-6">
+                        <div class="w-20 h-20 mx-auto mb-4 bg-gradient-to-br from-green-500 to-emerald-500 rounded-full flex items-center justify-center">
+                            <i class="fas fa-shapes text-3xl text-white"></i>
+                        </div>
+                        <h3 class="text-2xl font-bold text-gray-900 mb-2">Templates</h3>
+                        <p class="text-sm text-gray-600">
+                            Start from pre-built templates for faster creation
+                        </p>
+                    </div>
+                    <ul class="space-y-3 mb-6">
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Content generators</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Assessment quizzes</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Multi-layer research tools</span>
+                        </li>
+                        <li class="flex items-start text-sm">
+                            <i class="fas fa-check-circle text-green-500 mt-1 mr-3"></i>
+                            <span>Customer support bots</span>
+                        </li>
+                    </ul>
+                    <button onclick="loadTemplates()"
+                       class="block w-full bg-gradient-to-r from-green-500 to-emerald-500 text-white text-center font-semibold py-3 rounded-lg hover:from-green-600 hover:to-emerald-600 transition shadow-lg">
+                        <i class="fas fa-layer-group mr-2"></i>Browse Templates
+                    </button>
+                </div>
+
+            </div>
+        </section>
+
+        <!-- Recent Projects -->
+        <section class="mb-12">
+            <div class="flex justify-between items-center mb-6">
+                <h2 class="text-3xl font-bold text-gray-900">
+                    <i class="fas fa-clock text-purple-600 mr-2"></i>
+                    Recent Projects
+                </h2>
+                <a href="/pe25/manager.html" class="text-purple-600 hover:text-purple-700 font-semibold text-sm">
+                    View All <i class="fas fa-arrow-right ml-1"></i>
+                </a>
+            </div>
+
+            <div id="recentProjects" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+                <div class="bg-white rounded-lg shadow-md p-6 text-center text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-3xl mb-3"></i>
+                    <p>Loading recent projects...</p>
+                </div>
+            </div>
+        </section>
+
+        <!-- Help Section -->
+        <section class="bg-gradient-to-r from-blue-50 to-indigo-50 border-l-4 border-blue-500 p-6 rounded-r-xl">
+            <div class="flex items-start">
+                <i class="fas fa-info-circle text-blue-500 text-3xl mt-1 mr-4"></i>
+                <div>
+                    <h4 class="font-bold text-blue-900 mb-3">Building with PE2.5</h4>
+                    <div class="space-y-2 text-sm text-blue-800">
+                        <p><strong>Step 1 - Concept:</strong> Describe your tool and let AI analyze requirements</p>
+                        <p><strong>Step 2 - Prompts:</strong> Design single or multi-layered prompt architecture</p>
+                        <p><strong>Step 3 - Fields:</strong> Configure fields with monetization, scoring, and conditional logic</p>
+                        <p><strong>Step 4 - Deploy:</strong> Set AI settings, enable features, and deploy to subdomain</p>
+                    </div>
+                    <div class="mt-4 p-3 bg-blue-100 rounded-lg">
+                        <p class="text-xs text-blue-900">
+                            <i class="fas fa-lightbulb mr-2"></i>
+                            <strong>Pro Tip:</strong> Multi-layered prompts can increase output quality by 40-60% for complex tools!
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Templates Modal -->
+    <div id="templatesModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div class="sticky top-0 bg-gradient-to-r from-purple-600 to-indigo-600 text-white p-6 rounded-t-2xl">
+                <div class="flex items-center justify-between">
+                    <h3 class="text-2xl font-bold">
+                        <i class="fas fa-shapes mr-2"></i>Project Templates
+                    </h3>
+                    <button onclick="closeTemplatesModal()" class="text-white hover:text-gray-200">
+                        <i class="fas fa-times text-2xl"></i>
+                    </button>
+                </div>
+            </div>
+            <div class="p-6">
+                <div id="templatesList" class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div class="text-center py-8">
+                        <i class="fas fa-spinner fa-spin text-3xl text-gray-400 mb-3"></i>
+                        <p class="text-gray-500">Loading templates...</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let userData = null;
+
+        // Initialize on page load
+        document.addEventListener('promptMachineInitialized', function(event) {
+            userData = event.detail.userData;
+            initializePage();
+        });
+
+        async function initializePage() {
+            loadStatistics();
+            loadRecentProjects();
+        }
+
+        // Load statistics
+        async function loadStatistics() {
+            try {
+                const response = await smartFetch.fetch(getApiUrl('/pe25/stats'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load statistics');
+                }
+
+                const data = await response.json();
+                const stats = data.data?.stats || {};
+
+                document.getElementById('stat-total-projects').textContent = stats.total_projects || '0';
+                document.getElementById('stat-deployments').textContent = stats.active_deployments || '0';
+                document.getElementById('stat-multi-layer').textContent = stats.multi_layer_projects || '0';
+                document.getElementById('stat-avg-rating').textContent = stats.avg_rating ? parseFloat(stats.avg_rating).toFixed(1) : 'N/A';
+
+            } catch (error) {
+                console.error('Error loading statistics:', error);
+                document.getElementById('stat-total-projects').textContent = '0';
+                document.getElementById('stat-deployments').textContent = '0';
+                document.getElementById('stat-multi-layer').textContent = '0';
+                document.getElementById('stat-avg-rating').textContent = 'N/A';
+            }
+        }
+
+        // Load recent projects
+        async function loadRecentProjects() {
+            const container = document.getElementById('recentProjects');
+
+            try {
+                const response = await smartFetch.fetch(getApiUrl('/pe25/projects?limit=6'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load projects');
+                }
+
+                const data = await response.json();
+                const projects = data.data?.projects || [];
+
+                if (projects.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                            <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                            <h3 class="text-xl font-semibold text-gray-600 mb-2">No Projects Yet</h3>
+                            <p class="text-gray-500 mb-4">Create your first PE2.5 AI tool to get started</p>
+                            <a href="/pe25/builder.html" class="inline-flex items-center bg-purple-600 text-white px-6 py-2 rounded-lg hover:bg-purple-700 transition">
+                                <i class="fas fa-plus mr-2"></i>Create Your First Tool
+                            </a>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = projects.map(project => `
+                    <div class="project-card bg-white rounded-lg shadow-md p-6 border-l-4 ${getStatusColor(project.status)}">
+                        <div class="flex justify-between items-start mb-3">
+                            <h3 class="font-bold text-lg text-gray-900 truncate flex-1">${escapeHtml(project.name)}</h3>
+                            <span class="text-xs px-2 py-1 rounded ml-2 ${getStatusBadgeClass(project.status)}">
+                                ${project.status || 'draft'}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">
+                            ${escapeHtml(project.description || 'No description')}
+                        </p>
+                        <div class="flex flex-wrap gap-2 mb-4">
+                            ${project.field_count > 0 ? `<span class="text-xs bg-blue-100 text-blue-700 px-2 py-1 rounded"><i class="fas fa-list-ul mr-1"></i>${project.field_count} fields</span>` : ''}
+                            ${project.layer_count > 0 ? `<span class="text-xs bg-purple-100 text-purple-700 px-2 py-1 rounded"><i class="fas fa-layer-group mr-1"></i>${project.layer_count} layers</span>` : ''}
+                            ${project.deployment_subdomain ? `<span class="text-xs bg-green-100 text-green-700 px-2 py-1 rounded"><i class="fas fa-globe mr-1"></i>Deployed</span>` : ''}
+                        </div>
+                        <div class="flex justify-between items-center text-xs text-gray-500 mb-4">
+                            <span><i class="fas fa-calendar mr-1"></i>${formatDate(project.created_at)}</span>
+                            ${project.avg_rating ? `<span><i class="fas fa-star text-yellow-500 mr-1"></i>${parseFloat(project.avg_rating).toFixed(1)}</span>` : ''}
+                        </div>
+                        <div class="flex gap-2">
+                            <a href="/pe25/builder.html?id=${project.id}"
+                               class="flex-1 text-center bg-purple-600 text-white py-2 rounded hover:bg-purple-700 transition text-sm">
+                                <i class="fas fa-edit mr-1"></i>Edit
+                            </a>
+                            ${project.deployment_subdomain ? `
+                                <a href="${buildToolUrl(project.deployment_subdomain)}" target="_blank"
+                                   class="flex-1 text-center bg-green-600 text-white py-2 rounded hover:bg-green-700 transition text-sm">
+                                    <i class="fas fa-external-link-alt mr-1"></i>View
+                                </a>
+                            ` : `
+                                <button onclick="quickDeploy(${project.id})"
+                                   class="flex-1 text-center bg-gray-200 text-gray-700 py-2 rounded hover:bg-gray-300 transition text-sm">
+                                    <i class="fas fa-rocket mr-1"></i>Deploy
+                                </button>
+                            `}
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading projects:', error);
+                container.innerHTML = `
+                    <div class="col-span-full bg-white rounded-lg shadow-md p-8 text-center">
+                        <i class="fas fa-exclamation-circle text-5xl text-red-300 mb-4"></i>
+                        <h3 class="text-xl font-semibold text-gray-600 mb-2">Failed to Load Projects</h3>
+                        <p class="text-gray-500">Please try refreshing the page</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Load templates
+        async function loadTemplates() {
+            const modal = document.getElementById('templatesModal');
+            const container = document.getElementById('templatesList');
+            modal.classList.remove('hidden');
+
+            try {
+                const response = await smartFetch.fetch(getApiUrl('/pe25/templates'), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to load templates');
+                }
+
+                const data = await response.json();
+                const templates = data.data?.templates || [];
+
+                if (templates.length === 0) {
+                    container.innerHTML = `
+                        <div class="col-span-full text-center py-8">
+                            <i class="fas fa-inbox text-5xl text-gray-300 mb-4"></i>
+                            <p class="text-gray-500">No templates available yet</p>
+                        </div>
+                    `;
+                    return;
+                }
+
+                container.innerHTML = templates.map(template => `
+                    <div class="bg-gray-50 rounded-lg p-4 border hover:border-purple-400 transition cursor-pointer" onclick="useTemplate(${template.id})">
+                        <div class="flex items-start justify-between mb-2">
+                            <h4 class="font-bold text-gray-900">${escapeHtml(template.name)}</h4>
+                            ${template.is_featured ? '<span class="text-xs bg-yellow-100 text-yellow-700 px-2 py-1 rounded">Featured</span>' : ''}
+                        </div>
+                        <p class="text-sm text-gray-600 mb-3">${escapeHtml(template.description || '')}</p>
+                        <div class="flex items-center justify-between text-xs text-gray-500">
+                            <span><i class="fas fa-folder mr-1"></i>${template.category || 'general'}</span>
+                            <span><i class="fas fa-download mr-1"></i>${template.usage_count || 0} uses</span>
+                        </div>
+                    </div>
+                `).join('');
+
+            } catch (error) {
+                console.error('Error loading templates:', error);
+                container.innerHTML = `
+                    <div class="col-span-full text-center py-8">
+                        <i class="fas fa-exclamation-circle text-3xl text-red-400 mb-3"></i>
+                        <p class="text-gray-500">Failed to load templates</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Use a template
+        async function useTemplate(templateId) {
+            window.location.href = `/pe25/builder.html?template=${templateId}`;
+        }
+
+        // Close templates modal
+        function closeTemplatesModal() {
+            document.getElementById('templatesModal').classList.add('hidden');
+        }
+
+        // Quick deploy
+        async function quickDeploy(projectId) {
+            window.location.href = `/pe25/builder.html?id=${projectId}&step=4`;
+        }
+
+        // Helper functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatDate(dateString) {
+            if (!dateString) return 'Unknown';
+            const date = new Date(dateString);
+            const now = new Date();
+            const diffTime = Math.abs(now - date);
+            const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
+
+            if (diffDays === 0) return 'Today';
+            if (diffDays === 1) return 'Yesterday';
+            if (diffDays < 7) return `${diffDays} days ago`;
+            if (diffDays < 30) return `${Math.floor(diffDays / 7)} weeks ago`;
+            return date.toLocaleDateString();
+        }
+
+        function getStatusColor(status) {
+            switch (status) {
+                case 'active': return 'border-green-500';
+                case 'archived': return 'border-gray-400';
+                default: return 'border-purple-500';
+            }
+        }
+
+        function getStatusBadgeClass(status) {
+            switch (status) {
+                case 'active': return 'bg-green-100 text-green-800';
+                case 'archived': return 'bg-gray-100 text-gray-800';
+                default: return 'bg-purple-100 text-purple-800';
+            }
+        }
+
+        // Click outside modal to close
+        document.getElementById('templatesModal').addEventListener('click', function(e) {
+            if (e.target === this) {
+                closeTemplatesModal();
+            }
+        });
+    </script>
+</body>
+</html>
