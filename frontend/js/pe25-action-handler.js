@@ -227,6 +227,15 @@ class PE25ActionHandler {
                 });
                 break;
 
+            case 'query_capabilities':
+                preview.changes.push({
+                    type: 'query',
+                    target: 'system',
+                    description: `Query available capabilities: ${action.data.category || 'all'}`,
+                    details: 'Returns information about available server-side features'
+                });
+                break;
+
             default:
                 preview.changes.push({
                     type: 'unknown',
@@ -342,6 +351,10 @@ class PE25ActionHandler {
                 if (!step || step < 1 || step > 4) {
                     return { valid: false, error: 'Invalid step number (must be 1-4)' };
                 }
+                return { valid: true };
+
+            case 'query_capabilities':
+                // Query actions are always valid - they're read-only
                 return { valid: true };
 
             default:
@@ -492,6 +505,8 @@ class PE25ActionHandler {
                 return this.setToolDescription(action.data);
             case 'set_tool_category':
                 return this.setToolCategory(action.data);
+            case 'query_capabilities':
+                return this.queryCapabilities(action.data);
             default:
                 return { success: false, error: `Unknown action type: ${action.type}` };
         }
@@ -547,6 +562,94 @@ class PE25ActionHandler {
             this.callbacks.onConceptChange();
         }
         return { success: true, category };
+    }
+
+    /**
+     * Query available server-side capabilities
+     * This is a read-only action that returns information about what the system can do
+     */
+    queryCapabilities(data) {
+        const category = data?.category || 'all';
+
+        // Define available capabilities by category
+        const allCapabilities = {
+            email: {
+                name: 'Email Services',
+                available: true,
+                capabilities: [
+                    { name: 'send_email', description: 'Send emails via configured SMTP' },
+                    { name: 'email_templates', description: 'Use predefined email templates' },
+                    { name: 'bulk_email', description: 'Send bulk emails (requires upgrade)' }
+                ]
+            },
+            ai: {
+                name: 'AI Services',
+                available: true,
+                capabilities: [
+                    { name: 'text_generation', description: 'Generate text using AI models' },
+                    { name: 'image_generation', description: 'Generate images (requires API key)' },
+                    { name: 'multi_layer_prompts', description: 'Use specialist AI layers' },
+                    { name: 'self_optimization', description: 'AI self-improvement for prompts' }
+                ]
+            },
+            deployment: {
+                name: 'Deployment',
+                available: true,
+                capabilities: [
+                    { name: 'subdomain_deploy', description: 'Deploy to custom subdomain' },
+                    { name: 'custom_domain', description: 'Use custom domain (premium)' },
+                    { name: 'ssl_certificate', description: 'Automatic SSL certificates' }
+                ]
+            },
+            monetization: {
+                name: 'Monetization',
+                available: true,
+                capabilities: [
+                    { name: 'premium_fields', description: 'Gate fields behind paywall' },
+                    { name: 'subscription_tiers', description: 'Multiple subscription levels' },
+                    { name: 'usage_tracking', description: 'Track tool usage analytics' },
+                    { name: 'advertising', description: 'Display ads on deployed tools' }
+                ]
+            },
+            storage: {
+                name: 'Storage & Files',
+                available: true,
+                capabilities: [
+                    { name: 'file_upload', description: 'Accept file uploads from users' },
+                    { name: 'pdf_generation', description: 'Generate PDF outputs' },
+                    { name: 'image_storage', description: 'Store generated images' },
+                    { name: 'gallery', description: 'Public output gallery' }
+                ]
+            },
+            integrations: {
+                name: 'Integrations',
+                available: true,
+                capabilities: [
+                    { name: 'webhooks', description: 'Send data to external services' },
+                    { name: 'api_access', description: 'Access tools via API' },
+                    { name: 'zapier', description: 'Zapier integration (coming soon)' }
+                ]
+            }
+        };
+
+        // Filter by category if specified
+        let result;
+        if (category === 'all') {
+            result = allCapabilities;
+        } else if (allCapabilities[category]) {
+            result = { [category]: allCapabilities[category] };
+        } else {
+            return {
+                success: false,
+                error: `Unknown capability category: ${category}. Available: ${Object.keys(allCapabilities).join(', ')}`
+            };
+        }
+
+        return {
+            success: true,
+            capabilities: result,
+            message: `Available capabilities for category: ${category}`
+        };
     }
 
     // ========================================
