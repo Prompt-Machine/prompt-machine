@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Comprehensive Separation Agreement Builder - Powered by Prompt Machine</title>
+    <meta name="description" content="Create professional separation agreements online with our AI-powered tool. Covers property division, child custody, spousal support & debt allocation. Get your custom draft today.">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .field-group { margin-bottom: 1.5rem; }
+        .loading { opacity: 0.7; pointer-events: none; }
+        .output-section { display: none; }
+        .output-section.visible { display: block; }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8 max-w-3xl">
+        <div class="bg-white rounded-xl shadow-lg p-8">
+            <div class="text-center mb-8">
+                <h1 class="text-3xl font-bold text-gray-900 mb-2">Comprehensive Separation Agreement Builder</h1>
+                <p class="text-gray-600">A comprehensive assessment-based tool that helps individuals create detailed separation agreements covering property division, child custody, spousal support, and debt allocation. Through guided questions, it determines your specific needs and generates a professional draft agreement tailored to your unique situation.</p>
+            </div>
+
+            <form id="toolForm" class="space-y-6">
+                
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">State/Province Where Agreement Will Be Filed</label>
+                        <select name="jurisdiction_location" id="jurisdiction_location" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Select...</option>
+                            <option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option><option value="undefined">undefined</option>
+                        </select>
+                        <p class="text-sm text-gray-500 mt-1">Select your jurisdiction as family law varies significantly by location and affects property division, custody laws, and support calculations</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Marriage and Separation Details</label>
+                        <input type="group" name="relationship_details" id="relationship_details" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Provide key dates and relationship information that affects legal rights and obligations</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Comprehensive Asset and Debt Assessment</label>
+                        <input type="text" name="comprehensive_asset_and_debt_assessment" id="comprehensive_asset_and_debt_assessment" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Detailed inventory of all marital and separate assets, debts, and income sources for accurate division calculations</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Children and Custody Information</label>
+                        <input type="group" name="children_custody_details" id="children_custody_details" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Comprehensive information about children and desired custody arrangements</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Agreement Style and Approach Preferences</label>
+                        <input type="text" name="agreement_style_and_approach_preferences" id="agreement_style_and_approach_preferences" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Customize the tone, detail level, and approach of your separation agreement</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Spousal Support and Alimony Preferences</label>
+                        <input type="group" name="spousal_support_preferences" id="spousal_support_preferences" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Detailed preferences for spousal support arrangements including duration, amount, and modification terms</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Legal Representation and Review Preferences</label>
+                        <input type="group" name="legal_representation_status" id="legal_representation_status" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Information about current legal representation and preferences for professional review</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Insurance and Benefits Arrangement</label>
+                        <input type="group" name="insurance_and_benefits_division" id="insurance_and_benefits_division" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Details about health insurance, life insurance, and other benefits that need to be addressed in the separation</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tax Implications and Filing Preferences</label>
+                        <input type="group" name="tax_considerations_and_filing_status" id="tax_considerations_and_filing_status" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Tax-related decisions that will affect both parties and need to be addressed in the agreement</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Future Communication and Dispute Resolution Framework</label>
+                        <input type="group" name="communication_and_dispute_resolution" id="communication_and_dispute_resolution" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Preferences for handling future disagreements and ongoing communication, especially regarding children</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Safety and Protection Considerations</label>
+                        <input type="group" name="domestic_violence_and_safety_concerns" id="domestic_violence_and_safety_concerns" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Address any safety concerns, restraining orders, or domestic violence history that affects agreement terms and logistics</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Case Complexity and Professional Service Needs</label>
+                        <input type="group" name="complexity_assessment_and_professional_needs" id="complexity_assessment_and_professional_needs" required
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Assess the complexity of your situation to determine what additional professional services might be needed</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Cultural, Religious, and Personal Values Framework</label>
+                        <input type="group" name="cultural_and_religious_considerations" id="cultural_and_religious_considerations" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Incorporate important cultural, religious, or personal values that should be reflected in your agreement</p>
+                    </div>
+
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Enforcement Mechanisms and Compliance Framework</label>
+                        <input type="group" name="agreement_enforceability_and_compliance_tracking" id="agreement_enforceability_and_compliance_tracking" 
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="">
+                        <p class="text-sm text-gray-500 mt-1">Define how the agreement will be monitored, enforced, and what happens if terms are violated</p>
+                    </div>
+
+                <button type="submit" id="submitBtn"
+                    class="w-full bg-gradient-to-r from-purple-600 to-indigo-600 text-white py-4 px-6 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition-all flex items-center justify-center gap-2">
+                    <i class="fas fa-magic"></i>
+                    <span>Generate</span>
+                </button>
+            </form>
+
+            <div id="outputSection" class="output-section mt-8">
+                <div class="border-t pt-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-sparkles text-purple-600 mr-2"></i>Results</h2>
+                    <div id="output" class="prose max-w-none bg-gray-50 rounded-lg p-6"></div>
+                    <div class="mt-4 flex gap-3">
+                        <button onclick="copyOutput()" class="flex-1 bg-gray-100 text-gray-700 py-2 px-4 rounded-lg hover:bg-gray-200 transition">
+                            <i class="fas fa-copy mr-2"></i>Copy
+                        </button>
+                        <button onclick="downloadPDF()" class="flex-1 bg-purple-100 text-purple-700 py-2 px-4 rounded-lg hover:bg-purple-200 transition">
+                            <i class="fas fa-file-pdf mr-2"></i>Download PDF
+                        </button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div class="text-center mt-6 text-gray-500 text-sm">
+            <a href="https://prompt-machine.com" target="_blank" class="hover:text-purple-600">
+                Powered by Prompt Machine
+            </a>
+        </div>
+    </div>
+
+    <script>
+        const API_URL = 'https://api.prompt-machine.com';
+        const PROJECT_SLUG = 'comprehensive-separation-agreement-builder-v1x7np';
+
+        document.getElementById('toolForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const originalText = btn.innerHTML;
+
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+            btn.classList.add('loading');
+
+            try {
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData.entries());
+
+                const response = await fetch(API_URL + '/api/pe2-runtime/execute/' + PROJECT_SLUG, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ inputs: data })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('output').innerHTML = formatOutput(result.data.output || result.data);
+                    document.getElementById('outputSection').classList.add('visible');
+                } else {
+                    alert('Error: ' + (result.error || 'Generation failed'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('loading');
+            }
+        });
+
+        function formatOutput(text) {
+            if (typeof text !== 'string') text = JSON.stringify(text, null, 2);
+            return text
+                .replace(/\n/g, '<br>')
+                .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                .replace(/^### (.+)$/gm, '<h3 class="text-lg font-bold mt-4 mb-2">$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1 class="text-2xl font-bold mt-4 mb-2">$1</h1>')
+                .replace(/^- (.+)$/gm, '<li class="ml-4">$1</li>');
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('output').innerText;
+            navigator.clipboard.writeText(output);
+            alert('Copied to clipboard!');
+        }
+
+        function downloadPDF() {
+            alert('PDF generation coming soon!');
+        }
+
+        // Slider value display
+        document.querySelectorAll('input[type="range"]').forEach(slider => {
+            const valueDisplay = document.getElementById(slider.name + '_value');
+            if (valueDisplay) {
+                slider.addEventListener('input', () => {
+                    valueDisplay.textContent = slider.value;
+                });
+            }
+        });
+    </script>
+</body>
+</html>

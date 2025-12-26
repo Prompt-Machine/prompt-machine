@@ -604,15 +604,39 @@ function closeSharePopup() {
     }
 }
 
+// Native share using Web Share API
+async function shareNative(outputId, shareToken) {
+    const output = getOutputById(outputId);
+    if (!output) return false;
+
+    const shareUrl = getShareUrl(shareToken);
+    const text = output.output.substring(0, 200) + '...';
+
+    if (navigator.share) {
+        try {
+            await navigator.share({
+                title: window.toolConfig?.name || 'Check this out!',
+                text: text,
+                url: shareUrl
+            });
+            trackShare(outputId, 'native');
+            return true;
+        } catch (err) {
+            if (err.name === 'AbortError') return false;
+        }
+    }
+    return false;
+}
+
 function shareToTwitter(outputId, shareToken) {
     const output = getOutputById(outputId);
     if (!output) return;
 
     const shareUrl = getShareUrl(shareToken);
-    const text = output.output.substring(0, 240) + '...'; // Twitter character limit
+    const text = output.output.substring(0, 240) + '...';
     const twitterUrl = `https://twitter.com/intent/tweet?text=${encodeURIComponent(text)}&url=${encodeURIComponent(shareUrl)}`;
 
-    window.open(twitterUrl, '_blank', 'width=600,height=400');
+    window.location.href = twitterUrl;
     trackShare(outputId, 'twitter');
 }
 
@@ -620,7 +644,7 @@ function shareToFacebook(shareToken) {
     const shareUrl = getShareUrl(shareToken);
     const facebookUrl = `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(shareUrl)}`;
 
-    window.open(facebookUrl, '_blank', 'width=600,height=400');
+    window.location.href = facebookUrl;
 }
 
 function shareToLinkedIn(outputId, shareToken) {
@@ -630,7 +654,7 @@ function shareToLinkedIn(outputId, shareToken) {
     const shareUrl = getShareUrl(shareToken);
     const linkedInUrl = `https://www.linkedin.com/sharing/share-offsite/?url=${encodeURIComponent(shareUrl)}`;
 
-    window.open(linkedInUrl, '_blank', 'width=600,height=400');
+    window.location.href = linkedInUrl;
     trackShare(outputId, 'linkedin');
 }
 
@@ -642,7 +666,7 @@ function shareToReddit(outputId, shareToken) {
     const title = output.output.substring(0, 300);
     const redditUrl = `https://reddit.com/submit?url=${encodeURIComponent(shareUrl)}&title=${encodeURIComponent(title)}`;
 
-    window.open(redditUrl, '_blank', 'width=800,height=600');
+    window.location.href = redditUrl;
     trackShare(outputId, 'reddit');
 }
 
@@ -654,7 +678,7 @@ function shareToWhatsApp(outputId, shareToken) {
     const text = `Check this out: ${output.output.substring(0, 200)}... ${shareUrl}`;
     const whatsappUrl = `https://wa.me/?text=${encodeURIComponent(text)}`;
 
-    window.open(whatsappUrl, '_blank');
+    window.location.href = whatsappUrl;
     trackShare(outputId, 'whatsapp');
 }
 

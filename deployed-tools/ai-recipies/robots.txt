@@ -1,0 +1,10 @@
+User-agent: *
+Allow: /
+Sitemap: https://ai-recipies.tool.prompt-machine.com/sitemap.xml
+
+# Crawl-delay for specific bots
+User-agent: Googlebot
+Crawl-delay: 0
+
+User-agent: Bingbot
+Crawl-delay: 1

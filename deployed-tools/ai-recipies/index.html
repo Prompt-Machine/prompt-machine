@@ -1,0 +1,860 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta http-equiv="X-UA-Compatible" content="IE=edge">
+    
+    <!-- SEO Meta Tags -->
+    <title>AI Recipe Generator - Discover Recipes with Ingredients You Have</title>
+    <meta name="description" content="A web application that helps users discover recipes by inputting ingredients they have on hand. Features dietary filtering, cooking time estimates, and the ability to save favorite recipes.">
+    <meta name="keywords" content="recipe generator, AI recipes, ingredient search, cooking app, meal planning, dietary filters">
+    <meta name="author" content="AI Recipe Generator">
+    <meta name="robots" content="index, follow">
+    <link rel="canonical" href="https://airecipegenerator.app/">
+    
+    <!-- Open Graph / Facebook -->
+    <meta property="og:type" content="website">
+    <meta property="og:url" content="https://airecipegenerator.app/">
+    <meta property="og:title" content="AI Recipe Generator - Discover Recipes with Ingredients You Have">
+    <meta property="og:description" content="A web application that helps users discover recipes by inputting ingredients they have on hand. Features dietary filtering, cooking time estimates, and the ability to save favorite recipes.">
+    <meta property="og:image" content="https://airecipegenerator.app/og-image.jpg">
+    
+    <!-- Twitter -->
+    <meta property="twitter:card" content="summary_large_image">
+    <meta property="twitter:url" content="https://airecipegenerator.app/">
+    <meta property="twitter:title" content="AI Recipe Generator - Discover Recipes with Ingredients You Have">
+    <meta property="twitter:description" content="A web application that helps users discover recipes by inputting ingredients they have on hand. Features dietary filtering, cooking time estimates, and the ability to save favorite recipes.">
+    <meta property="twitter:image" content="https://airecipegenerator.app/twitter-image.jpg">
+    
+    <!-- PWA Meta Tags -->
+    <meta name="theme-color" content="#10b981">
+    <meta name="mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="AI Recipe Generator">
+    
+    <!-- PWA Manifest -->
+    <link rel="manifest" href="/manifest.json">
+    
+    <!-- Favicons -->
+    <link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/favicon-16x16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon.png">
+    
+    <!-- Cache Control -->
+    <meta http-equiv="Cache-Control" content="public, max-age=31536000, immutable">
+    
+    <!-- Resource Hints -->
+    <link rel="preconnect" href="https://cdn.tailwindcss.com" crossorigin>
+    <link rel="dns-prefetch" href="https://cdn.tailwindcss.com">
+    
+    <!-- Critical CSS - Above the fold styles -->
+    <style>
+        *,::before,::after{box-sizing:border-box;border-width:0;border-style:solid;border-color:#e5e7eb}::before,::after{--tw-content:''}html{line-height:1.5;-webkit-text-size-adjust:100%;-moz-tab-size:4;tab-size:4;font-family:ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,"Helvetica Neue",Arial,"Noto Sans",sans-serif,"Apple Color Emoji","Segoe UI Emoji","Segoe UI Symbol","Noto Color Emoji";font-feature-settings:normal;font-variation-settings:normal}body{margin:0;line-height:inherit}h1,h2,h3,p{margin:0}button,input{font-family:inherit;font-size:100%;font-weight:inherit;line-height:inherit;color:inherit;margin:0;padding:0}button{text-transform:none}button,[type='button']{-webkit-appearance:button;background-color:transparent;background-image:none}:root{--primary:#10b981;--primary-dark:#059669;--secondary:#3b82f6;--danger:#ef4444;--warning:#f59e0b;--success:#10b981;--gray-50:#f9fafb;--gray-100:#f3f4f6;--gray-200:#e5e7eb;--gray-300:#d1d5db;--gray-600:#4b5563;--gray-700:#374151;--gray-800:#1f2937;--gray-900:#111827}body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Oxygen,Ubuntu,Cantarell,sans-serif;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);min-height:100vh;margin:0;padding:0;color:#1f2937}.container{max-width:1200px;margin:0 auto;padding:2rem 1rem}header{text-align:center;margin-bottom:2rem;padding:2rem 0}h1{font-size:2.5rem;font-weight:700;color:#fff;margin-bottom:.5rem;text-shadow:2px 2px 4px rgba(0,0,0,.2)}header p{color:rgba(255,255,255,.9);font-size:1.125rem}.input-section{background:#fff;border-radius:1rem;padding:2rem;box-shadow:0 20px 25px -5px rgba(0,0,0,.1),0 10px 10px -5px rgba(0,0,0,.04);margin-bottom:2rem}.ingredient-input-wrapper{display:flex;gap:1rem;margin-bottom:1rem}.ingredient-input{flex:1;padding:.75rem 1rem;border:2px solid #e5e7eb;border-radius:.5rem;font-size:1rem;transition:all .3s}.ingredient-input:focus{outline:none;border-color:#10b981;box-shadow:0 0 0 3px rgba(16,185,129,.1)}.add-ingredient-btn{background:#10b981;color:#fff;padding:.75rem 1.5rem;border:none;border-radius:.5rem;font-weight:600;cursor:pointer;transition:all .3s}.add-ingredient-btn:hover{background:#059669;transform:translateY(-2px);box-shadow:0 4px 12px rgba(16,185,129,.3)}.ingredients-list{display:flex;flex-wrap:wrap;gap:.75rem;margin-bottom:1.5rem}.ingredient-tag{background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:.5rem 1rem;border-radius:2rem;display:flex;align-items:center;gap:.5rem;font-size:.875rem;animation:slideIn .3s}.loading{text-align:center;padding:3rem}.spinner{border:4px solid #f3f4f6;border-top:4px solid #10b981;border-radius:50%;width:50px;height:50px;animation:spin 1s linear infinite;margin:0 auto}@keyframes spin{0%{transform:rotate(0deg)}100%{transform:rotate(360deg)}}@keyframes slideIn{from{opacity:0;transform:translateY(-10px)}to{opacity:1;transform:translateY(0)}}@media(max-width:768px){h1{font-size:2rem}.container{padding:1rem}.input-section{padding:1.5rem}}
+    </style>
+    
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com" defer></script>
+
+    <!-- Freemium SDK -->
+    <script src="https://api.prompt-machine.com/sdk/freemium-sdk.js"></script>
+    <script>
+        // Initialize Freemium SDK
+        window.freemium = new PromptMachineFreemium({
+            toolId: '4e8c8ec7-0d85-4038-8a2d-618b08dea5df',
+            apiUrl: 'https://api.prompt-machine.com',
+            debug: false
+        });
+    </script>
+
+    <!-- Cookie Consent -->
+    <script src="https://prompt-machine.com/components/cookie-consent.js"></script>
+
+    <!-- Ad Configuration -->
+    <script>
+        window.AD_CONFIG = {
+  "enabled": true,
+  "provider": "demo",
+  "publisher_id": null,
+  "placements": {
+    "header": {
+      "enabled": true
+    },
+    "content": {
+      "enabled": false
+    },
+    "footer": {
+      "enabled": true
+    }
+  }
+};
+    </script>
+
+    <!-- Ad Injection Script -->
+    <script src="https://prompt-machine.com/components/ad-injection.js"></script>
+
+    <!-- Tier Information for Feature Gating -->
+    <script>
+        window.TIER_INFO = {
+  "package": {
+    "id": "0e1e8e06-d975-4617-86e7-8da592a97cba",
+    "client_id": "00000000-0000-0000-0000-000000000002",
+    "package_id": "4a1ecd94-ae71-462b-94cb-2bd1d2bd5d6d",
+    "status": "active",
+    "started_at": "2025-11-14T00:53:54.422Z",
+    "expires_at": null,
+    "trial_ends_at": null,
+    "cancelled_at": null,
+    "created_at": "2025-10-13T06:47:33.590Z",
+    "updated_at": "2025-11-14T00:53:54.422Z",
+    "package_name": "Super Admin",
+    "package_slug": "super-admin",
+    "price_monthly": null,
+    "price_yearly": null
+  },
+  "features": {
+    "conversational_builder": true,
+    "advanced_code_generation": true,
+    "project_limit": -1,
+    "seo_optimization": true,
+    "premium_templates": true
+  },
+  "tier": "super-admin"
+};
+    </script>
+
+    <!-- Feature Gating System -->
+    <script src="https://prompt-machine.com/js/feature-gate.js"></script>
+
+    <style>
+        .ad-placeholder {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            padding: 20px;
+            text-align: center;
+            border-radius: 8px;
+            box-shadow: 0 4px 6px rgba(0,0,0,0.1);
+        }
+        .ad-placeholder-text {
+            color: white;
+            font-weight: bold;
+            font-size: 16px;
+        }
+        .ad-placeholder-size {
+            color: rgba(255,255,255,0.8);
+            font-size: 12px;
+            margin-top: 4px;
+        }
+        .ad-container {
+            margin: 20px auto;
+            text-align: center;
+            max-width: 728px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+        }
+    </style>
+
+</head>
+<body>
+    <!-- Intelligent Deployed App Header -->
+    <header id="pm-app-header" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); box-shadow: 0 2px 10px rgba(0,0,0,0.1); position: sticky; top: 0; z-index: 1000; backdrop-filter: blur(10px);">
+        <div style="max-width: 1400px; margin: 0 auto; padding: 12px 20px;">
+            <!-- Main Header Row -->
+            <div style="display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px; margin-bottom: 8px;">
+                <!-- Left: Platform Branding -->
+                <div style="display: flex; align-items: center; gap: 16px; flex-wrap: wrap;">
+                    <a href="https://prompt-machine.com" target="_blank" style="display: flex; align-items: center; gap: 10px; text-decoration: none; color: white; font-weight: 600; font-size: 16px; transition: opacity 0.2s;" onmouseover="this.style.opacity='0.8'" onmouseout="this.style.opacity='1'" title="Prompt Machine - AI-Powered Development Platform">
+                        <img src="https://prompt-machine.com/public/images/favicon.svg" alt="Prompt Machine" style="width: 32px; height: 32px; border-radius: 6px; background: white; padding: 4px;">
+                        <div style="display: flex; flex-direction: column; line-height: 1.2;">
+                            <span style="font-size: 16px; font-weight: 700;">Prompt Machine</span>
+                            <span style="font-size: 11px; opacity: 0.9; font-weight: 400;">v4.0.1-rc</span>
+                        </div>
+                    </a>
+
+                    <div style="width: 1px; height: 30px; background: rgba(255,255,255,0.3);"></div>
+
+                    <!-- App Context -->
+                    <div style="display: flex; align-items: center; gap: 8px; color: white;">
+                        <i class="fas fa-magic" style="opacity: 0.9;"></i>
+                        <div style="display: flex; flex-direction: column; line-height: 1.2;">
+                            <span style="font-size: 14px; font-weight: 600;">AI Recipe Generator - Test</span>
+                            <span style="font-size: 10px; opacity: 0.8;">Built with InstaVibe v1.0.0-rc</span>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Right: Navigation -->
+                <div style="display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+                    <a href="https://prompt-machine.com" target="_blank" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'" title="Return to Prompt Machine Dashboard">
+                        <i class="fas fa-home" style="margin-right: 4px;"></i> Home
+                    </a>
+                    <a href="https://prompt-machine.com/instavibe/" target="_blank" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'" title="Explore InstaVibe Module">
+                        <i class="fas fa-magic" style="margin-right: 4px;"></i> InstaVibe
+                    </a>
+                    
+                    <a href="https://prompt-machine.com/marketplace/" target="_blank" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'" title="Browse Marketplace">
+                        <i class="fas fa-store" style="margin-right: 4px;"></i> Marketplace
+                    </a>
+                    
+            <div style="display: flex; align-items: center; gap: 6px; padding: 6px 12px; background: rgba(255,255,255,0.2); border-radius: 6px; font-size: 12px; font-weight: 600; white-space: nowrap;">
+                <i class="fas fa-user" style="color: #94a3b8;"></i>
+                <span>Super Admin</span>
+            </div>
+        
+                    
+                <a href="https://prompt-machine.com/packages/" target="_blank" style="display: flex; align-items: center; gap: 6px; padding: 8px 16px; background: rgba(255,255,255,0.9); color: #667eea; border-radius: 8px; font-size: 14px; font-weight: 600; text-decoration: none; white-space: nowrap; transition: all 0.2s;" onmouseover="this.style.background='white'; this.style.transform='translateY(-2px)'" onmouseout="this.style.background='rgba(255,255,255,0.9)'; this.style.transform='translateY(0)'">
+                    <i class="fas fa-arrow-up"></i> Upgrade
+                </a>
+            
+                </div>
+            </div>
+
+            <!-- Breadcrumbs Row -->
+            
+        <div style="display: flex; align-items: center; gap: 6px; color: rgba(255,255,255,0.7); font-size: 12px;">
+            <a href="https://prompt-machine.com" style="color: rgba(255,255,255,0.7); text-decoration: none;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.7)'">Home</a>
+            <i class="fas fa-chevron-right" style="font-size: 10px;"></i>
+            <a href="https://prompt-machine.com/instavibe/" style="color: rgba(255,255,255,0.7); text-decoration: none;" onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.7)'">InstaVibe</a>
+            <i class="fas fa-chevron-right" style="font-size: 10px;"></i>
+            <span style="color: white;">AI Recipe Generator - Test</span>
+        </div>
+    
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container">
+        <!-- Header -->
+        <header role="banner">
+            <h1>🍳 AI Recipe Generator</h1>
+            <p>Transform your ingredients into delicious recipes</p>
+        </header>
+
+        <!-- Main Content -->
+        <main role="main">
+            <!-- Input Section -->
+            <section class="input-section" aria-label="Recipe search">
+                <div class="ingredient-input-wrapper">
+                    <input 
+                        type="text" 
+                        id="ingredientInput" 
+                        class="ingredient-input" 
+                        placeholder="Enter an ingredient (e.g., chicken, tomatoes...)"
+                        aria-label="Ingredient input"
+                        autocomplete="off"
+                    >
+                    <button 
+                        id="addIngredientBtn" 
+                        class="add-ingredient-btn"
+                        aria-label="Add ingredient"
+                    >
+                        <span>Add</span>
+                    </button>
+                </div>
+
+                <div id="ingredientsList" class="ingredients-list" role="list" aria-label="Selected ingredients"></div>
+
+                <!-- Filters -->
+                <div class="filters-section" style="margin-bottom:1.5rem">
+                    <h3 style="font-size:1.125rem;font-weight:600;margin-bottom:1rem;color:#374151">Dietary Preferences</h3>
+                    <div class="dietary-filters" style="display:flex;flex-wrap:wrap;gap:1rem;margin-bottom:1.5rem">
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="vegetarian" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Vegetarian</span>
+                        </label>
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="vegan" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Vegan</span>
+                        </label>
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="gluten-free" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Gluten-Free</span>
+                        </label>
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="dairy-free" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Dairy-Free</span>
+                        </label>
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="keto" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Keto</span>
+                        </label>
+                        <label class="filter-option" style="display:flex;align-items:center;gap:.5rem;cursor:pointer">
+                            <input type="checkbox" value="paleo" class="dietary-filter" style="width:1.125rem;height:1.125rem;cursor:pointer">
+                            <span style="color:#4b5563">Paleo</span>
+                        </label>
+                    </div>
+
+                    <h3 style="font-size:1.125rem;font-weight:600;margin-bottom:1rem;color:#374151">Cooking Time</h3>
+                    <div class="time-filter-wrapper" style="margin-bottom:1.5rem">
+                        <input 
+                            type="range" 
+                            id="timeFilter" 
+                            min="15" 
+                            max="120" 
+                            value="120" 
+                            step="15"
+                            style="width:100%;cursor:pointer"
+                            aria-label="Maximum cooking time"
+                        >
+                        <div style="display:flex;justify-content:space-between;margin-top:.5rem;font-size:.875rem;color:#6b7280">
+                            <span>15 min</span>
+                            <span id="timeValue" style="font-weight:600;color:#10b981">120 min</span>
+                            <span>120 min</span>
+                        </div>
+                    </div>
+                </div>
+
+                <button 
+                    id="generateBtn" 
+                    style="width:100%;background:linear-gradient(135deg,#667eea 0%,#764ba2 100%);color:#fff;padding:1rem;border:none;border-radius:.75rem;font-size:1.125rem;font-weight:700;cursor:pointer;transition:all .3s;box-shadow:0 4px 15px rgba(102,126,234,.4)"
+                    aria-label="Generate recipes"
+                >
+                    Generate Recipes ✨
+                </button>
+            </section>
+
+            <!-- Results Section -->
+            <section id="resultsSection" style="display:none" aria-label="Recipe results">
+                <div id="recipeResults" class="recipe-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2rem"></div>
+            </section>
+
+            <!-- Loading State -->
+            <div id="loadingState" class="loading" style="display:none" role="status" aria-live="polite">
+                <div class="spinner"></div>
+                <p style="margin-top:1rem;color:#fff;font-size:1.125rem">Generating delicious recipes...</p>
+            </div>
+
+            <!-- Error State -->
+            <div id="errorState" style="display:none;background:#fee;border-left:4px solid #ef4444;padding:1rem;border-radius:.5rem;margin-top:1rem" role="alert">
+                <p style="color:#991b1b;font-weight:600">⚠️ Oops! Something went wrong.</p>
+                <p style="color:#991b1b;font-size:.875rem;margin-top:.5rem" id="errorMessage">Please try again later.</p>
+            </div>
+
+            <!-- Favorites Section -->
+            <section id="favoritesSection" style="display:none;margin-top:3rem" aria-label="Favorite recipes">
+                <h2 style="font-size:2rem;font-weight:700;color:#fff;margin-bottom:1.5rem;text-align:center">❤️ Your Favorite Recipes</h2>
+                <div id="favoritesList" class="recipe-grid" style="display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:2rem"></div>
+            </section>
+        </main>
+
+        <!-- Footer -->
+        <footer style="text-align:center;margin-top:4rem;padding:2rem 0;color:rgba(255,255,255,.8)" role="contentinfo">
+            <p style="margin-bottom:1rem">Share this app:</p>
+            <div style="display:flex;justify-content:center;gap:1rem;margin-bottom:1rem">
+                <button onclick="shareOnTwitter()" style="background:#1da1f2;color:#fff;padding:.5rem 1rem;border:none;border-radius:.5rem;cursor:pointer;font-weight:600" aria-label="Share on Twitter">
+                    Twitter
+                </button>
+                <button onclick="shareOnFacebook()" style="background:#4267b2;color:#fff;padding:.5rem 1rem;border:none;border-radius:.5rem;cursor:pointer;font-weight:600" aria-label="Share on Facebook">
+                    Facebook
+                </button>
+                <button onclick="shareViaWebShare()" style="background:#10b981;color:#fff;padding:.5rem 1rem;border:none;border-radius:.5rem;cursor:pointer;font-weight:600" aria-label="Share via Web Share API">
+                    Share
+                </button>
+            </div>
+            <p style="font-size:.875rem">&copy; 2024 AI Recipe Generator. All rights reserved.</p>
+        </footer>
+    </div>
+
+    <!-- Full CSS -->
+    <style>
+        /* Reset and Base Styles */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary: #10b981;
+            --primary-dark: #059669;
+            --secondary: #3b82f6;
+            --danger: #ef4444;
+            --warning: #f59e0b;
+            --success: #10b981;
+            --gray-50: #f9fafb;
+            --gray-100: #f3f4f6;
+            --gray-200: #e5e7eb;
+            --gray-300: #d1d5db;
+            --gray-600: #4b5563;
+            --gray-700: #374151;
+            --gray-800: #1f2937;
+            --gray-900: #111827;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, Oxygen, Ubuntu, Cantarell, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            margin: 0;
+            padding: 0;
+            color: var(--gray-800);
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 2rem 1rem;
+        }
+
+        /* Header Styles */
+        header {
+            text-align: center;
+            margin-bottom: 2rem;
+            padding: 2rem 0;
+        }
+
+        h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            color: white;
+            margin-bottom: 0.5rem;
+            text-shadow: 2px 2px 4px rgba(0, 0, 0, 0.2);
+        }
+
+        header p {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 1.125rem;
+        }
+
+        /* Input Section */
+        .input-section {
+            background: white;
+            border-radius: 1rem;
+            padding: 2rem;
+            box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+            margin-bottom: 2rem;
+        }
+
+        .ingredient-input-wrapper {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+        }
+
+        .ingredient-input {
+            flex: 1;
+            padding: 0.75rem 1rem;
+            border: 2px solid var(--gray-200);
+            border-radius: 0.5rem;
+            font-size: 1rem;
+            transition: all 0.3s;
+        }
+
+        .ingredient-input:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.1);
+        }
+
+        .add-ingredient-btn {
+            background: var(--primary);
+            color: white;
+            padding: 0.75rem 1.5rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .add-ingredient-btn:hover {
+            background: var(--primary-dark);
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+        }
+
+        .add-ingredient-btn:active {
+            transform: translateY(0);
+        }
+
+        /* Ingredients List */
+        .ingredients-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ingredient-tag {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 0.5rem 1rem;
+            border-radius: 2rem;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            font-size: 0.875rem;
+            animation: slideIn 0.3s;
+        }
+
+        .remove-ingredient {
+            background: rgba(255, 255, 255, 0.3);
+            border: none;
+            border-radius: 50%;
+            width: 20px;
+            height: 20px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            cursor: pointer;
+            transition: all 0.2s;
+            color: white;
+            font-weight: bold;
+        }
+
+        .remove-ingredient:hover {
+            background: rgba(255, 255, 255, 0.5);
+            transform: scale(1.1);
+        }
+
+        /* Filters */
+        .filters-section {
+            margin-bottom: 1.5rem;
+        }
+
+        .filters-section h3 {
+            font-size: 1.125rem;
+            font-weight: 600;
+            margin-bottom: 1rem;
+            color: var(--gray-700);
+        }
+
+        .dietary-filters {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 1rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .filter-option {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            cursor: pointer;
+        }
+
+        .filter-option input[type="checkbox"] {
+            width: 1.125rem;
+            height: 1.125rem;
+            cursor: pointer;
+            accent-color: var(--primary);
+        }
+
+        .filter-option span {
+            color: var(--gray-600);
+            font-size: 0.9375rem;
+        }
+
+        .time-filter-wrapper {
+            margin-bottom: 1.5rem;
+        }
+
+        #timeFilter {
+            width: 100%;
+            height: 8px;
+            border-radius: 4px;
+            background: var(--gray-200);
+            outline: none;
+            cursor: pointer;
+        }
+
+        #timeFilter::-webkit-slider-thumb {
+            appearance: none;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        #timeFilter::-webkit-slider-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);
+        }
+
+        #timeFilter::-moz-range-thumb {
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            background: var(--primary);
+            cursor: pointer;
+            border: none;
+            transition: all 0.2s;
+        }
+
+        #timeFilter::-moz-range-thumb:hover {
+            transform: scale(1.2);
+            box-shadow: 0 0 0 8px rgba(16, 185, 129, 0.1);
+        }
+
+        /* Generate Button */
+        #generateBtn {
+            width: 100%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 1rem;
+            border: none;
+            border-radius: 0.75rem;
+            font-size: 1.125rem;
+            font-weight: 700;
+            cursor: pointer;
+            transition: all 0.3s;
+            box-shadow: 0 4px 15px rgba(102, 126, 234, 0.4);
+        }
+
+        #generateBtn:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(102, 126, 234, 0.5);
+        }
+
+        #generateBtn:active {
+            transform: translateY(0);
+        }
+
+        #generateBtn:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+        }
+
+        /* Recipe Grid */
+        .recipe-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
+            gap: 2rem;
+        }
+
+        /* Recipe Card */
+        .recipe-card {
+            background: white;
+            border-radius: 1rem;
+            overflow: hidden;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s;
+            animation: fadeInUp 0.5s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .recipe-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 15px 35px rgba(0, 0, 0, 0.15);
+        }
+
+        .recipe-image {
+            width: 100%;
+            height: 200px;
+            object-fit: cover;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+
+        .recipe-content {
+            padding: 1.5rem;
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .recipe-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-start;
+            margin-bottom: 1rem;
+        }
+
+        .recipe-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            flex: 1;
+            line-height: 1.3;
+        }
+
+        .favorite-btn {
+            background: none;
+            border: none;
+            font-size: 1.5rem;
+            cursor: pointer;
+            transition: all 0.2s;
+            padding: 0;
+            margin-left: 0.5rem;
+        }
+
+        .favorite-btn:hover {
+            transform: scale(1.2);
+        }
+
+        .recipe-meta {
+            display: flex;
+            gap: 1rem;
+            margin-bottom: 1rem;
+            flex-wrap: wrap;
+        }
+
+        .meta-item {
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            color: var(--gray-600);
+            font-size: 0.875rem;
+        }
+
+        .dietary-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 0.5rem;
+            margin-bottom: 1rem;
+        }
+
+        .dietary-tag {
+            background: var(--gray-100);
+            color: var(--gray-700);
+            padding: 0.25rem 0.75rem;
+            border-radius: 1rem;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .recipe-description {
+            color: var(--gray-600);
+            font-size: 0.9375rem;
+            line-height: 1.6;
+            margin-bottom: 1rem;
+            flex: 1;
+        }
+
+        .recipe-actions {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .view-recipe-btn {
+            flex: 1;
+            background: var(--primary);
+            color: white;
+            padding: 0.75rem;
+            border: none;
+            border-radius: 0.5rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .view-recipe-btn:hover {
+            background: var(--primary-dark);
+        }
+
+        /* Modal Styles */
+        .modal {
+            display: none;
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            z-index: 1000;
+            padding: 2rem;
+            overflow-y: auto;
+            animation: fadeIn 0.3s;
+        }
+
+        .modal.active {
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+        }
+
+        .modal-content {
+            background: white;
+            border-radius: 1rem;
+            max-width: 800px;
+            width: 100%;
+            margin: 2rem auto;
+            animation: slideInDown 0.3s;
+            max-height: calc(100vh - 4rem);
+            overflow-y: auto;
+        }
+
+        .modal-header {
+            position: sticky;
+            top: 0;
+            background: white;
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            z-index: 10;
+        }
+
+        .modal-title {
+            font-size: 1.5rem;
+            font-weight: 700;
+            color: var(--gray-800);
+        }
+
+        .close-modal {
+            background: none;
+            border: none;
+            font-size: 2rem;
+            color: var(--gray-600);
+            cursor: pointer;
+            width: 40px;
+            height: 40px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            border-radius: 50%;
+            transition: all 0.2s;
+        }
+
+        .close-modal:hover {
+            background: var(--gray-100);
+            color: var(--gray-800);
+        }
+
+        .modal-body {
+            padding: 2rem;
+        }
+
+        .modal-image {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 0.75rem;
+            margin-bottom: 1.5rem;
+        }
+
+        .ingredients-section, .instructions-section {
+            margin-bottom: 2rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 700;
+            color: var(--gray-800);
+            margin-bottom: 1rem;
+        }
+
+        .ingredients-list-modal {
+            list-style: none;
+            padding: 0;
+        }
+
+        .ingredients-list-modal li {
+            padding: 0.75rem;
+            border-bottom: 1px solid var(--gray-200);
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+        }
+
+        .ingredients-list-modal li:before {
+            content: "✓";
+            color: var(--primary);
+            font-weight: bold;
+            font-size: 1.125rem;
+        }
+
