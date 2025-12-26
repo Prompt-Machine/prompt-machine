@@ -437,6 +437,18 @@ router.post('/track', async (req, res) => {
             });
         }
 
+        // Check if tool_id is a valid UUID (advertising_analytics.tool_id is UUID type)
+        // PE 2.5 tools have integer IDs which won't work with UUID column
+        const uuidRegex = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+        const isValidUUID = uuidRegex.test(tool_id);
+
+        if (!isValidUUID) {
+            // For non-UUID tool IDs (PE 2.5), just log and return success
+            // TODO: Add pe25_advertising_analytics table or modify schema
+            logger.debug(`Ad tracking skipped for non-UUID tool_id: ${tool_id} (${event_type})`);
+            return res.json({ success: true, tracked: false, reason: 'non-uuid-tool' });
+        }
+
         // Get provider ID
         let providerId = null;
         if (provider_slug) {
@@ -483,7 +495,7 @@ router.post('/track', async (req, res) => {
             );
         }
 
-        res.json({ success: true });
+        res.json({ success: true, tracked: true });
     } catch (error) {
         logger.error('Track advertising event error:', error);
         // Don't fail - just log the error

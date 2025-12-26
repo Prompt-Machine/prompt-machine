@@ -243,16 +243,28 @@
             // Don't track if no tracking endpoint configured
             if (!window.AD_TRACKING_URL) return;
 
+            // Get tool ID from deployed tool config
+            const toolId = window.DEPLOYED_TOOL_CONFIG?.toolId || null;
+            if (!toolId) {
+                console.debug('Ad tracking skipped: no tool ID');
+                return;
+            }
+
             fetch(window.AD_TRACKING_URL, {
                 method: 'POST',
                 headers: {
                     'Content-Type': 'application/json'
                 },
                 body: JSON.stringify({
-                    event_type: `ad_${eventType}`,
+                    tool_id: toolId,
+                    event_type: eventType, // 'impression', 'click', 'conversion'
                     placement: placement,
-                    url: window.location.href,
-                    timestamp: new Date().toISOString()
+                    provider_slug: AD_CONFIG.provider || null,
+                    session_id: getSessionId(),
+                    metadata: {
+                        url: window.location.href,
+                        timestamp: new Date().toISOString()
+                    }
                 })
             }).catch(err => {
                 // Silent fail for tracking
@@ -261,6 +273,18 @@
         } catch (e) {
             // Silent fail
         }
+    }
+
+    /**
+     * Get or create session ID for tracking
+     */
+    function getSessionId() {
+        let sessionId = sessionStorage.getItem('ad_session_id');
+        if (!sessionId) {
+            sessionId = 'sess_' + Math.random().toString(36).substr(2, 9) + Date.now().toString(36);
+            sessionStorage.setItem('ad_session_id', sessionId);
+        }
+        return sessionId;
     }
 
     /**
