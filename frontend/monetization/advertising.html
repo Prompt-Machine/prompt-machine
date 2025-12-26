@@ -11,6 +11,19 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .module-tab.active {
+            border-bottom-color: #9333ea;
+            color: #9333ea;
+        }
+        .module-content.hidden {
+            display: none;
+        }
+        .inherit-badge {
+            font-size: 0.65rem;
+            padding: 2px 6px;
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="monetization-advertising">
     <div id="headerContainer"></div>
@@ -25,7 +38,7 @@
                         <i class="fas fa-ad text-purple-600 mr-3"></i>
                         Advertising Settings
                     </h1>
-                    <p class="text-gray-600">Configure global advertising defaults and revenue sharing for tool deployments</p>
+                    <p class="text-gray-600">Configure advertising settings per module with global defaults</p>
                 </div>
                 <button onclick="saveAllSettings()" class="bg-purple-600 hover:bg-purple-700 text-white px-6 py-3 rounded-lg transition-colors duration-200">
                     <i class="fas fa-save mr-2"></i>
@@ -34,202 +47,420 @@
             </div>
         </div>
 
-        <!-- Global Settings Section -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                <i class="fas fa-globe mr-2"></i>
-                Global Default Settings
-            </h2>
+        <!-- Module Tabs -->
+        <div class="bg-white rounded-lg shadow-md mb-6">
+            <div class="border-b border-gray-200">
+                <nav class="-mb-px flex space-x-8 px-6 overflow-x-auto" aria-label="Module Tabs">
+                    <button onclick="switchModule('global')" id="tab-global"
+                        class="module-tab active border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center">
+                        <i class="fas fa-globe mr-2"></i>
+                        Global Defaults
+                    </button>
+                    <button onclick="switchModule('pe2')" id="tab-pe2"
+                        class="module-tab border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center">
+                        <i class="fas fa-wand-magic-sparkles mr-2"></i>
+                        PE2 v1.0.0-beta
+                    </button>
+                    <button onclick="switchModule('pe25')" id="tab-pe25"
+                        class="module-tab border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center">
+                        <i class="fas fa-wand-magic-sparkles mr-2"></i>
+                        PE2.5 v2.5.0-beta
+                    </button>
+                    <button onclick="switchModule('instavibe')" id="tab-instavibe"
+                        class="module-tab border-transparent text-gray-500 hover:text-gray-700 hover:border-gray-300 whitespace-nowrap py-4 px-1 border-b-2 font-medium text-sm flex items-center">
+                        <i class="fas fa-rocket mr-2"></i>
+                        InstaVibe v1.0.0-beta
+                    </button>
+                </nav>
+            </div>
+        </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Enable Advertising Globally -->
-                <div class="col-span-2">
+        <!-- Global Settings Content -->
+        <div id="content-global" class="module-content">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <i class="fas fa-globe mr-2"></i>
+                    Global Default Settings
+                </h2>
+                <p class="text-gray-600 mb-6">These settings apply to all modules unless overridden at the module level.</p>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Enable Advertising Globally -->
+                    <div class="col-span-2">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="global-ads-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                            <div>
+                                <span class="text-lg font-semibold text-gray-800">Enable Advertising Platform-Wide</span>
+                                <p class="text-sm text-gray-600">Master switch for all advertising across the platform</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <!-- Default Provider -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Default Ad Provider</label>
+                        <select id="global-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Select provider...</option>
+                        </select>
+                    </div>
+
+                    <!-- Publisher ID -->
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Platform Publisher ID</label>
+                        <input type="text" id="global-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Revenue Sharing -->
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <i class="fas fa-percentage mr-2"></i>
+                    Revenue Sharing Configuration
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <div class="col-span-2">
+                        <label class="flex items-center cursor-pointer">
+                            <input type="checkbox" id="global-revenue-share-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                            <div>
+                                <span class="text-lg font-semibold text-gray-800">Enable Revenue Sharing</span>
+                                <p class="text-sm text-gray-600">Share advertising revenue with tool creators</p>
+                            </div>
+                        </label>
+                    </div>
+
+                    <div class="col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">
+                            Default Creator Share: <span id="global-creator-percentage-display" class="text-purple-600 font-bold">70%</span>
+                        </label>
+                        <input type="range" id="global-creator-percentage" min="50" max="90" value="70" step="5"
+                            class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600">
+                        <div class="flex justify-between text-xs text-gray-600 mt-1">
+                            <span>50%</span>
+                            <span id="global-platform-percentage-display">Platform: 30%</span>
+                            <span>90%</span>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Global Ad Slots -->
+            <div class="bg-white rounded-lg shadow-md p-6">
+                <h2 class="text-2xl font-bold text-gray-800 mb-6">
+                    <i class="fas fa-grip-horizontal mr-2"></i>
+                    Default Ad Slot Configuration
+                </h2>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                    <!-- Header Slot -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <i class="fas fa-align-justify text-purple-600 mr-2"></i>
+                                <h3 class="font-semibold text-gray-800">Header Slot</h3>
+                            </div>
+                            <input type="checkbox" id="global-slot-header-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Horizontal banner at top</p>
+                        <input type="text" id="global-slot-header-id" placeholder="Slot ID" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
+                    </div>
+
+                    <!-- Sidebar Slot -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <i class="fas fa-columns text-purple-600 mr-2"></i>
+                                <h3 class="font-semibold text-gray-800">Sidebar Slot</h3>
+                            </div>
+                            <input type="checkbox" id="global-slot-sidebar-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Vertical ad in sidebar</p>
+                        <input type="text" id="global-slot-sidebar-id" placeholder="Slot ID" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
+                    </div>
+
+                    <!-- Content Slot -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <i class="fas fa-rectangle-ad text-purple-600 mr-2"></i>
+                                <h3 class="font-semibold text-gray-800">Content Slot</h3>
+                            </div>
+                            <input type="checkbox" id="global-slot-content-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Between form and results</p>
+                        <input type="text" id="global-slot-content-id" placeholder="Slot ID" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
+                    </div>
+
+                    <!-- Footer Slot -->
+                    <div class="border border-gray-200 rounded-lg p-4">
+                        <div class="flex items-center justify-between mb-3">
+                            <div class="flex items-center">
+                                <i class="fas fa-align-center text-purple-600 mr-2"></i>
+                                <h3 class="font-semibold text-gray-800">Footer Slot</h3>
+                            </div>
+                            <input type="checkbox" id="global-slot-footer-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                        </div>
+                        <p class="text-sm text-gray-600 mb-2">Horizontal banner at bottom</p>
+                        <input type="text" id="global-slot-footer-id" placeholder="Slot ID" class="w-full px-3 py-2 border border-gray-300 rounded text-sm">
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- PE2 Settings Content -->
+        <div id="content-pe2" class="module-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-wand-magic-sparkles mr-2 text-blue-600"></i>
+                            PE2 v1.0.0-beta Advertising
+                        </h2>
+                        <p class="text-gray-600">Prompt Engineer v2 - Universal AI tool generator</p>
+                    </div>
+                    <span class="bg-blue-100 text-blue-800 px-3 py-1 rounded-full text-sm font-medium">prompt-engineer</span>
+                </div>
+
+                <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
                     <label class="flex items-center cursor-pointer">
-                        <input type="checkbox" id="global-ads-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                        <input type="checkbox" id="pe2-inherit-global" checked class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 mr-3" onchange="toggleModuleInherit('pe2')">
                         <div>
-                            <span class="text-lg font-semibold text-gray-800">Enable Advertising Platform-Wide</span>
-                            <p class="text-sm text-gray-600">Allow tool creators to monetize their deployments with advertisements</p>
+                            <span class="font-semibold text-gray-800">Inherit from Global Settings</span>
+                            <p class="text-sm text-gray-600">Use global defaults for this module (uncheck to customize)</p>
                         </div>
                     </label>
                 </div>
 
-                <!-- Default Provider -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Default Ad Provider
-                    </label>
-                    <select id="global-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                        <option value="">Select provider...</option>
-                    </select>
-                    <p class="text-xs text-gray-500 mt-1">Default provider for new deployments</p>
-                </div>
+                <div id="pe2-custom-settings" class="hidden space-y-6">
+                    <!-- PE2 Custom Settings -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-2">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" id="pe2-ads-enabled" class="w-5 h-5 text-blue-600 rounded focus:ring-blue-500 mr-3">
+                                <span class="text-lg font-semibold text-gray-800">Enable Advertising for PE2</span>
+                            </label>
+                        </div>
 
-                <!-- Publisher ID -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Platform Publisher ID
-                    </label>
-                    <input type="text" id="global-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                    <p class="text-xs text-gray-500 mt-1">Used when creators don't provide their own ID</p>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ad Provider</label>
+                            <select id="pe2-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                                <option value="">Select provider...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Publisher ID</label>
+                            <input type="text" id="pe2-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Creator Share: <span id="pe2-creator-percentage-display" class="text-blue-600 font-bold">70%</span>
+                            </label>
+                            <input type="range" id="pe2-creator-percentage" min="50" max="90" value="70" step="5"
+                                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-blue-600">
+                        </div>
+                    </div>
+
+                    <!-- PE2 Ad Slots -->
+                    <div class="border-t pt-6">
+                        <h3 class="font-semibold text-gray-800 mb-4">Ad Slot Configuration</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe2-slot-header" class="mr-2 text-blue-600">
+                                <span class="text-sm">Header</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe2-slot-sidebar" class="mr-2 text-blue-600">
+                                <span class="text-sm">Sidebar</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe2-slot-content" class="mr-2 text-blue-600">
+                                <span class="text-sm">Content</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe2-slot-footer" class="mr-2 text-blue-600">
+                                <span class="text-sm">Footer</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Revenue Sharing Section -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                <i class="fas fa-percentage mr-2"></i>
-                Revenue Sharing Configuration
-            </h2>
+        <!-- PE2.5 Settings Content -->
+        <div id="content-pe25" class="module-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-wand-magic-sparkles mr-2 text-purple-600"></i>
+                            PE2.5 v2.5.0-beta Advertising
+                        </h2>
+                        <p class="text-gray-600">Prompt Engineer 2.5 - Advanced AI tool builder with multi-layered prompts</p>
+                    </div>
+                    <span class="bg-purple-100 text-purple-800 px-3 py-1 rounded-full text-sm font-medium">pe25</span>
+                </div>
 
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Enable Revenue Sharing -->
-                <div class="col-span-2">
+                <div class="bg-purple-50 border border-purple-200 rounded-lg p-4 mb-6">
                     <label class="flex items-center cursor-pointer">
-                        <input type="checkbox" id="revenue-share-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                        <input type="checkbox" id="pe25-inherit-global" checked class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3" onchange="toggleModuleInherit('pe25')">
                         <div>
-                            <span class="text-lg font-semibold text-gray-800">Enable Revenue Sharing</span>
-                            <p class="text-sm text-gray-600">Share advertising revenue with tool creators</p>
+                            <span class="font-semibold text-gray-800">Inherit from Global Settings</span>
+                            <p class="text-sm text-gray-600">Use global defaults for this module (uncheck to customize)</p>
                         </div>
                     </label>
                 </div>
 
-                <!-- Default Creator Percentage -->
-                <div class="col-span-2">
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Default Creator Share: <span id="creator-percentage-display" class="text-purple-600 font-bold">70%</span>
-                    </label>
-                    <input type="range" id="creator-percentage" min="50" max="90" value="70" step="5" class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600">
-                    <div class="flex justify-between text-xs text-gray-600 mt-1">
-                        <span>50% (Min)</span>
-                        <span id="platform-percentage-display" class="text-gray-800 font-semibold">Platform: 30%</span>
-                        <span>90% (Max)</span>
+                <div id="pe25-custom-settings" class="hidden space-y-6">
+                    <!-- PE2.5 Custom Settings -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-2">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" id="pe25-ads-enabled" class="w-5 h-5 text-purple-600 rounded focus:ring-purple-500 mr-3">
+                                <span class="text-lg font-semibold text-gray-800">Enable Advertising for PE2.5</span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ad Provider</label>
+                            <select id="pe25-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                                <option value="">Select provider...</option>
+                            </select>
+                        </div>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Publisher ID</label>
+                            <input type="text" id="pe25-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Creator Share: <span id="pe25-creator-percentage-display" class="text-purple-600 font-bold">70%</span>
+                            </label>
+                            <input type="range" id="pe25-creator-percentage" min="50" max="90" value="70" step="5"
+                                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-purple-600">
+                        </div>
                     </div>
-                    <p class="text-xs text-gray-500 mt-2">Tool creators receive this percentage, platform retains the remainder</p>
-                </div>
 
-                <!-- Minimum Percentage -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Minimum Creator Share
-                    </label>
-                    <input type="number" id="min-creator-share" min="0" max="100" value="50" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                    <p class="text-xs text-gray-500 mt-1">Lowest percentage creators can set</p>
-                </div>
-
-                <!-- Maximum Percentage -->
-                <div>
-                    <label class="block text-sm font-medium text-gray-700 mb-2">
-                        Maximum Creator Share
-                    </label>
-                    <input type="number" id="max-creator-share" min="0" max="100" value="90" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                    <p class="text-xs text-gray-500 mt-1">Highest percentage creators can set</p>
+                    <!-- PE2.5 Ad Slots -->
+                    <div class="border-t pt-6">
+                        <h3 class="font-semibold text-gray-800 mb-4">Ad Slot Configuration</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe25-slot-header" class="mr-2 text-purple-600">
+                                <span class="text-sm">Header</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe25-slot-sidebar" class="mr-2 text-purple-600">
+                                <span class="text-sm">Sidebar</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe25-slot-content" class="mr-2 text-purple-600">
+                                <span class="text-sm">Content</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="pe25-slot-footer" class="mr-2 text-purple-600">
+                                <span class="text-sm">Footer</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Default Ad Slot Configuration -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                <i class="fas fa-grip-horizontal mr-2"></i>
-                Default Ad Slot Configuration
-            </h2>
-
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Header Slot -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center">
-                            <i class="fas fa-align-justify text-purple-600 mr-2"></i>
-                            <h3 class="font-semibold text-gray-800">Header Slot</h3>
-                        </div>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="checkbox" id="slot-header-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
-                        </label>
+        <!-- InstaVibe Settings Content -->
+        <div id="content-instavibe" class="module-content hidden">
+            <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+                <div class="flex items-center justify-between mb-6">
+                    <div>
+                        <h2 class="text-2xl font-bold text-gray-800">
+                            <i class="fas fa-rocket mr-2 text-indigo-600"></i>
+                            InstaVibe v1.0.0-beta Advertising
+                        </h2>
+                        <p class="text-gray-600">Conversational AI web app builder</p>
                     </div>
-                    <p class="text-sm text-gray-600 mb-2">Horizontal banner at top of tool page</p>
-                    <input type="text" id="slot-header-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <span class="bg-indigo-100 text-indigo-800 px-3 py-1 rounded-full text-sm font-medium">instavibe</span>
                 </div>
 
-                <!-- Sidebar Slot -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center">
-                            <i class="fas fa-columns text-purple-600 mr-2"></i>
-                            <h3 class="font-semibold text-gray-800">Sidebar Slot</h3>
+                <div class="bg-indigo-50 border border-indigo-200 rounded-lg p-4 mb-6">
+                    <label class="flex items-center cursor-pointer">
+                        <input type="checkbox" id="instavibe-inherit-global" checked class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 mr-3" onchange="toggleModuleInherit('instavibe')">
+                        <div>
+                            <span class="font-semibold text-gray-800">Inherit from Global Settings</span>
+                            <p class="text-sm text-gray-600">Use global defaults for this module (uncheck to customize)</p>
                         </div>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="checkbox" id="slot-sidebar-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500" checked>
-                        </label>
-                    </div>
-                    <p class="text-sm text-gray-600 mb-2">Vertical ad in sidebar (desktop only)</p>
-                    <input type="text" id="slot-sidebar-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    </label>
                 </div>
 
-                <!-- Content Slot -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center">
-                            <i class="fas fa-rectangle-ad text-purple-600 mr-2"></i>
-                            <h3 class="font-semibold text-gray-800">Content Slot</h3>
+                <div id="instavibe-custom-settings" class="hidden space-y-6">
+                    <!-- InstaVibe Custom Settings -->
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+                        <div class="col-span-2">
+                            <label class="flex items-center cursor-pointer">
+                                <input type="checkbox" id="instavibe-ads-enabled" class="w-5 h-5 text-indigo-600 rounded focus:ring-indigo-500 mr-3">
+                                <span class="text-lg font-semibold text-gray-800">Enable Advertising for InstaVibe</span>
+                            </label>
                         </div>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="checkbox" id="slot-content-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
-                        </label>
-                    </div>
-                    <p class="text-sm text-gray-600 mb-2">Between form inputs and results</p>
-                    <input type="text" id="slot-content-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                </div>
 
-                <!-- Footer Slot -->
-                <div class="border border-gray-200 rounded-lg p-4">
-                    <div class="flex items-center justify-between mb-3">
-                        <div class="flex items-center">
-                            <i class="fas fa-align-center text-purple-600 mr-2"></i>
-                            <h3 class="font-semibold text-gray-800">Footer Slot</h3>
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Ad Provider</label>
+                            <select id="instavibe-provider" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                                <option value="">Select provider...</option>
+                            </select>
                         </div>
-                        <label class="flex items-center cursor-pointer">
-                            <input type="checkbox" id="slot-footer-enabled" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500" checked>
-                        </label>
+
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">Publisher ID</label>
+                            <input type="text" id="instavibe-publisher-id" placeholder="ca-pub-XXXXXXXXX" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-indigo-500">
+                        </div>
+
+                        <div class="col-span-2">
+                            <label class="block text-sm font-medium text-gray-700 mb-2">
+                                Creator Share: <span id="instavibe-creator-percentage-display" class="text-indigo-600 font-bold">70%</span>
+                            </label>
+                            <input type="range" id="instavibe-creator-percentage" min="50" max="90" value="70" step="5"
+                                class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer accent-indigo-600">
+                        </div>
                     </div>
-                    <p class="text-sm text-gray-600 mb-2">Horizontal banner at bottom of page</p>
-                    <input type="text" id="slot-footer-id" placeholder="Slot ID (optional)" class="w-full px-3 py-2 border border-gray-300 rounded text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+
+                    <!-- InstaVibe Ad Slots -->
+                    <div class="border-t pt-6">
+                        <h3 class="font-semibold text-gray-800 mb-4">Ad Slot Configuration</h3>
+                        <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="instavibe-slot-header" class="mr-2 text-indigo-600">
+                                <span class="text-sm">Header</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="instavibe-slot-sidebar" class="mr-2 text-indigo-600">
+                                <span class="text-sm">Sidebar</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="instavibe-slot-content" class="mr-2 text-indigo-600">
+                                <span class="text-sm">Content</span>
+                            </label>
+                            <label class="flex items-center p-3 border rounded-lg cursor-pointer hover:bg-gray-50">
+                                <input type="checkbox" id="instavibe-slot-footer" class="mr-2 text-indigo-600">
+                                <span class="text-sm">Footer</span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
             </div>
         </div>
 
-        <!-- Ad Providers Section -->
-        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+        <!-- Ad Providers Section (visible on all tabs) -->
+        <div class="bg-white rounded-lg shadow-md p-6">
             <h2 class="text-2xl font-bold text-gray-800 mb-6">
                 <i class="fas fa-bullhorn mr-2"></i>
-                Supported Ad Providers
+                Available Ad Providers
             </h2>
-
             <div id="providers-list" class="space-y-4">
-                <!-- Providers will be loaded here -->
                 <div class="animate-pulse">
                     <div class="bg-gray-200 h-20 rounded-lg"></div>
                 </div>
-            </div>
-        </div>
-
-        <!-- Ad Preview Section -->
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <h2 class="text-2xl font-bold text-gray-800 mb-6">
-                <i class="fas fa-eye mr-2"></i>
-                Ad Placement Preview
-            </h2>
-
-            <div class="flex justify-between items-center mb-4">
-                <p class="text-gray-600">Preview how ads will appear on tool pages with current settings</p>
-                <button onclick="generatePreview()" class="bg-indigo-600 hover:bg-indigo-700 text-white px-4 py-2 rounded-lg transition-colors duration-200">
-                    <i class="fas fa-sync-alt mr-2"></i>
-                    Generate Preview
-                </button>
-            </div>
-
-            <div id="ad-preview" class="border-2 border-dashed border-gray-300 rounded-lg p-4 min-h-[400px] bg-gray-50">
-                <p class="text-gray-500 text-center py-12">Click "Generate Preview" to see ad placement</p>
             </div>
         </div>
     </main>
@@ -240,72 +471,113 @@
     </div>
 
     <!-- Load Scripts -->
+    <script src="/version-config.js"></script>
     <script src="/frontend-config.js"></script>
     <script src="/js/csrf-helper.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/router.js"></script>
     <script src="/components/breadcrumb.js"></script>
     <script src="/components/auto-init.js"></script>
 
     <script>
-        let currentSettings = {};
+        let currentModule = 'global';
         let providers = [];
+        let allSettings = {
+            global: {},
+            pe2: { inherit: true },
+            pe25: { inherit: true },
+            instavibe: { inherit: true }
+        };
+
+        const modules = ['pe2', 'pe25', 'instavibe'];
 
         // Initialize page
         window.addEventListener('DOMContentLoaded', async function() {
-            // Check if user is logged in
             const token = localStorage.getItem('token');
             if (!token) {
                 window.location.href = '/login.html';
                 return;
             }
 
-            // Check if user is admin (basic check)
+            // Check admin access
             try {
                 const userStr = localStorage.getItem('user');
                 const user = userStr ? JSON.parse(userStr) : null;
-                if (!user || (user.role !== 'superadmin' && user.role !== 'admin')) {
+                if (!user || !['superadmin', 'admin'].includes(user.role)) {
                     showToast('Access denied. Admin privileges required.', 'error');
-                    setTimeout(() => {
-                        window.location.href = '/dashboard.html';
-                    }, 2000);
+                    setTimeout(() => window.location.href = '/dashboard.html', 2000);
                     return;
                 }
             } catch (e) {
-                console.error('Error checking permissions:', e);
                 window.location.href = '/dashboard.html';
                 return;
             }
 
-            // Load data
             await loadProviders();
-            await loadSettings();
-
-            // Setup event listeners
+            await loadAllSettings();
             setupEventListeners();
         });
 
-        // Load advertising providers
+        // Switch module tab
+        function switchModule(module) {
+            currentModule = module;
+
+            // Update tab styles
+            document.querySelectorAll('.module-tab').forEach(tab => {
+                tab.classList.remove('active', 'border-purple-600', 'text-purple-600');
+                tab.classList.add('border-transparent', 'text-gray-500');
+            });
+
+            const activeTab = document.getElementById(`tab-${module}`);
+            if (activeTab) {
+                activeTab.classList.add('active', 'border-purple-600', 'text-purple-600');
+                activeTab.classList.remove('border-transparent', 'text-gray-500');
+            }
+
+            // Show/hide content
+            document.querySelectorAll('.module-content').forEach(content => {
+                content.classList.add('hidden');
+            });
+
+            const activeContent = document.getElementById(`content-${module}`);
+            if (activeContent) {
+                activeContent.classList.remove('hidden');
+            }
+        }
+
+        // Toggle module inherit from global
+        function toggleModuleInherit(module) {
+            const inheritCheckbox = document.getElementById(`${module}-inherit-global`);
+            const customSettings = document.getElementById(`${module}-custom-settings`);
+
+            if (inheritCheckbox.checked) {
+                customSettings.classList.add('hidden');
+                allSettings[module].inherit = true;
+            } else {
+                customSettings.classList.remove('hidden');
+                allSettings[module].inherit = false;
+            }
+        }
+
+        // Load providers
         async function loadProviders() {
             try {
-                const token = localStorage.getItem('token');
                 const response = await fetch(getApiUrl('/advertising/providers'), {
                     headers: {
-                        'Authorization': `Bearer ${token}`,
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
                         'Content-Type': 'application/json'
                     }
                 });
 
-                if (!response.ok) throw new Error('Failed to load providers');
-
-                const result = await response.json();
-                providers = result.data?.providers || result.providers || [];
-                renderProviders();
-                populateProviderSelect();
-
+                if (response.ok) {
+                    const result = await response.json();
+                    providers = result.data?.providers || result.providers || [];
+                    renderProviders();
+                    populateProviderSelects();
+                }
             } catch (error) {
                 console.error('Error loading providers:', error);
-                showToast('Failed to load advertising providers', 'error');
             }
         }
 
@@ -319,138 +591,138 @@
                 return;
             }
 
-            list.innerHTML = providers.map(provider => {
-                const displayName = provider.display_name || provider.name;
-                const category = provider.category || 'advertising';
-                const categoryColor = category === 'affiliate' ? 'bg-blue-100 text-blue-800' : 'bg-purple-100 text-purple-800';
-                const hasTemplate = provider.header_template || provider.ad_unit_template;
-
-                return `
-                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow duration-200">
+            list.innerHTML = providers.map(provider => `
+                <div class="border border-gray-200 rounded-lg p-4 hover:shadow-md transition-shadow">
                     <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                            <div class="flex items-center gap-2 mb-2">
-                                <h3 class="text-lg font-semibold text-gray-800">${displayName}</h3>
-                                <span class="${categoryColor} text-xs px-2 py-1 rounded capitalize">${category}</span>
-                            </div>
-                            ${provider.description ? `<p class="text-sm text-gray-600 mb-2">${provider.description}</p>` : ''}
-                            <div class="space-y-1 text-sm text-gray-600">
-                                <div><span class="font-medium">Slug:</span> ${provider.slug}</div>
-                                <div><span class="font-medium">Supported Placements:</span> ${
-                                    Array.isArray(provider.supported_placements)
-                                        ? provider.supported_placements.join(', ')
-                                        : 'header, footer, sidebar, content'
-                                }</div>
-                            </div>
-                            ${hasTemplate ? `
-                                <div class="mt-3 space-y-2">
-                                    ${provider.header_template ? `
-                                        <details class="text-xs">
-                                            <summary class="cursor-pointer text-purple-600 hover:text-purple-700 font-medium">View Header Template</summary>
-                                            <pre class="mt-2 p-2 bg-gray-100 rounded overflow-x-auto text-xs">${provider.header_template}</pre>
-                                        </details>
-                                    ` : ''}
-                                    ${provider.ad_unit_template ? `
-                                        <details class="text-xs">
-                                            <summary class="cursor-pointer text-purple-600 hover:text-purple-700 font-medium">View Ad Unit Template</summary>
-                                            <pre class="mt-2 p-2 bg-gray-100 rounded overflow-x-auto text-xs">${provider.ad_unit_template}</pre>
-                                        </details>
-                                    ` : ''}
-                                </div>
-                            ` : ''}
+                        <div>
+                            <h3 class="text-lg font-semibold text-gray-800">${provider.display_name || provider.name}</h3>
+                            <p class="text-sm text-gray-600">${provider.description || ''}</p>
+                            <div class="text-xs text-gray-500 mt-1">Slug: ${provider.slug}</div>
                         </div>
                         <span class="bg-green-100 text-green-800 text-xs px-2 py-1 rounded">Active</span>
                     </div>
-                </div>`;
-            }).join('');
+                </div>
+            `).join('');
         }
 
-        // Populate provider select dropdown
-        function populateProviderSelect() {
-            const select = document.getElementById('global-provider');
-            if (!select) return;
-
-            select.innerHTML = '<option value="">Select provider...</option>' +
+        // Populate all provider selects
+        function populateProviderSelects() {
+            const selects = ['global-provider', 'pe2-provider', 'pe25-provider', 'instavibe-provider'];
+            const options = '<option value="">Select provider...</option>' +
                 providers.map(p => `<option value="${p.slug}">${p.display_name || p.name}</option>`).join('');
+
+            selects.forEach(id => {
+                const select = document.getElementById(id);
+                if (select) select.innerHTML = options;
+            });
         }
 
-        // Load current settings
-        async function loadSettings() {
+        // Load all settings (global + per-module)
+        async function loadAllSettings() {
             try {
-                const token = localStorage.getItem('token');
-                const response = await fetch(getApiUrl('/advertising/settings'), {
+                const response = await fetch(getApiUrl('/advertising/settings?include_modules=true'), {
                     headers: {
-                        'Authorization': `Bearer ${token}`,
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
                         'Content-Type': 'application/json'
                     }
                 });
 
-                if (!response.ok) {
-                    console.warn('No advertising settings found, using defaults');
-                    currentSettings = {};
-                    populateSettingsForm();
-                    return;
+                if (response.ok) {
+                    const result = await response.json();
+                    const settings = result.data?.settings || result.settings || {};
+
+                    // Parse global settings
+                    if (settings.default_config?.value) {
+                        allSettings.global = settings.default_config.value;
+                    }
+
+                    // Parse per-module settings
+                    modules.forEach(module => {
+                        const moduleKey = `module_${module}`;
+                        if (settings[moduleKey]?.value) {
+                            allSettings[module] = settings[moduleKey].value;
+                            allSettings[module].inherit = false;
+                        }
+                    });
+
+                    populateAllForms();
                 }
-
-                const result = await response.json();
-                currentSettings = result.data?.settings || result.settings || {};
-                populateSettingsForm();
-
             } catch (error) {
                 console.error('Error loading settings:', error);
-                // Don't show error toast - settings may not exist yet
-                currentSettings = {};
-                populateSettingsForm();
+                populateAllForms();
             }
         }
 
-        // Populate form with current settings
-        function populateSettingsForm() {
+        // Populate all forms with loaded settings
+        function populateAllForms() {
             // Global settings
-            const defaultConfig = currentSettings.default_config?.value || {};
-            document.getElementById('global-ads-enabled').checked = defaultConfig.enabled || false;
-            document.getElementById('global-provider').value = defaultConfig.provider || '';
-            document.getElementById('global-publisher-id').value = defaultConfig.publisher_id || '';
+            const global = allSettings.global;
+            document.getElementById('global-ads-enabled').checked = global.enabled || false;
+            document.getElementById('global-provider').value = global.provider || '';
+            document.getElementById('global-publisher-id').value = global.publisher_id || '';
+            document.getElementById('global-revenue-share-enabled').checked = global.revenue_share?.enabled || false;
+            document.getElementById('global-creator-percentage').value = global.revenue_share?.default_percentage || 70;
+            updatePercentageDisplay('global');
 
-            // Revenue sharing
-            const revenueShare = defaultConfig.revenue_share || {};
-            document.getElementById('revenue-share-enabled').checked = revenueShare.enabled || false;
-            document.getElementById('creator-percentage').value = revenueShare.default_percentage || 70;
-            updatePercentageDisplay();
+            // Global slots
+            const slots = global.default_slots || {};
+            document.getElementById('global-slot-header-enabled').checked = slots.header?.enabled || false;
+            document.getElementById('global-slot-header-id').value = slots.header?.slot_id || '';
+            document.getElementById('global-slot-sidebar-enabled').checked = slots.sidebar?.enabled || false;
+            document.getElementById('global-slot-sidebar-id').value = slots.sidebar?.slot_id || '';
+            document.getElementById('global-slot-content-enabled').checked = slots.content?.enabled || false;
+            document.getElementById('global-slot-content-id').value = slots.content?.slot_id || '';
+            document.getElementById('global-slot-footer-enabled').checked = slots.footer?.enabled || false;
+            document.getElementById('global-slot-footer-id').value = slots.footer?.slot_id || '';
 
-            // Revenue rules
-            const revenueRules = currentSettings.revenue_rules?.value || {};
-            document.getElementById('min-creator-share').value = revenueRules.min_percentage_creator || 50;
-            document.getElementById('max-creator-share').value = revenueRules.max_percentage_creator || 90;
+            // Per-module settings
+            modules.forEach(module => {
+                const settings = allSettings[module];
+                const inherit = settings.inherit !== false;
 
-            // Default slots
-            const defaultSlots = defaultConfig.default_slots || {};
-            document.getElementById('slot-header-enabled').checked = defaultSlots.header?.enabled || false;
-            document.getElementById('slot-header-id').value = defaultSlots.header?.slot_id || '';
-            document.getElementById('slot-sidebar-enabled').checked = defaultSlots.sidebar?.enabled || false;
-            document.getElementById('slot-sidebar-id').value = defaultSlots.sidebar?.slot_id || '';
-            document.getElementById('slot-content-enabled').checked = defaultSlots.content?.enabled || false;
-            document.getElementById('slot-content-id').value = defaultSlots.content?.slot_id || '';
-            document.getElementById('slot-footer-enabled').checked = defaultSlots.footer?.enabled || false;
-            document.getElementById('slot-footer-id').value = defaultSlots.footer?.slot_id || '';
+                document.getElementById(`${module}-inherit-global`).checked = inherit;
+                toggleModuleInherit(module);
+
+                if (!inherit) {
+                    document.getElementById(`${module}-ads-enabled`).checked = settings.enabled || false;
+                    document.getElementById(`${module}-provider`).value = settings.provider || '';
+                    document.getElementById(`${module}-publisher-id`).value = settings.publisher_id || '';
+                    document.getElementById(`${module}-creator-percentage`).value = settings.creator_percentage || 70;
+                    updatePercentageDisplay(module);
+
+                    // Slots
+                    document.getElementById(`${module}-slot-header`).checked = settings.slots?.header || false;
+                    document.getElementById(`${module}-slot-sidebar`).checked = settings.slots?.sidebar || false;
+                    document.getElementById(`${module}-slot-content`).checked = settings.slots?.content || false;
+                    document.getElementById(`${module}-slot-footer`).checked = settings.slots?.footer || false;
+                }
+            });
         }
 
         // Setup event listeners
         function setupEventListeners() {
-            // Revenue percentage slider
-            document.getElementById('creator-percentage')?.addEventListener('input', updatePercentageDisplay);
+            // Global percentage slider
+            document.getElementById('global-creator-percentage')?.addEventListener('input', () => updatePercentageDisplay('global'));
+
+            // Module percentage sliders
+            modules.forEach(module => {
+                document.getElementById(`${module}-creator-percentage`)?.addEventListener('input', () => updatePercentageDisplay(module));
+            });
         }
 
         // Update percentage display
-        function updatePercentageDisplay() {
-            const creatorPercentage = parseInt(document.getElementById('creator-percentage')?.value || 70);
-            const platformPercentage = 100 - creatorPercentage;
+        function updatePercentageDisplay(module) {
+            const slider = document.getElementById(`${module}-creator-percentage`);
+            const display = document.getElementById(`${module}-creator-percentage-display`);
+            const platformDisplay = document.getElementById(`${module}-platform-percentage-display`);
 
-            const creatorDisplay = document.getElementById('creator-percentage-display');
-            const platformDisplay = document.getElementById('platform-percentage-display');
-
-            if (creatorDisplay) creatorDisplay.textContent = `${creatorPercentage}%`;
-            if (platformDisplay) platformDisplay.textContent = `Platform: ${platformPercentage}%`;
+            if (slider && display) {
+                const value = parseInt(slider.value);
+                display.textContent = `${value}%`;
+                if (platformDisplay) {
+                    platformDisplay.textContent = `Platform: ${100 - value}%`;
+                }
+            }
         }
 
         // Save all settings
@@ -458,45 +730,37 @@
             try {
                 const token = localStorage.getItem('token');
 
-                // Build default_config
-                const defaultConfig = {
+                // Build global settings
+                const globalConfig = {
                     enabled: document.getElementById('global-ads-enabled').checked,
                     provider: document.getElementById('global-provider').value,
                     publisher_id: document.getElementById('global-publisher-id').value,
+                    revenue_share: {
+                        enabled: document.getElementById('global-revenue-share-enabled').checked,
+                        default_percentage: parseInt(document.getElementById('global-creator-percentage').value),
+                        platform_percentage: 100 - parseInt(document.getElementById('global-creator-percentage').value)
+                    },
                     default_slots: {
                         header: {
-                            enabled: document.getElementById('slot-header-enabled').checked,
-                            slot_id: document.getElementById('slot-header-id').value
+                            enabled: document.getElementById('global-slot-header-enabled').checked,
+                            slot_id: document.getElementById('global-slot-header-id').value
                         },
                         sidebar: {
-                            enabled: document.getElementById('slot-sidebar-enabled').checked,
-                            slot_id: document.getElementById('slot-sidebar-id').value
+                            enabled: document.getElementById('global-slot-sidebar-enabled').checked,
+                            slot_id: document.getElementById('global-slot-sidebar-id').value
                         },
                         content: {
-                            enabled: document.getElementById('slot-content-enabled').checked,
-                            slot_id: document.getElementById('slot-content-id').value
+                            enabled: document.getElementById('global-slot-content-enabled').checked,
+                            slot_id: document.getElementById('global-slot-content-id').value
                         },
                         footer: {
-                            enabled: document.getElementById('slot-footer-enabled').checked,
-                            slot_id: document.getElementById('slot-footer-id').value
+                            enabled: document.getElementById('global-slot-footer-enabled').checked,
+                            slot_id: document.getElementById('global-slot-footer-id').value
                         }
-                    },
-                    revenue_share: {
-                        enabled: document.getElementById('revenue-share-enabled').checked,
-                        default_percentage: parseInt(document.getElementById('creator-percentage').value),
-                        platform_percentage: 100 - parseInt(document.getElementById('creator-percentage').value)
                     }
                 };
 
-                // Build revenue_rules
-                const revenueRules = {
-                    min_percentage_creator: parseInt(document.getElementById('min-creator-share').value),
-                    max_percentage_creator: parseInt(document.getElementById('max-creator-share').value),
-                    default_percentage_creator: parseInt(document.getElementById('creator-percentage').value),
-                    default_percentage_platform: 100 - parseInt(document.getElementById('creator-percentage').value)
-                };
-
-                // Save default_config
+                // Save global settings
                 await fetch(getApiUrl('/advertising/settings/default_config'), {
                     method: 'PUT',
                     headers: {
@@ -504,103 +768,59 @@
                         'Content-Type': 'application/json'
                     },
                     body: JSON.stringify({
-                        value: defaultConfig,
-                        description: 'Default advertising configuration for new deployments'
+                        value: globalConfig,
+                        description: 'Global advertising configuration'
                     })
                 });
 
-                // Save revenue_rules
-                await fetch(getApiUrl('/advertising/settings/revenue_rules'), {
-                    method: 'PUT',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        value: revenueRules,
-                        description: 'Revenue sharing rules and limits'
-                    })
-                });
+                // Save per-module settings
+                for (const module of modules) {
+                    const inherit = document.getElementById(`${module}-inherit-global`).checked;
 
-                showToast('Settings saved successfully', 'success');
+                    if (inherit) {
+                        // Delete module-specific settings if inheriting
+                        await fetch(getApiUrl(`/advertising/settings/module_${module}`), {
+                            method: 'DELETE',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            }
+                        }).catch(() => {}); // Ignore if doesn't exist
+                    } else {
+                        // Save module-specific settings
+                        const moduleConfig = {
+                            inherit: false,
+                            enabled: document.getElementById(`${module}-ads-enabled`).checked,
+                            provider: document.getElementById(`${module}-provider`).value,
+                            publisher_id: document.getElementById(`${module}-publisher-id`).value,
+                            creator_percentage: parseInt(document.getElementById(`${module}-creator-percentage`).value),
+                            slots: {
+                                header: document.getElementById(`${module}-slot-header`).checked,
+                                sidebar: document.getElementById(`${module}-slot-sidebar`).checked,
+                                content: document.getElementById(`${module}-slot-content`).checked,
+                                footer: document.getElementById(`${module}-slot-footer`).checked
+                            }
+                        };
+
+                        await fetch(getApiUrl(`/advertising/settings/module_${module}`), {
+                            method: 'PUT',
+                            headers: {
+                                'Authorization': `Bearer ${token}`,
+                                'Content-Type': 'application/json'
+                            },
+                            body: JSON.stringify({
+                                value: moduleConfig,
+                                description: `${module} module advertising configuration`
+                            })
+                        });
+                    }
+                }
+
+                showToast('All settings saved successfully', 'success');
 
             } catch (error) {
                 console.error('Error saving settings:', error);
                 showToast('Failed to save settings', 'error');
-            }
-        }
-
-        // Generate ad preview
-        async function generatePreview() {
-            try {
-                const token = localStorage.getItem('token');
-                const provider = document.getElementById('global-provider').value;
-                const publisherId = document.getElementById('global-publisher-id').value;
-
-                if (!provider) {
-                    showToast('Please select an ad provider first', 'error');
-                    return;
-                }
-
-                const slots = {
-                    header: {
-                        enabled: document.getElementById('slot-header-enabled').checked,
-                        slot_id: document.getElementById('slot-header-id').value
-                    },
-                    sidebar: {
-                        enabled: document.getElementById('slot-sidebar-enabled').checked,
-                        slot_id: document.getElementById('slot-sidebar-id').value
-                    },
-                    content: {
-                        enabled: document.getElementById('slot-content-enabled').checked,
-                        slot_id: document.getElementById('slot-content-id').value
-                    },
-                    footer: {
-                        enabled: document.getElementById('slot-footer-enabled').checked,
-                        slot_id: document.getElementById('slot-footer-id').value
-                    }
-                };
-
-                const response = await fetch(getApiUrl('/advertising/preview'), {
-                    method: 'POST',
-                    headers: {
-                        'Authorization': `Bearer ${token}`,
-                        'Content-Type': 'application/json'
-                    },
-                    body: JSON.stringify({
-                        provider,
-                        publisher_id: publisherId,
-                        slots
-                    })
-                });
-
-                if (!response.ok) throw new Error('Failed to generate preview');
-
-                const data = await response.json();
-                const previewDiv = document.getElementById('ad-preview');
-
-                previewDiv.innerHTML = `
-                    <div class="bg-white rounded p-4">
-                        <div class="mb-2 font-semibold text-gray-700">Provider: ${data.provider}</div>
-                        <div class="bg-gray-100 p-4 rounded">
-                            <p class="text-sm text-gray-600 mb-2">Generated Ad Code Preview:</p>
-                            <div class="space-y-4">
-                                ${Object.entries(slots).filter(([_, config]) => config.enabled).map(([zone, _]) => `
-                                    <div class="border-2 border-dashed border-purple-300 p-4 rounded bg-purple-50">
-                                        <div class="text-xs text-purple-600 font-semibold mb-1">${zone.toUpperCase()} SLOT</div>
-                                        <div class="bg-white p-2 text-xs text-gray-500">Ad placement zone</div>
-                                    </div>
-                                `).join('')}
-                            </div>
-                        </div>
-                    </div>
-                `;
-
-                showToast('Preview generated successfully', 'success');
-
-            } catch (error) {
-                console.error('Error generating preview:', error);
-                showToast('Failed to generate preview', 'error');
             }
         }
 
@@ -619,9 +839,7 @@
             toastMessage.textContent = message;
             toast.classList.remove('hidden');
 
-            setTimeout(() => {
-                toast.classList.add('hidden');
-            }, 3000);
+            setTimeout(() => toast.classList.add('hidden'), 3000);
         }
     </script>
 </body>

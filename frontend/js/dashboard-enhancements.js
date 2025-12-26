@@ -129,7 +129,7 @@ class DashboardEnhancements {
                 </div>
 
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <button onclick="navigateTo('/ai-prompt-engineer/')" class="quick-action-btn bg-white/10 hover:bg-white/20 backdrop-blur rounded-lg p-4 transition-all transform hover:scale-105">
+                    <button onclick="navigateTo('/pe25/')" class="quick-action-btn bg-white/10 hover:bg-white/20 backdrop-blur rounded-lg p-4 transition-all transform hover:scale-105">
                         <i class="fas fa-magic text-3xl mb-2"></i>
                         <div class="font-semibold">Create Tool</div>
                         <div class="text-xs opacity-75">Build with AI</div>

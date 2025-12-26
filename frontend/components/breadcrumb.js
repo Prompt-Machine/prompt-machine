@@ -8,9 +8,9 @@ function getModuleVersionDisplay(moduleKey) {
     }
     // Fallback if version-config.js not loaded
     const fallbacks = {
-        'instavibe': 'InstaVibe v1.0.0-rc',
-        'pe2': 'Prompt Engineer v2 (PE2) v1.0.0-beta.1',
-        'ai-prompt-engineer': 'AI Prompt Engineer v3.8.0rc'
+        'instavibe': 'InstaVibe v1.0.0-beta',
+        'pe2': 'Prompt Engineer v2 v1.0.0-beta',
+        'pe25': 'Prompt Engineer v2.5 Beta'
     };
     return fallbacks[moduleKey] || '';
 }
@@ -42,39 +42,47 @@ const ROUTE_METADATA = {
         ]
     },
 
-    // AI Prompt Engineer Module (permission-based, accessible to all authorized users)
-    'ai-prompt-engineer': {
+    // PE2 Module (Prompt Engineer v2)
+    'pe2': {
         path: [
             { label: 'Dashboard', url: '/dashboard.html' },
-            { label: () => getModuleVersionDisplay('ai-prompt-engineer'), url: '/ai-prompt-engineer/', current: true }
+            { label: () => getModuleVersionDisplay('pe2'), url: '/pe2/', current: true }
         ]
     },
-    'ai-prompt-engineer-enhanced-demo': {
+    'pe2-builder': {
         path: [
             { label: 'Dashboard', url: '/dashboard.html' },
-            { label: () => getModuleVersionDisplay('ai-prompt-engineer'), url: '/ai-prompt-engineer/', current: true }
+            { label: () => getModuleVersionDisplay('pe2'), url: '/pe2/' },
+            { label: 'Builder', url: '/pe2/builder.html', current: true }
         ]
     },
-    'enhanced-demo': {
+    'pe2-manager': {
         path: [
             { label: 'Dashboard', url: '/dashboard.html' },
-            { label: () => getModuleVersionDisplay('ai-prompt-engineer'), url: '/ai-prompt-engineer/' },
-            { label: 'Create Tool', url: '/ai-prompt-engineer/enhanced-demo-builder-v2.html', current: true }
+            { label: () => getModuleVersionDisplay('pe2'), url: '/pe2/' },
+            { label: 'My Tools', url: '/pe2/manager.html', current: true }
         ]
     },
-    'my-tool-manager': {
+
+    // PE2.5 Module (Prompt Engineer v2.5)
+    'pe25': {
         path: [
             { label: 'Dashboard', url: '/dashboard.html' },
-            { label: () => getModuleVersionDisplay('ai-prompt-engineer'), url: '/ai-prompt-engineer/' },
-            { label: 'My Tool Manager', url: '/ai-prompt-engineer/my-tool-manager.html', current: true }
+            { label: () => getModuleVersionDisplay('pe25'), url: '/pe25/', current: true }
         ]
     },
-    'tool-advertising': {
+    'pe25-builder': {
         path: [
             { label: 'Dashboard', url: '/dashboard.html' },
-            { label: () => getModuleVersionDisplay('ai-prompt-engineer'), url: '/ai-prompt-engineer/' },
-            { label: 'My Tool Manager', url: '/ai-prompt-engineer/my-tool-manager.html' },
-            { label: 'Tool Advertising', url: '/ai-prompt-engineer/tool-advertising.html', current: true }
+            { label: () => getModuleVersionDisplay('pe25'), url: '/pe25/' },
+            { label: 'Builder', url: '/pe25/builder.html', current: true }
+        ]
+    },
+    'pe25-manager': {
+        path: [
+            { label: 'Dashboard', url: '/dashboard.html' },
+            { label: () => getModuleVersionDisplay('pe25'), url: '/pe25/' },
+            { label: 'My Tools', url: '/pe25/manager.html', current: true }
         ]
     },
 
@@ -154,6 +162,28 @@ const ROUTE_METADATA = {
             { label: 'Dashboard', url: '/dashboard.html' },
             { label: () => getModuleVersionDisplay('pe2'), url: '/pe2/' },
             { label: 'Tools Manager', url: '/pe2/manager.html', current: true }
+        ]
+    },
+
+    // Prompt Engineer 2.5 Module (permission-based)
+    'pe25-index': {
+        path: [
+            { label: 'Dashboard', url: '/dashboard.html' },
+            { label: () => getModuleVersionDisplay('pe25') || 'PE2.5 v2.5.0-beta', url: '/pe25/', current: true }
+        ]
+    },
+    'pe25-builder': {
+        path: [
+            { label: 'Dashboard', url: '/dashboard.html' },
+            { label: () => getModuleVersionDisplay('pe25') || 'PE2.5 v2.5.0-beta', url: '/pe25/' },
+            { label: 'Tool Builder', url: '/pe25/builder.html', current: true }
+        ]
+    },
+    'pe25-manager': {
+        path: [
+            { label: 'Dashboard', url: '/dashboard.html' },
+            { label: () => getModuleVersionDisplay('pe25') || 'PE2.5 v2.5.0-beta', url: '/pe25/' },
+            { label: 'Tool Manager', url: '/pe25/manager.html', current: true }
         ]
     },
 

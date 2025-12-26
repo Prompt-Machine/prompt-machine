@@ -36,7 +36,7 @@ const VERSION_CONFIG = {
         },
 
         'pe2': {
-            version: '1.0.0-beta.1',
+            version: '1.0.0-beta',
             name: 'Prompt Engineer v2',
             fullName: 'Prompt Engineer v2 (PE2)',
             description: 'Universal AI tool generator with advanced templates',
@@ -46,15 +46,15 @@ const VERSION_CONFIG = {
             color: 'blue'
         },
 
-        'ai-prompt-engineer': {
-            version: '3.8.0-rc',
-            name: 'AI Prompt Engineer',
-            fullName: 'AI Prompt Engineer',
-            description: 'Advanced AI tool creation and management',
-            releaseDate: '2024-10-18',
-            stage: 'rc',
-            icon: 'fa-brain',
-            color: 'indigo'
+        'pe25': {
+            version: '2.5.0-beta',
+            name: 'PE2.5',
+            fullName: 'Prompt Engineer 2.5',
+            description: 'Unified AI Tool Builder with multi-layered prompts, field monetization, and assessment scoring',
+            releaseDate: '2024-12-16',
+            stage: 'beta',
+            icon: 'fa-wand-magic-sparkles',
+            color: 'purple'
         }
     }
 };

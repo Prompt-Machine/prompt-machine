@@ -1,0 +1,368 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>Advertising Settings - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        .code-textarea {
+            font-family: 'Monaco', 'Consolas', 'Courier New', monospace;
+            font-size: 0.875rem;
+        }
+
+        .page-type-card {
+            transition: all 0.2s;
+        }
+
+        .page-type-card:hover {
+            transform: translateY(-2px);
+        }
+
+        .toggle-switch {
+            position: relative;
+            display: inline-block;
+            width: 48px;
+            height: 24px;
+        }
+
+        .toggle-switch input {
+            opacity: 0;
+            width: 0;
+            height: 0;
+        }
+
+        .toggle-slider {
+            position: absolute;
+            cursor: pointer;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background-color: #cbd5e1;
+            transition: .3s;
+            border-radius: 24px;
+        }
+
+        .toggle-slider:before {
+            position: absolute;
+            content: "";
+            height: 18px;
+            width: 18px;
+            left: 3px;
+            bottom: 3px;
+            background-color: white;
+            transition: .3s;
+            border-radius: 50%;
+        }
+
+        input:checked + .toggle-slider {
+            background-color: #7c3aed;
+        }
+
+        input:checked + .toggle-slider:before {
+            transform: translateX(24px);
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen">
+    <!-- Header -->
+    <div id="header-container"></div>
+
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Breadcrumb -->
+        <div id="breadcrumb-container"></div>
+
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-800 mb-2">
+                        <i class="fas fa-ad text-purple-600 mr-2"></i>
+                        Advertising Settings
+                    </h1>
+                    <p class="text-gray-600" id="toolName">Loading...</p>
+                </div>
+                <button id="btnSave" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition-all font-semibold shadow-md">
+                    <i class="fas fa-save mr-2"></i>
+                    Save Settings
+                </button>
+            </div>
+        </div>
+
+        <!-- Help Section -->
+        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-6">
+            <div class="flex items-start">
+                <i class="fas fa-info-circle text-blue-600 mr-3 mt-1"></i>
+                <div class="flex-1">
+                    <h3 class="font-semibold text-blue-900 mb-1">About Advertising Settings</h3>
+                    <p class="text-blue-800 text-sm mb-2">
+                        Configure ads independently for each type of page where your tool appears:
+                    </p>
+                    <ul class="text-blue-800 text-sm space-y-1 ml-4">
+                        <li><strong>Main Tool Page:</strong> Where users interact with your tool</li>
+                        <li><strong>Gallery Output Page:</strong> Shared output links (e.g., /o/share-token)</li>
+                        <li><strong>Gallery Feed Page:</strong> Story-style feed of outputs</li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+
+        <!-- Advertising Configuration -->
+        <div id="advertisingConfig" class="space-y-6">
+            <!-- Loading State -->
+            <div id="loadingState" class="bg-white rounded-lg shadow-md p-12 text-center">
+                <div class="inline-block animate-spin rounded-full h-12 w-12 border-b-2 border-purple-600 mb-4"></div>
+                <p class="text-gray-600">Loading advertising settings...</p>
+            </div>
+
+            <!-- Will be populated dynamically -->
+        </div>
+    </main>
+
+    <!-- Scripts - Load Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+
+    <!-- CSRF Protection (required for all mutations) -->
+    <script src="/js/csrf-helper.js"></script>
+
+    <script>
+        let projectId = null;
+        let advertisingSettings = null;
+
+        // Get project ID from URL
+        const urlParams = new URLSearchParams(window.location.search);
+        projectId = urlParams.get('id');
+
+        if (!projectId) {
+            alert('No project ID specified');
+            window.location.href = '/ai-prompt-engineer/';
+        }
+
+        // Page type configurations
+        const pageTypeConfigs = {
+            main_tool_page: {
+                title: 'Main Tool Page',
+                icon: 'fas fa-magic',
+                description: 'Ads on your deployed tool page where users interact with the tool',
+                adPlacements: [
+                    { key: 'topAdCode', label: 'Top Ad (Above Form)', placeholder: 'Paste your ad code here (e.g., Google AdSense)' },
+                    { key: 'bottomAdCode', label: 'Bottom Ad (Below Output)', placeholder: 'Ad code for bottom placement' },
+                    { key: 'sidebarAdCode', label: 'Sidebar Ad (Desktop Only)', placeholder: 'Ad code for sidebar (displayed on desktop)' }
+                ]
+            },
+            gallery_output_page: {
+                title: 'Gallery Output Page',
+                icon: 'fas fa-share-alt',
+                description: 'Ads on shared output pages (when users share results)',
+                adPlacements: [
+                    { key: 'topAdCode', label: 'Top Ad (Above Content)', placeholder: 'Paste your ad code here' },
+                    { key: 'bottomAdCode', label: 'Bottom Ad (Below Engagement)', placeholder: 'Ad code for bottom placement' }
+                ]
+            },
+            gallery_feed_page: {
+                title: 'Gallery Feed Page',
+                icon: 'fas fa-stream',
+                description: 'Ads in the story-style gallery feed',
+                adPlacements: [
+                    { key: 'overlayAdCode', label: 'Interstitial Ad (Between Stories)', placeholder: 'Ad code shown between story transitions' }
+                ]
+            }
+        };
+
+        // Load project and advertising settings
+        async function loadSettings() {
+            try {
+                // Load project info
+                const projectResponse = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/projects/${projectId}`), {
+                    credentials: 'include'
+                });
+
+                if (!projectResponse.ok) {
+                    throw new Error('Failed to load project');
+                }
+
+                const projectData = await projectResponse.json();
+                document.getElementById('toolName').textContent = projectData.project.name;
+
+                // Load advertising settings
+                const adResponse = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/projects/${projectId}/advertising`), {
+                    credentials: 'include'
+                });
+
+                if (!adResponse.ok) {
+                    throw new Error('Failed to load advertising settings');
+                }
+
+                const adData = await adResponse.json();
+                advertisingSettings = adData.advertising;
+
+                renderAdvertisingConfig();
+
+            } catch (error) {
+                console.error('Error loading settings:', error);
+                document.getElementById('loadingState').innerHTML = `
+                    <i class="fas fa-exclamation-triangle text-red-600 text-4xl mb-4"></i>
+                    <p class="text-red-600 font-semibold">Failed to load settings</p>
+                    <p class="text-gray-600 text-sm">${error.message}</p>
+                    <button onclick="window.location.reload()" class="mt-4 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700">
+                        Retry
+                    </button>
+                `;
+            }
+        }
+
+        // Render advertising configuration UI
+        function renderAdvertisingConfig() {
+            const container = document.getElementById('advertisingConfig');
+            container.innerHTML = '';
+
+            Object.keys(pageTypeConfigs).forEach(pageType => {
+                const config = pageTypeConfigs[pageType];
+                const settings = advertisingSettings[pageType] || { enabled: false };
+
+                const card = document.createElement('div');
+                card.className = 'page-type-card bg-white rounded-lg shadow-md p-6';
+                card.innerHTML = `
+                    <!-- Header -->
+                    <div class="flex items-center justify-between mb-4">
+                        <div class="flex items-center space-x-3">
+                            <div class="w-12 h-12 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-lg flex items-center justify-center">
+                                <i class="${config.icon} text-white text-xl"></i>
+                            </div>
+                            <div>
+                                <h3 class="text-xl font-bold text-gray-800">${config.title}</h3>
+                                <p class="text-sm text-gray-600">${config.description}</p>
+                            </div>
+                        </div>
+                        <label class="toggle-switch">
+                            <input type="checkbox" data-page-type="${pageType}" class="toggle-enabled" ${settings.enabled ? 'checked' : ''}>
+                            <span class="toggle-slider"></span>
+                        </label>
+                    </div>
+
+                    <!-- Ad Placements -->
+                    <div class="ad-placements space-y-4 ${settings.enabled ? '' : 'opacity-50 pointer-events-none'}">
+                        ${config.adPlacements.map(placement => `
+                            <div>
+                                <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                    <i class="fas fa-code mr-1"></i>
+                                    ${placement.label}
+                                </label>
+                                <textarea
+                                    data-page-type="${pageType}"
+                                    data-placement="${placement.key}"
+                                    class="code-textarea w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent resize-y"
+                                    rows="4"
+                                    placeholder="${placement.placeholder}"
+                                >${settings[placement.key] || ''}</textarea>
+                                <p class="text-xs text-gray-500 mt-1">
+                                    <i class="fas fa-info-circle mr-1"></i>
+                                    Paste your ad network code (HTML/JavaScript). Leave empty to disable this placement.
+                                </p>
+                            </div>
+                        `).join('')}
+                    </div>
+                `;
+
+                container.appendChild(card);
+            });
+
+            // Add event listeners for toggles
+            document.querySelectorAll('.toggle-enabled').forEach(toggle => {
+                toggle.addEventListener('change', function() {
+                    const pageType = this.dataset.pageType;
+                    const placements = this.closest('.page-type-card').querySelector('.ad-placements');
+
+                    if (this.checked) {
+                        placements.classList.remove('opacity-50', 'pointer-events-none');
+                    } else {
+                        placements.classList.add('opacity-50', 'pointer-events-none');
+                    }
+                });
+            });
+        }
+
+        // Save advertising settings
+        async function saveSettings() {
+            const saveBtn = document.getElementById('btnSave');
+            const originalHTML = saveBtn.innerHTML;
+
+            try {
+                saveBtn.disabled = true;
+                saveBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+                // Collect settings from form
+                const updatedSettings = {};
+
+                Object.keys(pageTypeConfigs).forEach(pageType => {
+                    const enabled = document.querySelector(`.toggle-enabled[data-page-type="${pageType}"]`).checked;
+                    updatedSettings[pageType] = { enabled };
+
+                    // Collect ad codes
+                    const config = pageTypeConfigs[pageType];
+                    config.adPlacements.forEach(placement => {
+                        const textarea = document.querySelector(`textarea[data-page-type="${pageType}"][data-placement="${placement.key}"]`);
+                        updatedSettings[pageType][placement.key] = textarea.value.trim();
+                    });
+                });
+
+                // Save to API
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/projects/${projectId}/advertising`), {
+                    method: 'PUT',
+                    credentials: 'include',
+                    headers: {
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ advertising: updatedSettings })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Failed to save settings');
+                }
+
+                // Success feedback
+                saveBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Saved!';
+                saveBtn.classList.remove('from-purple-600', 'to-indigo-600');
+                saveBtn.classList.add('bg-green-600');
+
+                setTimeout(() => {
+                    saveBtn.innerHTML = originalHTML;
+                    saveBtn.classList.add('from-purple-600', 'to-indigo-600');
+                    saveBtn.classList.remove('bg-green-600');
+                    saveBtn.disabled = false;
+                }, 2000);
+
+                // Update local state
+                advertisingSettings = updatedSettings;
+
+            } catch (error) {
+                console.error('Error saving settings:', error);
+                alert(`Failed to save settings: ${error.message}`);
+                saveBtn.innerHTML = originalHTML;
+                saveBtn.disabled = false;
+            }
+        }
+
+        // Event listeners
+        document.getElementById('btnSave').addEventListener('click', saveSettings);
+
+        // Load settings on page load
+        loadSettings();
+    </script>
+</body>
+</html>

@@ -1,0 +1,1931 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!-- Favicon (Purple Brain Icon) -->
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <link rel="alternate icon" href="/public/images/favicon.svg">
+    <title>PM-Enhanced-Demo v3.8.0rc - Advanced AI Tool Generation - Prompt Machine</title>
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Component Scripts - Load Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+    <script src="/components/breadcrumb.js"></script>
+    <script src="/components/auto-init.js"></script>
+
+    <style>
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .step-active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+        .step-completed {
+            background: #48bb78;
+            color: white;
+        }
+        .step-pending {
+            background: #e2e8f0;
+            color: #718096;
+        }
+        .field-card {
+            transition: all 0.3s ease;
+        }
+        .field-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .field-selected {
+            border: 2px solid #667eea;
+            background: rgba(102, 126, 234, 0.05);
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateX(20px); }
+            to { opacity: 1; transform: translateX(0); }
+        }
+        .slide-in {
+            animation: slideIn 0.3s ease-out;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="enhanced-demo">
+
+    <!-- Header Container (auto-populated) -->
+    <div id="headerContainer"></div>
+
+    <!-- Breadcrumb Container (auto-populated) -->
+    <div id="breadcrumbContainer" class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4"></div>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto py-8 px-4 sm:px-6 lg:px-8">
+
+        <!-- Progress Indicator -->
+        <div class="bg-white rounded-xl shadow-lg p-6 mb-8">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-900">Tool Creation Progress</h2>
+                <span id="currentStepLabel" class="text-sm text-gray-600">Step 1 of 4</span>
+            </div>
+            <div class="flex space-x-2">
+                <div id="step1" class="step-indicator flex-1 h-2 rounded-full step-active"></div>
+                <div id="step2" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+                <div id="step3" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+                <div id="step4" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+            </div>
+            <div class="flex justify-between mt-2 text-xs text-gray-600">
+                <span>Describe</span>
+                <span>Collaborate</span>
+                <span>Generate</span>
+                <span>Deploy</span>
+            </div>
+        </div>
+
+        <!-- Step 1: Tool Description -->
+        <section id="step1Content" class="bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-magic text-purple-600 mr-3"></i>
+                Step 1: Describe Your Tool
+            </h2>
+
+            <form id="descriptionForm" class="space-y-6">
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-signature text-purple-600 mr-2"></i>Tool Name
+                    </label>
+                    <input type="text" id="toolName" required
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="e.g., Random Fact Generator">
+                </div>
+
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-align-left text-purple-600 mr-2"></i>What should your tool do?
+                        <span class="text-gray-500 text-xs font-normal">(Be specific - for AI prompt creation)</span>
+                    </label>
+                    <textarea id="toolDescription" required rows="4"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                        placeholder="e.g., Generate interesting, verified random facts about any topic including science, history, nature, technology, etc."></textarea>
+                </div>
+
+                <div>
+                    <div class="flex items-center justify-between mb-2">
+                        <label class="block text-sm font-semibold text-gray-700">
+                            <i class="fas fa-globe text-green-600 mr-2"></i>Public Description
+                            <span class="text-gray-500 text-xs font-normal">(For SEO & public pages)</span>
+                        </label>
+                        <button type="button" onclick="generatePublicDescription(event)"
+                                class="flex items-center gap-2 px-3 py-1 text-sm bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition">
+                            <i class="fas fa-sparkles"></i>
+                            AI Generate
+                        </button>
+                    </div>
+                    <textarea id="publicDescription" rows="3"
+                        class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500 focus:border-transparent"
+                        placeholder="Leave blank to use AI-generated description, or write your own SEO-friendly description for public pages..."></textarea>
+                    <p class="text-xs text-gray-500 mt-1">
+                        <i class="fas fa-info-circle mr-1"></i>This description appears on public tool pages and search engines. If left blank, AI will generate one for you.
+                    </p>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-users text-purple-600 mr-2"></i>Target Audience
+                        </label>
+                        <select id="targetAudience" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="general">General Public</option>
+                            <option value="professional">Professionals</option>
+                            <option value="educational">Students/Educators</option>
+                            <option value="business">Business Users</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            <i class="fas fa-bolt text-purple-600 mr-2"></i>Quick Templates
+                        </label>
+                        <select id="quickTemplate" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">Custom (No Template)</option>
+                            <option value="random-fact">Random Fact Generator</option>
+                            <option value="story-writer">Story Writer</option>
+                            <option value="code-helper">Code Assistant</option>
+                            <option value="assessment">Assessment Tool</option>
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Tool Visibility/Privacy -->
+                <div class="bg-gradient-to-r from-indigo-50 to-purple-50 border-2 border-indigo-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 mt-1">
+                            <label class="relative inline-block w-12 h-6">
+                                <input type="checkbox" id="toolIsPublic" class="sr-only peer" checked>
+                                <div class="w-12 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-indigo-300 rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-indigo-600"></div>
+                            </label>
+                        </div>
+                        <div class="flex-1">
+                            <label for="toolIsPublic" class="block text-lg font-semibold text-gray-900 mb-2 cursor-pointer">
+                                <i class="fas fa-globe text-indigo-600 mr-2"></i>Public Tool (Discoverable)
+                            </label>
+                            <p class="text-sm text-gray-700 mb-2">
+                                When enabled, your tool will be publicly accessible and discoverable. When disabled, only you can access this tool.
+                            </p>
+                            <div class="flex flex-wrap gap-2 text-xs text-gray-600">
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-check text-green-500 mr-1"></i>Public: Anyone can use
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-lock text-red-500 mr-1"></i>Private: Your eyes only
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-shield-alt text-blue-500 mr-1"></i>Permission Control
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-600 mt-2 italic">
+                                <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>Tip: Start private to test, then make public when ready!
+                            </p>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Public Gallery Option -->
+                <div class="bg-gradient-to-r from-blue-50 to-purple-50 border-2 border-blue-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 mt-1">
+                            <label class="relative inline-block w-12 h-6">
+                                <input type="checkbox" id="enablePublicGallery" class="sr-only peer">
+                                <div class="w-12 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                            </label>
+                        </div>
+                        <div class="flex-1">
+                            <label for="enablePublicGallery" class="block text-lg font-semibold text-gray-900 mb-2 cursor-pointer">
+                                <i class="fas fa-images text-blue-600 mr-2"></i>Enable Public Gallery
+                            </label>
+                            <p class="text-sm text-gray-700 mb-2">
+                                Save tool outputs to a public gallery where users can discover, vote, share, and interact with generated content. Perfect for joke generators, fact generators, story writers, and other content creation tools.
+                            </p>
+                            <div class="flex flex-wrap gap-2 text-xs text-gray-600">
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-heart text-red-500 mr-1"></i>Voting
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-share-alt text-blue-500 mr-1"></i>Social Sharing
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-fire text-orange-500 mr-1"></i>Trending Feed
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-search text-purple-500 mr-1"></i>SEO Optimized
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-chart-line text-green-500 mr-1"></i>Traffic Growth
+                                </span>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- PDF Export & Storage -->
+                <div class="bg-gradient-to-r from-green-50 to-teal-50 border-2 border-green-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 mt-1">
+                            <label class="relative inline-block w-12 h-6">
+                                <input type="checkbox" id="enablePdfDownload" class="sr-only peer">
+                                <div class="w-12 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-600"></div>
+                            </label>
+                        </div>
+                        <div class="flex-1">
+                            <label for="enablePdfDownload" class="block text-lg font-semibold text-gray-900 mb-2 cursor-pointer">
+                                <i class="fas fa-file-pdf text-green-600 mr-2"></i>Enable PDF Export & Storage
+                            </label>
+                            <p class="text-sm text-gray-700 mb-2">
+                                Allow users to download OR save tool results as professionally formatted PDFs to their Prompt Machine account.
+                            </p>
+                            <div class="flex flex-wrap gap-2 text-xs text-gray-600 mb-3">
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-download text-green-500 mr-1"></i>Instant Download
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-cloud-upload-alt text-blue-500 mr-1"></i>Save to Account
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-folder text-purple-500 mr-1"></i>Organized by Tool
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-database text-indigo-500 mr-1"></i>10MB Free Storage
+                                </span>
+                            </div>
+                            <div class="text-xs text-gray-600 bg-white p-3 rounded-lg">
+                                <strong><i class="fas fa-info-circle text-blue-500 mr-1"></i>How it works:</strong>
+                                <ul class="list-disc list-inside mt-1 space-y-1 ml-2">
+                                    <li>Logged-in users: <strong>Download</strong> (instant) or <strong>Save to Account</strong> (stored)</li>
+                                    <li>Saved PDFs organized by tool in user's control panel</li>
+                                    <li>Each user gets 10MB free storage (upgradeable)</li>
+                                    <li>Anonymous users can only download (no storage)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Image Generation & Storage -->
+                <div class="bg-gradient-to-r from-pink-50 to-rose-50 border-2 border-pink-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-start gap-4">
+                        <div class="flex-shrink-0 mt-1">
+                            <label class="relative inline-block w-12 h-6">
+                                <input type="checkbox" id="enableImageGeneration" class="sr-only peer">
+                                <div class="w-12 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-pink-300 rounded-full peer peer-checked:after:translate-x-6 peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-pink-600"></div>
+                            </label>
+                        </div>
+                        <div class="flex-1">
+                            <label for="enableImageGeneration" class="block text-lg font-semibold text-gray-900 mb-2 cursor-pointer">
+                                <i class="fas fa-image text-pink-600 mr-2"></i>Enable Image Generation & Storage
+                            </label>
+                            <p class="text-sm text-gray-700 mb-2">
+                                Allow tools to generate images when needed. Users can download OR save generated images to their account.
+                            </p>
+                            <div class="flex flex-wrap gap-2 text-xs text-gray-600 mb-3">
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-magic text-pink-500 mr-1"></i>AI Image Generation
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-download text-green-500 mr-1"></i>Instant Download
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-save text-blue-500 mr-1"></i>Save to Profile
+                                </span>
+                                <span class="inline-flex items-center bg-white px-2 py-1 rounded">
+                                    <i class="fas fa-folder-open text-purple-500 mr-1"></i>Gallery View
+                                </span>
+                            </div>
+                            <div class="text-xs text-gray-600 bg-white p-3 rounded-lg">
+                                <strong><i class="fas fa-info-circle text-blue-500 mr-1"></i>How it works:</strong>
+                                <ul class="list-disc list-inside mt-1 space-y-1 ml-2">
+                                    <li>Tools can request image generation when appropriate (diagrams, charts, illustrations)</li>
+                                    <li>Logged-in users: <strong>Download</strong> or <strong>Save to Profile</strong></li>
+                                    <li>Images organized by tool in user's media library</li>
+                                    <li>Counts toward user's storage quota (10MB free)</li>
+                                </ul>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="flex justify-end space-x-4">
+                    <button type="button" onclick="analyzeAndProceed()"
+                        class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-indigo-700 transition shadow-lg">
+                        <i class="fas fa-arrow-right mr-2"></i>Analyze & Continue
+                    </button>
+                </div>
+            </form>
+        </section>
+
+        <!-- Step 2: AI Collaboration (Initially Hidden) -->
+        <section id="step2Content" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8 slide-in">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-brain text-purple-600 mr-3"></i>
+                Step 2: AI Collaboration
+            </h2>
+
+            <div class="bg-purple-50 border-2 border-purple-200 rounded-lg p-4 mb-6">
+                <p class="text-sm text-purple-800">
+                    <i class="fas fa-info-circle mr-2"></i>
+                    Based on your description, AI has analyzed your requirements. Review and customize the options below:
+                </p>
+            </div>
+
+            <div id="collaborationContent">
+                <!-- This will be populated dynamically with AI analysis results -->
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button onclick="goToStep(1)" class="bg-gray-300 text-gray-700 px-6 py-3 rounded-lg font-semibold hover:bg-gray-400 transition">
+                    <i class="fas fa-arrow-left mr-2"></i>Back
+                </button>
+                <button onclick="generateFromSelections()" class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                    <i class="fas fa-rocket mr-2"></i>Generate Tool
+                </button>
+            </div>
+        </section>
+
+        <!-- Step 3: Generated Tool (Initially Hidden) -->
+        <section id="step3Content" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-check-circle text-green-600 mr-3"></i>
+                Step 3: Tool Generated!
+            </h2>
+
+            <div id="generatedToolContent">
+                <!-- Generated tool details will appear here -->
+            </div>
+
+            <div class="flex justify-between mt-8">
+                <button onclick="createAnother()" class="bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                    <i class="fas fa-plus mr-2"></i>Create Another
+                </button>
+                <div class="space-x-4">
+                    <button onclick="testTool()" class="bg-blue-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                        <i class="fas fa-play mr-2"></i>Test Tool
+                    </button>
+                    <button onclick="deployTool()" class="bg-gradient-to-r from-green-600 to-emerald-600 text-white px-8 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition shadow-lg">
+                        <i class="fas fa-cloud-upload-alt mr-2"></i>Deploy
+                    </button>
+                </div>
+            </div>
+        </section>
+
+        <!-- Step 4: Deployment (Initially Hidden) -->
+        <section id="step4Content" class="hidden bg-white rounded-2xl shadow-xl p-8 mb-8">
+            <h2 class="text-3xl font-bold text-gray-900 mb-6">
+                <i class="fas fa-globe text-blue-600 mr-3"></i>
+                Step 4: Deploy Your Tool
+            </h2>
+
+            <div id="deploymentContent">
+                <!-- Deployment interface will appear here -->
+            </div>
+        </section>
+
+    </main>
+
+    <!-- Loading Overlay -->
+    <div id="loadingOverlay" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center">
+        <div class="bg-white rounded-2xl p-8 text-center max-w-md">
+            <i class="fas fa-spinner fa-spin text-6xl text-purple-600 mb-4"></i>
+            <p id="loadingMessage" class="text-xl font-semibold text-gray-900">Analyzing your requirements...</p>
+            <p class="text-sm text-gray-600 mt-2">This may take a moment...</p>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
+        <div class="flex items-center gap-3">
+            <i id="toastIcon" class="text-2xl"></i>
+            <div class="flex-1">
+                <p id="toastMessage" class="font-semibold text-gray-900"></p>
+            </div>
+            <button onclick="closeToast()" class="text-gray-400 hover:text-gray-600">
+                <i class="fas fa-times"></i>
+            </button>
+        </div>
+    </div>
+
+    <script>
+        // State Management
+        const state = {
+            currentStep: 1,
+            editingToolId: null, // Set when editing an existing tool
+            toolData: {
+                name: '',
+                description: '',
+                targetAudience: 'general'
+            },
+            analysisData: null,
+            userSelections: {
+                selectedFields: [],
+                complexity: 'moderate',
+                features: [],
+                outputStyle: 'detailed'
+            },
+            generatedProject: null,
+            existingFields: null, // Loaded when editing existing tools
+            existingPrompts: null // Loaded when editing existing tools
+        };
+
+        // Quick Templates
+        const templates = {
+            'random-fact': {
+                name: 'Random Fact Generator',
+                description: 'Generate interesting, verified random facts about any topic including science, history, nature, technology, and more. Each fact should be educational, surprising, and accurate.',
+                targetAudience: 'general'
+            },
+            'story-writer': {
+                name: 'Creative Story Writer',
+                description: 'Write engaging short stories based on user prompts, genres, and themes. Create vivid narratives with compelling characters and plots.',
+                targetAudience: 'general'
+            },
+            'code-helper': {
+                name: 'Code Assistant',
+                description: 'Help developers write, debug, and optimize code. Provide explanations, examples, and best practices for various programming languages.',
+                targetAudience: 'professional'
+            },
+            'assessment': {
+                name: 'Risk Assessment Tool',
+                description: 'Evaluate and score risks based on multiple factors. Provide detailed analysis with actionable recommendations.',
+                targetAudience: 'business'
+            }
+        };
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            // Check for edit mode - support both 'edit' and 'id' URL parameters
+            const urlParams = new URLSearchParams(window.location.search);
+            const editToolId = urlParams.get('edit') || urlParams.get('id');
+
+            if (editToolId) {
+                // Edit mode: load existing tool
+                await loadToolForEditing(editToolId);
+            }
+
+            // Handle template selection
+            document.getElementById('quickTemplate').addEventListener('change', (e) => {
+                const templateId = e.target.value;
+                if (templateId && templates[templateId]) {
+                    const template = templates[templateId];
+                    document.getElementById('toolName').value = template.name;
+                    document.getElementById('toolDescription').value = template.description;
+                    document.getElementById('targetAudience').value = template.targetAudience;
+                }
+            });
+        });
+
+        // Load tool for editing
+        async function loadToolForEditing(toolId) {
+            try {
+                showLoading('Loading tool for editing...');
+
+                const response = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/projects/${toolId}`), {
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    }
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.message || 'Failed to load tool');
+                }
+
+                const data = await response.json();
+                const tool = data.project || data.data?.tool || data.data || data;
+
+                // Pre-fill form with existing tool data
+                document.getElementById('toolName').value = tool.name || '';
+                document.getElementById('toolDescription').value = tool.description || '';
+
+                // Load public description from metadata if available
+                if (tool.metadata && tool.metadata.publicDescription) {
+                    document.getElementById('publicDescription').value = tool.metadata.publicDescription;
+                }
+
+                if (tool.target_audience) {
+                    document.getElementById('targetAudience').value = tool.target_audience;
+                }
+
+                // Pre-fill gallery setting
+                const galleryCheckbox = document.getElementById('enablePublicGallery');
+                if (galleryCheckbox && tool.enable_public_gallery !== undefined) {
+                    galleryCheckbox.checked = tool.enable_public_gallery;
+                }
+
+                // Store tool ID and data for later use
+                state.editingToolId = toolId;
+                state.toolData.name = tool.name || '';
+                state.toolData.description = tool.description || '';
+                state.toolData.publicDescription = tool.metadata?.publicDescription || '';
+                state.toolData.targetAudience = tool.target_audience || 'general';
+                state.toolData.enablePublicGallery = tool.enable_public_gallery || false;
+                state.toolData.toolIsPublic = tool.is_public !== undefined ? tool.is_public : true;
+
+                // Load existing fields into Step 2 data structure
+                if (tool.fields && tool.fields.length > 0) {
+                    state.existingFields = tool.fields.map(field => ({
+                        id: field.id || `field_${field.field_name || field.name}`,
+                        label: field.field_label || field.label || field.field_name || field.name,
+                        name: field.field_name || field.name,
+                        type: field.field_type || field.type || 'text',
+                        helpText: field.field_description || field.help_text || '',
+                        required: field.field_required || field.required || false,
+                        choices: field.field_options || field.choices || null,
+                        metadata: field.metadata || {}
+                    }));
+                }
+
+                // Store the existing prompts
+                state.existingPrompts = {
+                    system: tool.prompt_system || '',
+                    template: tool.prompt_template || ''
+                };
+
+                // Show edit mode banner
+                const step1Content = document.getElementById('step1Content');
+                if (step1Content) {
+                    const banner = document.createElement('div');
+                    banner.className = 'bg-blue-50 border-l-4 border-blue-500 p-4 mb-6 rounded';
+                    banner.innerHTML = `
+                        <div class="flex items-start">
+                            <i class="fas fa-edit text-blue-500 text-xl mr-3 mt-1"></i>
+                            <div>
+                                <h4 class="font-bold text-blue-900 mb-2">
+                                    Edit Mode: Modify Existing Tool
+                                </h4>
+                                <p class="text-sm text-blue-800 mb-2">
+                                    You're editing "${tool.name}". Your existing fields and settings will be loaded in Step 2:
+                                </p>
+                                <ol class="text-sm text-blue-800 list-decimal list-inside space-y-1 ml-4">
+                                    <li>Modify the description below if needed (or keep it as-is)</li>
+                                    <li>Click "Analyze & Continue" to load your existing fields</li>
+                                    <li>In Step 2: Review, modify, or add/remove fields as needed</li>
+                                    <li>Use "AI Recommend More Fields" to get AI suggestions based on your current setup</li>
+                                    <li>Click "Generate Tool" to save your changes</li>
+                                </ol>
+                                <p class="text-xs text-blue-600 mt-3">
+                                    <i class="fas fa-lightbulb mr-1"></i>
+                                    Your current fields will be preserved! No AI re-analysis unless you request it.
+                                </p>
+                            </div>
+                        </div>
+                    `;
+                    step1Content.insertBefore(banner, step1Content.querySelector('form'));
+                }
+
+                hideLoading();
+                showToast('Tool loaded! You can now modify it and regenerate with AI.', 'success');
+
+            } catch (error) {
+                console.error('Error loading tool:', error);
+                hideLoading();
+                showToast('Failed to load tool: ' + error.message, 'error');
+            }
+        }
+
+        // Step Navigation
+        function goToStep(stepNum) {
+            // Hide all steps
+            for (let i = 1; i <= 4; i++) {
+                const content = document.getElementById(`step${i}Content`);
+                if (content) content.classList.add('hidden');
+
+                const indicator = document.getElementById(`step${i}`);
+                if (indicator) {
+                    indicator.classList.remove('step-active', 'step-completed', 'step-pending');
+
+                    if (i < stepNum) {
+                        indicator.classList.add('step-completed');
+                    } else if (i === stepNum) {
+                        indicator.classList.add('step-active');
+                    } else {
+                        indicator.classList.add('step-pending');
+                    }
+                }
+            }
+
+            // Show current step
+            const currentContent = document.getElementById(`step${stepNum}Content`);
+            if (currentContent) {
+                currentContent.classList.remove('hidden');
+                currentContent.classList.add('slide-in');
+            }
+
+            // Update label
+            document.getElementById('currentStepLabel').textContent = `Step ${stepNum} of 4`;
+
+            // Update state
+            state.currentStep = stepNum;
+
+            // Scroll to top
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        // Generate public description with AI
+        async function generatePublicDescription(event) {
+            const name = document.getElementById('toolName').value.trim();
+            const description = document.getElementById('toolDescription').value.trim();
+            const targetAudience = document.getElementById('targetAudience').value;
+
+            if (!name || !description) {
+                showToast('Please provide tool name and description first', 'error');
+                return;
+            }
+
+            const btn = event.target.closest('button');
+            const originalHTML = btn.innerHTML;
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...';
+
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/generate-public-description'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({ name, description, targetAudience })
+                });
+
+                const data = await response.json();
+
+                if (data.success && data.publicDescription) {
+                    document.getElementById('publicDescription').value = data.publicDescription;
+                    showToast('Public description generated!', 'success');
+                } else {
+                    throw new Error(data.message || 'Failed to generate description');
+                }
+            } catch (error) {
+                console.error('Error:', error);
+                showToast(error.message || 'Failed to generate public description', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = originalHTML;
+            }
+        }
+
+        // Step 1: Analyze and Proceed
+        async function analyzeAndProceed() {
+            const name = document.getElementById('toolName').value.trim();
+            const description = document.getElementById('toolDescription').value.trim();
+            let publicDescription = document.getElementById('publicDescription').value.trim();
+            const targetAudience = document.getElementById('targetAudience').value;
+            const enablePublicGallery = document.getElementById('enablePublicGallery').checked;
+            const toolIsPublic = document.getElementById('toolIsPublic').checked;
+            const enablePdfDownload = document.getElementById('enablePdfDownload').checked;
+            const enableImageGeneration = document.getElementById('enableImageGeneration').checked;
+
+            if (!name || !description) {
+                showToast('Please provide tool name and description', 'error');
+                return;
+            }
+
+            // If public description is empty, auto-generate it
+            if (!publicDescription) {
+                showLoading('Generating SEO-friendly public description...');
+                try {
+                    const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/generate-public-description'), {
+                        method: 'POST',
+                        headers: {
+                            'Content-Type': 'application/json',
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        },
+                        body: JSON.stringify({ name, description, targetAudience })
+                    });
+
+                    const data = await response.json();
+                    if (data.success && data.publicDescription) {
+                        publicDescription = data.publicDescription;
+                        document.getElementById('publicDescription').value = publicDescription;
+                    }
+                } catch (error) {
+                    console.error('Error generating public description:', error);
+                    // Continue anyway with the regular description
+                    publicDescription = description;
+                }
+                hideLoading();
+            }
+
+            // Store in state
+            state.toolData = {
+                name,
+                description,
+                publicDescription,
+                targetAudience,
+                enablePublicGallery,
+                toolIsPublic,
+                enablePdfDownload,
+                enableImageGeneration
+            };
+
+            // Check if we're editing and have existing fields - skip AI analysis
+            if (state.editingToolId && state.existingFields && state.existingFields.length > 0) {
+                showLoading('Loading your existing tool configuration...');
+
+                // Create a mock analysis object from existing data
+                const mockAnalysis = {
+                    suggestedInputFields: state.existingFields,
+                    complexityOptions: [
+                        {value: 'simple', label: 'Simple', description: 'Basic functionality, quick to build'},
+                        {value: 'moderate', label: 'Moderate', description: 'Standard features with good flexibility'},
+                        {value: 'advanced', label: 'Advanced', description: 'Complex with multiple layers'}
+                    ],
+                    outputStyleOptions: [
+                        {value: 'concise', label: 'Concise', description: 'Brief, to-the-point responses'},
+                        {value: 'detailed', label: 'Detailed', description: 'Comprehensive explanations'},
+                        {value: 'creative', label: 'Creative', description: 'Engaging and entertaining'},
+                        {value: 'professional', label: 'Professional', description: 'Formal and structured'}
+                    ],
+                    defaultSelections: {
+                        complexity: 'moderate',
+                        outputStyle: 'detailed'
+                    },
+                    featureOptions: []
+                };
+
+                state.analysisData = mockAnalysis;
+
+                // Pre-select all existing fields
+                state.userSelections.selectedFields = state.existingFields.map(f => f.id);
+
+                // Display collaboration UI with existing data
+                displayCollaborationOptions(mockAnalysis);
+
+                hideLoading();
+                goToStep(2);
+                showToast('Loaded existing configuration. You can modify fields or add new ones!', 'info');
+                return;
+            }
+
+            // Show loading for new tools (run AI analysis)
+            showLoading('Analyzing your requirements with AI...');
+
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/analyze-deep'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        description,
+                        complexity: 'auto',
+                        features: [],
+                        monetization: false
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Analysis failed');
+                }
+
+                const data = await response.json();
+                state.analysisData = data.data.analysis;
+
+                // Display collaboration UI
+                displayCollaborationOptions(state.analysisData);
+
+                // Move to step 2
+                goToStep(2);
+
+            } catch (error) {
+                console.error('Analysis error:', error);
+                showToast('Analysis failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display Collaboration Options
+        function displayCollaborationOptions(analysis) {
+            const container = document.getElementById('collaborationContent');
+
+            // Build HTML for collaboration interface
+            let html = `
+                <!-- Input Fields Selection -->
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-list-alt text-purple-600 mr-2"></i>
+                        Select Input Fields
+                    </h3>
+                    <p class="text-sm text-gray-600 mb-4">Choose which fields your tool will need. For a Random Fact Generator, you might not need any!</p>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3" id="fieldSelectionGrid">
+            `;
+
+            // Add field options
+            const fields = analysis.suggestedInputFields || analysis.fieldDesign || [];
+            fields.forEach((field, index) => {
+                const fieldId = field.id || `field_${index}`;
+                const recommended = field.recommended || index < 2;
+
+                // Build options display for select/radio/checkbox fields
+                let optionsHtml = '';
+                if ((field.type === 'select' || field.type === 'radio' || field.type === 'checkbox') && field.choices && field.choices.length > 0) {
+                    // Handle both string options and object options
+                    const optionsArray = field.choices.map(opt =>
+                        typeof opt === 'string' ? opt : (opt.choice_label || opt.label || opt.choice_value || opt.value || '')
+                    );
+                    const optionsPreview = optionsArray.slice(0, 3).join(', ');
+                    const moreCount = optionsArray.length > 3 ? ` +${optionsArray.length - 3} more` : '';
+                    optionsHtml = `
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                            <p class="text-xs text-gray-500 mb-1">
+                                <i class="fas fa-list text-purple-500 mr-1"></i>
+                                Options (${optionsArray.length}): <span class="text-gray-700">${optionsPreview}${moreCount}</span>
+                            </p>
+                            <button onclick="editFieldOptions(event, '${fieldId}')"
+                                    class="text-xs text-blue-600 hover:text-blue-800 font-semibold">
+                                <i class="fas fa-edit mr-1"></i>Edit Options
+                            </button>
+                        </div>
+                    `;
+                }
+
+                // Build range info for number fields
+                let rangeHtml = '';
+                if (field.type === 'number' && (field.min !== undefined || field.max !== undefined)) {
+                    rangeHtml = `
+                        <div class="mt-2 pt-2 border-t border-gray-200">
+                            <p class="text-xs text-gray-500">
+                                <i class="fas fa-ruler text-purple-500 mr-1"></i>
+                                Range: ${field.min !== undefined ? field.min : '∞'} - ${field.max !== undefined ? field.max : '∞'}
+                            </p>
+                        </div>
+                    `;
+                }
+
+                html += `
+                    <div class="field-card border border-gray-200 rounded-lg p-4 cursor-pointer ${recommended ? 'field-selected' : ''}"
+                         onclick="toggleFieldSelection('${fieldId}', this)"
+                         data-field-id="${fieldId}">
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-gray-900">${field.label || field.name}</h4>
+                                <p class="text-xs text-gray-600 mt-1">${field.helpText || 'No description'}</p>
+                                <span class="inline-block mt-2 text-xs px-2 py-1 bg-gray-100 rounded">
+                                    ${field.type || 'text'}
+                                </span>
+                            </div>
+                            <div class="ml-3">
+                                <input type="checkbox" class="field-checkbox w-4 h-4 text-purple-600 rounded cursor-pointer"
+                                       onclick="handleCheckboxClick(event, '${fieldId}')"
+                                       ${recommended ? 'checked' : ''}>
+                            </div>
+                        </div>
+                        ${optionsHtml}
+                        ${rangeHtml}
+                        ${recommended ? '<span class="text-xs text-green-600 mt-2 block"><i class="fas fa-star mr-1"></i>Recommended</span>' : ''}
+                    </div>
+                `;
+
+                // Store field data
+                if (!window.fieldData) window.fieldData = {};
+                window.fieldData[fieldId] = field;
+
+                // Add to default selections if recommended
+                if (recommended && !state.userSelections.selectedFields.includes(fieldId)) {
+                    state.userSelections.selectedFields.push(fieldId);
+                }
+            });
+
+            html += `
+                    </div>
+                    <div class="mt-4 text-sm text-gray-600">
+                        <i class="fas fa-lightbulb text-yellow-500 mr-1"></i>
+                        Tip: For a Random Fact Generator, you typically don't need any input fields!
+                    </div>
+
+                    <!-- AI Field Enhancement Buttons -->
+                    <div class="mt-6 flex flex-wrap gap-3">
+                        <button onclick="aiRecommendMoreFields()"
+                                class="bg-gradient-to-r from-blue-600 to-cyan-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-blue-700 hover:to-cyan-700 transition shadow-md flex items-center">
+                            <i class="fas fa-robot mr-2"></i>
+                            AI Recommend More Fields
+                        </button>
+                        <button onclick="aiCreateCustomField()"
+                                class="bg-gradient-to-r from-purple-600 to-pink-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-purple-700 hover:to-pink-700 transition shadow-md flex items-center">
+                            <i class="fas fa-wand-magic-sparkles mr-2"></i>
+                            Ask AI to Create Custom Field
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            // Complexity Options
+            html += `
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-sliders-h text-purple-600 mr-2"></i>
+                        Complexity Level
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            `;
+
+            const complexityOptions = analysis.complexityOptions || [
+                {value: 'simple', label: 'Simple', description: 'Basic functionality, quick to build'},
+                {value: 'moderate', label: 'Moderate', description: 'Standard features with good flexibility'},
+                {value: 'advanced', label: 'Advanced', description: 'Complex with multiple layers'}
+            ];
+
+            complexityOptions.forEach(option => {
+                const isSelected = option.value === (analysis.defaultSelections?.complexity || 'moderate');
+                html += `
+                    <label class="complexity-option border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-purple-400 transition ${isSelected ? 'border-purple-500 bg-purple-50' : ''}"
+                           data-value="${option.value}">
+                        <input type="radio" name="complexity" value="${option.value}" ${isSelected ? 'checked' : ''}
+                               class="hidden" onchange="handleComplexityChange(this)">
+                        <div>
+                            <h4 class="font-semibold text-gray-900">${option.label}</h4>
+                            <p class="text-xs text-gray-600 mt-1">${option.description}</p>
+                        </div>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            // Features Options
+            if (analysis.featureOptions && analysis.featureOptions.length > 0) {
+                html += `
+                    <div class="mb-8">
+                        <h3 class="text-xl font-bold text-gray-900 mb-4">
+                            <i class="fas fa-puzzle-piece text-purple-600 mr-2"></i>
+                            Additional Features
+                        </h3>
+                        <div class="grid grid-cols-2 md:grid-cols-3 gap-3">
+                `;
+
+                analysis.featureOptions.forEach(feature => {
+                    html += `
+                        <label class="flex items-center space-x-2 cursor-pointer">
+                            <input type="checkbox" value="${feature.id}"
+                                   onchange="toggleFeature('${feature.id}')"
+                                   class="w-4 h-4 text-purple-600 rounded">
+                            <span class="text-sm text-gray-700">${feature.name}</span>
+                        </label>
+                    `;
+                });
+
+                html += `
+                        </div>
+                    </div>
+                `;
+            }
+
+            // Output Style Options
+            html += `
+                <div class="mb-8">
+                    <h3 class="text-xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-paint-brush text-purple-600 mr-2"></i>
+                        Output Style
+                    </h3>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+            `;
+
+            const outputStyles = analysis.outputStyleOptions || [
+                {value: 'concise', label: 'Concise', description: 'Brief, to-the-point responses'},
+                {value: 'detailed', label: 'Detailed', description: 'Comprehensive explanations'},
+                {value: 'creative', label: 'Creative', description: 'Engaging and entertaining'},
+                {value: 'professional', label: 'Professional', description: 'Formal and structured'}
+            ];
+
+            outputStyles.forEach(style => {
+                const isSelected = style.value === (analysis.defaultSelections?.outputStyle || 'detailed');
+                html += `
+                    <label class="output-style-option border border-gray-200 rounded-lg p-4 cursor-pointer hover:border-purple-400 transition ${isSelected ? 'border-purple-500 bg-purple-50' : ''}"
+                           data-value="${style.value}">
+                        <input type="radio" name="outputStyle" value="${style.value}" ${isSelected ? 'checked' : ''}
+                               class="hidden" onchange="handleOutputStyleChange(this)">
+                        <div>
+                            <h4 class="font-semibold text-gray-900">${style.label}</h4>
+                            <p class="text-xs text-gray-600 mt-1">${style.description}</p>
+                        </div>
+                    </label>
+                `;
+            });
+
+            html += `
+                    </div>
+                </div>
+            `;
+
+            container.innerHTML = html;
+        }
+
+        // Toggle Field Selection
+        function toggleFieldSelection(fieldId, element) {
+            // Prevent double-toggle if user clicked directly on checkbox
+            const checkbox = element.querySelector('.field-checkbox');
+
+            // Toggle the checkbox
+            checkbox.checked = !checkbox.checked;
+
+            // Update visual state
+            if (checkbox.checked) {
+                element.classList.add('field-selected');
+                if (!state.userSelections.selectedFields.includes(fieldId)) {
+                    state.userSelections.selectedFields.push(fieldId);
+                }
+            } else {
+                element.classList.remove('field-selected');
+                state.userSelections.selectedFields = state.userSelections.selectedFields.filter(id => id !== fieldId);
+            }
+
+            console.log('Selected fields:', state.userSelections.selectedFields);
+        }
+
+        // Handle direct checkbox clicks (prevent event bubbling)
+        function handleCheckboxClick(event, fieldId) {
+            event.stopPropagation(); // Prevent card click from firing
+            const card = event.target.closest('.field-card');
+            const checkbox = event.target;
+
+            // Update visual state based on current checkbox state (already toggled by browser)
+            if (checkbox.checked) {
+                card.classList.add('field-selected');
+                if (!state.userSelections.selectedFields.includes(fieldId)) {
+                    state.userSelections.selectedFields.push(fieldId);
+                }
+            } else {
+                card.classList.remove('field-selected');
+                state.userSelections.selectedFields = state.userSelections.selectedFields.filter(id => id !== fieldId);
+            }
+
+            console.log('Selected fields (direct checkbox):', state.userSelections.selectedFields);
+        }
+
+        // Handle complexity radio button change
+        function handleComplexityChange(radio) {
+            state.userSelections.complexity = radio.value;
+
+            // Update visual states
+            document.querySelectorAll('.complexity-option').forEach(label => {
+                label.classList.remove('border-purple-500', 'bg-purple-50');
+                label.classList.add('border-gray-200');
+            });
+
+            const selectedLabel = radio.closest('.complexity-option');
+            selectedLabel.classList.remove('border-gray-200');
+            selectedLabel.classList.add('border-purple-500', 'bg-purple-50');
+
+            console.log('Complexity selected:', state.userSelections.complexity);
+        }
+
+        // Handle output style radio button change
+        function handleOutputStyleChange(radio) {
+            state.userSelections.outputStyle = radio.value;
+
+            // Update visual states
+            document.querySelectorAll('.output-style-option').forEach(label => {
+                label.classList.remove('border-purple-500', 'bg-purple-50');
+                label.classList.add('border-gray-200');
+            });
+
+            const selectedLabel = radio.closest('.output-style-option');
+            selectedLabel.classList.remove('border-gray-200');
+            selectedLabel.classList.add('border-purple-500', 'bg-purple-50');
+
+            console.log('Output style selected:', state.userSelections.outputStyle);
+        }
+
+        // Toggle Feature
+        function toggleFeature(featureId) {
+            if (state.userSelections.features.includes(featureId)) {
+                state.userSelections.features = state.userSelections.features.filter(id => id !== featureId);
+            } else {
+                state.userSelections.features.push(featureId);
+            }
+            console.log('Features selected:', state.userSelections.features);
+        }
+
+        // Step 2: Generate from Selections
+        async function generateFromSelections() {
+            // If editing, delete the old tool first
+            if (state.editingToolId) {
+                const confirmRegenerate = confirm(
+                    'This will regenerate your tool with the new AI-powered architecture.\n\n' +
+                    'The old version will be replaced. Continue?'
+                );
+
+                if (!confirmRegenerate) {
+                    return;
+                }
+
+                showLoading('Preparing to regenerate tool...');
+
+                try {
+                    // Delete the old tool
+                    const deleteResponse = await fetch(getApiUrl(`/prompt-engineer/enhanced-demo/tools/${state.editingToolId}`), {
+                        method: 'DELETE',
+                        headers: {
+                            'Authorization': `Bearer ${localStorage.getItem('token')}`
+                        }
+                    });
+
+                    if (!deleteResponse.ok) {
+                        throw new Error('Failed to prepare tool for regeneration');
+                    }
+                } catch (error) {
+                    console.error('Error deleting old tool:', error);
+                    hideLoading();
+                    showToast('Failed to prepare for regeneration: ' + error.message, 'error');
+                    return;
+                }
+            }
+
+            showLoading('Generating your tool with AI...');
+
+            // Prepare selected fields with full data
+            const selectedFieldsData = state.userSelections.selectedFields.map(fieldId => {
+                return window.fieldData[fieldId] || { name: fieldId, label: fieldId, type: 'text' };
+            });
+
+            // Update user selections with full field data
+            const selectionsWithData = {
+                ...state.userSelections,
+                selectedFields: selectedFieldsData
+            };
+
+            try {
+                const response = await fetch(getApiUrl('/prompt-engineer/enhanced-demo/collaborate'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        name: state.toolData.name,
+                        description: state.toolData.description,
+                        public_description: state.toolData.publicDescription || state.toolData.description,
+                        analysis: state.analysisData,
+                        userSelections: selectionsWithData,
+                        enable_public_gallery: state.toolData.enablePublicGallery || false,
+                        toolIsPublic: state.toolData.toolIsPublic !== undefined ? state.toolData.toolIsPublic : true,
+                        enablePdfDownload: state.toolData.enablePdfDownload || false,
+                        enableImageGeneration: state.toolData.enableImageGeneration || false
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Generation failed');
+                }
+
+                const data = await response.json();
+                state.generatedProject = data.data;
+
+                displayGeneratedTool(data.data);
+                goToStep(3);
+
+                // Clear edit mode after successful regeneration
+                if (state.editingToolId) {
+                    state.editingToolId = null;
+                    showToast('Tool regenerated successfully with AI optimization!', 'success');
+                } else {
+                    showToast('Tool generated successfully!', 'success');
+                }
+
+            } catch (error) {
+                console.error('Generation error:', error);
+                showToast('Generation failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display Generated Tool
+        function displayGeneratedTool(project) {
+            const container = document.getElementById('generatedToolContent');
+
+            container.innerHTML = `
+                <div class="bg-green-50 border-2 border-green-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-check-circle text-green-600 text-3xl mr-3"></i>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">${project.project.name}</h3>
+                            <p class="text-sm text-gray-600">Tool ID: ${project.project.id}</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4">${state.toolData.description}</p>
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-xs text-gray-500 mb-1">Tool URL (after deployment):</p>
+                        <p class="font-mono text-sm text-blue-600">https://${project.project.slug}.tool.prompt-machine.com</p>
+                    </div>
+                </div>
+
+                <div class="mb-6">
+                    <h4 class="text-lg font-bold text-gray-900 mb-3">
+                        <i class="fas fa-robot text-purple-600 mr-2"></i>
+                        Generated AI Prompts
+                    </h4>
+                    <div class="bg-gray-50 rounded-lg p-4 mb-3">
+                        <p class="text-sm font-semibold text-gray-700 mb-2">System Prompt:</p>
+                        <p class="text-xs text-gray-600 font-mono bg-white p-3 rounded">${project.prompts.prompt_system}</p>
+                    </div>
+                    <div class="bg-gray-50 rounded-lg p-4">
+                        <p class="text-sm font-semibold text-gray-700 mb-2">Execution Template:</p>
+                        <p class="text-xs text-gray-600 font-mono bg-white p-3 rounded">${project.prompts.prompt_template}</p>
+                    </div>
+                </div>
+
+                ${project.fields && project.fields.length > 0 ? `
+                <div class="mb-6">
+                    <h4 class="text-lg font-bold text-gray-900 mb-3">
+                        <i class="fas fa-list text-purple-600 mr-2"></i>
+                        Input Fields (${project.fields.length})
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                        ${project.fields.map(field => `
+                            <div class="bg-gray-50 rounded-lg p-3 border border-gray-200">
+                                <p class="font-semibold text-gray-900">${field.label}</p>
+                                <p class="text-xs text-gray-600">Type: ${field.type}</p>
+                            </div>
+                        `).join('')}
+                    </div>
+                </div>
+                ` : '<p class="text-gray-600 mb-6"><i class="fas fa-info-circle mr-2"></i>This tool requires no input fields - it generates content automatically!</p>'}
+            `;
+        }
+
+        // Test Tool
+        function testTool() {
+            if (!state.generatedProject) {
+                showToast('No tool generated yet', 'error');
+                return;
+            }
+
+            // Option 1: If deployed, open the deployed URL
+            if (state.generatedProject.deployment && state.generatedProject.deployment.subdomain) {
+                const toolDomain = 'prompt-machine.com'; // Change to .ca if needed
+                window.open(`https://${state.generatedProject.deployment.subdomain}.tool.${toolDomain}`, '_blank');
+            } else {
+                // Option 2: Open the tool manager page for this project
+                window.open(`/ai-prompt-engineer/my-tool-manager.html?id=${state.generatedProject.project.id}`, '_blank');
+            }
+        }
+
+        // Deploy Tool
+        async function deployTool() {
+            if (!state.generatedProject) return;
+
+            const subdomain = prompt('Choose a subdomain for your tool (letters and numbers only):', state.generatedProject.project.slug);
+            if (!subdomain) return;
+
+            showLoading('Deploying your tool...');
+
+            try {
+                const response = await fetch(getApiUrl('/deployments'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`
+                    },
+                    body: JSON.stringify({
+                        project_id: state.generatedProject.project.id,
+                        subdomain: subdomain.toLowerCase().replace(/[^a-z0-9]/g, '-')
+                    })
+                });
+
+                if (!response.ok) {
+                    const error = await response.json();
+                    throw new Error(error.message || 'Deployment failed');
+                }
+
+                const data = await response.json();
+
+                console.log('Deployment response:', data);
+
+                if (!data.success) {
+                    throw new Error(data.message || 'Deployment failed');
+                }
+
+                showToast('Tool deployed successfully!', 'success');
+
+                // The API returns: { success: true, deployment: {...} }
+                // Store deployment data
+                state.generatedProject.deployment = data.deployment;
+
+                // Show deployment info
+                goToStep(4);
+                displayDeploymentInfo(data.deployment);
+
+            } catch (error) {
+                console.error('Deployment error:', error);
+                showToast('Deployment failed: ' + error.message, 'error');
+            } finally {
+                hideLoading();
+            }
+        }
+
+        // Display Deployment Info
+        function displayDeploymentInfo(deployment) {
+            const container = document.getElementById('deploymentContent');
+
+            // Handle both subdomain and url properties
+            const subdomain = deployment.subdomain;
+            const deploymentUrl = deployment.url || `https://${subdomain}.tool.prompt-machine.com`;
+
+            if (!subdomain && !deployment.url) {
+                console.error('Deployment object missing subdomain and url:', deployment);
+                container.innerHTML = `
+                    <div class="bg-red-50 border-2 border-red-200 rounded-xl p-6">
+                        <p class="text-red-800">
+                            <i class="fas fa-exclamation-triangle mr-2"></i>
+                            Error: Deployment information is incomplete. Please check the console for details.
+                        </p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = `
+                <div class="bg-blue-50 border-2 border-blue-200 rounded-xl p-6 mb-6">
+                    <div class="flex items-center mb-4">
+                        <i class="fas fa-globe text-blue-600 text-3xl mr-3"></i>
+                        <div>
+                            <h3 class="text-xl font-bold text-gray-900">Deployment Successful!</h3>
+                            <p class="text-sm text-gray-600">Your tool is now live</p>
+                        </div>
+                    </div>
+                    <div class="bg-white rounded-lg p-4">
+                        <p class="text-sm text-gray-700 mb-2">Access your tool at:</p>
+                        <a href="${deploymentUrl}" target="_blank"
+                           class="text-blue-600 font-mono text-lg hover:underline">
+                            ${deploymentUrl}
+                        </a>
+                    </div>
+                    ${deployment.status === 'pending' ? `
+                        <div class="mt-4 bg-yellow-50 border border-yellow-200 rounded-lg p-3">
+                            <p class="text-sm text-yellow-800">
+                                <i class="fas fa-clock mr-2"></i>
+                                Deployment is in progress. Your tool will be available shortly.
+                            </p>
+                        </div>
+                    ` : ''}
+                </div>
+
+                <div class="flex justify-center space-x-4">
+                    <a href="${deploymentUrl}" target="_blank"
+                       class="bg-blue-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-blue-700 transition">
+                        <i class="fas fa-external-link-alt mr-2"></i>Open Tool
+                    </a>
+                    <button onclick="createAnother()" class="bg-purple-600 text-white px-8 py-3 rounded-lg font-semibold hover:bg-purple-700 transition">
+                        <i class="fas fa-plus mr-2"></i>Create Another
+                    </button>
+                </div>
+            `;
+        }
+
+        // Create Another Tool
+        function createAnother() {
+            // Reset state
+            state.currentStep = 1;
+            state.toolData = { name: '', description: '', targetAudience: 'general' };
+            state.analysisData = null;
+            state.userSelections = { selectedFields: [], complexity: 'moderate', features: [], outputStyle: 'detailed' };
+            state.generatedProject = null;
+
+            // Reset form
+            document.getElementById('descriptionForm').reset();
+
+            // Go to step 1
+            goToStep(1);
+        }
+
+        // Utility Functions
+        function showLoading(message) {
+            document.getElementById('loadingMessage').textContent = message;
+            document.getElementById('loadingOverlay').classList.remove('hidden');
+        }
+
+        function hideLoading() {
+            document.getElementById('loadingOverlay').classList.add('hidden');
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const icon = document.getElementById('toastIcon');
+            const messageEl = document.getElementById('toastMessage');
+
+            const config = {
+                success: { icon: 'fas fa-check-circle', color: 'border-green-500', iconColor: 'text-green-600' },
+                error: { icon: 'fas fa-exclamation-circle', color: 'border-red-500', iconColor: 'text-red-600' },
+                info: { icon: 'fas fa-info-circle', color: 'border-blue-500', iconColor: 'text-blue-600' }
+            };
+
+            const { icon: iconClass, color, iconColor } = config[type] || config.info;
+
+            toast.className = `fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4 ${color}`;
+            icon.className = `${iconClass} ${iconColor} text-2xl`;
+            messageEl.textContent = message;
+
+            toast.classList.remove('hidden');
+
+            setTimeout(() => closeToast(), 5000);
+        }
+
+        function closeToast() {
+            document.getElementById('toast').classList.add('hidden');
+        }
+
+        // Edit Field Options - Opens modal to customize dropdown/select/checkbox options
+        function editFieldOptions(event, fieldId) {
+            event.stopPropagation(); // Prevent card selection toggle
+
+            const field = window.fieldData[fieldId];
+            if (!field) return;
+
+            // Create modal dialog
+            const modal = document.createElement('div');
+            modal.id = 'editOptionsModal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+
+            // Build current options list
+            const currentOptions = field.choices || [];
+            const optionsListHtml = currentOptions.map((option, index) => {
+                // Handle both string options and object options {choice_label, choice_value}
+                const optionValue = typeof option === 'string' ? option : (option.choice_label || option.label || option.choice_value || option.value || '');
+                return `
+                    <div class="flex items-center gap-2 mb-2" data-option-index="${index}">
+                        <input type="text"
+                               value="${optionValue}"
+                               class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent option-input"
+                               placeholder="Option ${index + 1}">
+                        <button onclick="removeOption(${index})"
+                                class="px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition">
+                            <i class="fas fa-trash"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-8 relative max-h-[90vh] overflow-y-auto">
+                    <button onclick="closeEditOptionsModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+
+                    <h3 class="text-2xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-edit text-purple-600 mr-2"></i>
+                        Edit Field Options
+                    </h3>
+                    <p class="text-sm text-gray-600 mb-6">
+                        Field: <strong>${field.label || field.name}</strong> (${field.type})
+                    </p>
+
+                    <div class="mb-6">
+                        <label class="block text-sm font-semibold text-gray-700 mb-3">
+                            Options List
+                        </label>
+                        <div id="optionsList" class="space-y-2">
+                            ${optionsListHtml}
+                        </div>
+                        <button onclick="addNewOption()"
+                                class="mt-3 px-4 py-2 bg-blue-100 text-blue-700 rounded-lg hover:bg-blue-200 transition font-semibold text-sm">
+                            <i class="fas fa-plus mr-2"></i>Add Option
+                        </button>
+                    </div>
+
+                    <div class="bg-yellow-50 border-l-4 border-yellow-500 p-4 rounded-r-lg mb-6">
+                        <p class="text-sm text-yellow-800">
+                            <i class="fas fa-lightbulb text-yellow-600 mr-2"></i>
+                            <strong>Tip:</strong> You can add, remove, or edit any options. Changes will be reflected in the final tool.
+                        </p>
+                    </div>
+
+                    <div class="flex justify-end gap-3">
+                        <button onclick="closeEditOptionsModal()"
+                                class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                            Cancel
+                        </button>
+                        <button onclick="saveFieldOptions('${fieldId}')"
+                                class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold">
+                            <i class="fas fa-save mr-2"></i>Save Changes
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+
+            // Store current field ID for later use
+            window.currentEditingFieldId = fieldId;
+        }
+
+        function closeEditOptionsModal() {
+            const modal = document.getElementById('editOptionsModal');
+            if (modal) {
+                modal.remove();
+            }
+            window.currentEditingFieldId = null;
+        }
+
+        function addNewOption() {
+            const optionsList = document.getElementById('optionsList');
+            const currentOptions = optionsList.querySelectorAll('.option-input');
+            const newIndex = currentOptions.length;
+
+            const optionDiv = document.createElement('div');
+            optionDiv.className = 'flex items-center gap-2 mb-2';
+            optionDiv.setAttribute('data-option-index', newIndex);
+            optionDiv.innerHTML = `
+                <input type="text"
+                       value=""
+                       class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent option-input"
+                       placeholder="Option ${newIndex + 1}">
+                <button onclick="removeOption(${newIndex})"
+                        class="px-3 py-2 bg-red-100 text-red-600 rounded-lg hover:bg-red-200 transition">
+                    <i class="fas fa-trash"></i>
+                </button>
+            `;
+
+            optionsList.appendChild(optionDiv);
+            optionDiv.querySelector('input').focus();
+        }
+
+        function removeOption(index) {
+            const optionsList = document.getElementById('optionsList');
+            const optionDivs = optionsList.querySelectorAll('[data-option-index]');
+
+            if (optionDivs.length <= 1) {
+                showToast('You must have at least one option', 'error');
+                return;
+            }
+
+            optionDivs.forEach((div, idx) => {
+                if (parseInt(div.getAttribute('data-option-index')) === index) {
+                    div.remove();
+                }
+            });
+
+            // Re-index remaining options
+            const remainingDivs = optionsList.querySelectorAll('[data-option-index]');
+            remainingDivs.forEach((div, idx) => {
+                div.setAttribute('data-option-index', idx);
+                div.querySelector('input').placeholder = `Option ${idx + 1}`;
+            });
+        }
+
+        function saveFieldOptions(fieldId) {
+            const optionInputs = document.querySelectorAll('.option-input');
+            const newOptions = [];
+
+            optionInputs.forEach(input => {
+                const value = input.value.trim();
+                if (value) {
+                    newOptions.push(value);
+                }
+            });
+
+            if (newOptions.length === 0) {
+                showToast('Please add at least one option', 'error');
+                return;
+            }
+
+            // Update field data
+            if (window.fieldData && window.fieldData[fieldId]) {
+                window.fieldData[fieldId].choices = newOptions;
+
+                // Update the field card display
+                const fieldCard = document.querySelector(`[data-field-id="${fieldId}"]`);
+                if (fieldCard) {
+                    // Find and update the options display
+                    const optionsPreview = newOptions.slice(0, 3).join(', ');
+                    const moreCount = newOptions.length > 3 ? ` +${newOptions.length - 3} more` : '';
+
+                    const optionsDisplay = fieldCard.querySelector('.text-gray-500');
+                    if (optionsDisplay) {
+                        optionsDisplay.innerHTML = `
+                            <i class="fas fa-list text-purple-500 mr-1"></i>
+                            Options (${newOptions.length}): <span class="text-gray-700">${optionsPreview}${moreCount}</span>
+                        `;
+                    }
+                }
+
+                showToast('Options updated successfully!', 'success');
+                closeEditOptionsModal();
+            }
+        }
+
+        // AI Recommend More Fields - Asks AI to suggest additional fields based on tool description
+        async function aiRecommendMoreFields() {
+            try {
+                showLoading('AI is analyzing and recommending more fields...');
+
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    showToast('Please log in to use AI features', 'error');
+                    hideLoading();
+                    return;
+                }
+
+                // Gather current field modifications (currently selected fields with their full data)
+                const selectedFieldsData = state.userSelections.selectedFields.map(fieldId => {
+                    const field = window.fieldData[fieldId];
+                    return {
+                        name: field.label || field.name,
+                        type: field.type,
+                        description: field.helpText || '',
+                        choices: field.choices || null
+                    };
+                });
+
+                // Also include all modified fields (not just selected ones)
+                const allModifiedFields = Object.values(window.fieldData || {}).map(f => ({
+                    name: f.label || f.name,
+                    type: f.type,
+                    description: f.helpText || '',
+                    choices: f.choices || null
+                }));
+
+                // Call AI to get more field recommendations
+                const response = await fetch(getApiUrl('/prompt-engineer/v2/suggest-fields'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        toolName: state.toolData.name,
+                        toolDescription: state.toolData.description,
+                        existingFields: allModifiedFields,
+                        selectedFields: selectedFieldsData,
+                        complexity: state.userSelections.complexity,
+                        outputStyle: state.userSelections.outputStyle
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to get AI recommendations');
+                }
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.success && data.fields && data.fields.length > 0) {
+                    // Add new fields to the field data
+                    const container = document.getElementById('fieldSelectionGrid');
+
+                    data.fields.forEach((field, index) => {
+                        const fieldId = `ai_field_${Date.now()}_${index}`;
+
+                        // Add to field data
+                        if (!window.fieldData) window.fieldData = {};
+                        window.fieldData[fieldId] = {
+                            id: fieldId,
+                            label: field.name,
+                            name: field.name.toLowerCase().replace(/\s+/g, '_'),
+                            type: field.type || 'text',
+                            helpText: field.description || '',
+                            required: field.required || false,
+                            recommended: true
+                        };
+
+                        // Create field card HTML
+                        const fieldCard = document.createElement('div');
+                        fieldCard.className = 'field-card border border-gray-200 rounded-lg p-4 cursor-pointer border-2 border-green-500 animate-pulse';
+                        fieldCard.setAttribute('onclick', `toggleFieldSelection('${fieldId}', this)`);
+                        fieldCard.setAttribute('data-field-id', fieldId);
+                        fieldCard.innerHTML = `
+                            <div class="flex items-start justify-between">
+                                <div class="flex-1">
+                                    <h4 class="font-semibold text-gray-900">${field.name}</h4>
+                                    <p class="text-xs text-gray-600 mt-1">${field.description || 'AI recommended field'}</p>
+                                    <span class="inline-block mt-2 text-xs px-2 py-1 bg-gray-100 rounded">
+                                        ${field.type || 'text'}
+                                    </span>
+                                </div>
+                                <div class="ml-3">
+                                    <input type="checkbox" class="field-checkbox w-4 h-4 text-purple-600 rounded cursor-pointer"
+                                           onclick="handleCheckboxClick(event, '${fieldId}')"
+                                           checked>
+                                </div>
+                            </div>
+                            <span class="text-xs text-green-600 mt-2 block"><i class="fas fa-sparkles mr-1"></i>AI Recommended</span>
+                        `;
+
+                        // Add to grid
+                        container.appendChild(fieldCard);
+
+                        // Auto-select the field
+                        if (!state.userSelections.selectedFields.includes(fieldId)) {
+                            state.userSelections.selectedFields.push(fieldId);
+                        }
+
+                        // Remove animation after 2 seconds
+                        setTimeout(() => {
+                            fieldCard.classList.remove('animate-pulse');
+                            fieldCard.classList.remove('border-green-500');
+                        }, 2000);
+                    });
+
+                    showToast(`AI recommended ${data.fields.length} new field${data.fields.length > 1 ? 's' : ''}!`, 'success');
+                } else {
+                    showToast('AI could not recommend additional fields at this time', 'info');
+                }
+
+            } catch (error) {
+                console.error('Error getting AI field recommendations:', error);
+                hideLoading();
+                showToast('Failed to get AI recommendations. Please try again.', 'error');
+            }
+        }
+
+        // AI Create Custom Field - Opens dialog for AI-assisted custom field creation
+        async function aiCreateCustomField() {
+            // Create modal dialog
+            const modal = document.createElement('div');
+            modal.id = 'customFieldModal';
+            modal.className = 'fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4';
+            modal.innerHTML = `
+                <div class="bg-white rounded-2xl max-w-2xl w-full p-8 relative">
+                    <button onclick="closeCustomFieldModal()" class="absolute top-4 right-4 text-gray-400 hover:text-gray-600 text-2xl">
+                        <i class="fas fa-times"></i>
+                    </button>
+
+                    <h3 class="text-2xl font-bold text-gray-900 mb-4">
+                        <i class="fas fa-wand-magic-sparkles text-purple-600 mr-2"></i>
+                        AI-Assisted Custom Field Creator
+                    </h3>
+
+                    <p class="text-gray-600 mb-6">
+                        Describe the field you want to create, and AI will help you design it with the right type, validation, and options.
+                    </p>
+
+                    <div class="space-y-4">
+                        <div>
+                            <label class="block text-sm font-semibold text-gray-700 mb-2">
+                                Describe the field you need
+                            </label>
+                            <textarea id="customFieldDescription"
+                                      class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                                      rows="4"
+                                      placeholder="Example: I need a dropdown to let users select their experience level (Beginner, Intermediate, Advanced, Expert)"></textarea>
+                        </div>
+
+                        <div class="bg-blue-50 border-l-4 border-blue-500 p-4 rounded-r-lg">
+                            <p class="text-sm text-blue-800">
+                                <i class="fas fa-lightbulb text-blue-600 mr-2"></i>
+                                <strong>Tip:</strong> Be specific! Mention the field type (text, dropdown, number, etc.), any options, and validation rules.
+                            </p>
+                        </div>
+                    </div>
+
+                    <div class="flex justify-end gap-3 mt-6">
+                        <button onclick="closeCustomFieldModal()"
+                                class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                            Cancel
+                        </button>
+                        <button onclick="generateCustomFieldWithAI()"
+                                class="px-6 py-3 bg-gradient-to-r from-purple-600 to-pink-600 text-white rounded-lg hover:from-purple-700 hover:to-pink-700 transition font-semibold">
+                            <i class="fas fa-magic mr-2"></i>Generate Field
+                        </button>
+                    </div>
+                </div>
+            `;
+
+            document.body.appendChild(modal);
+        }
+
+        function closeCustomFieldModal() {
+            const modal = document.getElementById('customFieldModal');
+            if (modal) {
+                modal.remove();
+            }
+        }
+
+        async function generateCustomFieldWithAI() {
+            const description = document.getElementById('customFieldDescription').value.trim();
+
+            if (!description) {
+                showToast('Please describe the field you want to create', 'error');
+                return;
+            }
+
+            try {
+                showLoading('AI is designing your custom field...');
+                closeCustomFieldModal();
+
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    showToast('Please log in to use AI features', 'error');
+                    hideLoading();
+                    return;
+                }
+
+                // Call AI to design the custom field
+                const response = await fetch(getApiUrl('/prompt-engineer/v2/design-field'), {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': `Bearer ${token}`
+                    },
+                    body: JSON.stringify({
+                        toolName: state.toolData.name,
+                        toolDescription: state.toolData.description,
+                        fieldDescription: description
+                    })
+                });
+
+                if (!response.ok) {
+                    throw new Error('Failed to generate custom field');
+                }
+
+                const data = await response.json();
+                hideLoading();
+
+                if (data.success && data.field) {
+                    const field = data.field;
+                    const fieldId = `custom_field_${Date.now()}`;
+
+                    // Add to field data
+                    if (!window.fieldData) window.fieldData = {};
+                    window.fieldData[fieldId] = {
+                        id: fieldId,
+                        label: field.label || field.name,
+                        name: field.name || field.label.toLowerCase().replace(/\s+/g, '_'),
+                        type: field.type || 'text',
+                        helpText: field.helpText || field.description || '',
+                        required: field.required || false,
+                        choices: field.choices || null,
+                        validation: field.validation || null,
+                        recommended: true
+                    };
+
+                    // Create field card HTML
+                    const container = document.getElementById('fieldSelectionGrid');
+                    const fieldCard = document.createElement('div');
+                    fieldCard.className = 'field-card border-2 border-purple-500 rounded-lg p-4 cursor-pointer field-selected animate-pulse';
+                    fieldCard.setAttribute('onclick', `toggleFieldSelection('${fieldId}', this)`);
+                    fieldCard.setAttribute('data-field-id', fieldId);
+
+                    let choicesInfo = '';
+                    if (field.choices && field.choices.length > 0) {
+                        choicesInfo = `<div class="text-xs text-gray-500 mt-1">Options: ${field.choices.join(', ')}</div>`;
+                    }
+
+                    fieldCard.innerHTML = `
+                        <div class="flex items-start justify-between">
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-gray-900">${field.label || field.name}</h4>
+                                <p class="text-xs text-gray-600 mt-1">${field.helpText || field.description || 'Custom AI-generated field'}</p>
+                                ${choicesInfo}
+                                <span class="inline-block mt-2 text-xs px-2 py-1 bg-purple-100 text-purple-800 rounded">
+                                    ${field.type || 'text'}
+                                </span>
+                            </div>
+                            <div class="ml-3">
+                                <input type="checkbox" class="field-checkbox w-4 h-4 text-purple-600 rounded cursor-pointer"
+                                       onclick="handleCheckboxClick(event, '${fieldId}')"
+                                       checked>
+                            </div>
+                        </div>
+                        <span class="text-xs text-purple-600 mt-2 block"><i class="fas fa-wand-magic-sparkles mr-1"></i>Custom AI Field</span>
+                    `;
+
+                    // Add to grid
+                    container.appendChild(fieldCard);
+
+                    // Auto-select the field
+                    if (!state.userSelections.selectedFields.includes(fieldId)) {
+                        state.userSelections.selectedFields.push(fieldId);
+                    }
+
+                    // Remove animation after 2 seconds
+                    setTimeout(() => {
+                        fieldCard.classList.remove('animate-pulse');
+                    }, 2000);
+
+                    showToast('Custom field created successfully!', 'success');
+                } else {
+                    showToast('Failed to generate custom field', 'error');
+                }
+
+            } catch (error) {
+                console.error('Error generating custom field:', error);
+                hideLoading();
+                showToast('Failed to generate custom field. Please try again.', 'error');
+            }
+        }
+    </script>
+</body>
+</html>

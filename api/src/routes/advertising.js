@@ -693,6 +693,50 @@ router.put('/settings/:key', authenticate, authorize('superadmin', 'admin'), asy
     }
 });
 
+// DELETE /api/advertising/settings/:key - Delete specific advertising setting (for module inheritance)
+router.delete('/settings/:key', authenticate, authorize('superadmin', 'admin'), async (req, res) => {
+    try {
+        const { key } = req.params;
+
+        // Add 'advertising_' prefix if not present
+        const settingKey = key.startsWith('advertising_') ? key : `advertising_${key}`;
+
+        // Only allow deleting module-specific settings, not core settings
+        if (!settingKey.includes('module_')) {
+            return res.status(400).json({
+                error: 'Cannot delete core setting',
+                message: 'Only module-specific advertising settings can be deleted'
+            });
+        }
+
+        const result = await query(
+            'DELETE FROM system_settings WHERE key = $1 RETURNING *',
+            [settingKey]
+        );
+
+        if (result.rows.length === 0) {
+            // Setting didn't exist - that's okay, return success
+            return res.json({
+                success: true,
+                message: 'Setting already removed or did not exist'
+            });
+        }
+
+        logger.info(`Advertising setting ${settingKey} deleted by user ${req.user.id}`);
+
+        res.json({
+            success: true,
+            message: 'Setting deleted successfully. Module will now inherit from global settings.'
+        });
+    } catch (error) {
+        logger.error('Delete advertising setting error:', error);
+        res.status(500).json({
+            error: 'Failed to delete setting',
+            message: error.message
+        });
+    }
+});
+
 // POST /api/advertising/preview - Generate ad placement preview
 router.post('/preview', authenticate, async (req, res) => {
     try {
