@@ -727,10 +727,17 @@
 
         // Initialize
         document.addEventListener('DOMContentLoaded', function() {
-            // Check for edit mode
+            // Check for edit mode or fresh start
             const urlParams = new URLSearchParams(window.location.search);
             const editId = urlParams.get('id');
-            if (editId) {
+            const freshStart = urlParams.get('fresh') === 'true';
+
+            if (freshStart) {
+                // User explicitly wants a fresh start
+                clearToolStateStorage();
+                clearChatMemory();
+                console.log('Fresh start requested via URL parameter');
+            } else if (editId) {
                 loadProject(editId);
             } else {
                 // Try to restore state from localStorage (for in-progress work)
@@ -739,7 +746,8 @@
                     // Update UI to match restored state
                     updateStepUI();
                     populateCurrentStep();
-                    showNotification('Previous session restored', 'info');
+                    // Show notification with option to start fresh
+                    showRestoredSessionNotification();
                 }
             }
 
@@ -1035,6 +1043,28 @@
         function clearToolStateStorage() {
             localStorage.removeItem(TOOL_STATE_KEY);
             console.log('Tool state cleared');
+        }
+
+        function showRestoredSessionNotification() {
+            const notification = document.createElement('div');
+            notification.className = 'fixed top-4 left-1/2 -translate-x-1/2 bg-blue-600 text-white px-4 py-3 rounded-lg shadow-lg z-50 flex items-center gap-4';
+            notification.innerHTML = `
+                <span><i class="fas fa-history mr-2"></i>Previous session restored: "${projectData.name || 'Untitled'}"</span>
+                <button onclick="startFreshProject()" class="bg-white text-blue-600 px-3 py-1 rounded text-sm font-medium hover:bg-blue-50">
+                    Start Fresh
+                </button>
+                <button onclick="this.parentElement.remove()" class="text-white hover:text-blue-200">
+                    <i class="fas fa-times"></i>
+                </button>
+            `;
+            document.body.appendChild(notification);
+            // Auto-remove after 10 seconds
+            setTimeout(() => notification.remove(), 10000);
+        }
+
+        function startFreshProject() {
+            // Redirect to builder with fresh=true parameter
+            window.location.href = '/pe25/builder.html?fresh=true';
         }
 
         function togglePromptType() {
@@ -1758,6 +1788,13 @@
 
         async function selectTemplate(templateType) {
             if (templateType === 'blank') {
+                // Clear ALL stored state for a fresh start
+                clearToolStateStorage();
+                clearChatMemory();
+                projectId = null;
+                currentStep = 1;
+                aiChatHistory = [];
+
                 // Reset to blank state - preserve object reference for action handler
                 Object.keys(projectData).forEach(key => delete projectData[key]);
                 Object.assign(projectData, {
@@ -1775,8 +1812,17 @@
                     pendingCapabilities: [],
                     enabledFeatures: []
                 });
+
+                // Reset chat UI
+                document.getElementById('aiChatMessages').innerHTML = `
+                    <div class="mb-3">
+                        <p class="text-purple-200">Hi! I'm your AI assistant. Describe your tool idea and I'll help you design it.</p>
+                    </div>`;
+
+                // Go to step 1 and update UI
+                goToStep(1);
                 populateForm();
-                showNotification('Starting with blank template', 'success');
+                showNotification('Starting fresh with blank template', 'success');
                 return;
             }
 
