@@ -205,6 +205,10 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
         });
     }
 
+    // Escape strings for JavaScript
+    const escapedName = (project.name || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+    const escapedDesc = (project.metadata?.publicDescription || project.description || '').replace(/'/g, "\\'").replace(/"/g, '\\"');
+
     const html = `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -212,12 +216,19 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>${project.name} - Powered by Prompt Machine</title>
     <meta name="description" content="${project.metadata?.publicDescription || project.description}">
+    <meta name="theme-color" content="#7c3aed">
+    <meta property="og:title" content="${project.name}">
+    <meta property="og:description" content="${project.metadata?.publicDescription || project.description}">
+    <meta property="og:type" content="website">
 
     <!-- Tailwind CSS -->
     <script src="https://cdn.tailwindcss.com"></script>
 
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Unified Tool Stylesheet -->
+    <link rel="stylesheet" href="https://prompt-machine.com/css/deployed-tool.css">
 
     <!-- Custom CSS -->
     <link rel="stylesheet" href="tool.css">
@@ -226,7 +237,7 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
     <script>
         window.toolConfig = {
             id: '${project.id}',
-            name: '${project.name.replace(/'/g, "\\'")}',
+            name: '${escapedName}',
             slug: '${project.slug}',
             subdomain: '${subdomain}',
             apiUrl: '${apiUrl}',
@@ -234,22 +245,36 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
         };
     </script>
 
-    <!-- Deployed App Configuration -->
+    <!-- Unified Tool Configuration for Header/Footer -->
     <script>
-        window.DEPLOYED_APP_CONFIG = {
-            appName: '${project.name.replace(/'/g, "\\'")}',
-            appDescription: '${project.metadata?.publicDescription || project.description}',
-            moduleType: 'prompt-engineer',
-            platformUrl: '${appUrl}'
+        window.DEPLOYED_TOOL_CONFIG = {
+            toolId: '${project.id}',
+            toolName: '${escapedName}',
+            toolDescription: '${escapedDesc}',
+            toolSlug: '${project.slug}',
+            creatorName: '',
+            moduleType: 'pe2',
+            moduleVersion: '2.0.0',
+            platformName: 'Prompt Machine',
+            platformVersion: '4.1.0',
+            platformUrl: '${appUrl}',
+            logoUrl: '${appUrl}/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
+            enableSharing: true,
+            adsEnabled: ${advertisingConfig ? 'true' : 'false'}
         };
     </script>
 
     ${headerAdScript ? `<!-- Advertising Provider Header Code -->\n    ${headerAdScript}` : ''}
 </head>
-<body class="bg-gray-50 min-h-screen">
-    <!-- Dynamic Platform Header -->
-    <div id="pm-app-header"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-header.js" defer></script>
+<body class="pm-tool-container">
+    <!-- Unified Platform Header -->
+    <div id="pm-tool-header-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-header.js"></script>
+
+    <!-- Header Ad Container -->
+    <div class="ad-container ad-header"></div>
 
     ${placements?.header?.enabled ? generateAdSlot('header', advertisingConfig, providerConfig, placements.header) : ''}
 
@@ -351,9 +376,12 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
         <div id="bottomAdContainer" class="mt-8"></div>
     </div>
 
-    <!-- Dynamic Platform Footer -->
-    <div id="pm-app-footer"></div>
-    <script src="https://prompt-machine.com/components/deployed-app-footer.js" defer></script>
+    <!-- Footer Ad Container -->
+    <div class="ad-container ad-footer"></div>
+
+    <!-- Unified Platform Footer -->
+    <div id="pm-tool-footer-placeholder"></div>
+    <script src="https://prompt-machine.com/components/deployed-tool-footer.js"></script>
 
     <!-- Tool JavaScript -->
     <script src="tool.js"></script>
