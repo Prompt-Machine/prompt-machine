@@ -236,6 +236,15 @@ class PE25ActionHandler {
                 });
                 break;
 
+            case 'request_capability':
+                preview.changes.push({
+                    type: 'request',
+                    target: 'capability',
+                    description: `Request capability: ${action.data.capability || 'unknown'}`,
+                    details: action.data.justification || 'Requesting server-side capability for tool'
+                });
+                break;
+
             default:
                 preview.changes.push({
                     type: 'unknown',
@@ -355,6 +364,12 @@ class PE25ActionHandler {
 
             case 'query_capabilities':
                 // Query actions are always valid - they're read-only
+                return { valid: true };
+
+            case 'request_capability':
+                if (!action.data.capability) {
+                    return { valid: false, error: 'Capability name is required' };
+                }
                 return { valid: true };
 
             default:
@@ -507,6 +522,8 @@ class PE25ActionHandler {
                 return this.setToolCategory(action.data);
             case 'query_capabilities':
                 return this.queryCapabilities(action.data);
+            case 'request_capability':
+                return this.requestCapability(action.data);
             default:
                 return { success: false, error: `Unknown action type: ${action.type}` };
         }
@@ -649,6 +666,80 @@ class PE25ActionHandler {
             success: true,
             capabilities: result,
             message: `Available capabilities for category: ${category}`
+        };
+    }
+
+    /**
+     * Request a server-side capability for the current tool
+     * Queues the capability request - will be processed when tool is saved/deployed
+     */
+    requestCapability(data) {
+        const capability = data.capability;
+        const justification = data.justification || 'Requested by AI during tool building';
+
+        if (!capability) {
+            return { success: false, error: 'Capability name is required' };
+        }
+
+        // Initialize pending capabilities array if needed
+        if (!this.projectData.pendingCapabilities) {
+            this.projectData.pendingCapabilities = [];
+        }
+
+        // Check if already requested
+        const alreadyRequested = this.projectData.pendingCapabilities.some(
+            c => c.capability === capability
+        );
+
+        if (alreadyRequested) {
+            return {
+                success: true,
+                message: `Capability "${capability}" was already requested`,
+                capability,
+                status: 'already_requested'
+            };
+        }
+
+        // Queue the capability request
+        this.projectData.pendingCapabilities.push({
+            capability,
+            justification,
+            requestedAt: new Date().toISOString(),
+            status: 'pending'
+        });
+
+        // Also enable the corresponding feature flag if applicable
+        const capabilityFeatureMap = {
+            'smtp.test': 'email_testing',
+            'smtp.send': 'email_sending',
+            'dns.validate': 'dns_validation',
+            'dns.mx': 'dns_validation',
+            'dns.spf': 'dns_validation',
+            'dns.dkim': 'dns_validation',
+            'dns.dmarc': 'dns_validation',
+            'reputation.check': 'reputation_checking',
+            'storage.files': 'file_storage',
+            'ai.generate': 'ai_generation',
+            'pdf.generate': 'pdf_generation',
+            'webhook.send': 'webhooks'
+        };
+
+        const featureFlag = capabilityFeatureMap[capability];
+        if (featureFlag) {
+            if (!this.projectData.enabledFeatures) {
+                this.projectData.enabledFeatures = [];
+            }
+            if (!this.projectData.enabledFeatures.includes(featureFlag)) {
+                this.projectData.enabledFeatures.push(featureFlag);
+            }
+        }
+
+        return {
+            success: true,
+            message: `Capability "${capability}" queued. Will be activated when tool is saved.`,
+            capability,
+            justification,
+            status: 'queued'
         };
     }
 
