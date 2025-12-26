@@ -1600,22 +1600,30 @@ ${projectContext}`;
 
 /**
  * Parse AI response to extract actions (supports both ACTIONS: and SUGGESTIONS: formats)
+ * Handles MULTIPLE action blocks in a single response
  */
 function parseAIActions(aiResponse) {
     let actions = [];
     let cleanResponse = aiResponse;
 
-    // Try to find ACTIONS: block with JSON (preferred format)
-    const actionsMatch = aiResponse.match(/ACTIONS:\s*```json\s*([\s\S]*?)```/);
+    // Find ALL ACTIONS: blocks with JSON (AI may output multiple blocks)
+    const actionsRegex = /ACTIONS:\s*```json\s*([\s\S]*?)```/g;
+    let match;
 
-    if (actionsMatch) {
+    while ((match = actionsRegex.exec(aiResponse)) !== null) {
         try {
-            const parsed = JSON.parse(actionsMatch[1].trim());
-            actions = parsed.actions || [];
-            cleanResponse = aiResponse.replace(/ACTIONS:\s*```json[\s\S]*?```/, '').trim();
+            const parsed = JSON.parse(match[1].trim());
+            const blockActions = parsed.actions || [];
+            actions = actions.concat(blockActions);
+            logger.info(`Parsed ${blockActions.length} actions from ACTIONS block`);
         } catch (e) {
-            logger.warn('Failed to parse AI actions JSON:', e.message);
+            logger.warn('Failed to parse AI actions JSON block:', e.message);
         }
+    }
+
+    // Remove ALL ACTIONS blocks from clean response (use global flag)
+    if (actions.length > 0) {
+        cleanResponse = aiResponse.replace(/ACTIONS:\s*```json[\s\S]*?```/g, '').trim();
     } else {
         // Fallback: try older SUGGESTIONS format for backward compatibility
         const suggestionsMatch = aiResponse.match(/SUGGESTIONS:\s*(\{[\s\S]*\})\s*$/);
@@ -1623,7 +1631,7 @@ function parseAIActions(aiResponse) {
             try {
                 const parsed = parseAIJSON(suggestionsMatch[1]);
                 actions = parsed.suggestions || [];
-                cleanResponse = aiResponse.replace(/SUGGESTIONS:\s*\{[\s\S]*\}\s*$/, '').trim();
+                cleanResponse = aiResponse.replace(/SUGGESTIONS:\s*\{[\s\S]*\}\s*$/g, '').trim();
             } catch (e) {
                 logger.warn('Failed to parse AI suggestions:', e.message);
             }
@@ -1640,6 +1648,7 @@ function parseAIActions(aiResponse) {
         return true;
     });
 
+    logger.info(`Total actions extracted: ${actions.length}`);
     return { cleanResponse, actions };
 }
 
