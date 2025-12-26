@@ -1,0 +1,772 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Analytics - AI Content Monetizer</title>
+    <link rel="stylesheet" href="/css/shared.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-dark: #7c3aed;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f0f23;
+            --bg-card: #1a1a2e;
+            --bg-input: #16162a;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --border-color: #2a2a4a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-card) 0%, #1e1e3a 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .back-btn {
+            color: var(--text-secondary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover { color: var(--primary); }
+
+        .page-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .date-range {
+            display: flex;
+            gap: 0.5rem;
+        }
+
+        .date-btn {
+            padding: 0.5rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-secondary);
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+
+        .date-btn:hover, .date-btn.active {
+            border-color: var(--primary);
+            color: var(--text-primary);
+        }
+
+        .date-btn.active {
+            background: rgba(139, 92, 246, 0.2);
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 0.75rem;
+        }
+
+        .stat-icon {
+            width: 40px;
+            height: 40px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.1rem;
+        }
+
+        .stat-icon.views { background: rgba(59, 130, 246, 0.2); color: #3b82f6; }
+        .stat-icon.clicks { background: rgba(139, 92, 246, 0.2); color: var(--primary); }
+        .stat-icon.ctr { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .stat-icon.revenue { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+            margin-bottom: 0.25rem;
+        }
+
+        .stat-change {
+            font-size: 0.8rem;
+            display: flex;
+            align-items: center;
+            gap: 0.25rem;
+        }
+
+        .stat-change.positive { color: var(--success); }
+        .stat-change.negative { color: var(--danger); }
+
+        .charts-grid {
+            display: grid;
+            grid-template-columns: 2fr 1fr;
+            gap: 1.5rem;
+            margin-bottom: 2rem;
+        }
+
+        @media (max-width: 1024px) {
+            .charts-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        .chart-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            padding: 1.5rem;
+        }
+
+        .chart-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .chart-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+        }
+
+        .chart-container {
+            position: relative;
+            height: 300px;
+        }
+
+        .top-content {
+            display: grid;
+            gap: 0.75rem;
+        }
+
+        .content-row {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+            padding: 0.75rem;
+            background: var(--bg-input);
+            border-radius: 8px;
+            transition: background 0.2s;
+        }
+
+        .content-row:hover {
+            background: rgba(139, 92, 246, 0.1);
+        }
+
+        .content-rank {
+            width: 24px;
+            height: 24px;
+            background: var(--primary);
+            color: white;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .content-rank.gold { background: #f59e0b; }
+        .content-rank.silver { background: #94a3b8; }
+        .content-rank.bronze { background: #b45309; }
+
+        .content-info {
+            flex: 1;
+            min-width: 0;
+        }
+
+        .content-title {
+            font-weight: 500;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            margin-bottom: 0.25rem;
+        }
+
+        .content-meta {
+            color: var(--text-secondary);
+            font-size: 0.8rem;
+        }
+
+        .content-stats {
+            text-align: right;
+        }
+
+        .content-stats-value {
+            font-weight: 600;
+        }
+
+        .content-stats-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+            margin-bottom: 1.5rem;
+        }
+
+        .data-table {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+        }
+
+        .table-header {
+            padding: 1rem 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 1rem 1.5rem;
+            text-align: left;
+        }
+
+        th {
+            color: var(--text-secondary);
+            font-weight: 500;
+            font-size: 0.85rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        td {
+            border-bottom: 1px solid var(--border-color);
+        }
+
+        tr:last-child td {
+            border-bottom: none;
+        }
+
+        tr:hover td {
+            background: rgba(139, 92, 246, 0.05);
+        }
+
+        .status-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+        }
+
+        .status-published {
+            background: rgba(16, 185, 129, 0.2);
+            color: var(--success);
+        }
+
+        .status-draft {
+            background: rgba(245, 158, 11, 0.2);
+            color: var(--warning);
+        }
+
+        .loading {
+            text-align: center;
+            padding: 4rem;
+            color: var(--text-secondary);
+        }
+
+        .loading-spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid var(--border-color);
+            border-top-color: var(--primary);
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+            margin: 0 auto 1rem;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .no-data {
+            text-align: center;
+            padding: 3rem;
+            color: var(--text-secondary);
+        }
+
+        .no-data i {
+            font-size: 3rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/monetizer/" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                Back
+            </a>
+            <h1 class="page-title">Analytics</h1>
+        </div>
+        <div class="date-range">
+            <button class="date-btn" data-range="7" onclick="setDateRange(7)">7 Days</button>
+            <button class="date-btn active" data-range="30" onclick="setDateRange(30)">30 Days</button>
+            <button class="date-btn" data-range="90" onclick="setDateRange(90)">90 Days</button>
+            <button class="date-btn" data-range="365" onclick="setDateRange(365)">1 Year</button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="stats-row">
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon views"><i class="fas fa-eye"></i></div>
+                    <span class="stat-label">Page Views</span>
+                </div>
+                <div class="stat-value" id="totalViews">0</div>
+                <div class="stat-change positive" id="viewsChange">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>0%</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon clicks"><i class="fas fa-mouse-pointer"></i></div>
+                    <span class="stat-label">Affiliate Clicks</span>
+                </div>
+                <div class="stat-value" id="totalClicks">0</div>
+                <div class="stat-change positive" id="clicksChange">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>0%</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon ctr"><i class="fas fa-percentage"></i></div>
+                    <span class="stat-label">Click Rate</span>
+                </div>
+                <div class="stat-value" id="avgCTR">0%</div>
+                <div class="stat-change positive" id="ctrChange">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>0%</span>
+                </div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-header">
+                    <div class="stat-icon revenue"><i class="fas fa-dollar-sign"></i></div>
+                    <span class="stat-label">Est. Revenue</span>
+                </div>
+                <div class="stat-value" id="totalRevenue">$0</div>
+                <div class="stat-change positive" id="revenueChange">
+                    <i class="fas fa-arrow-up"></i>
+                    <span>0%</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Traffic & Clicks Over Time</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="trafficChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Top Performing Content</h3>
+                </div>
+                <div class="top-content" id="topContent">
+                    <!-- Top content will be inserted here -->
+                </div>
+            </div>
+        </div>
+
+        <div class="charts-grid">
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Revenue by Content Type</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="revenueChart"></canvas>
+                </div>
+            </div>
+            <div class="chart-card">
+                <div class="chart-header">
+                    <h3 class="chart-title">Traffic Sources</h3>
+                </div>
+                <div class="chart-container">
+                    <canvas id="sourcesChart"></canvas>
+                </div>
+            </div>
+        </div>
+
+        <h2 class="section-title">Content Performance</h2>
+        <div class="data-table">
+            <div class="table-header">
+                <span>All published content</span>
+            </div>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Content</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Views</th>
+                        <th>Clicks</th>
+                        <th>CTR</th>
+                        <th>Revenue</th>
+                    </tr>
+                </thead>
+                <tbody id="contentTable">
+                    <!-- Content rows will be inserted here -->
+                </tbody>
+            </table>
+        </div>
+    </div>
+
+    <script src="/js/csrf-helper.js"></script>
+    <script>
+        let currentRange = 30;
+        let trafficChart = null;
+        let revenueChart = null;
+        let sourcesChart = null;
+
+        async function getAuthToken() {
+            return localStorage.getItem('token');
+        }
+
+        async function apiRequest(endpoint) {
+            const token = await getAuthToken();
+            const response = await fetch(endpoint, {
+                headers: {
+                    'Authorization': `Bearer ${token}`
+                }
+            });
+            if (!response.ok) {
+                throw new Error('Request failed');
+            }
+            return response.json();
+        }
+
+        function setDateRange(days) {
+            currentRange = days;
+            document.querySelectorAll('.date-btn').forEach(btn => {
+                btn.classList.toggle('active', parseInt(btn.dataset.range) === days);
+            });
+            loadAnalytics();
+        }
+
+        async function loadAnalytics() {
+            try {
+                const data = await apiRequest(`/api/monetizer/analytics?days=${currentRange}`);
+                updateStats(data);
+                updateCharts(data);
+                updateTopContent(data.topContent || []);
+                updateContentTable(data.contentPerformance || []);
+            } catch (error) {
+                console.error('Failed to load analytics:', error);
+            }
+        }
+
+        function updateStats(data) {
+            const stats = data.summary || {};
+
+            document.getElementById('totalViews').textContent = (stats.total_views || 0).toLocaleString();
+            document.getElementById('totalClicks').textContent = (stats.total_clicks || 0).toLocaleString();
+
+            const ctr = stats.total_views > 0
+                ? ((stats.total_clicks / stats.total_views) * 100).toFixed(1)
+                : 0;
+            document.getElementById('avgCTR').textContent = ctr + '%';
+
+            document.getElementById('totalRevenue').textContent = '$' + (stats.total_revenue || 0).toFixed(2);
+
+            // Update change indicators
+            updateChange('viewsChange', stats.views_change || 0);
+            updateChange('clicksChange', stats.clicks_change || 0);
+            updateChange('ctrChange', stats.ctr_change || 0);
+            updateChange('revenueChange', stats.revenue_change || 0);
+        }
+
+        function updateChange(elementId, change) {
+            const el = document.getElementById(elementId);
+            const isPositive = change >= 0;
+            el.className = `stat-change ${isPositive ? 'positive' : 'negative'}`;
+            el.innerHTML = `
+                <i class="fas fa-arrow-${isPositive ? 'up' : 'down'}"></i>
+                <span>${Math.abs(change).toFixed(1)}%</span>
+            `;
+        }
+
+        function updateCharts(data) {
+            const dailyData = data.daily || [];
+
+            // Traffic chart
+            const trafficCtx = document.getElementById('trafficChart').getContext('2d');
+            if (trafficChart) trafficChart.destroy();
+
+            trafficChart = new Chart(trafficCtx, {
+                type: 'line',
+                data: {
+                    labels: dailyData.map(d => new Date(d.date).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })),
+                    datasets: [
+                        {
+                            label: 'Views',
+                            data: dailyData.map(d => d.page_views || 0),
+                            borderColor: '#3b82f6',
+                            backgroundColor: 'rgba(59, 130, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        },
+                        {
+                            label: 'Clicks',
+                            data: dailyData.map(d => d.affiliate_clicks || 0),
+                            borderColor: '#8b5cf6',
+                            backgroundColor: 'rgba(139, 92, 246, 0.1)',
+                            fill: true,
+                            tension: 0.4
+                        }
+                    ]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'top',
+                            labels: { color: '#a0a0b0' }
+                        }
+                    },
+                    scales: {
+                        x: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#a0a0b0' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: { color: '#a0a0b0' }
+                        }
+                    }
+                }
+            });
+
+            // Revenue by content type chart
+            const revenueByType = data.revenueByType || [
+                { type: 'review', revenue: 0 },
+                { type: 'comparison', revenue: 0 },
+                { type: 'listicle', revenue: 0 },
+                { type: 'guide', revenue: 0 },
+                { type: 'landing', revenue: 0 }
+            ];
+
+            const revenueCtx = document.getElementById('revenueChart').getContext('2d');
+            if (revenueChart) revenueChart.destroy();
+
+            revenueChart = new Chart(revenueCtx, {
+                type: 'bar',
+                data: {
+                    labels: revenueByType.map(r => r.type.charAt(0).toUpperCase() + r.type.slice(1)),
+                    datasets: [{
+                        label: 'Revenue',
+                        data: revenueByType.map(r => r.revenue || 0),
+                        backgroundColor: [
+                            'rgba(139, 92, 246, 0.8)',
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(245, 158, 11, 0.8)',
+                            'rgba(239, 68, 68, 0.8)'
+                        ],
+                        borderRadius: 8
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: { display: false }
+                    },
+                    scales: {
+                        x: {
+                            grid: { display: false },
+                            ticks: { color: '#a0a0b0' }
+                        },
+                        y: {
+                            grid: { color: 'rgba(255,255,255,0.05)' },
+                            ticks: {
+                                color: '#a0a0b0',
+                                callback: value => '$' + value
+                            }
+                        }
+                    }
+                }
+            });
+
+            // Traffic sources chart
+            const sources = data.trafficSources || [
+                { source: 'Direct', visits: 40 },
+                { source: 'Search', visits: 35 },
+                { source: 'Social', visits: 15 },
+                { source: 'Referral', visits: 10 }
+            ];
+
+            const sourcesCtx = document.getElementById('sourcesChart').getContext('2d');
+            if (sourcesChart) sourcesChart.destroy();
+
+            sourcesChart = new Chart(sourcesCtx, {
+                type: 'doughnut',
+                data: {
+                    labels: sources.map(s => s.source),
+                    datasets: [{
+                        data: sources.map(s => s.visits),
+                        backgroundColor: [
+                            'rgba(139, 92, 246, 0.8)',
+                            'rgba(59, 130, 246, 0.8)',
+                            'rgba(16, 185, 129, 0.8)',
+                            'rgba(245, 158, 11, 0.8)'
+                        ],
+                        borderWidth: 0
+                    }]
+                },
+                options: {
+                    responsive: true,
+                    maintainAspectRatio: false,
+                    plugins: {
+                        legend: {
+                            position: 'right',
+                            labels: { color: '#a0a0b0' }
+                        }
+                    }
+                }
+            });
+        }
+
+        function updateTopContent(content) {
+            const container = document.getElementById('topContent');
+
+            if (content.length === 0) {
+                container.innerHTML = `
+                    <div class="no-data">
+                        <i class="fas fa-chart-bar"></i>
+                        <p>No content data yet</p>
+                    </div>
+                `;
+                return;
+            }
+
+            container.innerHTML = content.slice(0, 5).map((item, i) => `
+                <div class="content-row">
+                    <div class="content-rank ${i === 0 ? 'gold' : i === 1 ? 'silver' : i === 2 ? 'bronze' : ''}">${i + 1}</div>
+                    <div class="content-info">
+                        <div class="content-title">${item.title || 'Untitled'}</div>
+                        <div class="content-meta">${item.content_type} • ${item.view_count || 0} views</div>
+                    </div>
+                    <div class="content-stats">
+                        <div class="content-stats-value">$${(item.estimated_revenue || 0).toFixed(2)}</div>
+                        <div class="content-stats-label">revenue</div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function updateContentTable(content) {
+            const tbody = document.getElementById('contentTable');
+
+            if (content.length === 0) {
+                tbody.innerHTML = `
+                    <tr>
+                        <td colspan="7" style="text-align: center; color: var(--text-secondary); padding: 3rem;">
+                            No content data available
+                        </td>
+                    </tr>
+                `;
+                return;
+            }
+
+            tbody.innerHTML = content.map(item => {
+                const ctr = item.view_count > 0
+                    ? ((item.click_count / item.view_count) * 100).toFixed(1)
+                    : 0;
+
+                return `
+                    <tr>
+                        <td>
+                            <a href="/monetizer/editor.html?id=${item.id}" style="color: var(--text-primary); text-decoration: none;">
+                                ${item.title || 'Untitled'}
+                            </a>
+                        </td>
+                        <td>${item.content_type}</td>
+                        <td>
+                            <span class="status-badge status-${item.status}">${item.status}</span>
+                        </td>
+                        <td>${(item.view_count || 0).toLocaleString()}</td>
+                        <td>${(item.click_count || 0).toLocaleString()}</td>
+                        <td>${ctr}%</td>
+                        <td>$${(item.estimated_revenue || 0).toFixed(2)}</td>
+                    </tr>
+                `;
+            }).join('');
+        }
+
+        // Initialize
+        loadAnalytics();
+    </script>
+</body>
+</html>

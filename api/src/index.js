@@ -473,6 +473,7 @@ app.use('/api/pe2-runtime', require('./routes/pe2-runtime')); // PE2 Runtime for
 app.use('/api/instavibe', require('./routes/instavibe')); // InstaVibe AI web app builder v1.0.0-beta (auth handled per endpoint)
 app.use('/api/payments', paymentsRoutes); // Payment gateway settings and checkout (auth handled per endpoint)
 app.use('/api/capabilities', capabilitiesRoutes); // Capability system for PE 2.5 AI (auth handled internally)
+app.use('/api/monetizer', require('./routes/monetizer')); // AI Content Monetizer module (auth handled per endpoint)
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));

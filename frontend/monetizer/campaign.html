@@ -1,0 +1,894 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campaign - AI Content Monetizer</title>
+    <link rel="stylesheet" href="/css/shared.css">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            --primary: #8b5cf6;
+            --primary-dark: #7c3aed;
+            --success: #10b981;
+            --warning: #f59e0b;
+            --danger: #ef4444;
+            --bg-dark: #0f0f23;
+            --bg-card: #1a1a2e;
+            --bg-input: #16162a;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --border-color: #2a2a4a;
+        }
+
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            background: var(--bg-dark);
+            color: var(--text-primary);
+            min-height: 100vh;
+        }
+
+        .header {
+            background: linear-gradient(135deg, var(--bg-card) 0%, #1e1e3a 100%);
+            border-bottom: 1px solid var(--border-color);
+            padding: 1rem 2rem;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 1rem;
+        }
+
+        .back-btn {
+            color: var(--text-secondary);
+            text-decoration: none;
+            display: flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: color 0.2s;
+        }
+
+        .back-btn:hover { color: var(--primary); }
+
+        .campaign-title {
+            font-size: 1.5rem;
+            font-weight: 600;
+        }
+
+        .campaign-badge {
+            padding: 0.25rem 0.75rem;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 500;
+            text-transform: uppercase;
+        }
+
+        .badge-active { background: rgba(16, 185, 129, 0.2); color: var(--success); }
+        .badge-paused { background: rgba(245, 158, 11, 0.2); color: var(--warning); }
+        .badge-archived { background: rgba(160, 160, 176, 0.2); color: var(--text-secondary); }
+
+        .header-actions {
+            display: flex;
+            gap: 0.75rem;
+        }
+
+        .btn {
+            padding: 0.6rem 1.2rem;
+            border-radius: 8px;
+            font-weight: 500;
+            cursor: pointer;
+            border: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 0.5rem;
+            transition: all 0.2s;
+            text-decoration: none;
+            font-size: 0.9rem;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, var(--primary) 0%, var(--primary-dark) 100%);
+            color: white;
+        }
+
+        .btn-primary:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(139, 92, 246, 0.3); }
+
+        .btn-secondary {
+            background: var(--bg-input);
+            color: var(--text-primary);
+            border: 1px solid var(--border-color);
+        }
+
+        .btn-secondary:hover { border-color: var(--primary); }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 2rem;
+        }
+
+        .stats-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 1rem;
+            margin-bottom: 2rem;
+        }
+
+        .stat-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            padding: 1.25rem;
+            border: 1px solid var(--border-color);
+        }
+
+        .stat-label {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 0.5rem;
+        }
+
+        .stat-value {
+            font-size: 1.75rem;
+            font-weight: 600;
+        }
+
+        .stat-change {
+            font-size: 0.8rem;
+            margin-top: 0.25rem;
+        }
+
+        .stat-change.positive { color: var(--success); }
+        .stat-change.negative { color: var(--danger); }
+
+        .section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 1.5rem;
+        }
+
+        .section-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .content-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 1.5rem;
+        }
+
+        .content-card {
+            background: var(--bg-card);
+            border-radius: 12px;
+            border: 1px solid var(--border-color);
+            overflow: hidden;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .content-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+        }
+
+        .content-image {
+            height: 160px;
+            background: linear-gradient(135deg, var(--bg-input) 0%, var(--bg-card) 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: var(--text-secondary);
+            font-size: 3rem;
+        }
+
+        .content-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .content-body {
+            padding: 1.25rem;
+        }
+
+        .content-type-badge {
+            display: inline-block;
+            padding: 0.2rem 0.6rem;
+            background: rgba(139, 92, 246, 0.2);
+            color: var(--primary);
+            border-radius: 4px;
+            font-size: 0.7rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 0.75rem;
+        }
+
+        .content-title {
+            font-size: 1.1rem;
+            font-weight: 600;
+            margin-bottom: 0.5rem;
+            display: -webkit-box;
+            -webkit-line-clamp: 2;
+            -webkit-box-orient: vertical;
+            overflow: hidden;
+        }
+
+        .content-meta {
+            color: var(--text-secondary);
+            font-size: 0.85rem;
+            margin-bottom: 1rem;
+        }
+
+        .content-stats {
+            display: flex;
+            gap: 1.5rem;
+            padding-top: 1rem;
+            border-top: 1px solid var(--border-color);
+        }
+
+        .content-stat {
+            text-align: center;
+        }
+
+        .content-stat-value {
+            font-weight: 600;
+            font-size: 1rem;
+        }
+
+        .content-stat-label {
+            color: var(--text-secondary);
+            font-size: 0.75rem;
+        }
+
+        .content-actions {
+            display: flex;
+            gap: 0.5rem;
+            padding: 1rem 1.25rem;
+            background: var(--bg-input);
+            border-top: 1px solid var(--border-color);
+        }
+
+        .content-actions .btn {
+            flex: 1;
+            justify-content: center;
+            padding: 0.5rem;
+            font-size: 0.85rem;
+        }
+
+        .status-dot {
+            width: 8px;
+            height: 8px;
+            border-radius: 50%;
+            display: inline-block;
+            margin-right: 0.5rem;
+        }
+
+        .status-published { background: var(--success); }
+        .status-draft { background: var(--warning); }
+        .status-archived { background: var(--text-secondary); }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--text-secondary);
+        }
+
+        .empty-state i {
+            font-size: 4rem;
+            margin-bottom: 1rem;
+            opacity: 0.5;
+        }
+
+        .empty-state h3 {
+            color: var(--text-primary);
+            margin-bottom: 0.5rem;
+        }
+
+        /* Modal styles */
+        .modal-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: rgba(0, 0, 0, 0.7);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 1000;
+            opacity: 0;
+            visibility: hidden;
+            transition: all 0.3s;
+        }
+
+        .modal-overlay.active {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        .modal {
+            background: var(--bg-card);
+            border-radius: 16px;
+            width: 90%;
+            max-width: 600px;
+            max-height: 90vh;
+            overflow-y: auto;
+            transform: translateY(20px);
+            transition: transform 0.3s;
+        }
+
+        .modal-overlay.active .modal {
+            transform: translateY(0);
+        }
+
+        .modal-header {
+            padding: 1.5rem;
+            border-bottom: 1px solid var(--border-color);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .modal-title {
+            font-size: 1.25rem;
+            font-weight: 600;
+        }
+
+        .modal-close {
+            background: none;
+            border: none;
+            color: var(--text-secondary);
+            cursor: pointer;
+            font-size: 1.5rem;
+            padding: 0.25rem;
+        }
+
+        .modal-close:hover { color: var(--text-primary); }
+
+        .modal-body {
+            padding: 1.5rem;
+        }
+
+        .form-group {
+            margin-bottom: 1.25rem;
+        }
+
+        .form-label {
+            display: block;
+            margin-bottom: 0.5rem;
+            font-weight: 500;
+            color: var(--text-secondary);
+        }
+
+        .form-input, .form-select, .form-textarea {
+            width: 100%;
+            padding: 0.75rem 1rem;
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            color: var(--text-primary);
+            font-size: 1rem;
+        }
+
+        .form-input:focus, .form-select:focus, .form-textarea:focus {
+            outline: none;
+            border-color: var(--primary);
+        }
+
+        .form-textarea {
+            resize: vertical;
+            min-height: 100px;
+        }
+
+        .modal-footer {
+            padding: 1rem 1.5rem;
+            border-top: 1px solid var(--border-color);
+            display: flex;
+            justify-content: flex-end;
+            gap: 0.75rem;
+        }
+
+        .loading-spinner {
+            width: 20px;
+            height: 20px;
+            border: 2px solid transparent;
+            border-top-color: currentColor;
+            border-radius: 50%;
+            animation: spin 0.8s linear infinite;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .dropdown {
+            position: relative;
+        }
+
+        .dropdown-menu {
+            position: absolute;
+            top: 100%;
+            right: 0;
+            background: var(--bg-card);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            min-width: 180px;
+            padding: 0.5rem 0;
+            z-index: 100;
+            opacity: 0;
+            visibility: hidden;
+            transform: translateY(10px);
+            transition: all 0.2s;
+        }
+
+        .dropdown:hover .dropdown-menu {
+            opacity: 1;
+            visibility: visible;
+            transform: translateY(5px);
+        }
+
+        .dropdown-item {
+            display: block;
+            padding: 0.6rem 1rem;
+            color: var(--text-primary);
+            text-decoration: none;
+            transition: background 0.2s;
+        }
+
+        .dropdown-item:hover {
+            background: var(--bg-input);
+        }
+
+        .dropdown-item i {
+            width: 20px;
+            margin-right: 0.5rem;
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <header class="header">
+        <div class="header-left">
+            <a href="/monetizer/" class="back-btn">
+                <i class="fas fa-arrow-left"></i>
+                Back
+            </a>
+            <h1 class="campaign-title" id="campaignTitle">Loading...</h1>
+            <span class="campaign-badge badge-active" id="campaignBadge">Active</span>
+        </div>
+        <div class="header-actions">
+            <button class="btn btn-secondary" onclick="editCampaign()">
+                <i class="fas fa-cog"></i>
+                Settings
+            </button>
+            <button class="btn btn-primary" onclick="showNewContentModal()">
+                <i class="fas fa-plus"></i>
+                New Content
+            </button>
+        </div>
+    </header>
+
+    <div class="container">
+        <div class="stats-row" id="statsRow">
+            <div class="stat-card">
+                <div class="stat-label">Total Content</div>
+                <div class="stat-value" id="statContent">0</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Views</div>
+                <div class="stat-value" id="statViews">0</div>
+                <div class="stat-change positive" id="statViewsChange"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Total Clicks</div>
+                <div class="stat-value" id="statClicks">0</div>
+                <div class="stat-change positive" id="statClicksChange"></div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Click Rate</div>
+                <div class="stat-value" id="statCTR">0%</div>
+            </div>
+            <div class="stat-card">
+                <div class="stat-label">Est. Revenue</div>
+                <div class="stat-value" id="statRevenue">$0.00</div>
+            </div>
+        </div>
+
+        <div class="section-header">
+            <h2 class="section-title">Content</h2>
+            <div class="dropdown">
+                <button class="btn btn-secondary">
+                    <i class="fas fa-filter"></i>
+                    Filter
+                </button>
+                <div class="dropdown-menu">
+                    <a href="#" class="dropdown-item" onclick="filterContent('all')">
+                        <i class="fas fa-list"></i> All
+                    </a>
+                    <a href="#" class="dropdown-item" onclick="filterContent('published')">
+                        <i class="fas fa-globe"></i> Published
+                    </a>
+                    <a href="#" class="dropdown-item" onclick="filterContent('draft')">
+                        <i class="fas fa-edit"></i> Drafts
+                    </a>
+                </div>
+            </div>
+        </div>
+
+        <div class="content-grid" id="contentGrid">
+            <!-- Content cards will be inserted here -->
+        </div>
+
+        <div class="empty-state" id="emptyState" style="display: none;">
+            <i class="fas fa-file-alt"></i>
+            <h3>No content yet</h3>
+            <p>Create your first piece of content to get started</p>
+            <button class="btn btn-primary" style="margin-top: 1rem;" onclick="showNewContentModal()">
+                <i class="fas fa-plus"></i>
+                Create Content
+            </button>
+        </div>
+    </div>
+
+    <!-- New Content Modal -->
+    <div class="modal-overlay" id="newContentModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Create New Content</h2>
+                <button class="modal-close" onclick="closeModal('newContentModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Content Type</label>
+                    <select class="form-select" id="contentType">
+                        <option value="review">Product Review</option>
+                        <option value="comparison">Product Comparison</option>
+                        <option value="listicle">Best Of Listicle</option>
+                        <option value="guide">How-To Guide</option>
+                        <option value="landing">Landing Page</option>
+                        <option value="adsense">AdSense Article</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Product URL (for research)</label>
+                    <input type="url" class="form-input" id="productUrl" placeholder="https://example.com/product">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Title (optional - AI will generate if blank)</label>
+                    <input type="text" class="form-input" id="contentTitle" placeholder="e.g., Best Wireless Headphones 2024">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Keywords</label>
+                    <input type="text" class="form-input" id="seoKeywords" placeholder="keyword1, keyword2, keyword3">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Affiliate Program</label>
+                    <select class="form-select" id="affiliateProgram">
+                        <option value="">None / Manual</option>
+                    </select>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Affiliate Link</label>
+                    <input type="url" class="form-input" id="affiliateLink" placeholder="https://partner.example.com/ref=yourcode">
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('newContentModal')">Cancel</button>
+                <button class="btn btn-primary" id="createContentBtn" onclick="createContent()">
+                    <i class="fas fa-magic"></i>
+                    Generate with AI
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Edit Campaign Modal -->
+    <div class="modal-overlay" id="editCampaignModal">
+        <div class="modal">
+            <div class="modal-header">
+                <h2 class="modal-title">Campaign Settings</h2>
+                <button class="modal-close" onclick="closeModal('editCampaignModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Campaign Name</label>
+                    <input type="text" class="form-input" id="editCampaignName">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Description</label>
+                    <textarea class="form-textarea" id="editCampaignDesc"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Niche</label>
+                    <input type="text" class="form-input" id="editCampaignNiche" placeholder="e.g., Technology, Finance, Health">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Target Audience</label>
+                    <textarea class="form-textarea" id="editCampaignAudience" placeholder="Describe your target audience"></textarea>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Status</label>
+                    <select class="form-select" id="editCampaignStatus">
+                        <option value="active">Active</option>
+                        <option value="paused">Paused</option>
+                        <option value="archived">Archived</option>
+                    </select>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('editCampaignModal')">Cancel</button>
+                <button class="btn btn-primary" onclick="saveCampaign()">
+                    <i class="fas fa-save"></i>
+                    Save Changes
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script src="/js/csrf-helper.js"></script>
+    <script>
+        const campaignId = new URLSearchParams(window.location.search).get('id');
+        let campaign = null;
+        let contents = [];
+        let affiliatePrograms = [];
+        let currentFilter = 'all';
+
+        async function getAuthToken() {
+            return localStorage.getItem('token');
+        }
+
+        async function apiRequest(endpoint, options = {}) {
+            const token = await getAuthToken();
+            const response = await fetch(endpoint, {
+                ...options,
+                headers: {
+                    'Content-Type': 'application/json',
+                    'Authorization': `Bearer ${token}`,
+                    ...options.headers
+                }
+            });
+            if (!response.ok) {
+                const error = await response.json();
+                throw new Error(error.error || 'Request failed');
+            }
+            return response.json();
+        }
+
+        async function loadCampaign() {
+            try {
+                const data = await apiRequest(`/api/monetizer/campaigns/${campaignId}`);
+                campaign = data.campaign;
+                contents = data.contents || [];
+
+                document.getElementById('campaignTitle').textContent = campaign.name;
+
+                const badge = document.getElementById('campaignBadge');
+                badge.textContent = campaign.status.charAt(0).toUpperCase() + campaign.status.slice(1);
+                badge.className = `campaign-badge badge-${campaign.status}`;
+
+                updateStats();
+                renderContent();
+            } catch (error) {
+                console.error('Failed to load campaign:', error);
+                alert('Failed to load campaign');
+            }
+        }
+
+        async function loadAffiliatePrograms() {
+            try {
+                const data = await apiRequest('/api/monetizer/affiliates');
+                affiliatePrograms = data.programs || [];
+
+                const select = document.getElementById('affiliateProgram');
+                affiliatePrograms.forEach(prog => {
+                    const option = document.createElement('option');
+                    option.value = prog.id;
+                    option.textContent = `${prog.name} (${prog.network || prog.program_type})`;
+                    select.appendChild(option);
+                });
+            } catch (error) {
+                console.error('Failed to load affiliate programs:', error);
+            }
+        }
+
+        function updateStats() {
+            document.getElementById('statContent').textContent = contents.length;
+
+            const totalViews = contents.reduce((sum, c) => sum + (c.view_count || 0), 0);
+            const totalClicks = contents.reduce((sum, c) => sum + (c.click_count || 0), 0);
+            const totalRevenue = contents.reduce((sum, c) => sum + parseFloat(c.estimated_revenue || 0), 0);
+
+            document.getElementById('statViews').textContent = totalViews.toLocaleString();
+            document.getElementById('statClicks').textContent = totalClicks.toLocaleString();
+            document.getElementById('statCTR').textContent = totalViews > 0
+                ? ((totalClicks / totalViews) * 100).toFixed(1) + '%'
+                : '0%';
+            document.getElementById('statRevenue').textContent = '$' + totalRevenue.toFixed(2);
+        }
+
+        function renderContent() {
+            const grid = document.getElementById('contentGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            let filtered = contents;
+            if (currentFilter !== 'all') {
+                filtered = contents.filter(c => c.status === currentFilter);
+            }
+
+            if (filtered.length === 0) {
+                grid.style.display = 'none';
+                emptyState.style.display = 'block';
+                return;
+            }
+
+            grid.style.display = 'grid';
+            emptyState.style.display = 'none';
+
+            grid.innerHTML = filtered.map(content => `
+                <div class="content-card">
+                    <div class="content-image">
+                        ${content.featured_image_url
+                            ? `<img src="${content.featured_image_url}" alt="">`
+                            : `<i class="fas fa-file-alt"></i>`}
+                    </div>
+                    <div class="content-body">
+                        <span class="content-type-badge">${content.content_type}</span>
+                        <h3 class="content-title">${content.title || 'Untitled'}</h3>
+                        <div class="content-meta">
+                            <span class="status-dot status-${content.status}"></span>
+                            ${content.status.charAt(0).toUpperCase() + content.status.slice(1)}
+                            ${content.is_deployed ? ' • <i class="fas fa-globe"></i> Live' : ''}
+                        </div>
+                        <div class="content-stats">
+                            <div class="content-stat">
+                                <div class="content-stat-value">${(content.view_count || 0).toLocaleString()}</div>
+                                <div class="content-stat-label">Views</div>
+                            </div>
+                            <div class="content-stat">
+                                <div class="content-stat-value">${(content.click_count || 0).toLocaleString()}</div>
+                                <div class="content-stat-label">Clicks</div>
+                            </div>
+                            <div class="content-stat">
+                                <div class="content-stat-value">$${parseFloat(content.estimated_revenue || 0).toFixed(2)}</div>
+                                <div class="content-stat-label">Revenue</div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="content-actions">
+                        <a href="/monetizer/editor.html?id=${content.id}" class="btn btn-secondary">
+                            <i class="fas fa-edit"></i>
+                            Edit
+                        </a>
+                        ${content.is_deployed
+                            ? `<a href="${content.deployment_url}" target="_blank" class="btn btn-primary">
+                                <i class="fas fa-external-link-alt"></i>
+                                View
+                              </a>`
+                            : `<button class="btn btn-primary" onclick="deployContent('${content.id}')">
+                                <i class="fas fa-rocket"></i>
+                                Deploy
+                              </button>`}
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        function filterContent(filter) {
+            currentFilter = filter;
+            renderContent();
+        }
+
+        function showNewContentModal() {
+            document.getElementById('newContentModal').classList.add('active');
+        }
+
+        function editCampaign() {
+            document.getElementById('editCampaignName').value = campaign.name;
+            document.getElementById('editCampaignDesc').value = campaign.description || '';
+            document.getElementById('editCampaignNiche').value = campaign.niche || '';
+            document.getElementById('editCampaignAudience').value = campaign.target_audience || '';
+            document.getElementById('editCampaignStatus').value = campaign.status;
+            document.getElementById('editCampaignModal').classList.add('active');
+        }
+
+        function closeModal(modalId) {
+            document.getElementById(modalId).classList.remove('active');
+        }
+
+        async function createContent() {
+            const btn = document.getElementById('createContentBtn');
+            const originalText = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div> Generating...';
+            btn.disabled = true;
+
+            try {
+                const data = await apiRequest('/api/monetizer/content', {
+                    method: 'POST',
+                    body: JSON.stringify({
+                        campaign_id: campaignId,
+                        content_type: document.getElementById('contentType').value,
+                        product_url: document.getElementById('productUrl').value,
+                        title: document.getElementById('contentTitle').value,
+                        seo_keywords: document.getElementById('seoKeywords').value.split(',').map(k => k.trim()).filter(k => k),
+                        affiliate_program_id: document.getElementById('affiliateProgram').value || null,
+                        affiliate_link: document.getElementById('affiliateLink').value
+                    })
+                });
+
+                closeModal('newContentModal');
+
+                // Redirect to editor
+                window.location.href = `/monetizer/editor.html?id=${data.content.id}`;
+            } catch (error) {
+                alert('Failed to create content: ' + error.message);
+            } finally {
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+            }
+        }
+
+        async function saveCampaign() {
+            try {
+                await apiRequest(`/api/monetizer/campaigns/${campaignId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        name: document.getElementById('editCampaignName').value,
+                        description: document.getElementById('editCampaignDesc').value,
+                        niche: document.getElementById('editCampaignNiche').value,
+                        target_audience: document.getElementById('editCampaignAudience').value,
+                        status: document.getElementById('editCampaignStatus').value
+                    })
+                });
+
+                closeModal('editCampaignModal');
+                loadCampaign();
+            } catch (error) {
+                alert('Failed to save campaign: ' + error.message);
+            }
+        }
+
+        async function deployContent(contentId) {
+            if (!confirm('Deploy this content to a live page?')) return;
+
+            try {
+                const data = await apiRequest(`/api/monetizer/content/${contentId}/deploy`, {
+                    method: 'POST'
+                });
+
+                alert('Content deployed successfully!');
+                loadCampaign();
+            } catch (error) {
+                alert('Failed to deploy: ' + error.message);
+            }
+        }
+
+        // Initialize
+        if (!campaignId) {
+            window.location.href = '/monetizer/';
+        } else {
+            loadCampaign();
+            loadAffiliatePrograms();
+        }
+
+        // Close modals on escape key
+        document.addEventListener('keydown', e => {
+            if (e.key === 'Escape') {
+                document.querySelectorAll('.modal-overlay.active').forEach(m => m.classList.remove('active'));
+            }
+        });
+
+        // Close modals on backdrop click
+        document.querySelectorAll('.modal-overlay').forEach(modal => {
+            modal.addEventListener('click', e => {
+                if (e.target === modal) modal.classList.remove('active');
+            });
+        });
+    </script>
+</body>
+</html>

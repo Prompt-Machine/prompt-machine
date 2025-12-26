@@ -1,0 +1,573 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Content Monetizer | Prompt Machine</title>
+    <meta name="description" content="Create monetized content pages in minutes with AI-powered research and generation">
+
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <!-- Google Fonts -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+    <style>
+        body { font-family: 'Inter', sans-serif; }
+        .gradient-bg {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        }
+        .card-hover {
+            transition: all 0.3s ease;
+        }
+        .card-hover:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.1);
+        }
+        .stat-card {
+            background: linear-gradient(135deg, rgba(255,255,255,0.9) 0%, rgba(255,255,255,0.7) 100%);
+            backdrop-filter: blur(10px);
+        }
+    </style>
+</head>
+<body class="bg-gray-50 min-h-screen">
+    <!-- Navigation -->
+    <nav class="bg-white shadow-sm border-b border-gray-200">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16">
+                <div class="flex items-center">
+                    <a href="/dashboard.html" class="text-gray-500 hover:text-gray-700 mr-4">
+                        <i class="fas fa-arrow-left"></i>
+                    </a>
+                    <div class="flex items-center">
+                        <div class="w-10 h-10 rounded-xl gradient-bg flex items-center justify-center mr-3">
+                            <i class="fas fa-dollar-sign text-white text-lg"></i>
+                        </div>
+                        <div>
+                            <h1 class="text-xl font-bold text-gray-900">AI Content Monetizer</h1>
+                            <p class="text-xs text-gray-500">Create & Deploy Monetized Content</p>
+                        </div>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <a href="/monetizer/affiliates.html" class="text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-link mr-1"></i> Affiliates
+                    </a>
+                    <a href="/monetizer/analytics.html" class="text-gray-600 hover:text-gray-900">
+                        <i class="fas fa-chart-line mr-1"></i> Analytics
+                    </a>
+                    <button onclick="showNewCampaignModal()" class="px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-medium hover:from-purple-700 hover:to-indigo-700 transition">
+                        <i class="fas fa-plus mr-2"></i>New Campaign
+                    </button>
+                </div>
+            </div>
+        </div>
+    </nav>
+
+    <!-- Main Content -->
+    <main class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8">
+        <!-- Stats Overview -->
+        <div class="grid grid-cols-1 md:grid-cols-4 gap-6 mb-8">
+            <div class="stat-card rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Total Content</p>
+                        <p class="text-3xl font-bold text-gray-900" id="stat-content">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-purple-100 flex items-center justify-center">
+                        <i class="fas fa-file-alt text-purple-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Page Views</p>
+                        <p class="text-3xl font-bold text-gray-900" id="stat-views">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-blue-100 flex items-center justify-center">
+                        <i class="fas fa-eye text-blue-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Affiliate Clicks</p>
+                        <p class="text-3xl font-bold text-gray-900" id="stat-clicks">0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-green-100 flex items-center justify-center">
+                        <i class="fas fa-mouse-pointer text-green-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+            <div class="stat-card rounded-xl p-6 border border-gray-200">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <p class="text-sm text-gray-500 mb-1">Est. Revenue</p>
+                        <p class="text-3xl font-bold text-green-600" id="stat-revenue">$0</p>
+                    </div>
+                    <div class="w-12 h-12 rounded-xl bg-emerald-100 flex items-center justify-center">
+                        <i class="fas fa-dollar-sign text-emerald-600 text-xl"></i>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Quick Actions -->
+        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-2xl p-8 mb-8 text-white">
+            <div class="flex flex-col md:flex-row items-center justify-between">
+                <div class="mb-6 md:mb-0">
+                    <h2 class="text-2xl font-bold mb-2">Create Monetized Content in Minutes</h2>
+                    <p class="text-purple-200">AI researches products and generates SEO-optimized content with your affiliate links</p>
+                </div>
+                <button onclick="showQuickCreateModal()" class="px-6 py-3 bg-white text-purple-700 rounded-xl font-bold hover:bg-gray-100 transition flex items-center gap-2">
+                    <i class="fas fa-magic"></i>
+                    Quick Create
+                </button>
+            </div>
+        </div>
+
+        <!-- Campaigns Grid -->
+        <div class="mb-6 flex items-center justify-between">
+            <h2 class="text-xl font-bold text-gray-900">Your Campaigns</h2>
+            <div class="flex items-center gap-2">
+                <input type="text" id="searchCampaigns" placeholder="Search campaigns..."
+                    class="px-4 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+            </div>
+        </div>
+
+        <div id="campaignsGrid" class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+            <!-- Campaigns will be loaded here -->
+            <div class="col-span-full text-center py-12 text-gray-500">
+                <i class="fas fa-spinner fa-spin text-3xl mb-4"></i>
+                <p>Loading campaigns...</p>
+            </div>
+        </div>
+
+        <!-- Empty State -->
+        <div id="emptyState" class="hidden text-center py-16">
+            <div class="w-20 h-20 rounded-full bg-purple-100 flex items-center justify-center mx-auto mb-6">
+                <i class="fas fa-rocket text-purple-600 text-3xl"></i>
+            </div>
+            <h3 class="text-xl font-bold text-gray-900 mb-2">Start Your First Campaign</h3>
+            <p class="text-gray-500 mb-6 max-w-md mx-auto">
+                Create a campaign to organize your monetized content. Each campaign can have multiple content pieces targeting different products or keywords.
+            </p>
+            <button onclick="showNewCampaignModal()" class="px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-xl font-bold hover:from-purple-700 hover:to-indigo-700 transition">
+                <i class="fas fa-plus mr-2"></i>Create Your First Campaign
+            </button>
+        </div>
+    </main>
+
+    <!-- New Campaign Modal -->
+    <div id="newCampaignModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-lg w-full mx-4 overflow-hidden">
+            <div class="gradient-bg px-6 py-4">
+                <h2 class="text-xl font-bold text-white"><i class="fas fa-folder-plus mr-2"></i>New Campaign</h2>
+            </div>
+            <form id="newCampaignForm" class="p-6">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Campaign Name *</label>
+                    <input type="text" name="name" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="e.g., Financial Products Q1">
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Niche/Category</label>
+                    <select name="niche" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Select a niche...</option>
+                        <option value="finance">Finance & Banking</option>
+                        <option value="tech">Technology & Software</option>
+                        <option value="health">Health & Wellness</option>
+                        <option value="lifestyle">Lifestyle & Home</option>
+                        <option value="business">Business & Marketing</option>
+                        <option value="education">Education & Courses</option>
+                        <option value="ecommerce">E-commerce & Retail</option>
+                        <option value="other">Other</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Description</label>
+                    <textarea name="description" rows="2"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="Brief description of this campaign..."></textarea>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Default Content Type</label>
+                    <select name="default_content_type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="review">Product Review</option>
+                        <option value="comparison">Product Comparison</option>
+                        <option value="listicle">Best Of Listicle</option>
+                        <option value="guide">How-To Guide</option>
+                        <option value="landing">Landing Page</option>
+                        <option value="adsense">AdSense Article</option>
+                    </select>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Target Audience</label>
+                    <input type="text" name="target_audience"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="e.g., Young professionals looking for banking solutions">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold hover:from-purple-700 hover:to-indigo-700 transition">
+                        Create Campaign
+                    </button>
+                    <button type="button" onclick="hideNewCampaignModal()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Quick Create Modal -->
+    <div id="quickCreateModal" class="hidden fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+        <div class="bg-white rounded-2xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+            <div class="gradient-bg px-6 py-4">
+                <h2 class="text-xl font-bold text-white"><i class="fas fa-magic mr-2"></i>Quick Create Content</h2>
+                <p class="text-purple-200 text-sm">AI will research and generate content for you</p>
+            </div>
+            <form id="quickCreateForm" class="p-6 overflow-y-auto flex-1">
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Campaign *</label>
+                    <select name="campaign_id" id="campaignSelect" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <option value="">Select a campaign...</option>
+                    </select>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Product/Service URL *</label>
+                    <input type="url" name="product_url" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="https://example.com/product">
+                    <p class="text-xs text-gray-500 mt-1">AI will research this URL to gather product information</p>
+                </div>
+                <div class="mb-4">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">Your Affiliate Link *</label>
+                    <input type="url" name="affiliate_link" required
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="https://example.com/product?ref=yourcode">
+                </div>
+                <div class="grid grid-cols-2 gap-4 mb-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Content Type</label>
+                        <select name="content_type" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="review">Product Review</option>
+                            <option value="comparison">Comparison</option>
+                            <option value="listicle">Best Of List</option>
+                            <option value="guide">How-To Guide</option>
+                            <option value="landing">Landing Page</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-1">Tone</label>
+                        <select name="tone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="professional">Professional</option>
+                            <option value="casual">Casual & Friendly</option>
+                            <option value="enthusiastic">Enthusiastic</option>
+                            <option value="educational">Educational</option>
+                        </select>
+                    </div>
+                </div>
+                <div class="mb-6">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">SEO Keywords (comma separated)</label>
+                    <input type="text" name="seo_keywords"
+                        class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="best savings account, high interest savings, online banking">
+                </div>
+                <div class="flex gap-3">
+                    <button type="submit" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg font-bold hover:from-purple-700 hover:to-indigo-700 transition">
+                        <i class="fas fa-wand-magic-sparkles mr-2"></i>Generate Content
+                    </button>
+                    <button type="button" onclick="hideQuickCreateModal()" class="px-6 py-3 bg-gray-200 text-gray-700 rounded-lg font-medium hover:bg-gray-300 transition">
+                        Cancel
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="hidden fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transition-all transform translate-y-2 opacity-0">
+        <span id="toastMessage"></span>
+    </div>
+
+    <!-- Scripts -->
+    <script src="/js/csrf-helper.js"></script>
+    <script>
+        const API_BASE = window.location.hostname === 'localhost'
+            ? 'http://localhost:3001/api'
+            : 'https://api.prompt-machine.com/api';
+
+        let campaigns = [];
+
+        // Initialize
+        document.addEventListener('DOMContentLoaded', async () => {
+            await loadCampaigns();
+            await loadAnalytics();
+        });
+
+        // Load campaigns
+        async function loadCampaigns() {
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    window.location.href = '/login.html?redirect=/monetizer/';
+                    return;
+                }
+
+                const response = await fetch(`${API_BASE}/monetizer/campaigns`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    campaigns = data.campaigns;
+                    renderCampaigns();
+                    populateCampaignSelect();
+                }
+            } catch (error) {
+                console.error('Failed to load campaigns:', error);
+                showToast('Failed to load campaigns', 'error');
+            }
+        }
+
+        // Render campaigns grid
+        function renderCampaigns() {
+            const grid = document.getElementById('campaignsGrid');
+            const emptyState = document.getElementById('emptyState');
+
+            if (campaigns.length === 0) {
+                grid.classList.add('hidden');
+                emptyState.classList.remove('hidden');
+                return;
+            }
+
+            grid.classList.remove('hidden');
+            emptyState.classList.add('hidden');
+
+            grid.innerHTML = campaigns.map(campaign => `
+                <div class="bg-white rounded-xl shadow-sm border border-gray-200 overflow-hidden card-hover">
+                    <div class="p-6">
+                        <div class="flex items-start justify-between mb-4">
+                            <div>
+                                <h3 class="font-bold text-gray-900 text-lg">${escapeHtml(campaign.name)}</h3>
+                                <p class="text-sm text-gray-500">${campaign.niche || 'No niche set'}</p>
+                            </div>
+                            <span class="px-2 py-1 text-xs font-medium rounded-full ${campaign.status === 'active' ? 'bg-green-100 text-green-700' : 'bg-gray-100 text-gray-600'}">
+                                ${campaign.status}
+                            </span>
+                        </div>
+                        <p class="text-sm text-gray-600 mb-4 line-clamp-2">${escapeHtml(campaign.description || 'No description')}</p>
+                        <div class="flex items-center justify-between text-sm">
+                            <div class="flex items-center gap-4 text-gray-500">
+                                <span><i class="fas fa-file-alt mr-1"></i>${campaign.content_count || 0} pages</span>
+                                <span><i class="fas fa-eye mr-1"></i>${formatNumber(campaign.total_views || 0)}</span>
+                            </div>
+                            <a href="/monetizer/campaign.html?id=${campaign.id}" class="text-purple-600 hover:text-purple-800 font-medium">
+                                View <i class="fas fa-arrow-right ml-1"></i>
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // Populate campaign select in quick create modal
+        function populateCampaignSelect() {
+            const select = document.getElementById('campaignSelect');
+            select.innerHTML = '<option value="">Select a campaign...</option>' +
+                campaigns.map(c => `<option value="${c.id}">${escapeHtml(c.name)}</option>`).join('');
+        }
+
+        // Load analytics
+        async function loadAnalytics() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/monetizer/analytics?period=30d`, {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('stat-content').textContent = campaigns.reduce((sum, c) => sum + (c.content_count || 0), 0);
+                    document.getElementById('stat-views').textContent = formatNumber(data.analytics.totals.total_views || 0);
+                    document.getElementById('stat-clicks').textContent = formatNumber(data.analytics.totals.total_clicks || 0);
+                    document.getElementById('stat-revenue').textContent = '$' + (data.analytics.totals.total_revenue || 0).toFixed(2);
+                }
+            } catch (error) {
+                console.error('Failed to load analytics:', error);
+            }
+        }
+
+        // Modal functions
+        function showNewCampaignModal() {
+            document.getElementById('newCampaignModal').classList.remove('hidden');
+        }
+
+        function hideNewCampaignModal() {
+            document.getElementById('newCampaignModal').classList.add('hidden');
+            document.getElementById('newCampaignForm').reset();
+        }
+
+        function showQuickCreateModal() {
+            if (campaigns.length === 0) {
+                showToast('Create a campaign first', 'error');
+                showNewCampaignModal();
+                return;
+            }
+            document.getElementById('quickCreateModal').classList.remove('hidden');
+        }
+
+        function hideQuickCreateModal() {
+            document.getElementById('quickCreateModal').classList.add('hidden');
+            document.getElementById('quickCreateForm').reset();
+        }
+
+        // Form handlers
+        document.getElementById('newCampaignForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/monetizer/campaigns`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('Campaign created!', 'success');
+                    hideNewCampaignModal();
+                    await loadCampaigns();
+                } else {
+                    showToast(result.error || 'Failed to create campaign', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to create campaign', 'error');
+            }
+        });
+
+        document.getElementById('quickCreateForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            const formData = new FormData(e.target);
+            const data = Object.fromEntries(formData.entries());
+
+            // Parse SEO keywords
+            if (data.seo_keywords) {
+                data.seo_keywords = data.seo_keywords.split(',').map(k => k.trim()).filter(k => k);
+            }
+
+            data.auto_generate = true;
+
+            const submitBtn = e.target.querySelector('button[type="submit"]');
+            submitBtn.disabled = true;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Generating...';
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(`${API_BASE}/monetizer/content`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify(data)
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    showToast('Content created! Redirecting to editor...', 'success');
+                    hideQuickCreateModal();
+
+                    // Redirect to editor
+                    setTimeout(() => {
+                        window.location.href = `/monetizer/editor.html?id=${result.content.id}`;
+                    }, 1000);
+                } else {
+                    showToast(result.error || 'Failed to create content', 'error');
+                }
+            } catch (error) {
+                showToast('Failed to create content', 'error');
+            } finally {
+                submitBtn.disabled = false;
+                submitBtn.innerHTML = '<i class="fas fa-wand-magic-sparkles mr-2"></i>Generate Content';
+            }
+        });
+
+        // Utility functions
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        function formatNumber(num) {
+            if (num >= 1000000) return (num / 1000000).toFixed(1) + 'M';
+            if (num >= 1000) return (num / 1000).toFixed(1) + 'K';
+            return num.toString();
+        }
+
+        function showToast(message, type = 'info') {
+            const toast = document.getElementById('toast');
+            const toastMessage = document.getElementById('toastMessage');
+
+            toast.className = `fixed bottom-4 right-4 px-6 py-3 rounded-lg shadow-lg z-50 transition-all transform ${
+                type === 'success' ? 'bg-green-600 text-white' :
+                type === 'error' ? 'bg-red-600 text-white' :
+                'bg-gray-800 text-white'
+            }`;
+            toastMessage.textContent = message;
+
+            toast.classList.remove('hidden', 'translate-y-2', 'opacity-0');
+
+            setTimeout(() => {
+                toast.classList.add('translate-y-2', 'opacity-0');
+                setTimeout(() => toast.classList.add('hidden'), 300);
+            }, 3000);
+        }
+
+        // Search functionality
+        document.getElementById('searchCampaigns').addEventListener('input', (e) => {
+            const search = e.target.value.toLowerCase();
+            const filtered = campaigns.filter(c =>
+                c.name.toLowerCase().includes(search) ||
+                (c.description && c.description.toLowerCase().includes(search))
+            );
+
+            const grid = document.getElementById('campaignsGrid');
+            if (filtered.length === 0) {
+                grid.innerHTML = `
+                    <div class="col-span-full text-center py-12 text-gray-500">
+                        <i class="fas fa-search text-3xl mb-4"></i>
+                        <p>No campaigns found matching "${escapeHtml(e.target.value)}"</p>
+                    </div>
+                `;
+            } else {
+                // Re-render with filtered results
+                const originalCampaigns = campaigns;
+                campaigns = filtered;
+                renderCampaigns();
+                campaigns = originalCampaigns;
+            }
+        });
+    </script>
+</body>
+</html>
