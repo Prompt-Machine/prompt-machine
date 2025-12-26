@@ -15,12 +15,13 @@
     <!-- Font Awesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
 
-    <!-- Component Scripts -->
+    <!-- Component Scripts - Load Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/js/csrf-helper.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
     <script src="/components/auto-init.js"></script>
-    <script src="/frontend-config.js"></script>
 
     <style>
         .gradient-bg {

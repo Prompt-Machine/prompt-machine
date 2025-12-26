@@ -72,10 +72,10 @@
     <button onclick="testRateLimitHandling()">Test Rate Limit Handling</button>
     <button onclick="clearConsole()">Clear Console</button>
 
-    <!-- Load scripts in the same order as prompt-engineer-public.html -->
+    <!-- Load scripts in correct order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
     <script src="/frontend-config.js"></script>
-    <script src="/js/csrf-helper.js"></script>
     <script src="/js/smart-fetch.js"></script>
+    <script src="/js/csrf-helper.js"></script>
 
     <script>
         // Capture console logs

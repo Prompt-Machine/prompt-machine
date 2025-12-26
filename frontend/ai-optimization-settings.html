@@ -261,11 +261,12 @@
 
     </main>
 
-    <!-- Load components -->
+    <!-- Load components - Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
+    <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
+    <script src="/js/csrf-helper.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
-    <script src="/frontend-config.js"></script>
-    <script src="/js/csrf-helper.js"></script>
 
     <script>
         let currentSettings = {};

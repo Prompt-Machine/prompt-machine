@@ -1,6 +1,7 @@
 /**
  * Share Modal Component
  * Provides social sharing functionality with platform-specific formatting
+ * Version 2.0 - No popups, uses Web Share API with inline fallbacks
  */
 
 (function() {
@@ -15,10 +16,19 @@
          * Open the share modal
          * @param {string} url - URL to share
          * @param {string} text - Text description for the share
+         * @param {boolean} tryNativeFirst - Try native Web Share API first
          */
-        open: function(url, text = '') {
+        open: async function(url, text = '', tryNativeFirst = true) {
             this.currentUrl = url;
             this.currentText = text;
+
+            // Try native share first on mobile devices
+            if (tryNativeFirst && navigator.share) {
+                const nativeWorked = await this.shareNative();
+                if (nativeWorked) return;
+            }
+
+            // Fall back to modal
             this.isOpen = true;
             this.render();
             this.show();
@@ -58,11 +68,20 @@
 
                         <!-- Share Buttons -->
                         <div class="p-6 space-y-3">
-                            <!-- Twitter -->
-                            <button class="share-btn w-full flex items-center space-x-4 p-4 bg-gradient-to-r from-blue-400 to-blue-500 hover:from-blue-500 hover:to-blue-600 text-white rounded-lg transition-all shadow-md"
+                            <!-- Native Share (shown only when supported) -->
+                            ${navigator.share ? `
+                            <button class="share-btn w-full flex items-center space-x-4 p-4 bg-gradient-to-r from-purple-500 to-indigo-600 hover:from-purple-600 hover:to-indigo-700 text-white rounded-lg transition-all shadow-md"
+                                    data-platform="native">
+                                <i class="fas fa-share-alt text-2xl"></i>
+                                <span class="font-semibold">Share (Native)</span>
+                            </button>
+                            ` : ''}
+
+                            <!-- Twitter/X -->
+                            <button class="share-btn w-full flex items-center space-x-4 p-4 bg-gradient-to-r from-gray-800 to-black hover:from-black hover:to-gray-900 text-white rounded-lg transition-all shadow-md"
                                     data-platform="twitter">
-                                <i class="fab fa-twitter text-2xl"></i>
-                                <span class="font-semibold">Share on Twitter</span>
+                                <i class="fab fa-x-twitter text-2xl"></i>
+                                <span class="font-semibold">Share on X</span>
                             </button>
 
                             <!-- Facebook -->
@@ -151,9 +170,13 @@
 
             // Share buttons
             document.querySelectorAll('.share-btn').forEach(btn => {
-                btn.addEventListener('click', function() {
+                btn.addEventListener('click', async function() {
                     const platform = this.dataset.platform;
-                    self.shareOn(platform);
+                    if (platform === 'native') {
+                        await self.shareNative();
+                    } else {
+                        self.shareOn(platform);
+                    }
                 });
             });
 
@@ -172,7 +195,7 @@
         },
 
         /**
-         * Share on specific platform
+         * Share on specific platform (no popup - uses navigation)
          * @param {string} platform - Platform name
          */
         shareOn: function(platform) {
@@ -207,15 +230,33 @@
             // Track share event
             this.trackShare(platform);
 
-            // Open share URL
-            if (platform === 'email') {
-                window.location.href = shareUrl;
-            } else {
-                window.open(shareUrl, '_blank', 'width=600,height=600');
-            }
+            // Navigate to share URL (no popup - uses same tab navigation)
+            // This works better on mobile and doesn't trigger popup blockers
+            window.location.href = shareUrl;
+        },
 
-            // Close modal after a short delay
-            setTimeout(() => this.close(), 500);
+        /**
+         * Try native Web Share API first (for mobile)
+         */
+        shareNative: async function() {
+            if (navigator.share) {
+                try {
+                    await navigator.share({
+                        title: 'Check this out!',
+                        text: this.currentText,
+                        url: this.currentUrl
+                    });
+                    this.trackShare('native');
+                    this.close();
+                    return true;
+                } catch (err) {
+                    if (err.name === 'AbortError') {
+                        return false; // User cancelled
+                    }
+                    // Fall through to show modal
+                }
+            }
+            return false;
         },
 
         /**

@@ -243,11 +243,12 @@ class AnalyticsDashboard {
         // Try to fetch real stats, fallback to defaults
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch('/api/ai-analytics/dashboard', {
+            const response = await fetch(getApiUrl('/api/ai-analytics/dashboard'), {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             if (response.ok) {

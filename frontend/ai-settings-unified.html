@@ -225,8 +225,9 @@
         </div>
     </div>
 
-    <!-- Load components in correct order -->
+    <!-- Load components in correct order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
     <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/js/csrf-helper.js"></script>
     <script src="/components/router.js"></script>
     <script src="/components/header.js"></script>
@@ -514,7 +515,7 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(getApiUrl('/api-config/test'), {
+                const response = await fetch(getApiUrl('/api-config/test-ai-provider'), {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
@@ -522,7 +523,7 @@
                     },
                     credentials: 'include',
                     body: JSON.stringify({
-                        provider: providerId,
+                        providerId: providerId,
                         apiKey: apiKey
                     })
                 });
@@ -574,17 +575,17 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(getApiUrl('/api-config/provider'), {
-                    method: 'POST',
+                // Use the correct endpoint with provider ID in the path
+                const response = await fetch(getApiUrl(`/api-config/ai-provider/${providerId}`), {
+                    method: 'PUT',
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
                     },
                     credentials: 'include',
                     body: JSON.stringify({
-                        provider: providerId,
                         apiKey: apiKey,
-                        updateEnv: true
+                        selectedModel: providers[providerId]?.defaultModels?.[0] || ''
                     })
                 });
 
@@ -618,22 +619,25 @@
 
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(getApiUrl('/api/ai-models/sync?forceRefresh=true'), {
+                const response = await fetch(getApiUrl('/api/ai-models/sync'), {
                     method: 'POST',
                     headers: {
                         'Authorization': `Bearer ${token}`,
                         'Content-Type': 'application/json'
                     },
-                    credentials: 'include'
+                    credentials: 'include',
+                    body: JSON.stringify({ forceRefresh: true })
                 });
 
                 const data = await response.json();
 
                 if (data.success) {
-                    showStatus(`Models synced! ${data.synced?.length || 0} updated, ${data.failed?.length || 0} failed`, 'success');
+                    const syncedCount = data.syncResult?.synced?.length || data.synced?.length || 0;
+                    const failedCount = data.syncResult?.failed?.length || data.failed?.length || 0;
+                    showStatus(`Models synced! ${syncedCount} updated, ${failedCount} failed`, 'success');
                     await loadAllSettings();
                 } else {
-                    throw new Error(data.error || 'Sync failed');
+                    throw new Error(data.error || data.message || 'Sync failed');
                 }
 
             } catch (error) {
@@ -644,17 +648,76 @@
             }
         }
 
-        // Save all settings
+        // Save all settings (including tier configurations)
         async function saveAllSettings() {
             showStatus('Saving settings...', 'info');
-            // Implementation for saving tier configurations
-            showStatus('Settings saved successfully!', 'success');
+
+            try {
+                const token = localStorage.getItem('token');
+
+                // Get selected tier models
+                const fastModel = document.getElementById('fastTierModel').value;
+                const balancedModel = document.getElementById('balancedTierModel').value;
+                const bestModel = document.getElementById('bestTierModel').value;
+
+                // Save user model preferences
+                const response = await fetch(getApiUrl('/api/ai-models/preferences'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        preferredQualityTier: 'balanced',
+                        fastTierModel: fastModel || null,
+                        balancedTierModel: balancedModel || null,
+                        bestTierModel: bestModel || null,
+                        autoSelectCheapest: false,
+                        autoSelectFastest: false
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showStatus('Settings saved successfully!', 'success');
+                } else {
+                    throw new Error(data.error || 'Failed to save settings');
+                }
+            } catch (error) {
+                showStatus('Failed to save settings: ' + error.message, 'error');
+            }
         }
 
         // Test provider connection
         async function testProviderConnection(providerId) {
             showStatus(`Testing ${providerId} connection...`, 'info');
-            // Implementation for testing existing connection
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/api-config/test-ai-provider'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        providerId: providerId,
+                        apiKey: '' // Will use existing key from server
+                    })
+                });
+
+                const data = await response.json();
+                if (data.success) {
+                    showStatus(`${providerId} connection successful! Found ${data.models?.length || 0} models.`, 'success');
+                } else {
+                    showStatus(`${providerId} connection failed: ${data.error || 'Unknown error'}`, 'error');
+                }
+            } catch (error) {
+                showStatus(`Connection test failed: ${error.message}`, 'error');
+            }
         }
 
         // Show status message

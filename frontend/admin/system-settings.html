@@ -360,6 +360,198 @@
             </div>
         </div>
 
+        <!-- Payment Gateway Settings -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h2 class="text-2xl font-bold text-gray-800">
+                        <i class="fas fa-credit-card text-purple-600 mr-2"></i>
+                        Payment Gateway Settings
+                    </h2>
+                    <p class="text-sm text-gray-600 mt-1">
+                        Configure payment processors for monetization packages. All credentials are stored encrypted.
+                    </p>
+                </div>
+            </div>
+
+            <!-- General Payment Settings -->
+            <div class="mb-6 p-4 bg-gray-50 rounded-lg">
+                <h3 class="text-lg font-semibold text-gray-800 mb-4">
+                    <i class="fas fa-cog text-gray-600 mr-2"></i>
+                    General Settings
+                </h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Default Payment Gateway</label>
+                        <select id="default_payment_gateway" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="stripe">Stripe</option>
+                            <option value="paypal">PayPal</option>
+                            <option value="square">Square</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Payment Currency</label>
+                        <select id="payment_currency" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="USD">USD - US Dollar</option>
+                            <option value="EUR">EUR - Euro</option>
+                            <option value="GBP">GBP - British Pound</option>
+                            <option value="CAD">CAD - Canadian Dollar</option>
+                            <option value="AUD">AUD - Australian Dollar</option>
+                        </select>
+                    </div>
+                    <div class="flex items-end">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="allow_multiple_gateways" class="mr-2">
+                            <span class="text-sm font-medium text-gray-700">Allow Multiple Gateways</span>
+                        </label>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-end">
+                    <button onclick="saveGeneralPaymentSettings()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                        <i class="fas fa-save mr-2"></i>Save General Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stripe Settings -->
+            <div class="mb-6 p-4 border border-gray-200 rounded-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fab fa-stripe text-indigo-600 mr-2"></i>
+                        Stripe
+                    </h3>
+                    <label class="flex items-center">
+                        <input type="checkbox" id="stripe_enabled" class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">Enabled</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mode</label>
+                        <select id="stripe_mode" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="test">Test Mode</option>
+                            <option value="live">Live Mode</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Publishable Key</label>
+                        <input type="text" id="stripe_publishable_key" placeholder="pk_test_..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Secret Key <span id="stripe_secret_status" class="text-xs text-green-600"></span></label>
+                        <input type="password" id="stripe_secret_key" placeholder="sk_test_..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Leave blank to keep existing key</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Webhook Secret <span id="stripe_webhook_status" class="text-xs text-green-600"></span></label>
+                        <input type="password" id="stripe_webhook_secret" placeholder="whsec_..." class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Leave blank to keep existing secret</p>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-between">
+                    <button onclick="testStripeConnection()" class="px-4 py-2 border border-indigo-600 text-indigo-600 rounded-lg hover:bg-indigo-50 transition">
+                        <i class="fas fa-plug mr-2"></i>Test Connection
+                    </button>
+                    <button onclick="saveStripeSettings()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                        <i class="fas fa-save mr-2"></i>Save Stripe Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- PayPal Settings -->
+            <div class="mb-6 p-4 border border-gray-200 rounded-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fab fa-paypal text-blue-600 mr-2"></i>
+                        PayPal
+                    </h3>
+                    <label class="flex items-center">
+                        <input type="checkbox" id="paypal_enabled" class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">Enabled</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mode</label>
+                        <select id="paypal_mode" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="sandbox">Sandbox</option>
+                            <option value="live">Live</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Webhook ID</label>
+                        <input type="text" id="paypal_webhook_id" placeholder="Webhook ID" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client ID</label>
+                        <input type="text" id="paypal_client_id" placeholder="Client ID" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Client Secret <span id="paypal_secret_status" class="text-xs text-green-600"></span></label>
+                        <input type="password" id="paypal_client_secret" placeholder="Client Secret" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Leave blank to keep existing secret</p>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-between">
+                    <button onclick="testPaypalConnection()" class="px-4 py-2 border border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition">
+                        <i class="fas fa-plug mr-2"></i>Test Connection
+                    </button>
+                    <button onclick="savePaypalSettings()" class="px-4 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition">
+                        <i class="fas fa-save mr-2"></i>Save PayPal Settings
+                    </button>
+                </div>
+            </div>
+
+            <!-- Square Settings -->
+            <div class="mb-6 p-4 border border-gray-200 rounded-lg">
+                <div class="flex items-center justify-between mb-4">
+                    <h3 class="text-lg font-semibold text-gray-800">
+                        <i class="fab fa-square text-green-600 mr-2"></i>
+                        Square
+                    </h3>
+                    <label class="flex items-center">
+                        <input type="checkbox" id="square_enabled" class="mr-2">
+                        <span class="text-sm font-medium text-gray-700">Enabled</span>
+                    </label>
+                </div>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Mode</label>
+                        <select id="square_mode" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="sandbox">Sandbox</option>
+                            <option value="production">Production</option>
+                        </select>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Application ID</label>
+                        <input type="text" id="square_application_id" placeholder="Application ID" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Location ID</label>
+                        <input type="text" id="square_location_id" placeholder="Location ID" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Access Token <span id="square_token_status" class="text-xs text-green-600"></span></label>
+                        <input type="password" id="square_access_token" placeholder="Access Token" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Leave blank to keep existing token</p>
+                    </div>
+                    <div class="md:col-span-2">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Webhook Signature Key <span id="square_webhook_status" class="text-xs text-green-600"></span></label>
+                        <input type="password" id="square_webhook_signature_key" placeholder="Webhook Signature Key" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                        <p class="text-xs text-gray-500 mt-1">Leave blank to keep existing key</p>
+                    </div>
+                </div>
+                <div class="mt-4 flex justify-between">
+                    <button onclick="testSquareConnection()" class="px-4 py-2 border border-green-600 text-green-600 rounded-lg hover:bg-green-50 transition">
+                        <i class="fas fa-plug mr-2"></i>Test Connection
+                    </button>
+                    <button onclick="saveSquareSettings()" class="px-4 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
+                        <i class="fas fa-save mr-2"></i>Save Square Settings
+                    </button>
+                </div>
+            </div>
+        </div>
+
         <!-- Current Settings Info -->
         <div class="bg-white rounded-lg shadow-md p-6">
             <h3 class="text-xl font-bold text-gray-800 mb-4">
@@ -377,8 +569,9 @@
         <span id="toast-message"></span>
     </div>
 
-    <!-- Load Scripts -->
+    <!-- Load Scripts - Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
     <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/js/csrf-helper.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/router.js"></script>
@@ -399,6 +592,7 @@
             await loadSettings();
             setupListeners();
             await loadBackups(); // Load available backups
+            await loadPaymentSettings(); // Load payment gateway settings
         });
 
         // Load current settings
@@ -1006,6 +1200,323 @@
                     button.disabled = false;
                     button.innerHTML = '<i class="fas fa-upload"></i> Restore';
                 }
+            }
+        }
+
+        // ============================================
+        // Payment Gateway Settings Functions
+        // ============================================
+
+        // Load payment settings on page load
+        async function loadPaymentSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/payments/settings'), {
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                if (!response.ok) {
+                    console.warn('Failed to load payment settings - may not have permission');
+                    return;
+                }
+
+                const data = await response.json();
+                const settings = data.settings;
+
+                // General settings
+                if (settings.general) {
+                    setSelectValue('default_payment_gateway', settings.general.default_payment_gateway);
+                    setSelectValue('payment_currency', settings.general.payment_currency);
+                    setCheckbox('allow_multiple_gateways', settings.general.allow_multiple_gateways);
+                }
+
+                // Stripe settings
+                if (settings.stripe) {
+                    setCheckbox('stripe_enabled', settings.stripe.stripe_enabled);
+                    setSelectValue('stripe_mode', settings.stripe.stripe_mode);
+                    setInputValue('stripe_publishable_key', settings.stripe.stripe_publishable_key);
+                    updateSecretStatus('stripe_secret_status', settings.stripe.stripe_secret_key_set);
+                    updateSecretStatus('stripe_webhook_status', settings.stripe.stripe_webhook_secret_set);
+                }
+
+                // PayPal settings
+                if (settings.paypal) {
+                    setCheckbox('paypal_enabled', settings.paypal.paypal_enabled);
+                    setSelectValue('paypal_mode', settings.paypal.paypal_mode);
+                    setInputValue('paypal_client_id', settings.paypal.paypal_client_id);
+                    setInputValue('paypal_webhook_id', settings.paypal.paypal_webhook_id);
+                    updateSecretStatus('paypal_secret_status', settings.paypal.paypal_client_secret_set);
+                }
+
+                // Square settings
+                if (settings.square) {
+                    setCheckbox('square_enabled', settings.square.square_enabled);
+                    setSelectValue('square_mode', settings.square.square_mode);
+                    setInputValue('square_application_id', settings.square.square_application_id);
+                    setInputValue('square_location_id', settings.square.square_location_id);
+                    updateSecretStatus('square_token_status', settings.square.square_access_token_set);
+                    updateSecretStatus('square_webhook_status', settings.square.square_webhook_signature_key_set);
+                }
+
+            } catch (error) {
+                console.error('Error loading payment settings:', error);
+            }
+        }
+
+        // Helper functions
+        function setSelectValue(id, value) {
+            const el = document.getElementById(id);
+            if (el && value) el.value = value;
+        }
+
+        function setInputValue(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.value = value || '';
+        }
+
+        function setCheckbox(id, value) {
+            const el = document.getElementById(id);
+            if (el) el.checked = value === true;
+        }
+
+        function updateSecretStatus(id, isSet) {
+            const el = document.getElementById(id);
+            if (el) {
+                el.textContent = isSet ? '(configured)' : '';
+                el.className = isSet ? 'text-xs text-green-600' : '';
+            }
+        }
+
+        // Save General Payment Settings
+        async function saveGeneralPaymentSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const data = {
+                    default_payment_gateway: document.getElementById('default_payment_gateway').value,
+                    payment_currency: document.getElementById('payment_currency').value,
+                    allow_multiple_gateways: document.getElementById('allow_multiple_gateways').checked
+                };
+
+                const response = await fetch(getApiUrl('/payments/settings/general'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Failed to save general payment settings');
+
+                showToast('General payment settings saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Save general payment settings error:', error);
+                showToast(error.message || 'Failed to save settings', 'error');
+            }
+        }
+
+        // Save Stripe Settings
+        async function saveStripeSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const data = {
+                    stripe_enabled: document.getElementById('stripe_enabled').checked,
+                    stripe_mode: document.getElementById('stripe_mode').value,
+                    stripe_publishable_key: document.getElementById('stripe_publishable_key').value,
+                    stripe_secret_key: document.getElementById('stripe_secret_key').value,
+                    stripe_webhook_secret: document.getElementById('stripe_webhook_secret').value
+                };
+
+                const response = await fetch(getApiUrl('/payments/settings/stripe'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Failed to save Stripe settings');
+
+                // Clear password fields and reload settings
+                document.getElementById('stripe_secret_key').value = '';
+                document.getElementById('stripe_webhook_secret').value = '';
+                await loadPaymentSettings();
+
+                showToast('Stripe settings saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Save Stripe settings error:', error);
+                showToast(error.message || 'Failed to save Stripe settings', 'error');
+            }
+        }
+
+        // Save PayPal Settings
+        async function savePaypalSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const data = {
+                    paypal_enabled: document.getElementById('paypal_enabled').checked,
+                    paypal_mode: document.getElementById('paypal_mode').value,
+                    paypal_client_id: document.getElementById('paypal_client_id').value,
+                    paypal_client_secret: document.getElementById('paypal_client_secret').value,
+                    paypal_webhook_id: document.getElementById('paypal_webhook_id').value
+                };
+
+                const response = await fetch(getApiUrl('/payments/settings/paypal'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Failed to save PayPal settings');
+
+                // Clear password field and reload settings
+                document.getElementById('paypal_client_secret').value = '';
+                await loadPaymentSettings();
+
+                showToast('PayPal settings saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Save PayPal settings error:', error);
+                showToast(error.message || 'Failed to save PayPal settings', 'error');
+            }
+        }
+
+        // Save Square Settings
+        async function saveSquareSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const data = {
+                    square_enabled: document.getElementById('square_enabled').checked,
+                    square_mode: document.getElementById('square_mode').value,
+                    square_application_id: document.getElementById('square_application_id').value,
+                    square_access_token: document.getElementById('square_access_token').value,
+                    square_location_id: document.getElementById('square_location_id').value,
+                    square_webhook_signature_key: document.getElementById('square_webhook_signature_key').value
+                };
+
+                const response = await fetch(getApiUrl('/payments/settings/square'), {
+                    method: 'PUT',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include',
+                    body: JSON.stringify(data)
+                });
+
+                if (!response.ok) throw new Error('Failed to save Square settings');
+
+                // Clear password fields and reload settings
+                document.getElementById('square_access_token').value = '';
+                document.getElementById('square_webhook_signature_key').value = '';
+                await loadPaymentSettings();
+
+                showToast('Square settings saved successfully', 'success');
+
+            } catch (error) {
+                console.error('Save Square settings error:', error);
+                showToast(error.message || 'Failed to save Square settings', 'error');
+            }
+        }
+
+        // Test Stripe Connection
+        async function testStripeConnection() {
+            try {
+                const token = localStorage.getItem('token');
+                showToast('Testing Stripe connection...', 'info');
+
+                const response = await fetch(getApiUrl('/payments/settings/test/stripe'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`Stripe connected! Account: ${data.account?.id || 'OK'}`, 'success');
+                } else {
+                    showToast(data.message || 'Stripe connection failed', 'error');
+                }
+
+            } catch (error) {
+                console.error('Stripe test error:', error);
+                showToast('Failed to test Stripe connection', 'error');
+            }
+        }
+
+        // Test PayPal Connection
+        async function testPaypalConnection() {
+            try {
+                const token = localStorage.getItem('token');
+                showToast('Testing PayPal connection...', 'info');
+
+                const response = await fetch(getApiUrl('/payments/settings/test/paypal'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`PayPal connected! Mode: ${data.details?.mode || 'OK'}`, 'success');
+                } else {
+                    showToast(data.message || 'PayPal connection failed', 'error');
+                }
+
+            } catch (error) {
+                console.error('PayPal test error:', error);
+                showToast('Failed to test PayPal connection', 'error');
+            }
+        }
+
+        // Test Square Connection
+        async function testSquareConnection() {
+            try {
+                const token = localStorage.getItem('token');
+                showToast('Testing Square connection...', 'info');
+
+                const response = await fetch(getApiUrl('/payments/settings/test/square'), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    credentials: 'include'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    const locationCount = data.details?.locations?.length || 0;
+                    showToast(`Square connected! ${locationCount} location(s) found`, 'success');
+                } else {
+                    showToast(data.message || 'Square connection failed', 'error');
+                }
+
+            } catch (error) {
+                console.error('Square test error:', error);
+                showToast('Failed to test Square connection', 'error');
             }
         }
 

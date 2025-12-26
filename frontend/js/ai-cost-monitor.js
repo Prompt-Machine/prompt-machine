@@ -95,11 +95,12 @@ class AICostMonitor {
     async loadDashboard() {
         try {
             const token = localStorage.getItem('token');
-            const response = await fetch('/api/ai-analytics/dashboard', {
+            const response = await fetch(getApiUrl('/api/ai-analytics/dashboard'), {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             if (!response.ok) {
@@ -136,11 +137,12 @@ class AICostMonitor {
             if (this.currentFilters.moduleSlug) params.append('module_slug', this.currentFilters.moduleSlug);
 
             const token = localStorage.getItem('token');
-            const response = await fetch(`/api/ai-analytics/hierarchy?${params.toString()}`, {
+            const response = await fetch(getApiUrl(`/api/ai-analytics/hierarchy?${params.toString()}`), {
                 headers: {
                     'Authorization': `Bearer ${token}`,
                     'Content-Type': 'application/json'
-                }
+                },
+                credentials: 'include'
             });
 
             if (!response.ok) {
@@ -202,7 +204,12 @@ class AICostMonitor {
             if (this.currentFilters.startDate) params.append('start_date', this.currentFilters.startDate);
             if (this.currentFilters.endDate) params.append('end_date', this.currentFilters.endDate);
 
-            const response = await fetch(`/api/ai-analytics/users?${params.toString()}`, {
+            const token = localStorage.getItem('token');
+            const response = await fetch(getApiUrl(`/api/ai-analytics/users?${params.toString()}`), {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 credentials: 'include'
             });
 
@@ -258,7 +265,12 @@ class AICostMonitor {
         empty.style.display = 'none';
 
         try {
-            const response = await fetch('/api/ai-analytics/modules', {
+            const token = localStorage.getItem('token');
+            const response = await fetch(getApiUrl('/api/ai-analytics/modules'), {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 credentials: 'include'
             });
 
@@ -315,7 +327,12 @@ class AICostMonitor {
         empty.style.display = 'none';
 
         try {
-            const response = await fetch('/api/ai-analytics/models', {
+            const token = localStorage.getItem('token');
+            const response = await fetch(getApiUrl('/api/ai-analytics/models'), {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 credentials: 'include'
             });
 
@@ -369,7 +386,12 @@ class AICostMonitor {
         empty.style.display = 'none';
 
         try {
-            const response = await fetch('/api/ai-analytics/top-consumers?limit=50', {
+            const token = localStorage.getItem('token');
+            const response = await fetch(getApiUrl('/api/ai-analytics/top-consumers?limit=50'), {
+                headers: {
+                    'Authorization': `Bearer ${token}`,
+                    'Content-Type': 'application/json'
+                },
                 credentials: 'include'
             });
 

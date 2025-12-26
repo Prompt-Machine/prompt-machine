@@ -1,7 +1,11 @@
 // CSRF Helper Functions
 // Provides utilities for getting and including CSRF tokens in API requests
 
-// Get CSRF token from cookie
+// In-memory cache for CSRF token (needed because cookie is httpOnly)
+let cachedCSRFToken = null;
+let tokenFetchPromise = null;
+
+// Get CSRF token from cookie (may not work if httpOnly)
 function getCSRFTokenFromCookie() {
     const cookies = document.cookie.split(';');
     for (let cookie of cookies) {
@@ -22,54 +26,79 @@ if (!window._originalFetch) {
 
 // Fetch a fresh CSRF token from the API
 async function fetchCSRFToken() {
-    try {
-        // Use getApiUrl if available, otherwise construct URL
-        let url;
-        if (typeof getApiUrl === 'function') {
-            url = getApiUrl('/auth/csrf-token');
-        } else {
-            // Fallback: construct from window location
-            const protocol = window.location.protocol;
-            const hostname = window.location.hostname;
-            const port = window.location.port;
-            const baseUrl = port ? `${protocol}//${hostname}:${port}` : `${protocol}//${hostname}`;
-            url = `${baseUrl}/api/auth/csrf-token`;
-        }
-
-        // Use original fetch to avoid recursion with our wrapper
-        const response = await window._originalFetch(url, {
-            method: 'GET',
-            credentials: 'include'
-        });
-
-        if (response.ok) {
-            const data = await response.json();
-            return data.csrfToken;
-        }
-
-        // Try to get from headers
-        const tokenFromHeader = response.headers.get('X-CSRF-Token');
-        if (tokenFromHeader) {
-            return tokenFromHeader;
-        }
-    } catch (error) {
-        console.error('Error fetching CSRF token:', error);
+    // If we're already fetching, wait for that to complete
+    if (tokenFetchPromise) {
+        return tokenFetchPromise;
     }
 
-    return null;
+    tokenFetchPromise = (async () => {
+        try {
+            // Use getApiUrl if available, otherwise construct URL
+            let url;
+            if (typeof getApiUrl === 'function') {
+                url = getApiUrl('/auth/csrf-token');
+            } else {
+                // Fallback: construct from window location
+                const protocol = window.location.protocol;
+                const hostname = window.location.hostname;
+                const port = window.location.port;
+                const baseUrl = port ? `${protocol}//${hostname}:${port}` : `${protocol}//${hostname}`;
+                url = `${baseUrl}/api/auth/csrf-token`;
+            }
+
+            // Use original fetch to avoid recursion with our wrapper
+            const response = await window._originalFetch(url, {
+                method: 'GET',
+                credentials: 'include'
+            });
+
+            if (response.ok) {
+                const data = await response.json();
+                // Cache the token in memory
+                cachedCSRFToken = data.csrfToken;
+                return data.csrfToken;
+            }
+
+            // Try to get from headers
+            const tokenFromHeader = response.headers.get('X-CSRF-Token');
+            if (tokenFromHeader) {
+                cachedCSRFToken = tokenFromHeader;
+                return tokenFromHeader;
+            }
+        } catch (error) {
+            console.error('Error fetching CSRF token:', error);
+        } finally {
+            tokenFetchPromise = null;
+        }
+
+        return null;
+    })();
+
+    return tokenFetchPromise;
 }
 
-// Get CSRF token (from cookie first, then fetch if needed)
+// Get CSRF token (from cache/cookie first, then fetch if needed)
 async function getCSRFToken() {
-    // First try to get from cookie
+    // First try cached token
+    if (cachedCSRFToken) {
+        return cachedCSRFToken;
+    }
+
+    // Try to get from cookie (may not work if httpOnly)
     let token = getCSRFTokenFromCookie();
     if (token) {
+        cachedCSRFToken = token;
         return token;
     }
-    
-    // If not in cookie, fetch a fresh one
+
+    // If not available, fetch a fresh one
     token = await fetchCSRFToken();
     return token;
+}
+
+// Clear cached token (call this on logout or when token is rejected)
+function clearCSRFToken() {
+    cachedCSRFToken = null;
 }
 
 // Add CSRF token to fetch headers
@@ -107,6 +136,12 @@ async function fetchWithCSRF(url, options = {}) {
             // Only add CSRF for API calls (not external URLs)
             const isApiCall = typeof url === 'string' && (url.startsWith('/api/') || url.includes('/api/'));
 
+            // CRITICAL: Always include credentials for ALL API calls (not just protected methods)
+            // This ensures CSRF cookies are sent with GET requests too, preventing token regeneration
+            if (isApiCall && !options.credentials) {
+                options.credentials = 'include';
+            }
+
             if (isApiCall && protectedMethods.includes(options.method?.toUpperCase())) {
                 try {
                     // Get CSRF token
@@ -121,18 +156,49 @@ async function fetchWithCSRF(url, options = {}) {
                             options.headers['x-csrf-token'] = csrfToken;
                         }
                     }
-
-                    // Ensure credentials are included
-                    if (!options.credentials) {
-                        options.credentials = 'include';
-                    }
                 } catch (error) {
                     console.error('Error adding CSRF token:', error);
                 }
             }
 
             // Call original fetch
-            return window._originalFetch.call(this, url, options);
+            let response = await window._originalFetch.call(this, url, options);
+
+            // If we get a CSRF error, clear the cached token and retry once
+            if (response.status === 403 && isApiCall && protectedMethods.includes(options.method?.toUpperCase())) {
+                try {
+                    const errorData = await response.clone().json();
+                    if (errorData.error === 'CSRF token invalid' || errorData.error === 'CSRF token missing') {
+                        console.log('CSRF token expired, refreshing...');
+                        clearCSRFToken();
+
+                        // Fetch a new token
+                        const newToken = await fetchCSRFToken();
+
+                        if (newToken) {
+                            // Update headers with new token
+                            if (options.headers instanceof Headers) {
+                                options.headers.set('x-csrf-token', newToken);
+                            } else {
+                                options.headers['x-csrf-token'] = newToken;
+                            }
+
+                            // Retry the request
+                            response = await window._originalFetch.call(this, url, options);
+                        }
+                    }
+                } catch (e) {
+                    // Ignore parse errors, return original response
+                }
+            }
+
+            // Update cached token from response header if present
+            const newToken = response.headers.get('X-CSRF-Token');
+            if (newToken) {
+                cachedCSRFToken = newToken;
+            }
+
+            return response;
         };
 
         console.log('CSRF protection enabled globally');
@@ -144,6 +210,7 @@ if (typeof module !== 'undefined' && module.exports) {
     module.exports = {
         getCSRFToken,
         addCSRFHeaders,
-        fetchWithCSRF
+        fetchWithCSRF,
+        clearCSRFToken
     };
 }

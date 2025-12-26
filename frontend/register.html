@@ -34,7 +34,9 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    
+
+    <!-- Google reCAPTCHA - loaded dynamically based on version -->
+
     <style>
         body {
             background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
@@ -87,14 +89,38 @@
                         <div class="absolute inset-y-0 left-0 pl-3 flex items-center pointer-events-none">
                             <i class="fas fa-lock text-gray-400"></i>
                         </div>
-                        <input type="password" id="password" required 
+                        <input type="password" id="password" required
                                class="w-full pl-10 pr-10 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
                                placeholder="••••••••">
                         <button type="button" onclick="togglePassword('password')" class="absolute inset-y-0 right-0 pr-3 flex items-center">
                             <i class="fas fa-eye text-gray-400"></i>
                         </button>
                     </div>
-                    <p class="text-xs text-gray-500 mt-1">Must be at least 8 characters</p>
+                    <div class="mt-2 space-y-1">
+                        <p class="text-xs font-medium text-gray-700">Password must contain:</p>
+                        <div class="grid grid-cols-2 gap-1 text-xs">
+                            <div id="req-length" class="flex items-center text-gray-500">
+                                <i class="fas fa-circle text-[6px] mr-2"></i>
+                                <span>At least 8 characters</span>
+                            </div>
+                            <div id="req-uppercase" class="flex items-center text-gray-500">
+                                <i class="fas fa-circle text-[6px] mr-2"></i>
+                                <span>One uppercase letter</span>
+                            </div>
+                            <div id="req-lowercase" class="flex items-center text-gray-500">
+                                <i class="fas fa-circle text-[6px] mr-2"></i>
+                                <span>One lowercase letter</span>
+                            </div>
+                            <div id="req-number" class="flex items-center text-gray-500">
+                                <i class="fas fa-circle text-[6px] mr-2"></i>
+                                <span>One number</span>
+                            </div>
+                            <div id="req-special" class="flex items-center text-gray-500 col-span-2">
+                                <i class="fas fa-circle text-[6px] mr-2"></i>
+                                <span>One special character (@$!%*?&)</span>
+                            </div>
+                        </div>
+                    </div>
                 </div>
                 
                 <div>
@@ -123,8 +149,21 @@
                     <i class="fas fa-exclamation-circle mr-2"></i>
                     <span id="errorText"></span>
                 </div>
-                
-                <button type="submit" id="registerBtn" 
+
+                <!-- Honeypot field - hidden from humans, bots will fill it -->
+                <div style="position: absolute; left: -9999px;" aria-hidden="true">
+                    <label for="website">Website</label>
+                    <input type="text" id="website" name="website" tabindex="-1" autocomplete="off">
+                </div>
+                <!-- Form load timestamp for timing validation -->
+                <input type="hidden" id="formLoadTime" value="">
+                <!-- reCAPTCHA token -->
+                <input type="hidden" id="recaptchaToken" value="">
+
+                <!-- reCAPTCHA container - dynamically configured based on version -->
+                <div id="recaptcha-container"></div>
+
+                <button type="submit" id="registerBtn"
                         class="w-full py-3 px-4 bg-gradient-to-r from-purple-600 to-purple-700 text-white rounded-lg font-semibold hover:from-purple-700 hover:to-purple-800 focus:outline-none focus:ring-2 focus:ring-purple-500 focus:ring-offset-2 transition-all">
                     <i class="fas fa-user-plus mr-2"></i>
                     Create Account
@@ -170,40 +209,288 @@
     <!-- Frontend Configuration -->
     <script src="/frontend-config.js"></script>
 
+    <!-- Smart Fetch (must load before CSRF helper) -->
+    <script src="/js/smart-fetch.js"></script>
+
     <!-- CSRF Protection -->
     <script src="/js/csrf-helper.js"></script>
 
     <script>
+        // reCAPTCHA configuration
+        let recaptchaSiteKey = null;
+        let recaptchaEnabled = false;
+        let recaptchaVersion = 'v2_invisible'; // Default: v2_checkbox, v2_invisible, or v3
+        let pendingFormSubmit = false;
+        let recaptchaWidgetId = null;
+
+        // Called by reCAPTCHA v2 when verification succeeds
+        function onRecaptchaSuccess(token) {
+            console.log('reCAPTCHA success, token received');
+            document.getElementById('recaptchaToken').value = token;
+            if (pendingFormSubmit) {
+                pendingFormSubmit = false;
+                submitRegistrationForm();
+            }
+        }
+
+        // Called when reCAPTCHA expires (v2)
+        function onRecaptchaExpired() {
+            console.log('reCAPTCHA expired');
+            document.getElementById('recaptchaToken').value = '';
+        }
+
+        // Called when reCAPTCHA has error
+        function onRecaptchaError() {
+            console.log('reCAPTCHA error');
+            document.getElementById('recaptchaToken').value = '';
+        }
+
+        // Load reCAPTCHA script dynamically
+        function loadRecaptchaScript(version) {
+            return new Promise((resolve, reject) => {
+                // Check if already loaded
+                if (typeof grecaptcha !== 'undefined') {
+                    resolve();
+                    return;
+                }
+
+                const script = document.createElement('script');
+                if (version === 'v3') {
+                    script.src = `https://www.google.com/recaptcha/api.js?render=${recaptchaSiteKey}`;
+                } else {
+                    script.src = 'https://www.google.com/recaptcha/api.js?onload=onRecaptchaLoad&render=explicit';
+                }
+                script.async = true;
+                script.defer = true;
+                script.onload = () => {
+                    if (version === 'v3') {
+                        resolve();
+                    }
+                    // For v2, resolution happens in onRecaptchaLoad
+                };
+                script.onerror = reject;
+                document.head.appendChild(script);
+
+                // For v3, resolve on load. For v2, wait for callback
+                if (version !== 'v3') {
+                    window.onRecaptchaLoadResolve = resolve;
+                }
+            });
+        }
+
+        // Called when reCAPTCHA API is loaded (v2 only)
+        function onRecaptchaLoad() {
+            console.log('reCAPTCHA API loaded');
+            initializeRecaptchaWidget();
+            if (window.onRecaptchaLoadResolve) {
+                window.onRecaptchaLoadResolve();
+            }
+        }
+
+        // Initialize the reCAPTCHA widget based on version
+        function initializeRecaptchaWidget() {
+            const container = document.getElementById('recaptcha-container');
+            if (!container || !recaptchaSiteKey) return;
+
+            // Clear any existing content
+            container.innerHTML = '';
+
+            if (recaptchaVersion === 'v2_checkbox') {
+                // v2 Checkbox - visible "I'm not a robot" checkbox
+                recaptchaWidgetId = grecaptcha.render(container, {
+                    sitekey: recaptchaSiteKey,
+                    callback: 'onRecaptchaSuccess',
+                    'expired-callback': 'onRecaptchaExpired',
+                    'error-callback': 'onRecaptchaError'
+                });
+                console.log('reCAPTCHA v2 checkbox initialized');
+            } else if (recaptchaVersion === 'v2_invisible') {
+                // v2 Invisible - triggered on form submit
+                recaptchaWidgetId = grecaptcha.render(container, {
+                    sitekey: recaptchaSiteKey,
+                    callback: 'onRecaptchaSuccess',
+                    'expired-callback': 'onRecaptchaExpired',
+                    'error-callback': 'onRecaptchaError',
+                    size: 'invisible'
+                });
+                console.log('reCAPTCHA v2 invisible initialized');
+            }
+            // v3 doesn't need explicit widget rendering
+        }
+
+        // Execute reCAPTCHA based on version
+        async function executeRecaptcha() {
+            if (!recaptchaEnabled || !recaptchaSiteKey) {
+                return true; // Skip if not enabled
+            }
+
+            if (recaptchaVersion === 'v3') {
+                // v3 - get token with action
+                try {
+                    const token = await grecaptcha.execute(recaptchaSiteKey, { action: 'register' });
+                    document.getElementById('recaptchaToken').value = token;
+                    return true;
+                } catch (error) {
+                    console.error('reCAPTCHA v3 error:', error);
+                    return false;
+                }
+            } else if (recaptchaVersion === 'v2_invisible') {
+                // v2 Invisible - execute and wait for callback
+                const existingToken = document.getElementById('recaptchaToken').value;
+                if (existingToken) {
+                    return true;
+                }
+                pendingFormSubmit = true;
+                grecaptcha.execute(recaptchaWidgetId);
+                return false; // Will continue in callback
+            } else {
+                // v2 Checkbox - user must click the checkbox
+                const token = document.getElementById('recaptchaToken').value;
+                if (!token) {
+                    showError('Please complete the reCAPTCHA verification');
+                    return false;
+                }
+                return true;
+            }
+        }
+
+        // Initialize on page load
+        document.addEventListener('DOMContentLoaded', async function() {
+            // Set form load time for anti-bot timing validation
+            document.getElementById('formLoadTime').value = Date.now().toString();
+
+            // Load reCAPTCHA settings from public endpoint
+            try {
+                const response = await fetch(getApiUrl('/settings/public'));
+                if (response.ok) {
+                    const data = await response.json();
+                    recaptchaSiteKey = data.settings?.recaptcha_site_key;
+                    recaptchaEnabled = data.settings?.recaptcha_enabled === true ||
+                                       data.settings?.recaptcha_enabled === 'true';
+                    recaptchaVersion = data.settings?.recaptcha_version || 'v2_invisible';
+
+                    if (recaptchaEnabled && recaptchaSiteKey) {
+                        console.log(`reCAPTCHA enabled: ${recaptchaVersion}`);
+                        await loadRecaptchaScript(recaptchaVersion);
+                    }
+                }
+            } catch (error) {
+                console.log('Could not load reCAPTCHA settings, continuing without it');
+            }
+        });
+
+        // Real-time password validation
+        document.getElementById('password').addEventListener('input', function(e) {
+            const password = e.target.value;
+            validatePasswordRequirements(password);
+        });
+
+        function validatePasswordRequirements(password) {
+            const requirements = {
+                length: password.length >= 8,
+                uppercase: /[A-Z]/.test(password),
+                lowercase: /[a-z]/.test(password),
+                number: /\d/.test(password),
+                special: /[@$!%*?&]/.test(password)
+            };
+
+            // Update UI for each requirement
+            updateRequirement('req-length', requirements.length);
+            updateRequirement('req-uppercase', requirements.uppercase);
+            updateRequirement('req-lowercase', requirements.lowercase);
+            updateRequirement('req-number', requirements.number);
+            updateRequirement('req-special', requirements.special);
+
+            return requirements;
+        }
+
+        function updateRequirement(elementId, isMet) {
+            const element = document.getElementById(elementId);
+            const icon = element.querySelector('i');
+            const text = element.querySelector('span');
+
+            if (isMet) {
+                element.classList.remove('text-gray-500');
+                element.classList.add('text-green-600');
+                icon.classList.remove('fa-circle');
+                icon.classList.add('fa-check-circle');
+            } else {
+                element.classList.remove('text-green-600');
+                element.classList.add('text-gray-500');
+                icon.classList.remove('fa-check-circle');
+                icon.classList.add('fa-circle');
+            }
+        }
+
+        function checkPasswordStrength(password) {
+            const requirements = validatePasswordRequirements(password);
+            return Object.values(requirements).every(req => req === true);
+        }
+
         document.getElementById('registerForm').addEventListener('submit', async (e) => {
             e.preventDefault();
-            
+
             const firstName = document.getElementById('firstName').value;
             const lastName = document.getElementById('lastName').value;
             const email = document.getElementById('email').value;
             const password = document.getElementById('password').value;
             const confirmPassword = document.getElementById('confirmPassword').value;
             const terms = document.getElementById('terms').checked;
-            
+
             if (!terms) {
                 showError('Please accept the terms and conditions');
                 return;
             }
-            
-            if (password.length < 8) {
-                showError('Password must be at least 8 characters');
+
+            // Validate all password requirements
+            if (!checkPasswordStrength(password)) {
+                showError('Password must contain uppercase, lowercase, number, and special character (@$!%*?&)');
                 return;
             }
-            
+
             if (password !== confirmPassword) {
                 showError('Passwords do not match');
                 return;
             }
-            
+
+            // If reCAPTCHA is enabled, execute it first
+            if (recaptchaEnabled && recaptchaSiteKey && typeof grecaptcha !== 'undefined') {
+                const registerBtn = document.getElementById('registerBtn');
+                registerBtn.disabled = true;
+                registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Verifying...';
+
+                const canProceed = await executeRecaptcha();
+                if (!canProceed) {
+                    // For v2 invisible, will continue in callback
+                    // For v2 checkbox missing token, error already shown
+                    if (recaptchaVersion === 'v2_checkbox') {
+                        registerBtn.disabled = false;
+                        registerBtn.innerHTML = '<i class="fas fa-user-plus mr-2"></i>Create Account';
+                    }
+                    return;
+                }
+            }
+
+            submitRegistrationForm();
+        });
+
+        async function submitRegistrationForm() {
+            const firstName = document.getElementById('firstName').value;
+            const lastName = document.getElementById('lastName').value;
+            const email = document.getElementById('email').value;
+            const password = document.getElementById('password').value;
+
             const registerBtn = document.getElementById('registerBtn');
             registerBtn.disabled = true;
             registerBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Creating account...';
-            
+
             try {
+                // Get anti-bot fields
+                const honeypot = document.getElementById('website').value;
+                const formLoadTime = parseInt(document.getElementById('formLoadTime').value) || 0;
+                const submitTime = Date.now();
+                const recaptchaToken = document.getElementById('recaptchaToken').value;
+
                 const response = await fetch(getApiUrl('/auth/register'), {
                     method: 'POST',
                     headers: {
@@ -213,7 +500,12 @@
                         email,
                         password,
                         first_name: firstName,
-                        last_name: lastName
+                        last_name: lastName,
+                        // Anti-bot fields
+                        _hp: honeypot,
+                        _flt: formLoadTime,
+                        _st: submitTime,
+                        _recaptcha: recaptchaToken
                     })
                 });
                 
@@ -230,10 +522,19 @@
             } catch (error) {
                 console.error('Registration error:', error);
                 showError(error.message || 'Registration failed. Please try again.');
-                registerBtn.disabled = false;
-                registerBtn.innerHTML = '<i class="fas fa-user-plus mr-2"></i>Create Account';
+
+                // Reset button state
+                const btn = document.getElementById('registerBtn');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-user-plus mr-2"></i>Create Account';
+
+                // Reset reCAPTCHA for retry
+                document.getElementById('recaptchaToken').value = '';
+                if (typeof grecaptcha !== 'undefined') {
+                    try { grecaptcha.reset(); } catch (e) {}
+                }
             }
-        });
+        }
         
         function togglePassword(id) {
             const input = document.getElementById(id);

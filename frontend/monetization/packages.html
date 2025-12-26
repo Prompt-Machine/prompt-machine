@@ -11,6 +11,67 @@
 
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        /* Clickable Tooltip Styles */
+        .tooltip-container {
+            position: relative;
+            display: inline-flex;
+            align-items: center;
+        }
+        .tooltip-trigger {
+            cursor: pointer;
+            color: #9333ea;
+            margin-left: 6px;
+            font-size: 14px;
+            transition: color 0.2s;
+        }
+        .tooltip-trigger:hover {
+            color: #7e22ce;
+        }
+        .tooltip-content {
+            display: none;
+            position: absolute;
+            bottom: calc(100% + 8px);
+            left: 50%;
+            transform: translateX(-50%);
+            background: #1f2937;
+            color: white;
+            padding: 10px 14px;
+            border-radius: 8px;
+            font-size: 13px;
+            line-height: 1.4;
+            width: max-content;
+            max-width: 280px;
+            z-index: 100;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+        .tooltip-content::after {
+            content: '';
+            position: absolute;
+            top: 100%;
+            left: 50%;
+            transform: translateX(-50%);
+            border: 6px solid transparent;
+            border-top-color: #1f2937;
+        }
+        .tooltip-content.active {
+            display: block;
+        }
+        /* Mobile adjustments */
+        @media (max-width: 640px) {
+            .tooltip-content {
+                position: fixed;
+                bottom: auto;
+                top: 50%;
+                left: 50%;
+                transform: translate(-50%, -50%);
+                max-width: 90vw;
+            }
+            .tooltip-content::after {
+                display: none;
+            }
+        }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="admin-monetization">
     <div id="headerContainer"></div>
@@ -183,25 +244,53 @@
                 </div>
 
                 <div class="grid grid-cols-2 md:grid-cols-4 gap-4 mb-6">
-                    <label class="flex items-center">
-                        <input type="checkbox" id="package-is-active" class="mr-2">
-                        <span class="text-sm">Active</span>
-                    </label>
+                    <div class="tooltip-container">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="package-is-active" class="mr-2">
+                            <span class="text-sm">Active</span>
+                        </label>
+                        <i class="fas fa-info-circle tooltip-trigger" onclick="toggleTooltip(event, 'tooltip-active')"></i>
+                        <div id="tooltip-active" class="tooltip-content">
+                            <strong>Active Package</strong><br>
+                            When enabled, this package is available for users to select. Inactive packages are hidden from the pricing page and cannot be assigned to new users.
+                        </div>
+                    </div>
 
-                    <label class="flex items-center">
-                        <input type="checkbox" id="package-is-default" class="mr-2">
-                        <span class="text-sm">Default</span>
-                    </label>
+                    <div class="tooltip-container">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="package-is-default" class="mr-2">
+                            <span class="text-sm">Default</span>
+                        </label>
+                        <i class="fas fa-info-circle tooltip-trigger" onclick="toggleTooltip(event, 'tooltip-default')"></i>
+                        <div id="tooltip-default" class="tooltip-content">
+                            <strong>Default Package</strong><br>
+                            This package is automatically assigned to new users upon registration. Only one package can be marked as default at a time.
+                        </div>
+                    </div>
 
-                    <label class="flex items-center">
-                        <input type="checkbox" id="package-is-customizable" class="mr-2">
-                        <span class="text-sm">Customizable</span>
-                    </label>
+                    <div class="tooltip-container">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="package-is-customizable" class="mr-2">
+                            <span class="text-sm">Customizable</span>
+                        </label>
+                        <i class="fas fa-info-circle tooltip-trigger" onclick="toggleTooltip(event, 'tooltip-customizable')"></i>
+                        <div id="tooltip-customizable" class="tooltip-content">
+                            <strong>Customizable Package</strong><br>
+                            Allows administrators to customize feature limits and settings for individual users on this package. Useful for enterprise clients with special requirements.
+                        </div>
+                    </div>
 
-                    <label class="flex items-center">
-                        <input type="checkbox" id="package-allow-modules" class="mr-2">
-                        <span class="text-sm">Module Selection</span>
-                    </label>
+                    <div class="tooltip-container">
+                        <label class="flex items-center">
+                            <input type="checkbox" id="package-allow-modules" class="mr-2">
+                            <span class="text-sm">Module Selection</span>
+                        </label>
+                        <i class="fas fa-info-circle tooltip-trigger" onclick="toggleTooltip(event, 'tooltip-modules')"></i>
+                        <div id="tooltip-modules" class="tooltip-content">
+                            <strong>Module Selection</strong><br>
+                            When enabled, users on this package can choose which modules they want to activate from the available options, rather than having all modules pre-assigned.
+                        </div>
+                    </div>
                 </div>
 
                 <div class="mb-6">
@@ -229,8 +318,9 @@
         <span id="toast-message"></span>
     </div>
 
-    <!-- Load Scripts -->
+    <!-- Load Scripts - Order: frontend-config.js -> smart-fetch.js -> csrf-helper.js -->
     <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/js/csrf-helper.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/router.js"></script>
@@ -241,6 +331,42 @@
         let currentTab = 'packages';
         let allModules = [];
         let allPackages = [];
+
+        // Tooltip toggle functionality - click to show/hide
+        function toggleTooltip(event, tooltipId) {
+            event.stopPropagation();
+
+            // Close all other open tooltips
+            document.querySelectorAll('.tooltip-content.active').forEach(tip => {
+                if (tip.id !== tooltipId) {
+                    tip.classList.remove('active');
+                }
+            });
+
+            // Toggle the clicked tooltip
+            const tooltip = document.getElementById(tooltipId);
+            if (tooltip) {
+                tooltip.classList.toggle('active');
+            }
+        }
+
+        // Close tooltips when clicking outside
+        document.addEventListener('click', function(event) {
+            if (!event.target.closest('.tooltip-trigger') && !event.target.closest('.tooltip-content')) {
+                document.querySelectorAll('.tooltip-content.active').forEach(tip => {
+                    tip.classList.remove('active');
+                });
+            }
+        });
+
+        // Close tooltips on escape key
+        document.addEventListener('keydown', function(event) {
+            if (event.key === 'Escape') {
+                document.querySelectorAll('.tooltip-content.active').forEach(tip => {
+                    tip.classList.remove('active');
+                });
+            }
+        });
 
         // Wait for DOM to load
         window.addEventListener('DOMContentLoaded', async function() {
@@ -458,9 +584,17 @@
                                    onchange="toggleModuleFeatures('${m.id}', this.checked)"
                                    class="mt-1 mr-3">
                             <label for="module-${m.id}" class="flex-1 cursor-pointer">
-                                <div class="font-medium text-gray-900">${m.name}</div>
+                                <div class="font-medium text-gray-900 flex items-center">
+                                    ${m.name}
+                                    <i class="fas fa-info-circle tooltip-trigger ml-2" onclick="event.preventDefault(); toggleTooltip(event, 'tooltip-module-${m.id}')"></i>
+                                </div>
                                 <div class="text-sm text-gray-500">${m.description || ''}</div>
                             </label>
+                            <div id="tooltip-module-${m.id}" class="tooltip-content" style="bottom: auto; top: calc(100% + 8px);">
+                                <strong>${m.name}</strong><br>
+                                ${m.description || 'No description available.'}<br><br>
+                                <em>Check this box to include this module in the package. Once selected, you can configure its specific features below.</em>
+                            </div>
                         </div>
                         <div id="features-${m.id}" class="hidden ml-7 mt-3 p-4 bg-gray-50 rounded-lg">
                             <div class="text-sm text-gray-600 mb-2">Loading features...</div>
@@ -534,8 +668,20 @@
         // Render appropriate input for feature type
         function renderFeatureInput(feature, moduleId) {
             const inputId = `feature-${moduleId}-${feature.slug}`;
+            const tooltipId = `tooltip-feature-${moduleId}-${feature.slug}`;
             const settings = feature.settings || {};
             const isPremium = settings.is_premium ? '<span class="text-xs bg-purple-100 text-purple-700 px-2 py-0.5 rounded ml-2">Premium</span>' : '';
+
+            // Build tooltip description
+            const tooltipDescription = feature.description || `Configure the ${feature.name} setting for this module.`;
+            const tooltipHtml = `
+                <i class="fas fa-info-circle tooltip-trigger" onclick="event.preventDefault(); toggleTooltip(event, '${tooltipId}')"></i>
+                <div id="${tooltipId}" class="tooltip-content" style="bottom: auto; top: calc(100% + 8px); left: 0; transform: none;">
+                    <strong>${feature.name}</strong><br>
+                    ${tooltipDescription}
+                    ${settings.is_premium ? '<br><br><em class="text-purple-300">This is a premium feature.</em>' : ''}
+                </div>
+            `;
 
             // Determine input type based on feature settings
             let input = '';
@@ -544,14 +690,17 @@
             if (typeof settings.default === 'boolean' || feature.feature_type === 'boolean') {
                 const defaultValue = settings.default || false;
                 input = `
-                    <label class="flex items-center">
-                        <input type="checkbox"
-                               id="${inputId}"
-                               name="${inputId}"
-                               ${defaultValue ? 'checked' : ''}
-                               class="mr-2">
-                        <span class="flex-1">${feature.name}${isPremium}</span>
-                    </label>
+                    <div class="tooltip-container" style="display: flex; align-items: center;">
+                        <label class="flex items-center">
+                            <input type="checkbox"
+                                   id="${inputId}"
+                                   name="${inputId}"
+                                   ${defaultValue ? 'checked' : ''}
+                                   class="mr-2">
+                            <span class="flex-1">${feature.name}${isPremium}</span>
+                        </label>
+                        ${tooltipHtml}
+                    </div>
                 `;
             }
             // Check if it's a numeric feature (like limits)
@@ -562,9 +711,10 @@
                      feature.feature_type === 'numeric') {
                 const defaultValue = settings.default || settings.free || 0;
                 input = `
-                    <div>
-                        <label for="${inputId}" class="block text-sm font-medium text-gray-700 mb-1">
+                    <div class="tooltip-container" style="position: relative;">
+                        <label for="${inputId}" class="flex items-center text-sm font-medium text-gray-700 mb-1">
                             ${feature.name}${isPremium}
+                            ${tooltipHtml}
                         </label>
                         <input type="number"
                                id="${inputId}"
@@ -573,16 +723,17 @@
                                min="-1"
                                placeholder="Enter limit (-1 for unlimited)"
                                class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
-                        <div class="text-xs text-gray-500 mt-1">${feature.description || 'Use -1 for unlimited'}</div>
+                        <div class="text-xs text-gray-500 mt-1">Use -1 for unlimited</div>
                     </div>
                 `;
             }
             // Default to text input for other types
             else {
                 input = `
-                    <div>
-                        <label for="${inputId}" class="block text-sm font-medium text-gray-700 mb-1">
+                    <div class="tooltip-container" style="position: relative;">
+                        <label for="${inputId}" class="flex items-center text-sm font-medium text-gray-700 mb-1">
                             ${feature.name}${isPremium}
+                            ${tooltipHtml}
                         </label>
                         <input type="text"
                                id="${inputId}"

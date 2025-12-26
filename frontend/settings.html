@@ -3,174 +3,424 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-    <!-- Favicon (Purple Brain Icon) -->
     <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
     <link rel="alternate icon" href="/public/images/favicon.svg">
     <title>Settings - Prompt Machine</title>
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        .tab-btn.active { border-color: rgb(147, 51, 234); color: rgb(147, 51, 234); background: rgb(250, 245, 255); }
+        .tab-content { display: none; }
+        .tab-content.active { display: block; }
+        .toggle-switch { position: relative; display: inline-flex; align-items: center; cursor: pointer; }
+        .toggle-switch input { position: absolute; opacity: 0; width: 0; height: 0; }
+        .toggle-slider { width: 44px; height: 24px; background: #d1d5db; border-radius: 12px; transition: 0.2s; position: relative; }
+        .toggle-slider:after { content: ''; position: absolute; width: 20px; height: 20px; background: white; border-radius: 50%; top: 2px; left: 2px; transition: 0.2s; }
+        .toggle-switch input:checked + .toggle-slider { background: #9333ea; }
+        .toggle-switch input:checked + .toggle-slider:after { left: 22px; }
+    </style>
 </head>
 <body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="settings">
     <div id="headerContainer"></div>
     <div id="breadcrumbContainer"></div>
 
-    <main class="container mx-auto px-4 py-8 max-w-4xl">
-        <div class="bg-white rounded-lg shadow-md p-6">
-            <h1 class="text-3xl font-bold text-gray-900 mb-6">
-                <i class="fas fa-cog text-purple-600 mr-2"></i>
-                Settings
-            </h1>
+    <main class="container mx-auto px-4 py-8 max-w-5xl">
+        <div class="bg-white rounded-xl shadow-lg overflow-hidden">
+            <!-- Header -->
+            <div class="bg-gradient-to-r from-purple-600 to-indigo-600 px-6 py-5">
+                <h1 class="text-2xl font-bold text-white">
+                    <i class="fas fa-cog mr-2"></i>Settings
+                </h1>
+                <p class="text-purple-100 text-sm mt-1">Manage your account and platform settings</p>
+            </div>
 
-            <!-- Platform Settings (Admin/Superadmin Only) -->
-            <div id="platformSettings" class="mb-8 hidden">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4 pb-2 border-b">
-                    Platform Settings
-                </h2>
+            <!-- Tab Navigation -->
+            <div class="border-b border-gray-200 bg-gray-50">
+                <nav class="flex overflow-x-auto" id="settingsTabs">
+                    <button onclick="switchTab('preferences')" data-tab="preferences" class="tab-btn flex items-center px-6 py-4 text-sm font-medium border-b-2 border-transparent hover:text-purple-600 hover:border-purple-300 whitespace-nowrap">
+                        <i class="fas fa-user-cog mr-2"></i>Preferences
+                    </button>
+                    <button onclick="switchTab('admin')" data-tab="admin" id="adminTab" class="tab-btn hidden flex items-center px-6 py-4 text-sm font-medium border-b-2 border-transparent hover:text-purple-600 hover:border-purple-300 whitespace-nowrap">
+                        <i class="fas fa-server mr-2"></i>Platform
+                    </button>
+                    <button onclick="switchTab('email')" data-tab="email" id="emailTab" class="tab-btn hidden flex items-center px-6 py-4 text-sm font-medium border-b-2 border-transparent hover:text-purple-600 hover:border-purple-300 whitespace-nowrap">
+                        <i class="fas fa-envelope mr-2"></i>Email
+                    </button>
+                    <button onclick="switchTab('security')" data-tab="security" id="securityTab" class="tab-btn hidden flex items-center px-6 py-4 text-sm font-medium border-b-2 border-transparent hover:text-purple-600 hover:border-purple-300 whitespace-nowrap">
+                        <i class="fas fa-shield-alt mr-2"></i>Security
+                    </button>
+                </nav>
+            </div>
 
-                <!-- NEW: Unified AI Settings Control Panel (Super Admin Only) -->
-                <div class="mb-6 bg-gradient-to-r from-blue-50 to-cyan-50 border-2 border-blue-300 rounded-lg p-6">
-                    <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                            <h3 class="text-lg font-bold text-gray-900 mb-2">
-                                <i class="fas fa-microchip text-blue-600 mr-2"></i>
-                                Unified AI Settings Control Panel
-                                <span class="ml-2 text-xs bg-blue-100 text-blue-800 px-2 py-1 rounded">NEW</span>
-                                <span class="ml-1 text-xs bg-red-100 text-red-800 px-2 py-1 rounded">SUPER ADMIN</span>
-                            </h3>
-                            <p class="text-sm text-gray-600 mb-3">
-                                Complete control over all AI configurations from a single dashboard. Manage providers, API keys, module settings, and monitor costs in real-time.
-                            </p>
-                            <ul class="text-sm text-gray-600 space-y-1 mb-4">
-                                <li><i class="fas fa-check text-green-600 mr-2"></i>Manage AI provider API keys (encrypted)</li>
-                                <li><i class="fas fa-check text-green-600 mr-2"></i>Configure per-module AI optimization</li>
-                                <li><i class="fas fa-check text-green-600 mr-2"></i>Real-time cost analytics and tracking</li>
-                                <li><i class="fas fa-check text-green-600 mr-2"></i>No restart required for changes</li>
-                                <li><i class="fas fa-check text-green-600 mr-2"></i>Audit logging for all changes</li>
-                            </ul>
+            <!-- Tab Content -->
+            <div class="p-6">
+                <!-- Preferences Tab (All Users) -->
+                <div id="tab-preferences" class="tab-content">
+                    <div class="max-w-2xl">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">User Preferences</h2>
+
+                        <div class="space-y-6">
+                            <!-- Notifications -->
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h3 class="font-medium text-gray-700 mb-3">Notifications</h3>
+                                <div class="space-y-3">
+                                    <label class="flex items-center justify-between">
+                                        <span class="text-sm text-gray-600">Email notifications for important updates</span>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="emailNotifications">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </label>
+                                    <label class="flex items-center justify-between">
+                                        <span class="text-sm text-gray-600">Marketing emails and newsletters</span>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="marketingEmails">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </label>
+                                </div>
+                            </div>
+
+                            <!-- Timezone -->
+                            <div class="bg-gray-50 rounded-lg p-4">
+                                <h3 class="font-medium text-gray-700 mb-3">Regional</h3>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Timezone</label>
+                                    <select id="timezone" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                                        <option value="UTC">UTC</option>
+                                        <option value="America/New_York">Eastern Time</option>
+                                        <option value="America/Chicago">Central Time</option>
+                                        <option value="America/Denver">Mountain Time</option>
+                                        <option value="America/Los_Angeles">Pacific Time</option>
+                                        <option value="Europe/London">London</option>
+                                        <option value="Europe/Paris">Paris</option>
+                                        <option value="Asia/Tokyo">Tokyo</option>
+                                    </select>
+                                </div>
+                            </div>
+
+                            <button onclick="saveUserPreferences()" class="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-medium">
+                                <i class="fas fa-save mr-2"></i>Save Preferences
+                            </button>
                         </div>
-                        <div class="ml-4">
-                            <a href="/ai-settings-unified.html" class="inline-block px-6 py-3 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 transition font-semibold shadow-lg whitespace-nowrap">
-                                <i class="fas fa-brain mr-2"></i>Open Control Panel
+
+                        <!-- Danger Zone -->
+                        <div class="mt-10 pt-6 border-t border-red-200">
+                            <h3 class="text-red-700 font-medium mb-3">Danger Zone</h3>
+                            <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                                <p class="text-sm text-red-600 mb-3">Permanently delete your account and all associated data.</p>
+                                <button onclick="confirmDeleteAccount()" class="px-4 py-2 bg-red-600 text-white text-sm rounded-lg hover:bg-red-700 transition">
+                                    <i class="fas fa-trash mr-2"></i>Delete Account
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Admin/Platform Tab -->
+                <div id="tab-admin" class="tab-content">
+                    <div class="max-w-2xl">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Platform Settings</h2>
+
+                        <!-- Quick Links -->
+                        <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
+                            <a href="/ai-settings-unified.html" class="flex items-center p-4 bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200 rounded-lg hover:shadow-md transition">
+                                <div class="w-10 h-10 bg-blue-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-brain text-blue-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">AI Settings</h4>
+                                    <p class="text-xs text-gray-500">API keys, models, costs</p>
+                                </div>
+                                <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
+                            </a>
+                            <a href="/user-client-management.html" class="flex items-center p-4 bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200 rounded-lg hover:shadow-md transition">
+                                <div class="w-10 h-10 bg-purple-100 rounded-lg flex items-center justify-center mr-3">
+                                    <i class="fas fa-users text-purple-600"></i>
+                                </div>
+                                <div>
+                                    <h4 class="font-medium text-gray-800">User Management</h4>
+                                    <p class="text-xs text-gray-500">Accounts, roles, permissions</p>
+                                </div>
+                                <i class="fas fa-chevron-right ml-auto text-gray-400"></i>
                             </a>
                         </div>
+
+                        <!-- Basic Settings -->
+                        <div class="bg-gray-50 rounded-lg p-4">
+                            <h3 class="font-medium text-gray-700 mb-4">Basic Information</h3>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Platform Name</label>
+                                    <input type="text" id="platformName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Prompt Machine">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Support Email</label>
+                                    <input type="email" id="supportEmail" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="support@example.com">
+                                </div>
+                                <button onclick="savePlatformSettings()" class="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-medium">
+                                    <i class="fas fa-save mr-2"></i>Save
+                                </button>
+                            </div>
+                        </div>
                     </div>
                 </div>
 
-                <!-- Legacy AI Optimization Settings (Deprecated) -->
-                <div class="mb-6 bg-gradient-to-r from-gray-50 to-gray-100 border-2 border-gray-300 rounded-lg p-6 opacity-75">
-                    <div class="flex items-start justify-between">
-                        <div class="flex-1">
-                            <h3 class="text-lg font-bold text-gray-700 mb-2">
-                                <i class="fas fa-brain text-gray-500 mr-2"></i>
-                                AI Optimization Settings
-                                <span class="ml-2 text-xs bg-yellow-100 text-yellow-800 px-2 py-1 rounded">DEPRECATED</span>
+                <!-- Email Tab -->
+                <div id="tab-email" class="tab-content">
+                    <div class="max-w-2xl">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-4">Email Configuration</h2>
+
+                        <!-- Enable Toggles -->
+                        <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                            <div class="space-y-3">
+                                <label class="flex items-center justify-between">
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-700">Enable Email</span>
+                                        <p class="text-xs text-gray-500">Send transactional emails</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="emailEnabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                                <label class="flex items-center justify-between">
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-700">Require Email Verification</span>
+                                        <p class="text-xs text-gray-500">New users must verify email</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="emailVerificationRequired">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                            </div>
+                        </div>
+
+                        <!-- SMTP Settings -->
+                        <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                            <h3 class="font-medium text-gray-700 mb-4">SMTP Server</h3>
+                            <div class="grid grid-cols-2 gap-4 mb-4">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Host</label>
+                                    <input type="text" id="smtpHost" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="smtp.example.com">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Port</label>
+                                    <input type="number" id="smtpPort" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="587">
+                                </div>
+                            </div>
+                            <label class="flex items-center mb-4">
+                                <input type="checkbox" id="smtpSecure" class="w-4 h-4 text-purple-600 rounded focus:ring-purple-500">
+                                <span class="ml-2 text-sm text-gray-600">Use SSL/TLS (port 465)</span>
+                            </label>
+                            <div class="space-y-4">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Username</label>
+                                    <input type="text" id="smtpUser" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Password</label>
+                                    <input type="password" id="smtpPassword" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Leave blank to keep existing">
+                                    <p id="smtpPasswordHint" class="text-xs text-gray-500 mt-1"></p>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- From Address -->
+                        <div class="bg-gray-50 rounded-lg p-4 mb-4">
+                            <h3 class="font-medium text-gray-700 mb-4">Sender Information</h3>
+                            <div class="grid grid-cols-2 gap-4">
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">From Name</label>
+                                    <input type="text" id="emailFromName" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Prompt Machine">
+                                </div>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">From Email</label>
+                                    <input type="email" id="emailFromAddress" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="noreply@example.com">
+                                </div>
+                            </div>
+                        </div>
+
+                        <div class="flex items-center gap-3 mb-6">
+                            <button onclick="saveEmailSettings()" class="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-medium">
+                                <i class="fas fa-save mr-2"></i>Save Email Settings
+                            </button>
+                        </div>
+
+                        <!-- Test Email -->
+                        <div class="border-t pt-6">
+                            <h3 class="font-medium text-gray-700 mb-3">Test Configuration</h3>
+                            <div class="flex gap-3">
+                                <input type="email" id="testEmailRecipient" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-blue-500" placeholder="Enter test email (optional)">
+                                <button onclick="testEmailSettings()" id="testEmailBtn" class="px-5 py-2 bg-blue-600 text-white rounded-lg hover:bg-blue-700 transition text-sm font-medium whitespace-nowrap">
+                                    <i class="fas fa-paper-plane mr-2"></i>Send Test
+                                </button>
+                            </div>
+                            <div id="emailTestFeedback" class="mt-4 hidden">
+                                <div class="bg-gray-900 rounded-lg p-3 font-mono text-xs">
+                                    <div class="flex justify-between mb-2">
+                                        <span class="text-gray-500 uppercase text-xs">Test Log</span>
+                                        <button onclick="clearEmailTestLog()" class="text-gray-500 hover:text-white text-xs">Clear</button>
+                                    </div>
+                                    <div id="emailTestLog" class="space-y-1 max-h-48 overflow-y-auto"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Security Tab (Superadmin Only) -->
+                <div id="tab-security" class="tab-content">
+                    <div class="max-w-2xl">
+                        <h2 class="text-lg font-semibold text-gray-800 mb-1">Security Settings</h2>
+                        <p class="text-sm text-gray-500 mb-6">Configure bot protection for registration forms</p>
+
+                        <!-- Bot Protection -->
+                        <div class="bg-blue-50 border border-blue-200 rounded-lg p-4 mb-4">
+                            <h3 class="font-medium text-gray-700 mb-4">
+                                <i class="fas fa-robot text-blue-600 mr-2"></i>Bot Protection
                             </h3>
-                            <p class="text-sm text-gray-600 mb-3">
-                                Legacy settings page. Please use the new Unified AI Settings Control Panel above for all AI configuration needs.
-                            </p>
-                            <p class="text-xs text-gray-500 italic">
-                                This page will be removed in a future update.
-                            </p>
+                            <div class="space-y-3">
+                                <label class="flex items-center justify-between p-3 bg-white rounded-lg border">
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-700">Honeypot Field</span>
+                                        <p class="text-xs text-gray-500">Hidden field to catch bots</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="honeypotEnabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                                <label class="flex items-center justify-between p-3 bg-white rounded-lg border">
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-700">Disposable Email Blocking</span>
+                                        <p class="text-xs text-gray-500">Block temporary email services</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="disposableEmailEnabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                                <div class="p-3 bg-white rounded-lg border">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div>
+                                            <span class="text-sm font-medium text-gray-700">Timing Validation</span>
+                                            <p class="text-xs text-gray-500">Block instant submissions</p>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="timingEnabled">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="flex items-center gap-2 text-sm">
+                                        <span class="text-gray-600">Min seconds:</span>
+                                        <input type="number" id="timingMinSeconds" min="1" max="30" class="w-16 px-2 py-1 border rounded text-sm" value="2">
+                                    </div>
+                                </div>
+                                <div class="p-3 bg-white rounded-lg border">
+                                    <div class="flex items-center justify-between mb-2">
+                                        <div>
+                                            <span class="text-sm font-medium text-gray-700">Rate Limiting</span>
+                                            <p class="text-xs text-gray-500">Limit registrations per IP</p>
+                                        </div>
+                                        <label class="toggle-switch">
+                                            <input type="checkbox" id="rateLimitEnabled">
+                                            <span class="toggle-slider"></span>
+                                        </label>
+                                    </div>
+                                    <div class="flex items-center gap-4 text-sm">
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-gray-600">Max:</span>
+                                            <input type="number" id="rateLimitMax" min="1" max="100" class="w-16 px-2 py-1 border rounded text-sm" value="5">
+                                        </div>
+                                        <div class="flex items-center gap-2">
+                                            <span class="text-gray-600">per</span>
+                                            <input type="number" id="rateLimitWindow" min="1" max="1440" class="w-16 px-2 py-1 border rounded text-sm" value="60">
+                                            <span class="text-gray-600">min</span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                        <div class="ml-4">
-                            <a href="/ai-optimization-settings.html" class="inline-block px-4 py-2 bg-gray-400 text-white rounded-lg hover:bg-gray-500 transition font-semibold shadow whitespace-nowrap text-sm">
-                                <i class="fas fa-external-link-alt mr-2"></i>Legacy Settings
-                            </a>
+
+                        <!-- reCAPTCHA -->
+                        <div class="bg-green-50 border border-green-200 rounded-lg p-4 mb-6">
+                            <h3 class="font-medium text-gray-700 mb-4">
+                                <i class="fab fa-google text-green-600 mr-2"></i>Google reCAPTCHA
+                                <a href="https://www.google.com/recaptcha/admin/create" target="_blank" class="text-xs text-purple-600 hover:underline ml-2">Get keys</a>
+                            </h3>
+                            <div class="space-y-4">
+                                <label class="flex items-center justify-between p-3 bg-white rounded-lg border">
+                                    <div>
+                                        <span class="text-sm font-medium text-gray-700">Enable reCAPTCHA</span>
+                                        <p class="text-xs text-gray-500">Add verification to registration</p>
+                                    </div>
+                                    <label class="toggle-switch">
+                                        <input type="checkbox" id="recaptchaEnabled">
+                                        <span class="toggle-slider"></span>
+                                    </label>
+                                </label>
+                                <div>
+                                    <label class="block text-sm text-gray-600 mb-1">Version</label>
+                                    <select id="recaptchaVersion" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500">
+                                        <option value="v2_checkbox">v2 Checkbox</option>
+                                        <option value="v2_invisible">v2 Invisible</option>
+                                        <option value="v3">v3 Score-based</option>
+                                    </select>
+                                </div>
+                                <div id="v3ThresholdContainer" class="hidden">
+                                    <label class="block text-sm text-gray-600 mb-1">v3 Score Threshold</label>
+                                    <div class="flex items-center gap-3">
+                                        <input type="range" id="recaptchaV3Threshold" min="0" max="1" step="0.1" value="0.5" class="flex-1">
+                                        <span id="v3ThresholdValue" class="text-sm font-mono bg-gray-100 px-2 py-1 rounded w-12 text-center">0.5</span>
+                                    </div>
+                                </div>
+                                <div class="grid grid-cols-2 gap-4">
+                                    <div>
+                                        <label class="block text-sm text-gray-600 mb-1">Site Key</label>
+                                        <input type="text" id="recaptchaSiteKey" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="6Lc...">
+                                    </div>
+                                    <div>
+                                        <label class="block text-sm text-gray-600 mb-1">Secret Key</label>
+                                        <input type="password" id="recaptchaSecretKey" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-green-500" placeholder="Enter to update">
+                                        <p id="recaptchaSecretStatus" class="text-xs text-gray-500 mt-1"></p>
+                                    </div>
+                                </div>
+                            </div>
                         </div>
-                    </div>
-                </div>
 
-                <div class="space-y-4">
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Platform Name</label>
-                        <input type="text" id="platformName" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="Prompt Machine">
+                        <button onclick="saveAllSecuritySettings()" class="px-5 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition text-sm font-medium">
+                            <i class="fas fa-save mr-2"></i>Save Security Settings
+                        </button>
                     </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Support Email</label>
-                        <input type="email" id="supportEmail" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500" placeholder="support@prompt-machine.com">
-                    </div>
-                    <button onclick="savePlatformSettings()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
-                        <i class="fas fa-save mr-2"></i>Save Platform Settings
-                    </button>
-                </div>
-            </div>
-
-            <!-- User Preferences -->
-            <div class="mb-8">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4 pb-2 border-b">
-                    User Preferences
-                </h2>
-                <div class="space-y-4">
-                    <div>
-                        <label class="flex items-center">
-                            <input type="checkbox" id="emailNotifications" class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
-                            <span class="ml-2 text-sm text-gray-700">Email notifications for important updates</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label class="flex items-center">
-                            <input type="checkbox" id="marketingEmails" class="w-4 h-4 text-purple-600 border-gray-300 rounded focus:ring-purple-500">
-                            <span class="ml-2 text-sm text-gray-700">Receive marketing emails and newsletters</span>
-                        </label>
-                    </div>
-                    <div>
-                        <label class="block text-sm font-medium text-gray-700 mb-1">Timezone</label>
-                        <select id="timezone" class="w-full px-4 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
-                            <option value="UTC">UTC</option>
-                            <option value="America/New_York">Eastern Time</option>
-                            <option value="America/Chicago">Central Time</option>
-                            <option value="America/Denver">Mountain Time</option>
-                            <option value="America/Los_Angeles">Pacific Time</option>
-                            <option value="Europe/London">London</option>
-                            <option value="Europe/Paris">Paris</option>
-                            <option value="Asia/Tokyo">Tokyo</option>
-                        </select>
-                    </div>
-                    <button onclick="saveUserPreferences()" class="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition">
-                        <i class="fas fa-save mr-2"></i>Save Preferences
-                    </button>
-                </div>
-            </div>
-
-            <!-- API Keys (Coming Soon) -->
-            <div class="mb-8">
-                <h2 class="text-xl font-semibold text-gray-800 mb-4 pb-2 border-b">
-                    API Keys
-                </h2>
-                <div class="bg-gray-50 border border-gray-200 rounded-lg p-6 text-center">
-                    <i class="fas fa-key text-4xl text-gray-300 mb-3"></i>
-                    <p class="text-gray-500">API key management coming soon</p>
-                </div>
-            </div>
-
-            <!-- Danger Zone -->
-            <div class="mb-8">
-                <h2 class="text-xl font-semibold text-red-800 mb-4 pb-2 border-b border-red-200">
-                    Danger Zone
-                </h2>
-                <div class="bg-red-50 border border-red-200 rounded-lg p-6">
-                    <h3 class="font-semibold text-red-900 mb-2">Delete Account</h3>
-                    <p class="text-sm text-red-700 mb-4">Once you delete your account, there is no going back. This action is permanent.</p>
-                    <button onclick="confirmDeleteAccount()" class="px-4 py-2 bg-red-600 text-white rounded-lg hover:bg-red-700 transition">
-                        <i class="fas fa-trash mr-2"></i>Delete Account
-                    </button>
                 </div>
             </div>
         </div>
 
         <!-- Notification Toast -->
-        <div id="notification" class="hidden fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg transition-all duration-300"></div>
+        <div id="notification" class="hidden fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg"></div>
     </main>
 
     <script src="/frontend-config.js"></script>
+    <script src="/js/smart-fetch.js"></script>
     <script src="/js/csrf-helper.js"></script>
+    <script src="/js/permissionContext.js"></script>
+    <script src="/js/permissionUI.js"></script>
     <script src="/components/router.js"></script>
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
 
     <script>
         let currentUser = null;
+
+        // Tab switching
+        function switchTab(tabName) {
+            document.querySelectorAll('.tab-btn').forEach(btn => btn.classList.remove('active'));
+            document.querySelectorAll('.tab-content').forEach(content => content.classList.remove('active'));
+            document.querySelector(`[data-tab="${tabName}"]`).classList.add('active');
+            document.getElementById(`tab-${tabName}`).classList.add('active');
+        }
 
         async function loadSettings() {
             try {
@@ -180,63 +430,63 @@
                     return;
                 }
 
-                // Get user from token
                 const payload = JSON.parse(atob(token.split('.')[1]));
                 currentUser = payload;
 
-                // Show platform settings for admins/superadmins
+                // Show admin tabs for admins/superadmins
                 if (currentUser.role === 'admin' || currentUser.role === 'superadmin') {
-                    document.getElementById('platformSettings').classList.remove('hidden');
-
-                    // Load platform settings
-                    const response = await fetch(getApiUrl('/settings'), {
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        }
-                    });
-
-                    if (response.ok) {
-                        const data = await response.json();
-                        const settings = data.settings || [];
-
-                        // Populate platform settings fields
-                        const platformNameSetting = settings.find(s => s.key === 'platform_name');
-                        if (platformNameSetting) {
-                            document.getElementById('platformName').value = platformNameSetting.value;
-                        }
-
-                        const supportEmailSetting = settings.find(s => s.key === 'support_email');
-                        if (supportEmailSetting) {
-                            document.getElementById('supportEmail').value = supportEmailSetting.value;
-                        }
-                    }
+                    document.getElementById('adminTab').classList.remove('hidden');
+                    document.getElementById('emailTab').classList.remove('hidden');
+                    loadPlatformSettings();
+                    loadEmailSettings();
                 }
 
-                // Load user preferences from localStorage
-                const savedPreferences = localStorage.getItem('userPreferences');
-                if (savedPreferences) {
-                    try {
-                        const prefs = JSON.parse(savedPreferences);
-                        document.getElementById('emailNotifications').checked = prefs.emailNotifications !== false;
-                        document.getElementById('marketingEmails').checked = prefs.marketingEmails === true;
-                        if (prefs.timezone) {
-                            document.getElementById('timezone').value = prefs.timezone;
-                        }
-                    } catch (e) {
-                        // Use defaults if parse fails
-                        document.getElementById('emailNotifications').checked = true;
-                        document.getElementById('marketingEmails').checked = false;
-                    }
-                } else {
-                    // Defaults
-                    document.getElementById('emailNotifications').checked = true;
-                    document.getElementById('marketingEmails').checked = false;
-                }
+                // Load user preferences
+                loadUserPreferences();
 
+                // Activate first tab
+                switchTab('preferences');
             } catch (error) {
                 console.error('Failed to load settings:', error);
                 showNotification('Failed to load settings', 'error');
+            }
+        }
+
+        async function loadPlatformSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/settings'), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const settings = data.settings || [];
+
+                    const platformName = settings.find(s => s.key === 'platform_name');
+                    if (platformName) document.getElementById('platformName').value = platformName.value;
+
+                    const supportEmail = settings.find(s => s.key === 'support_email');
+                    if (supportEmail) document.getElementById('supportEmail').value = supportEmail.value;
+                }
+            } catch (error) {
+                console.error('Failed to load platform settings:', error);
+            }
+        }
+
+        function loadUserPreferences() {
+            const saved = localStorage.getItem('userPreferences');
+            if (saved) {
+                try {
+                    const prefs = JSON.parse(saved);
+                    document.getElementById('emailNotifications').checked = prefs.emailNotifications !== false;
+                    document.getElementById('marketingEmails').checked = prefs.marketingEmails === true;
+                    if (prefs.timezone) document.getElementById('timezone').value = prefs.timezone;
+                } catch (e) {
+                    document.getElementById('emailNotifications').checked = true;
+                }
+            } else {
+                document.getElementById('emailNotifications').checked = true;
             }
         }
 
@@ -246,143 +496,332 @@
                 const platformName = document.getElementById('platformName').value;
                 const supportEmail = document.getElementById('supportEmail').value;
 
-                // Save platform name
                 if (platformName) {
-                    const nameResponse = await fetch(getApiUrl('/settings/platform_name'), {
+                    await fetch(getApiUrl('/settings/platform_name'), {
                         method: 'PUT',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            value: platformName,
-                            type: 'string'
-                        })
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({ value: platformName, type: 'string' })
                     });
-
-                    if (!nameResponse.ok) {
-                        throw new Error('Failed to save platform name');
-                    }
                 }
 
-                // Save support email
                 if (supportEmail) {
-                    const emailResponse = await fetch(getApiUrl('/settings/support_email'), {
+                    await fetch(getApiUrl('/settings/support_email'), {
                         method: 'PUT',
-                        headers: {
-                            'Authorization': `Bearer ${token}`,
-                            'Content-Type': 'application/json'
-                        },
-                        body: JSON.stringify({
-                            value: supportEmail,
-                            type: 'string'
-                        })
+                        headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                        credentials: 'include',
+                        body: JSON.stringify({ value: supportEmail, type: 'string' })
                     });
-
-                    if (!emailResponse.ok) {
-                        throw new Error('Failed to save support email');
-                    }
                 }
 
                 showNotification('Platform settings saved!', 'success');
             } catch (error) {
-                console.error('Save platform settings error:', error);
-                showNotification(error.message || 'Failed to save platform settings', 'error');
+                showNotification('Failed to save settings', 'error');
             }
         }
 
         async function saveUserPreferences() {
-            try {
-                const token = localStorage.getItem('token');
-                const preferences = {
-                    emailNotifications: document.getElementById('emailNotifications').checked,
-                    marketingEmails: document.getElementById('marketingEmails').checked,
-                    timezone: document.getElementById('timezone').value
-                };
-
-                // Save to localStorage for now (would be saved to database in production)
-                localStorage.setItem('userPreferences', JSON.stringify(preferences));
-
-                showNotification('Preferences saved locally!', 'success');
-            } catch (error) {
-                console.error('Save preferences error:', error);
-                showNotification('Failed to save preferences', 'error');
-            }
+            const preferences = {
+                emailNotifications: document.getElementById('emailNotifications').checked,
+                marketingEmails: document.getElementById('marketingEmails').checked,
+                timezone: document.getElementById('timezone').value
+            };
+            localStorage.setItem('userPreferences', JSON.stringify(preferences));
+            showNotification('Preferences saved!', 'success');
         }
 
         function confirmDeleteAccount() {
-            if (confirm('Are you absolutely sure you want to delete your account? This action cannot be undone.')) {
-                if (confirm('This will permanently delete all your data, tools, and settings. Type DELETE to confirm.')) {
-                    deleteAccount();
-                }
+            if (confirm('Are you sure you want to delete your account? This cannot be undone.')) {
+                showNotification('Account deletion is not yet implemented', 'error');
             }
         }
 
-        async function deleteAccount() {
+        // Email functions
+        async function loadEmailSettings() {
             try {
                 const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/settings/email'), {
+                    headers: { 'Authorization': `Bearer ${token}` }
+                });
 
-                showNotification('Account deletion is not yet implemented', 'error');
+                if (response.ok) {
+                    const data = await response.json();
+                    const s = data.settings || {};
 
-                // API call would go here
-                // const response = await fetch(getApiUrl('/users/delete-account'), {
-                //     method: 'DELETE',
-                //     headers: {
-                //         'Authorization': `Bearer ${token}`,
-                //         'X-CSRF-Token': await getCSRFToken()
-                //     }
-                // });
+                    document.getElementById('emailEnabled').checked = s.email_enabled === true || s.email_enabled === 'true';
+                    document.getElementById('emailVerificationRequired').checked = s.email_verification_required === true || s.email_verification_required === 'true';
+                    document.getElementById('smtpHost').value = s.smtp_host || '';
+                    document.getElementById('smtpPort').value = s.smtp_port || '587';
+                    document.getElementById('smtpSecure').checked = s.smtp_secure === true || s.smtp_secure === 'true';
+                    document.getElementById('smtpUser').value = s.smtp_user || '';
+                    document.getElementById('emailFromName').value = s.email_from_name || '';
+                    document.getElementById('emailFromAddress').value = s.email_from_address || '';
 
+                    const hint = document.getElementById('smtpPasswordHint');
+                    if (s.smtp_password_set) {
+                        hint.innerHTML = '<i class="fas fa-check-circle text-green-500 mr-1"></i>Password configured';
+                    } else {
+                        hint.textContent = 'No password set';
+                    }
+                }
             } catch (error) {
-                console.error('Delete account error:', error);
-                showNotification('Failed to delete account', 'error');
+                console.error('Failed to load email settings:', error);
+            }
+        }
+
+        async function saveEmailSettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const btn = document.querySelector('button[onclick="saveEmailSettings()"]');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+                const response = await fetch(getApiUrl('/settings/email'), {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        email_enabled: document.getElementById('emailEnabled').checked,
+                        email_verification_required: document.getElementById('emailVerificationRequired').checked,
+                        smtp_host: document.getElementById('smtpHost').value.trim(),
+                        smtp_port: document.getElementById('smtpPort').value.trim() || '587',
+                        smtp_secure: document.getElementById('smtpSecure').checked,
+                        smtp_user: document.getElementById('smtpUser').value.trim(),
+                        smtp_password: document.getElementById('smtpPassword').value,
+                        email_from_name: document.getElementById('emailFromName').value.trim(),
+                        email_from_address: document.getElementById('emailFromAddress').value.trim()
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+
+                document.getElementById('smtpPassword').value = '';
+                await loadEmailSettings();
+                showNotification('Email settings saved!', 'success');
+            } catch (error) {
+                showNotification(error.message || 'Failed to save email settings', 'error');
+            } finally {
+                const btn = document.querySelector('button[onclick="saveEmailSettings()"]');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save mr-2"></i>Save Email Settings';
+            }
+        }
+
+        async function testEmailSettings() {
+            const panel = document.getElementById('emailTestFeedback');
+            const log = document.getElementById('emailTestLog');
+            const btn = document.getElementById('testEmailBtn');
+            const email = document.getElementById('testEmailRecipient').value.trim();
+
+            panel.classList.remove('hidden');
+            log.innerHTML = '';
+            btn.disabled = true;
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing...';
+
+            const addLog = (text, status) => {
+                const colors = { success: 'text-green-400', failed: 'text-red-400', pending: 'text-yellow-400', info: 'text-gray-400' };
+                const icons = { success: 'fa-check', failed: 'fa-times', pending: 'fa-spinner fa-spin', info: 'fa-info' };
+                const entry = document.createElement('div');
+                entry.className = colors[status] || colors.info;
+                entry.innerHTML = `<i class="fas ${icons[status]} mr-2"></i>${text}`;
+                log.appendChild(entry);
+            };
+
+            addLog('Starting test...', 'pending');
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/settings/email/test'), {
+                    method: 'POST',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({ test_email: email })
+                });
+
+                const data = await response.json();
+                log.innerHTML = '';
+
+                if (data.steps) {
+                    data.steps.forEach(step => {
+                        addLog(`${step.step}${step.detail ? ': ' + step.detail : ''}`, step.status);
+                    });
+                }
+
+                if (response.ok) {
+                    addLog('Email sent successfully!', 'success');
+                    showNotification('Test email sent!', 'success');
+                } else {
+                    addLog(data.message, 'failed');
+                    showNotification(data.message, 'error');
+                }
+            } catch (error) {
+                addLog(error.message, 'failed');
+                showNotification('Test failed', 'error');
+            } finally {
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-paper-plane mr-2"></i>Send Test';
+            }
+        }
+
+        function clearEmailTestLog() {
+            document.getElementById('emailTestLog').innerHTML = '';
+            document.getElementById('emailTestFeedback').classList.add('hidden');
+        }
+
+        // Security functions
+        async function loadSecuritySettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/settings/security'), {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    const s = data.settings || {};
+
+                    document.getElementById('honeypotEnabled').checked = s.honeypot?.enabled ?? true;
+                    document.getElementById('disposableEmailEnabled').checked = s.disposableEmail?.enabled ?? true;
+                    document.getElementById('timingEnabled').checked = s.timingValidation?.enabled ?? true;
+                    document.getElementById('timingMinSeconds').value = s.timingValidation?.minSeconds ?? 2;
+                    document.getElementById('rateLimitEnabled').checked = s.rateLimit?.enabled ?? true;
+                    document.getElementById('rateLimitMax').value = s.rateLimit?.maxAttempts ?? 5;
+                    document.getElementById('rateLimitWindow').value = s.rateLimit?.windowMinutes ?? 60;
+
+                    const r = s.recaptcha || {};
+                    document.getElementById('recaptchaEnabled').checked = r.enabled || false;
+                    document.getElementById('recaptchaVersion').value = r.version || 'v2_invisible';
+                    document.getElementById('recaptchaSiteKey').value = r.siteKey || '';
+                    document.getElementById('recaptchaV3Threshold').value = r.v3Threshold ?? 0.5;
+                    document.getElementById('v3ThresholdValue').textContent = r.v3Threshold ?? 0.5;
+
+                    toggleV3Threshold();
+
+                    const status = document.getElementById('recaptchaSecretStatus');
+                    status.innerHTML = r.hasSecretKey
+                        ? '<i class="fas fa-check-circle text-green-500"></i> Configured'
+                        : '<i class="fas fa-exclamation-circle text-orange-500"></i> Not set';
+                }
+            } catch (error) {
+                console.error('Failed to load security settings:', error);
+            }
+        }
+
+        function toggleV3Threshold() {
+            const version = document.getElementById('recaptchaVersion').value;
+            document.getElementById('v3ThresholdContainer').classList.toggle('hidden', version !== 'v3');
+        }
+
+        document.addEventListener('DOMContentLoaded', function() {
+            const versionSelect = document.getElementById('recaptchaVersion');
+            const slider = document.getElementById('recaptchaV3Threshold');
+            if (versionSelect) versionSelect.addEventListener('change', toggleV3Threshold);
+            if (slider) slider.addEventListener('input', () => {
+                document.getElementById('v3ThresholdValue').textContent = slider.value;
+            });
+        });
+
+        async function saveAllSecuritySettings() {
+            try {
+                const token = localStorage.getItem('token');
+                const btn = document.querySelector('button[onclick="saveAllSecuritySettings()"]');
+                btn.disabled = true;
+                btn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Saving...';
+
+                const response = await fetch(getApiUrl('/settings/security'), {
+                    method: 'PUT',
+                    headers: { 'Authorization': `Bearer ${token}`, 'Content-Type': 'application/json' },
+                    credentials: 'include',
+                    body: JSON.stringify({
+                        honeypot: { enabled: document.getElementById('honeypotEnabled').checked },
+                        disposableEmail: { enabled: document.getElementById('disposableEmailEnabled').checked },
+                        timingValidation: {
+                            enabled: document.getElementById('timingEnabled').checked,
+                            minSeconds: parseInt(document.getElementById('timingMinSeconds').value) || 2
+                        },
+                        rateLimit: {
+                            enabled: document.getElementById('rateLimitEnabled').checked,
+                            maxAttempts: parseInt(document.getElementById('rateLimitMax').value) || 5,
+                            windowMinutes: parseInt(document.getElementById('rateLimitWindow').value) || 60
+                        },
+                        recaptcha: {
+                            enabled: document.getElementById('recaptchaEnabled').checked,
+                            version: document.getElementById('recaptchaVersion').value,
+                            siteKey: document.getElementById('recaptchaSiteKey').value,
+                            secretKey: document.getElementById('recaptchaSecretKey').value,
+                            v3Threshold: parseFloat(document.getElementById('recaptchaV3Threshold').value) || 0.5
+                        }
+                    })
+                });
+
+                const data = await response.json();
+                if (!response.ok) throw new Error(data.message);
+
+                document.getElementById('recaptchaSecretKey').value = '';
+                await loadSecuritySettings();
+                showNotification('Security settings saved!', 'success');
+            } catch (error) {
+                showNotification(error.message || 'Failed to save settings', 'error');
+            } finally {
+                const btn = document.querySelector('button[onclick="saveAllSecuritySettings()"]');
+                btn.disabled = false;
+                btn.innerHTML = '<i class="fas fa-save mr-2"></i>Save Security Settings';
+            }
+        }
+
+        // Check superadmin access
+        async function checkSuperadminAccess() {
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl('/user/permissions'), {
+                    headers: { 'Authorization': `Bearer ${token}` },
+                    credentials: 'include'
+                });
+
+                if (response.ok) {
+                    const data = await response.json();
+                    if (data.role === 'superadmin') {
+                        document.getElementById('securityTab').classList.remove('hidden');
+                        await loadSecuritySettings();
+                    }
+                }
+            } catch (error) {
+                console.log('Could not check superadmin access');
             }
         }
 
         function showNotification(message, type = 'info') {
-            const notification = document.getElementById('notification');
-
+            const el = document.getElementById('notification');
             const colors = {
                 success: 'bg-green-50 border border-green-200 text-green-800',
                 error: 'bg-red-50 border border-red-200 text-red-800',
                 info: 'bg-blue-50 border border-blue-200 text-blue-800'
             };
+            const icons = { success: 'fa-check-circle', error: 'fa-exclamation-circle', info: 'fa-info-circle' };
 
-            const icons = {
-                success: 'fa-check-circle',
-                error: 'fa-exclamation-circle',
-                info: 'fa-info-circle'
-            };
-
-            notification.className = `${colors[type]} fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg transition-all duration-300`;
-            notification.innerHTML = `
-                <div class="flex items-start">
-                    <i class="fas ${icons[type]} mt-0.5 mr-3"></i>
-                    <div class="flex-1">
-                        <p class="font-medium">${message}</p>
-                    </div>
-                    <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="ml-4 text-gray-400 hover:text-gray-600">
+            el.className = `${colors[type]} fixed top-4 right-4 z-50 max-w-sm p-4 rounded-lg shadow-lg`;
+            el.innerHTML = `
+                <div class="flex items-center">
+                    <i class="fas ${icons[type]} mr-3"></i>
+                    <span class="flex-1 text-sm">${message}</span>
+                    <button onclick="this.parentElement.parentElement.classList.add('hidden')" class="ml-3 text-gray-400 hover:text-gray-600">
                         <i class="fas fa-times"></i>
                     </button>
                 </div>
             `;
-
-            notification.classList.remove('hidden');
-
-            setTimeout(() => {
-                notification.classList.add('hidden');
-            }, 5000);
+            el.classList.remove('hidden');
+            setTimeout(() => el.classList.add('hidden'), 5000);
         }
 
         // Initialize
         document.addEventListener('DOMContentLoaded', async function() {
-            // Check permissions (any authenticated user can access settings)
             const hasAccess = await checkPageAccess([]);
-            if (!hasAccess) {
-                return;
-            }
+            if (!hasAccess) return;
 
             await loadSettings();
+            setTimeout(checkSuperadminAccess, 300);
         });
     </script>
 </body>

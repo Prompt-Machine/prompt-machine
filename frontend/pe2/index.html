@@ -155,6 +155,9 @@
             </div>
         </section>
 
+        <!-- Module Info Section -->
+        <div id="pe2-module-info"></div>
+
         <!-- How It Works -->
         <section class="bg-white rounded-lg shadow-lg p-8 mb-12">
             <h2 class="text-3xl font-bold text-center mb-8">
@@ -931,6 +934,7 @@
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
     <script src="/components/router.js"></script>
+    <script src="/components/module-info-section.js"></script>
     <script src="/frontend-config.js"></script>
 
     <!-- Main Script -->
@@ -939,9 +943,18 @@
         document.addEventListener('DOMContentLoaded', async function() {
             await loadHeader();
             loadBreadcrumb();
+            loadModuleInfo();
             loadStatistics();
             loadRecentTools();
         });
+
+        // Load module info section
+        function loadModuleInfo() {
+            const container = document.getElementById('pe2-module-info');
+            if (container && typeof createModuleInfoSection === 'function') {
+                container.innerHTML = createModuleInfoSection('pe2');
+            }
+        }
 
         // Load breadcrumb
         function loadBreadcrumb() {

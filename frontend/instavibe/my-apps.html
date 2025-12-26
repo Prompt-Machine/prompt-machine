@@ -446,6 +446,117 @@
         </div>
     </div>
 
+    <!-- AI Settings Modal -->
+    <div id="ai-settings-modal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
+        <div class="bg-white rounded-lg max-w-2xl w-full p-8 max-h-[90vh] overflow-y-auto">
+            <div class="flex items-center justify-between mb-6">
+                <div>
+                    <h3 class="text-2xl font-bold text-gray-900">AI Settings</h3>
+                    <p class="text-sm text-gray-600 mt-1">Customize AI behavior for <strong id="ai-settings-app-name"></strong></p>
+                </div>
+                <button onclick="closeAISettingsModal()" class="text-gray-400 hover:text-gray-600">
+                    <i class="fas fa-times text-2xl"></i>
+                </button>
+            </div>
+
+            <div class="space-y-6">
+                <!-- Model Selection -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-brain text-purple-600 mr-2"></i>AI Model
+                    </label>
+                    <select id="ai-model" class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                        <option value="claude-sonnet-4">Claude Sonnet 4 (Balanced - Recommended)</option>
+                        <option value="claude-opus-4">Claude Opus 4 (Most Capable)</option>
+                        <option value="claude-haiku-4">Claude Haiku 4 (Fastest)</option>
+                        <option value="gpt-4">GPT-4 (OpenAI)</option>
+                        <option value="gpt-3.5-turbo">GPT-3.5 Turbo (Fast & Economical)</option>
+                    </select>
+                    <p class="text-xs text-gray-500 mt-1">Different models have different capabilities and costs</p>
+                </div>
+
+                <!-- Temperature -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-temperature-high text-orange-600 mr-2"></i>Temperature: <span id="temp-value">0.7</span>
+                    </label>
+                    <input type="range" id="ai-temperature" min="0" max="2" step="0.1" value="0.7"
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                           oninput="document.getElementById('temp-value').textContent = this.value">
+                    <div class="flex justify-between text-xs text-gray-500 mt-1">
+                        <span>Focused (0)</span>
+                        <span>Balanced (1)</span>
+                        <span>Creative (2)</span>
+                    </div>
+                    <p class="text-xs text-gray-500 mt-1">Higher values make output more random and creative</p>
+                </div>
+
+                <!-- Max Tokens -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-text-width text-blue-600 mr-2"></i>Max Output Tokens
+                    </label>
+                    <input type="number" id="ai-max-tokens" min="100" max="8000" step="100" value="2000"
+                           class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                    <p class="text-xs text-gray-500 mt-1">Maximum length of AI responses (100-8000)</p>
+                </div>
+
+                <!-- Top P -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-sliders-h text-green-600 mr-2"></i>Top P: <span id="topp-value">0.9</span>
+                    </label>
+                    <input type="range" id="ai-top-p" min="0" max="1" step="0.05" value="0.9"
+                           class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                           oninput="document.getElementById('topp-value').textContent = this.value">
+                    <p class="text-xs text-gray-500 mt-1">Controls diversity via nucleus sampling (0-1)</p>
+                </div>
+
+                <!-- System Prompt -->
+                <div>
+                    <label class="block text-sm font-semibold text-gray-700 mb-2">
+                        <i class="fas fa-comment-dots text-indigo-600 mr-2"></i>Custom System Prompt (Optional)
+                    </label>
+                    <textarea id="ai-system-prompt" rows="4"
+                              class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                              placeholder="Add custom instructions for the AI... (e.g., 'You are a helpful assistant that provides detailed explanations.')"></textarea>
+                    <p class="text-xs text-gray-500 mt-1">Leave blank to use default behavior</p>
+                </div>
+
+                <!-- Frequency & Presence Penalties -->
+                <div class="grid grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Frequency Penalty: <span id="freq-value">0</span>
+                        </label>
+                        <input type="range" id="ai-frequency-penalty" min="0" max="2" step="0.1" value="0"
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                               oninput="document.getElementById('freq-value').textContent = this.value">
+                        <p class="text-xs text-gray-500 mt-1">Reduce repetition</p>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-semibold text-gray-700 mb-2">
+                            Presence Penalty: <span id="pres-value">0</span>
+                        </label>
+                        <input type="range" id="ai-presence-penalty" min="0" max="2" step="0.1" value="0"
+                               class="w-full h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                               oninput="document.getElementById('pres-value').textContent = this.value">
+                        <p class="text-xs text-gray-500 mt-1">Encourage new topics</p>
+                    </div>
+                </div>
+            </div>
+
+            <div class="flex gap-3 mt-8 pt-6 border-t border-gray-200">
+                <button onclick="resetAISettings()" class="px-6 py-3 bg-gray-200 text-gray-800 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    <i class="fas fa-undo mr-2"></i>Reset to Defaults
+                </button>
+                <button onclick="saveAISettings()" class="flex-1 px-6 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:opacity-90 transition font-semibold">
+                    <i class="fas fa-save mr-2"></i>Save Settings
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Toast Notification -->
     <div id="toast" class="hidden fixed bottom-4 right-4 bg-white rounded-lg shadow-2xl p-4 min-w-[300px] z-50 border-l-4">
         <div class="flex items-center gap-3">
@@ -459,8 +570,7 @@
         </div>
     </div>
 
-    <!-- Load components -->
-    <script src="/js/csrf-helper.js"></script>
+    <!-- Load components - Note: Main scripts already loaded at bottom of file -->
     <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <script>
@@ -586,125 +696,77 @@
         // Display apps in grid or list view
         function displayApps(apps) {
             const container = document.getElementById('apps-container');
-            container.innerHTML = '';
 
-            apps.forEach(app => {
-                const appElement = createAppElement(app);
-                container.appendChild(appElement);
-            });
+            // Get current user data for admin mode
+            const currentUserData = isAdminMode ? {
+                userId: localStorage.getItem('userId'),
+                userRole: localStorage.getItem('userRole')
+            } : null;
+
+            // Render using standardized component
+            container.innerHTML = apps.map(app => renderInstaVibeAppCard(app, currentUserData)).join('');
+
+            // Set up event delegation for buttons
+            setupAppCardEventListeners();
         }
 
-        // Create app element
-        function createAppElement(app) {
-            const div = document.createElement('div');
-            div.className = 'app-card bg-white rounded-lg shadow-lg overflow-hidden';
+        // Set up event listeners for app card buttons using event delegation
+        function setupAppCardEventListeners() {
+            const container = document.getElementById('apps-container');
 
-            const statusBadge = app.deployment_status === 'active'
-                ? '<span class="status-badge inline-block px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full"><i class="fas fa-circle text-green-500 mr-1"></i>Deployed</span>'
-                : '<span class="inline-block px-2 py-1 bg-gray-100 text-gray-800 text-xs rounded-full">Draft</span>';
+            // Remove old listeners to prevent duplicates
+            const newContainer = container.cloneNode(true);
+            container.parentNode.replaceChild(newContainer, container);
 
-            const publicBadge = app.is_public
-                ? '<span class="inline-block px-2 py-1 bg-blue-100 text-blue-800 text-xs rounded-full ml-2">Public</span>'
-                : '';
+            // Add single event listener for all buttons
+            document.getElementById('apps-container').addEventListener('click', (e) => {
+                const button = e.target.closest('button[data-action]');
+                if (!button) return;
 
-            // Advertising badge
-            const adsEnabled = app.advertising_config && app.advertising_config.enabled;
-            const adsBadge = adsEnabled
-                ? '<span class="inline-block px-2 py-1 bg-green-100 text-green-800 text-xs rounded-full ml-2"><i class="fas fa-dollar-sign mr-1"></i>Ads Enabled</span>'
-                : '<span class="inline-block px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded-full ml-2">Ads Disabled</span>';
+                const action = button.dataset.action;
+                const appId = button.dataset.appId;
+                const appName = button.dataset.appName;
+                const subdomain = button.dataset.subdomain;
+                const isDisabled = button.dataset.disabled === 'true';
 
-            // Count active ad placements
-            let adPlacementCount = 0;
-            if (adsEnabled && app.advertising_config.placements) {
-                const placements = app.advertising_config.placements;
-                adPlacementCount = Object.values(placements).filter(p => p.enabled).length;
-            }
-
-            // Admin mode: show owner information
-            const ownerInfo = isAdminMode && app.owner_name
-                ? `<div class="mb-3 p-2 bg-purple-50 rounded border border-purple-200">
-                    <p class="text-xs text-purple-800">
-                        <i class="fas fa-user mr-1"></i>Owner: <span class="font-semibold">${app.owner_name}</span>
-                        ${app.owner_email ? `<span class="text-purple-600 ml-1">(${app.owner_email})</span>` : ''}
-                    </p>
-                   </div>`
-                : '';
-
-            div.innerHTML = `
-                <div class="p-6">
-                    <div class="flex justify-between items-start mb-4">
-                        <h3 class="text-lg font-semibold text-gray-800">${app.name || 'Untitled App'}</h3>
-                        <div>
-                            ${statusBadge}
-                            ${publicBadge}
-                        </div>
-                    </div>
-
-                    ${ownerInfo}
-
-                    <p class="text-gray-600 text-sm mb-4">${app.description || 'No description'}</p>
-
-                    <div class="grid grid-cols-2 gap-4 mb-4">
-                        <div>
-                            <p class="text-xs text-gray-500">Type</p>
-                            <p class="text-sm font-medium capitalize">${app.app_type}</p>
-                        </div>
-                        <div>
-                            <p class="text-xs text-gray-500">Views</p>
-                            <p class="text-sm font-medium">${app.views_count || 0}</p>
-                        </div>
-                    </div>
-
-                    <!-- Advertising Status -->
-                    <div class="mb-4 p-3 bg-gray-50 rounded-lg border border-gray-200">
-                        <div class="flex items-center justify-between">
-                            <span class="text-sm text-gray-700">
-                                <i class="fas fa-ad mr-1"></i> Advertising:
-                            </span>
-                            ${adsBadge}
-                        </div>
-                        ${adsEnabled ? `
-                            <div class="mt-2 text-xs text-gray-600">
-                                <span class="font-medium">${adPlacementCount}</span> ad slot${adPlacementCount !== 1 ? 's' : ''} active
-                                <span class="ml-2 text-purple-600">(${app.advertising_config.provider || 'demo'})</span>
-                            </div>
-                        ` : ''}
-                    </div>
-
-                    <div class="flex flex-wrap gap-2">
-                        ${app.deployment_status === 'active' ? `
-                            <a href="https://${app.subdomain}.tool.prompt-machine.com" target="_blank"
-                               class="flex-1 text-center bg-blue-600 text-white px-3 py-2 rounded text-sm hover:bg-blue-700"
-                               onclick="event.stopPropagation()">
-                                <i class="fas fa-external-link-alt mr-1"></i> View Live
-                            </a>
-                        ` : `
-                            <button onclick="event.stopPropagation(); deployApp('${app.id}')"
-                                    class="flex-1 bg-purple-600 text-white px-3 py-2 rounded text-sm hover:bg-purple-700">
-                                <i class="fas fa-rocket mr-1"></i> Deploy
-                            </button>
-                        `}
-                        <button onclick="event.stopPropagation(); previewApp('${app.id}')"
-                                class="flex-1 bg-gray-600 text-white px-3 py-2 rounded text-sm hover:bg-gray-700">
-                            <i class="fas fa-eye mr-1"></i> Preview
-                        </button>
-                        <button onclick="event.stopPropagation(); editApp('${app.id}')"
-                                class="flex-1 bg-indigo-600 text-white px-3 py-2 rounded text-sm hover:bg-indigo-700">
-                            <i class="fas fa-edit mr-1"></i> Edit
-                        </button>
-                        <button onclick="event.stopPropagation(); manageAds('${app.id}')"
-                                class="flex-1 bg-green-600 text-white px-3 py-2 rounded text-sm hover:bg-green-700">
-                            <i class="fas fa-dollar-sign mr-1"></i> Ads
-                        </button>
-                        <button onclick="event.stopPropagation(); confirmDeleteApp('${app.id}', '${(app.name || 'Untitled App').replace(/'/g, "\\'")}')"
-                                class="flex-1 bg-red-600 text-white px-3 py-2 rounded text-sm hover:bg-red-700">
-                            <i class="fas fa-trash mr-1"></i> Delete
-                        </button>
-                    </div>
-                </div>
-            `;
-
-            return div;
+                switch(action) {
+                    case 'view':
+                        window.open(`https://${subdomain}.tool.prompt-machine.com`, '_blank');
+                        break;
+                    case 'preview':
+                        previewApp(appId);
+                        break;
+                    case 'deploy':
+                        deployApp(appId);
+                        break;
+                    case 'redeploy':
+                        redeployApp(appId, subdomain);
+                        break;
+                    case 'regenerate':
+                        const appName = button.dataset.appName;
+                        const isDeployed = button.dataset.isDeployed === 'true';
+                        regenerateApp(appId, appName, isDeployed);
+                        break;
+                    case 'edit':
+                        editApp(appId);
+                        break;
+                    case 'toggle-disable':
+                        toggleDisableApp(appId, !isDisabled);
+                        break;
+                    case 'ai-settings':
+                        openAISettings(appId, appName);
+                        break;
+                    case 'analytics':
+                        window.location.href = `/instavibe/analytics.html?app=${appId}`;
+                        break;
+                    case 'advertising':
+                        manageAds(appId);
+                        break;
+                    case 'delete':
+                        confirmDeleteApp(appId, appName);
+                        break;
+                }
+            });
         }
 
         // Update statistics
@@ -863,6 +925,94 @@
             }
         }
 
+        // Redeploy app (upgrade to latest template)
+        async function redeployApp(appId, existingSubdomain) {
+            if (!confirm(`Redeploy this app to upgrade to the latest template?\n\nThis will regenerate the deployment files with the newest features and header/footer components.\n\nSubdomain: ${existingSubdomain}.tool.prompt-machine.com`)) {
+                return;
+            }
+
+            try {
+                showToast('Starting redeployment...', 'info');
+
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${appId}/deploy`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ subdomain: existingSubdomain })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`App redeployed successfully! Refreshing...`, 'success');
+
+                    // Wait a moment then reload the app list
+                    setTimeout(() => {
+                        loadApps();
+                    }, 2000);
+                } else {
+                    showToast('Failed to redeploy: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                console.error('Failed to redeploy:', error);
+                showToast('Failed to redeploy: ' + error.message, 'error');
+            }
+        }
+
+        // Regenerate app code with updated AI prompts
+        async function regenerateApp(appId, appName, isDeployed) {
+            const autoRedeployOption = isDeployed
+                ? '\n\n✅ Auto-redeploy after regeneration? This will automatically update the deployed version with the new code.'
+                : '';
+
+            if (!confirm(`Regenerate code for "${appName}"?\n\nThis will re-run the AI code generation with updated prompts and templates. Your conversation history will be used to generate fresh code.${autoRedeployOption}\n\n⚠️ This may take 1-2 minutes.`)) {
+                return;
+            }
+
+            const autoRedeploy = isDeployed && confirm('Auto-redeploy after regeneration?\n\nClick OK to automatically redeploy, or Cancel to just regenerate the code.');
+
+            try {
+                showToast('Regenerating code with AI... This may take a moment.', 'info');
+
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${appId}/regenerate`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        auto_redeploy: autoRedeploy
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    let message = 'Code regenerated successfully!';
+                    if (data.redeployment) {
+                        if (data.redeployment.success) {
+                            message += ' ✅ Auto-redeployment completed.';
+                        } else {
+                            message += ' ⚠️ Auto-redeployment failed. You can manually redeploy.';
+                        }
+                    }
+                    showToast(message, 'success');
+
+                    // Wait a moment then reload the app list
+                    setTimeout(() => {
+                        loadApps();
+                    }, 2000);
+                } else {
+                    showToast('Failed to regenerate: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                console.error('Failed to regenerate:', error);
+                showToast('Failed to regenerate: ' + error.message, 'error');
+            }
+        }
+
         // Poll deployment status
         async function pollDeploymentStatus(appId, subdomain) {
             let attempts = 0;
@@ -927,6 +1077,135 @@
             } catch (error) {
                 console.error('Failed to delete:', error);
                 showToast('Failed to delete app', 'error');
+            }
+        }
+
+        // Toggle disable/enable app
+        async function toggleDisableApp(appId, shouldDisable) {
+            const app = allApps.find(a => a.id === appId);
+            if (!app) {
+                showToast('App not found', 'error');
+                return;
+            }
+
+            const action = shouldDisable ? 'disable' : 'enable';
+            let disabledMessage = '';
+
+            if (shouldDisable) {
+                disabledMessage = prompt('Enter the message to display when app is disabled:',
+                    'This app is currently unavailable. Please check back later.');
+                if (disabledMessage === null) return; // User cancelled
+            }
+
+            try {
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${appId}/toggle-disable`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({
+                        is_disabled: shouldDisable,
+                        disabled_message: disabledMessage
+                    })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast(`App ${action}d successfully`, 'success');
+                    await loadApps();
+                } else {
+                    showToast(`Failed to ${action}: ` + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                console.error(`Failed to ${action}:`, error);
+                showToast(`Failed to ${action} app`, 'error');
+            }
+        }
+
+        // Open AI Settings modal
+        let currentAISettingsAppId = null;
+
+        async function openAISettings(appId, appName) {
+            currentAISettingsAppId = appId;
+            document.getElementById('ai-settings-app-name').textContent = appName;
+
+            // Load existing settings
+            const app = allApps.find(a => a.id === appId);
+            const aiSettings = app?.ai_settings || {};
+
+            // Populate form with existing settings or defaults
+            document.getElementById('ai-model').value = aiSettings.model || 'claude-sonnet-4';
+            document.getElementById('ai-temperature').value = aiSettings.temperature || 0.7;
+            document.getElementById('temp-value').textContent = aiSettings.temperature || 0.7;
+            document.getElementById('ai-max-tokens').value = aiSettings.max_tokens || 2000;
+            document.getElementById('ai-top-p').value = aiSettings.top_p || 0.9;
+            document.getElementById('topp-value').textContent = aiSettings.top_p || 0.9;
+            document.getElementById('ai-system-prompt').value = aiSettings.system_prompt || '';
+            document.getElementById('ai-frequency-penalty').value = aiSettings.frequency_penalty || 0;
+            document.getElementById('freq-value').textContent = aiSettings.frequency_penalty || 0;
+            document.getElementById('ai-presence-penalty').value = aiSettings.presence_penalty || 0;
+            document.getElementById('pres-value').textContent = aiSettings.presence_penalty || 0;
+
+            // Show modal
+            document.getElementById('ai-settings-modal').classList.remove('hidden');
+        }
+
+        function closeAISettingsModal() {
+            document.getElementById('ai-settings-modal').classList.add('hidden');
+            currentAISettingsAppId = null;
+        }
+
+        function resetAISettings() {
+            document.getElementById('ai-model').value = 'claude-sonnet-4';
+            document.getElementById('ai-temperature').value = 0.7;
+            document.getElementById('temp-value').textContent = '0.7';
+            document.getElementById('ai-max-tokens').value = 2000;
+            document.getElementById('ai-top-p').value = 0.9;
+            document.getElementById('topp-value').textContent = '0.9';
+            document.getElementById('ai-system-prompt').value = '';
+            document.getElementById('ai-frequency-penalty').value = 0;
+            document.getElementById('freq-value').textContent = '0';
+            document.getElementById('ai-presence-penalty').value = 0;
+            document.getElementById('pres-value').textContent = '0';
+        }
+
+        async function saveAISettings() {
+            if (!currentAISettingsAppId) return;
+
+            const settings = {
+                model: document.getElementById('ai-model').value,
+                temperature: parseFloat(document.getElementById('ai-temperature').value),
+                max_tokens: parseInt(document.getElementById('ai-max-tokens').value),
+                top_p: parseFloat(document.getElementById('ai-top-p').value),
+                system_prompt: document.getElementById('ai-system-prompt').value.trim(),
+                frequency_penalty: parseFloat(document.getElementById('ai-frequency-penalty').value),
+                presence_penalty: parseFloat(document.getElementById('ai-presence-penalty').value)
+            };
+
+            try {
+                const response = await fetch(`${getApiUrl()}/instavibe/projects/${currentAISettingsAppId}/ai-settings`, {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${localStorage.getItem('token')}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ ai_settings: settings })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showToast('AI settings saved successfully!', 'success');
+                    closeAISettingsModal();
+                    await loadApps(); // Reload to get updated settings
+                } else {
+                    showToast('Failed to save AI settings: ' + (data.message || 'Unknown error'), 'error');
+                }
+            } catch (error) {
+                console.error('Failed to save AI settings:', error);
+                showToast('Failed to save AI settings', 'error');
             }
         }
 
@@ -1093,5 +1372,6 @@
     <script src="/components/header.js"></script>
     <script src="/components/breadcrumb.js"></script>
     <script src="/components/auto-init.js"></script>
+    <script src="/components/instavibe-app-card.js"></script>
 </body>
 </html>
