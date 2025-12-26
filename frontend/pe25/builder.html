@@ -619,6 +619,9 @@
                             </div>
                         </div>
                         <div class="flex gap-2">
+                            <button onclick="testTool()" class="px-4 py-3 bg-white/20 text-white rounded-lg font-bold hover:bg-white/30 transition" title="Test your tool before deploying">
+                                <i class="fas fa-vial mr-2"></i>Test
+                            </button>
                             <a id="viewDeployedLink" href="#" target="_blank" class="hidden px-4 py-3 bg-white/20 text-white rounded-lg font-bold hover:bg-white/30 transition" title="View deployed tool">
                                 <i class="fas fa-external-link-alt"></i>
                             </a>
@@ -1384,12 +1387,167 @@
                     }, 2000);
                 } else {
                     const error = await response.json();
-                    throw new Error(error.message || 'Deployment failed');
+                    // Handle validation errors with detailed display
+                    if (error.validationErrors && error.validationErrors.length > 0) {
+                        showValidationErrors(error.validationErrors);
+                        throw new Error('Please fix the validation errors before deploying');
+                    } else {
+                        throw new Error(error.message || 'Deployment failed');
+                    }
                 }
             } catch (error) {
                 showNotification(error.message || 'Deployment failed', 'error');
             } finally {
                 hideAIThinking();
+            }
+        }
+
+        // Test the tool before deploying
+        async function testTool() {
+            // Ensure project is saved first
+            const saved = await saveDraft();
+            if (!saved || !projectId) {
+                showNotification('Please save the project first', 'error');
+                return;
+            }
+
+            // Show test modal
+            showTestModal();
+        }
+
+        function showTestModal() {
+            // Create sample input form based on fields
+            const fields = projectData.fields || [];
+            if (fields.length === 0) {
+                showNotification('No input fields defined. Add fields in Step 3 first.', 'error');
+                return;
+            }
+
+            const fieldInputs = fields.map(f => `
+                <div class="mb-3">
+                    <label class="block text-sm font-medium text-gray-700 mb-1">${f.label || f.name}</label>
+                    <input type="text" id="test-field-${f.name}" name="${f.name}"
+                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                        placeholder="${f.placeholder || `Enter ${f.label || f.name}`}">
+                </div>
+            `).join('');
+
+            const modalHtml = `
+                <div id="testModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
+                    <div class="bg-white rounded-xl shadow-2xl max-w-2xl w-full mx-4 max-h-[90vh] overflow-hidden flex flex-col">
+                        <div class="bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-6 py-4">
+                            <h2 class="text-xl font-bold"><i class="fas fa-vial mr-2"></i>Test Your Tool</h2>
+                            <p class="text-purple-200 text-sm">Enter sample data to test the AI response</p>
+                        </div>
+                        <div class="p-6 overflow-y-auto flex-1">
+                            <form id="testForm" onsubmit="runTest(event)">
+                                ${fieldInputs}
+                                <div class="flex gap-3 mt-4">
+                                    <button type="submit" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                                        <i class="fas fa-play mr-2"></i>Run Test
+                                    </button>
+                                    <button type="button" onclick="closeTestModal()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                                        Cancel
+                                    </button>
+                                </div>
+                            </form>
+                            <div id="testResult" class="mt-4 hidden">
+                                <h3 class="font-bold text-gray-800 mb-2"><i class="fas fa-robot mr-2"></i>AI Response:</h3>
+                                <div id="testOutput" class="bg-gray-50 border border-gray-200 rounded-lg p-4 whitespace-pre-wrap text-sm"></div>
+                            </div>
+                            <div id="testError" class="mt-4 hidden">
+                                <div class="bg-red-50 border border-red-200 rounded-lg p-4">
+                                    <h3 class="font-bold text-red-800 mb-2"><i class="fas fa-exclamation-triangle mr-2"></i>Test Failed</h3>
+                                    <p id="testErrorMessage" class="text-red-600 text-sm"></p>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            `;
+
+            document.body.insertAdjacentHTML('beforeend', modalHtml);
+        }
+
+        function closeTestModal() {
+            const modal = document.getElementById('testModal');
+            if (modal) modal.remove();
+        }
+
+        async function runTest(event) {
+            event.preventDefault();
+            const form = event.target;
+            const formData = new FormData(form);
+            const inputs = Object.fromEntries(formData.entries());
+
+            // Hide previous results
+            document.getElementById('testResult').classList.add('hidden');
+            document.getElementById('testError').classList.add('hidden');
+
+            // Show loading
+            const submitBtn = form.querySelector('button[type="submit"]');
+            const originalText = submitBtn.innerHTML;
+            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Testing...';
+            submitBtn.disabled = true;
+
+            try {
+                const token = localStorage.getItem('token');
+                const response = await fetch(getApiUrl(`/pe25/projects/${projectId}/test`), {
+                    method: 'POST',
+                    headers: {
+                        'Authorization': `Bearer ${token}`,
+                        'Content-Type': 'application/json'
+                    },
+                    body: JSON.stringify({ inputs })
+                });
+
+                const data = await response.json();
+
+                if (response.ok && data.success) {
+                    document.getElementById('testOutput').textContent = data.data.output || data.output || 'No output generated';
+                    document.getElementById('testResult').classList.remove('hidden');
+                    showNotification('Test completed successfully!', 'success');
+                } else {
+                    document.getElementById('testErrorMessage').textContent = data.message || data.error || 'Test failed';
+                    document.getElementById('testError').classList.remove('hidden');
+                    showNotification('Test failed - see details', 'error');
+                }
+            } catch (error) {
+                document.getElementById('testErrorMessage').textContent = error.message;
+                document.getElementById('testError').classList.remove('hidden');
+                showNotification('Test failed: ' + error.message, 'error');
+            } finally {
+                submitBtn.innerHTML = originalText;
+                submitBtn.disabled = false;
+            }
+        }
+
+        // Show validation errors in a clear, actionable format
+        function showValidationErrors(errors) {
+            const errorList = errors.map(e => `• ${e}`).join('\n');
+            const errorHtml = `
+                <div class="bg-red-50 border border-red-200 rounded-lg p-4 mb-4">
+                    <h3 class="text-red-800 font-bold mb-2">
+                        <i class="fas fa-exclamation-triangle mr-2"></i>Deployment Validation Failed
+                    </h3>
+                    <p class="text-red-700 mb-2">Please fix the following issues:</p>
+                    <ul class="text-red-600 text-sm space-y-1">
+                        ${errors.map(e => `<li><i class="fas fa-times-circle mr-1"></i>${e}</li>`).join('')}
+                    </ul>
+                </div>
+            `;
+
+            // Insert at top of Step 4 content or show as modal
+            const step4Content = document.querySelector('#step-4-content');
+            if (step4Content) {
+                // Remove any existing error display
+                const existingError = step4Content.querySelector('.validation-error-display');
+                if (existingError) existingError.remove();
+
+                const errorDiv = document.createElement('div');
+                errorDiv.className = 'validation-error-display';
+                errorDiv.innerHTML = errorHtml;
+                step4Content.insertBefore(errorDiv, step4Content.firstChild);
             }
         }
 

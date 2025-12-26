@@ -2978,6 +2978,114 @@ router.post('/import', authenticate, async (req, res) => {
 });
 
 // ========================================
+// TESTING ENDPOINTS
+// ========================================
+
+/**
+ * POST /api/pe25/projects/:id/test
+ * Test a PE2.5 project before deployment
+ * Runs the tool with provided test inputs to verify it works
+ */
+router.post('/projects/:id/test', authenticate, async (req, res) => {
+    try {
+        const projectId = parseInt(req.params.id);
+        const { inputs } = req.body;
+
+        if (!inputs || Object.keys(inputs).length === 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Test inputs required',
+                message: 'Please provide test inputs for your tool'
+            });
+        }
+
+        // Get project data
+        const projectResult = await query(`
+            SELECT p.id, p.name, p.slug, p.system_prompt, p.execution_prompt,
+                   json_agg(
+                       json_build_object(
+                           'name', f.name,
+                           'label', f.label,
+                           'type', f.type,
+                           'required', f.required
+                       ) ORDER BY f.display_order
+                   ) FILTER (WHERE f.id IS NOT NULL) as fields
+            FROM pe25_projects p
+            LEFT JOIN pe25_fields f ON f.project_id = p.id
+            WHERE p.id = $1 AND p.user_id = $2
+            GROUP BY p.id
+        `, [projectId, req.user.id]);
+
+        if (projectResult.rows.length === 0) {
+            return res.status(404).json({
+                success: false,
+                error: 'Project not found'
+            });
+        }
+
+        const project = projectResult.rows[0];
+
+        // Validate project has required components
+        if (!project.system_prompt || !project.execution_prompt) {
+            return res.status(400).json({
+                success: false,
+                error: 'Incomplete tool configuration',
+                message: 'Your tool needs both a System Prompt and Execution Prompt (Step 2)'
+            });
+        }
+
+        // Build the execution prompt with test inputs
+        let executionPrompt = project.execution_prompt;
+        for (const [key, value] of Object.entries(inputs)) {
+            const placeholder = new RegExp(`\\{\\{${key}\\}\\}`, 'g');
+            executionPrompt = executionPrompt.replace(placeholder, value || '');
+        }
+
+        // Initialize Anthropic client
+        const Anthropic = require('@anthropic-ai/sdk');
+        const anthropic = new Anthropic({
+            apiKey: process.env.ANTHROPIC_API_KEY
+        });
+
+        logger.info(`Testing PE2.5 project ${projectId} for user ${req.user.id}`);
+
+        // Call AI
+        const response = await anthropic.messages.create({
+            model: 'claude-sonnet-4-20250514',
+            max_tokens: 4096,
+            system: project.system_prompt,
+            messages: [
+                { role: 'user', content: executionPrompt }
+            ]
+        });
+
+        const output = response.content[0]?.text || '';
+
+        logger.info(`PE2.5 test completed for project ${projectId}`, {
+            inputTokens: response.usage?.input_tokens,
+            outputTokens: response.usage?.output_tokens
+        });
+
+        res.json({
+            success: true,
+            message: 'Test completed successfully',
+            data: {
+                output: output,
+                usage: response.usage
+            }
+        });
+
+    } catch (error) {
+        logger.error('PE2.5 test error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Test failed',
+            message: error.message
+        });
+    }
+});
+
+// ========================================
 // DEPLOYMENT ENDPOINTS
 // ========================================
 
@@ -3061,6 +3169,92 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
         }
 
         const project = projectResult.rows[0];
+
+        // ============================================
+        // PRE-DEPLOYMENT VALIDATION
+        // Ensure the tool has all required components before deploying
+        // ============================================
+        const validationErrors = [];
+
+        // Check required fields
+        if (!project.name || project.name.trim() === '') {
+            validationErrors.push('Tool name is required');
+        }
+
+        if (!project.system_prompt || project.system_prompt.trim() === '') {
+            validationErrors.push('System prompt is required (Step 2)');
+        }
+
+        if (!project.execution_prompt || project.execution_prompt.trim() === '') {
+            validationErrors.push('Execution prompt is required (Step 2)');
+        }
+
+        // Check for input fields
+        const fields = project.fields || [];
+        if (fields.length === 0) {
+            validationErrors.push('At least one input field is required (Step 3)');
+        }
+
+        // Check that execution_prompt has placeholders matching field names
+        if (project.execution_prompt && fields.length > 0) {
+            const placeholderRegex = /\{\{(\w+)\}\}/g;
+            const placeholders = [...project.execution_prompt.matchAll(placeholderRegex)].map(m => m[1]);
+            const fieldNames = fields.map(f => f.name);
+
+            // Warn if fields don't have matching placeholders (but don't block)
+            const unmatchedFields = fieldNames.filter(name => !placeholders.includes(name));
+            if (unmatchedFields.length > 0) {
+                logger.warn(`Deployment warning: Fields without placeholders: ${unmatchedFields.join(', ')}`);
+            }
+        }
+
+        // If there are validation errors, return them
+        if (validationErrors.length > 0) {
+            return res.status(400).json({
+                success: false,
+                error: 'Deployment validation failed',
+                message: 'Please fix the following issues before deploying:',
+                validationErrors: validationErrors
+            });
+        }
+
+        // ============================================
+        // DRY-RUN VALIDATION
+        // Verify the runtime query will work
+        // ============================================
+        try {
+            const dryRunResult = await query(`
+                SELECT p.id, p.name, p.slug, p.system_prompt, p.execution_prompt,
+                       json_agg(
+                           json_build_object(
+                               'name', f.name,
+                               'label', f.label,
+                               'type', f.type,
+                               'required', f.required,
+                               'help_text', f.help_text,
+                               'placeholder', f.placeholder
+                           ) ORDER BY f.display_order
+                       ) FILTER (WHERE f.id IS NOT NULL) as fields
+                FROM pe25_projects p
+                LEFT JOIN pe25_fields f ON f.project_id = p.id
+                WHERE p.id = $1
+                GROUP BY p.id
+            `, [projectId]);
+
+            if (dryRunResult.rows.length === 0) {
+                validationErrors.push('Failed to load project data for deployment');
+            }
+        } catch (dryRunError) {
+            logger.error('Deployment dry-run failed:', dryRunError);
+            return res.status(500).json({
+                success: false,
+                error: 'Deployment validation failed',
+                message: 'The tool failed a pre-deployment check. This is likely a system error.',
+                technicalDetails: dryRunError.message
+            });
+        }
+
+        logger.info(`Pre-deployment validation passed for project ${projectId}`);
 
         // Check if subdomain is available (in both deployments and pe25_deployments)
         // Cast id to TEXT to handle UUID vs INTEGER type mismatch in UNION
