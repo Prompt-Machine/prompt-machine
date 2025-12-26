@@ -3154,8 +3154,43 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
             // Create deployment directory
             await fs.mkdir(deploymentPath, { recursive: true });
 
-            // Generate tool HTML
-            const toolHtml = generatePE25ToolHTML(project, subdomain);
+            // Fetch advertising configuration for this PE2.5 project
+            let advertisingConfig = { enabled: false };
+            try {
+                const adConfigResult = await query(
+                    `SELECT ta.*, ap.display_name as provider_name, ap.slug as provider_slug
+                     FROM tool_advertising ta
+                     LEFT JOIN advertising_providers ap ON ta.provider_id = ap.id
+                     WHERE ta.tool_id = $1 AND ta.enabled = true`,
+                    [projectId]
+                );
+
+                if (adConfigResult.rows.length > 0) {
+                    const adConfig = adConfigResult.rows[0];
+                    advertisingConfig = {
+                        enabled: true,
+                        provider: adConfig.provider_slug || 'demo',
+                        provider_config: typeof adConfig.provider_config === 'string'
+                            ? JSON.parse(adConfig.provider_config)
+                            : (adConfig.provider_config || {}),
+                        placements: typeof adConfig.placements === 'string'
+                            ? JSON.parse(adConfig.placements)
+                            : (adConfig.placements || {}),
+                        custom_header_code: adConfig.custom_header_code,
+                        custom_body_code: adConfig.custom_body_code,
+                        use_custom_code: adConfig.use_custom_code
+                    };
+                    logger.info(`Advertising config loaded for PE2.5 project ${projectId}: provider=${advertisingConfig.provider}`);
+                } else {
+                    logger.info(`No advertising config found for PE2.5 project ${projectId}`);
+                }
+            } catch (adError) {
+                logger.error('Error loading advertising config for PE2.5:', adError);
+                // Continue with ads disabled if loading fails
+            }
+
+            // Generate tool HTML with advertising config
+            const toolHtml = generatePE25ToolHTML(project, subdomain, advertisingConfig);
             await fs.writeFile(path.join(deploymentPath, 'index.html'), toolHtml);
 
             logger.info(`PE2.5 project deployed: ${projectId} to ${subdomain}`, {
@@ -3237,9 +3272,22 @@ router.get('/projects/:id/deployments', authenticate, async (req, res) => {
 /**
  * Generate PE2.5 tool HTML for deployment
  */
-function generatePE25ToolHTML(project, subdomain) {
+function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled: false }) {
     const fields = project.fields || [];
     const validFields = fields.filter(f => f && f.name);
+
+    // Generate advertising configuration script
+    const adConfigScript = advertisingConfig.enabled ? `
+    <script>
+        // Advertising configuration
+        window.AD_CONFIG = {
+            enabled: true,
+            provider: '${advertisingConfig.provider || 'demo'}',
+            publisher_id: '${advertisingConfig.provider_config?.publisher_id || advertisingConfig.provider_config?.client_id || ''}',
+            placements: ${JSON.stringify(advertisingConfig.placements || {})}
+        };
+        window.AD_TRACKING_URL = '${process.env.API_URL || 'https://api.prompt-machine.com'}/api/advertising/track';
+    </script>` : '';
 
     // Generate field HTML
     const fieldsHtml = validFields.map(field => {
@@ -3382,9 +3430,10 @@ function generatePE25ToolHTML(project, subdomain) {
             requiresAuth: false,
             showSearch: false,
             enableSharing: true,
-            adsEnabled: true
+            adsEnabled: ${advertisingConfig.enabled ? 'true' : 'false'}
         };
     </script>
+    ${adConfigScript}
 </head>
 <body class="pm-tool-container">
     <!-- Platform Header -->
@@ -3510,6 +3559,9 @@ function generatePE25ToolHTML(project, subdomain) {
             }
         });
     </script>
+
+    <!-- Ad Injection Script (if enabled) -->
+    ${advertisingConfig.enabled ? `<script src="${platformUrl}/components/ad-injection.js"></script>` : ''}
 </body>
 </html>`;
 }
