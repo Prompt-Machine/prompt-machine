@@ -2040,13 +2040,21 @@
 
         // Update prompt UI elements (Step 2)
         function updatePromptUI() {
-            document.getElementById('systemPrompt').value = projectData.system_prompt || '';
-            document.getElementById('executionPrompt').value = projectData.execution_prompt || '';
+            console.log('updatePromptUI called');
+            console.log('projectData.system_prompt:', projectData.system_prompt?.substring(0, 50));
+            console.log('projectData.execution_prompt:', projectData.execution_prompt?.substring(0, 50));
+            const sysEl = document.getElementById('systemPrompt');
+            const execEl = document.getElementById('executionPrompt');
+            console.log('systemPrompt element exists:', !!sysEl);
+            console.log('executionPrompt element exists:', !!execEl);
+            if (sysEl) sysEl.value = projectData.system_prompt || '';
+            if (execEl) execEl.value = projectData.execution_prompt || '';
             // Update multi-layer prompts if applicable
             if (projectData.prompt_architecture?.type === 'multi') {
                 document.getElementById('masterPrompt').value = projectData.prompt_architecture.master_prompt || '';
                 document.getElementById('synthesisPrompt').value = projectData.prompt_architecture.synthesis_prompt || '';
             }
+            console.log('updatePromptUI complete');
         }
 
         // Update config UI elements

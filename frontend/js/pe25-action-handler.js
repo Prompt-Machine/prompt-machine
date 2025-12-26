@@ -833,12 +833,28 @@ class PE25ActionHandler {
     }
 
     updateSystemPrompt(data) {
+        console.log('updateSystemPrompt called with:', data);
+        console.log('projectData before:', this.projectData.system_prompt?.substring(0, 50));
         this.projectData.system_prompt = data.prompt;
+        console.log('projectData after:', this.projectData.system_prompt?.substring(0, 50));
+        // Trigger callback
+        if (this.callbacks.onPromptsChange) {
+            console.log('Calling onPromptsChange callback');
+            this.callbacks.onPromptsChange();
+        }
         return { success: true };
     }
 
     updateExecutionPrompt(data) {
+        console.log('updateExecutionPrompt called with:', data);
+        console.log('projectData before:', this.projectData.execution_prompt?.substring(0, 50));
         this.projectData.execution_prompt = data.prompt;
+        console.log('projectData after:', this.projectData.execution_prompt?.substring(0, 50));
+        // Trigger callback
+        if (this.callbacks.onPromptsChange) {
+            console.log('Calling onPromptsChange callback');
+            this.callbacks.onPromptsChange();
+        }
         return { success: true };
     }
 
