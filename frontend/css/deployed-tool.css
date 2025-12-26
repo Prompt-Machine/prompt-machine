@@ -1,0 +1,576 @@
+/**
+ * Deployed Tool Unified Stylesheet
+ *
+ * Enhanced styling for all deployed tools (PE 2.5, InstaVibe, PE2)
+ * Matches Prompt Machine homepage design system
+ */
+
+/* ========================================
+   CSS Variables
+   ======================================== */
+:root {
+    --pm-primary: #667eea;
+    --pm-primary-dark: #5a67d8;
+    --pm-secondary: #764ba2;
+    --pm-accent: #7c3aed;
+    --pm-gradient: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+    --pm-gradient-dark: linear-gradient(135deg, #5a67d8 0%, #6b21a8 100%);
+    --pm-bg-gradient: linear-gradient(135deg, #f3e8ff 0%, #e0e7ff 100%);
+
+    --pm-text-primary: #1a202c;
+    --pm-text-secondary: #4a5568;
+    --pm-text-muted: #718096;
+
+    --pm-border: #e2e8f0;
+    --pm-border-focus: #667eea;
+
+    --pm-shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.1);
+    --pm-shadow: 0 4px 6px rgba(0, 0, 0, 0.1);
+    --pm-shadow-lg: 0 10px 25px rgba(0, 0, 0, 0.15);
+    --pm-shadow-xl: 0 20px 40px rgba(0, 0, 0, 0.2);
+    --pm-shadow-glow: 0 0 30px rgba(102, 126, 234, 0.3);
+
+    --pm-radius-sm: 6px;
+    --pm-radius: 10px;
+    --pm-radius-lg: 16px;
+    --pm-radius-xl: 24px;
+
+    --pm-transition: all 0.2s ease;
+}
+
+/* ========================================
+   Base Styles
+   ======================================== */
+.pm-tool-container {
+    background: var(--pm-bg-gradient);
+    min-height: 100vh;
+    padding-top: 0;
+}
+
+/* ========================================
+   Tool Card
+   ======================================== */
+.pm-tool-card {
+    background: white;
+    border-radius: var(--pm-radius-xl);
+    box-shadow: var(--pm-shadow-lg);
+    padding: 40px;
+    margin: 32px auto;
+    max-width: 800px;
+    position: relative;
+    overflow: hidden;
+}
+
+.pm-tool-card::before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 4px;
+    background: var(--pm-gradient);
+}
+
+@media (max-width: 640px) {
+    .pm-tool-card {
+        padding: 24px 20px;
+        margin: 16px;
+        border-radius: var(--pm-radius-lg);
+    }
+}
+
+/* ========================================
+   Tool Header
+   ======================================== */
+.pm-tool-header {
+    text-align: center;
+    margin-bottom: 32px;
+}
+
+.pm-tool-title {
+    font-size: 2rem;
+    font-weight: 800;
+    color: var(--pm-text-primary);
+    margin: 0 0 8px 0;
+    letter-spacing: -0.5px;
+    line-height: 1.2;
+}
+
+.pm-tool-description {
+    font-size: 1.1rem;
+    color: var(--pm-text-secondary);
+    margin: 0;
+    line-height: 1.6;
+}
+
+/* ========================================
+   Form Styles
+   ======================================== */
+.pm-form {
+    display: flex;
+    flex-direction: column;
+    gap: 24px;
+}
+
+.pm-field-group {
+    margin-bottom: 0;
+}
+
+.pm-label {
+    display: block;
+    font-size: 0.9rem;
+    font-weight: 600;
+    color: var(--pm-text-primary);
+    margin-bottom: 8px;
+}
+
+.pm-label-badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    margin-left: 8px;
+    padding: 2px 8px;
+    background: linear-gradient(135deg, #fbbf24, #f59e0b);
+    color: white;
+    font-size: 0.7rem;
+    font-weight: 600;
+    border-radius: 12px;
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+}
+
+.pm-help-text {
+    font-size: 0.8rem;
+    color: var(--pm-text-muted);
+    margin-top: 6px;
+    line-height: 1.4;
+}
+
+/* Input Fields */
+.pm-input,
+.pm-textarea,
+.pm-select {
+    width: 100%;
+    padding: 14px 16px;
+    font-size: 1rem;
+    color: var(--pm-text-primary);
+    background: #f8fafc;
+    border: 2px solid var(--pm-border);
+    border-radius: var(--pm-radius);
+    transition: var(--pm-transition);
+    outline: none;
+}
+
+.pm-input:hover,
+.pm-textarea:hover,
+.pm-select:hover {
+    border-color: #cbd5e1;
+    background: white;
+}
+
+.pm-input:focus,
+.pm-textarea:focus,
+.pm-select:focus {
+    border-color: var(--pm-border-focus);
+    background: white;
+    box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.15);
+}
+
+.pm-input::placeholder,
+.pm-textarea::placeholder {
+    color: var(--pm-text-muted);
+}
+
+.pm-textarea {
+    resize: vertical;
+    min-height: 120px;
+}
+
+/* Select */
+.pm-select {
+    cursor: pointer;
+    appearance: none;
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='20' height='20' viewBox='0 0 20 20' fill='%236b7280'%3E%3Cpath fill-rule='evenodd' d='M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z' clip-rule='evenodd'/%3E%3C/svg%3E");
+    background-position: right 12px center;
+    background-repeat: no-repeat;
+    padding-right: 44px;
+}
+
+/* Radio & Checkbox */
+.pm-radio-group,
+.pm-checkbox-group {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+}
+
+.pm-radio-item,
+.pm-checkbox-item {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    cursor: pointer;
+    padding: 12px 16px;
+    background: #f8fafc;
+    border: 2px solid var(--pm-border);
+    border-radius: var(--pm-radius);
+    transition: var(--pm-transition);
+}
+
+.pm-radio-item:hover,
+.pm-checkbox-item:hover {
+    background: white;
+    border-color: #cbd5e1;
+}
+
+.pm-radio-item input,
+.pm-checkbox-item input {
+    width: 20px;
+    height: 20px;
+    accent-color: var(--pm-primary);
+    cursor: pointer;
+}
+
+/* Range/Slider */
+.pm-slider-container {
+    padding: 8px 0;
+}
+
+.pm-slider {
+    width: 100%;
+    height: 8px;
+    border-radius: 4px;
+    background: #e2e8f0;
+    outline: none;
+    -webkit-appearance: none;
+}
+
+.pm-slider::-webkit-slider-thumb {
+    -webkit-appearance: none;
+    width: 24px;
+    height: 24px;
+    border-radius: 50%;
+    background: var(--pm-gradient);
+    cursor: pointer;
+    box-shadow: var(--pm-shadow);
+    transition: transform 0.2s;
+}
+
+.pm-slider::-webkit-slider-thumb:hover {
+    transform: scale(1.1);
+}
+
+.pm-slider-labels {
+    display: flex;
+    justify-content: space-between;
+    margin-top: 8px;
+    font-size: 0.85rem;
+    color: var(--pm-text-muted);
+}
+
+.pm-slider-value {
+    font-weight: 600;
+    color: var(--pm-primary);
+}
+
+/* ========================================
+   Submit Button
+   ======================================== */
+.pm-submit-btn {
+    width: 100%;
+    padding: 18px 32px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: white;
+    background: var(--pm-gradient);
+    border: none;
+    border-radius: var(--pm-radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    transition: var(--pm-transition);
+    box-shadow: var(--pm-shadow);
+    margin-top: 8px;
+}
+
+.pm-submit-btn:hover:not(:disabled) {
+    background: var(--pm-gradient-dark);
+    transform: translateY(-2px);
+    box-shadow: var(--pm-shadow-lg);
+}
+
+.pm-submit-btn:active:not(:disabled) {
+    transform: translateY(0);
+}
+
+.pm-submit-btn:disabled {
+    opacity: 0.7;
+    cursor: not-allowed;
+}
+
+.pm-submit-btn.loading {
+    pointer-events: none;
+}
+
+.pm-submit-btn .spinner {
+    animation: pm-spin 1s linear infinite;
+}
+
+@keyframes pm-spin {
+    from { transform: rotate(0deg); }
+    to { transform: rotate(360deg); }
+}
+
+/* ========================================
+   Output Section
+   ======================================== */
+.pm-output-section {
+    margin-top: 32px;
+    display: none;
+}
+
+.pm-output-section.visible {
+    display: block;
+    animation: pm-fadeIn 0.4s ease;
+}
+
+@keyframes pm-fadeIn {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+.pm-output-divider {
+    height: 1px;
+    background: linear-gradient(90deg, transparent, var(--pm-border), transparent);
+    margin-bottom: 24px;
+}
+
+.pm-output-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-bottom: 16px;
+}
+
+.pm-output-title {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: var(--pm-text-primary);
+    margin: 0;
+}
+
+.pm-output-icon {
+    color: var(--pm-primary);
+}
+
+.pm-output-content {
+    background: linear-gradient(135deg, #f8fafc 0%, #f1f5f9 100%);
+    border: 1px solid var(--pm-border);
+    border-radius: var(--pm-radius-lg);
+    padding: 24px;
+    line-height: 1.7;
+    color: var(--pm-text-primary);
+    max-height: 600px;
+    overflow-y: auto;
+}
+
+.pm-output-content::-webkit-scrollbar {
+    width: 8px;
+}
+
+.pm-output-content::-webkit-scrollbar-track {
+    background: transparent;
+}
+
+.pm-output-content::-webkit-scrollbar-thumb {
+    background: var(--pm-primary);
+    border-radius: 4px;
+}
+
+/* Output Typography */
+.pm-output-content h1 {
+    font-size: 1.5rem;
+    font-weight: 700;
+    margin: 24px 0 12px 0;
+    color: var(--pm-text-primary);
+}
+
+.pm-output-content h2 {
+    font-size: 1.3rem;
+    font-weight: 700;
+    margin: 20px 0 10px 0;
+    color: var(--pm-text-primary);
+}
+
+.pm-output-content h3 {
+    font-size: 1.1rem;
+    font-weight: 600;
+    margin: 16px 0 8px 0;
+    color: var(--pm-text-primary);
+}
+
+.pm-output-content p {
+    margin: 0 0 12px 0;
+}
+
+.pm-output-content ul,
+.pm-output-content ol {
+    margin: 12px 0;
+    padding-left: 24px;
+}
+
+.pm-output-content li {
+    margin-bottom: 6px;
+}
+
+.pm-output-content strong {
+    font-weight: 600;
+    color: var(--pm-text-primary);
+}
+
+/* Output Actions */
+.pm-output-actions {
+    display: flex;
+    gap: 12px;
+    margin-top: 16px;
+}
+
+.pm-action-btn {
+    flex: 1;
+    padding: 12px 20px;
+    font-size: 0.95rem;
+    font-weight: 600;
+    border: none;
+    border-radius: var(--pm-radius);
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    transition: var(--pm-transition);
+}
+
+.pm-action-btn-secondary {
+    background: #f1f5f9;
+    color: var(--pm-text-secondary);
+}
+
+.pm-action-btn-secondary:hover {
+    background: #e2e8f0;
+}
+
+.pm-action-btn-primary {
+    background: rgba(102, 126, 234, 0.1);
+    color: var(--pm-primary);
+}
+
+.pm-action-btn-primary:hover {
+    background: rgba(102, 126, 234, 0.2);
+}
+
+/* ========================================
+   Loading State
+   ======================================== */
+.pm-loading-overlay {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(255, 255, 255, 0.9);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 9999;
+    opacity: 0;
+    visibility: hidden;
+    transition: var(--pm-transition);
+}
+
+.pm-loading-overlay.visible {
+    opacity: 1;
+    visibility: visible;
+}
+
+.pm-loading-spinner {
+    width: 48px;
+    height: 48px;
+    border: 4px solid #e2e8f0;
+    border-top-color: var(--pm-primary);
+    border-radius: 50%;
+    animation: pm-spin 0.8s linear infinite;
+}
+
+/* ========================================
+   Ad Container Styling
+   ======================================== */
+.ad-container {
+    margin: 20px 0;
+    display: flex;
+    justify-content: center;
+}
+
+.ad-container.ad-header {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+}
+
+.ad-container.ad-footer {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding: 16px 20px;
+    background: #f8fafc;
+}
+
+/* ========================================
+   Responsive Adjustments
+   ======================================== */
+@media (max-width: 640px) {
+    .pm-tool-title {
+        font-size: 1.5rem;
+    }
+
+    .pm-tool-description {
+        font-size: 1rem;
+    }
+
+    .pm-output-actions {
+        flex-direction: column;
+    }
+
+    .pm-input,
+    .pm-textarea,
+    .pm-select {
+        padding: 12px 14px;
+    }
+
+    .pm-submit-btn {
+        padding: 16px 24px;
+        font-size: 1rem;
+    }
+}
+
+/* ========================================
+   Animations
+   ======================================== */
+@keyframes pm-pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.6; }
+}
+
+@keyframes pm-bounce {
+    0%, 100% { transform: translateY(0); }
+    50% { transform: translateY(-4px); }
+}
+
+.pm-animate-pulse {
+    animation: pm-pulse 2s ease-in-out infinite;
+}
+
+.pm-animate-bounce {
+    animation: pm-bounce 1s ease-in-out infinite;
+}
