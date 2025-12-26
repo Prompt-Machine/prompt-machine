@@ -15,11 +15,11 @@
 const VERSION_CONFIG = {
     // Platform version (Prompt Machine itself)
     platform: {
-        version: '4.0.0-rc',
+        version: '4.1.0',
         name: 'Prompt Machine',
-        releaseDate: '2024-11-11',
-        stage: 'rc',
-        codename: 'Vibe Coder'
+        releaseDate: '2025-12-26',
+        stage: 'stable',
+        codename: 'Capability Core'
     },
 
     // Module versions
@@ -47,14 +47,80 @@ const VERSION_CONFIG = {
         },
 
         'pe25': {
-            version: '2.5.0-beta',
+            version: '2.5.1',
             name: 'PE2.5',
             fullName: 'Prompt Engineer 2.5',
-            description: 'Unified AI Tool Builder with multi-layered prompts, field monetization, and assessment scoring',
-            releaseDate: '2024-12-16',
-            stage: 'beta',
+            description: 'Unified AI Tool Builder with capability system, multi-layered prompts, field monetization, and assessment scoring',
+            releaseDate: '2025-12-26',
+            stage: 'stable',
             icon: 'fa-wand-magic-sparkles',
             color: 'purple'
+        },
+
+        'capabilities': {
+            version: '1.0.0',
+            name: 'Capability System',
+            fullName: 'Tool Capability System',
+            description: 'Server-side capability management for tools with auto-approval, risk assessment, and usage tracking',
+            releaseDate: '2025-12-26',
+            stage: 'stable',
+            icon: 'fa-shield-halved',
+            color: 'green'
+        }
+    },
+
+    // Changelog
+    changelog: {
+        '4.1.0': {
+            date: '2025-12-26',
+            codename: 'Capability Core',
+            highlights: [
+                'New Tool Capability System with 190 capabilities across 17 categories',
+                'Auto-approval engine for low-risk capabilities',
+                'Risk-based approval workflow for medium/high-risk capabilities',
+                'Domain verification for SMTP capabilities',
+                'Tool-scoped database tables and document storage',
+                'Dynamic API endpoint creation for tools',
+                'Usage tracking and rate limiting per capability',
+                'PE 2.5 integration with capability request protocol'
+            ],
+            categories: {
+                storage: 'File and document storage for tools',
+                dns: 'DNS lookups (MX, A, TXT, CNAME, etc.)',
+                smtp: 'SMTP testing and email validation',
+                ai: 'AI text generation (Claude, OpenAI)',
+                process: 'PDF generation, image processing',
+                comm: 'Webhooks, email sending, Slack/Discord',
+                schedule: 'Cron jobs and scheduled tasks',
+                user: 'User preferences and profile access',
+                validate: 'Email, URL, phone, credit card validation',
+                security: 'Hashing, encryption, JWT, tokens',
+                reputation: 'Email reputation and spam checking',
+                payment: 'Stripe, PayPal, Square integrations',
+                integrate: 'External API integrations',
+                realtime: 'WebSocket and SSE connections',
+                tool: 'Tool metadata and configuration',
+                db: 'Custom database table operations',
+                api: 'Dynamic API endpoint creation'
+            }
+        },
+        '4.0.1': {
+            date: '2025-12-25',
+            highlights: [
+                'Security vulnerability fixes (axios, nodemailer, glob)',
+                'CSRF token handling improvements',
+                'Rate limit increases for legitimate users'
+            ]
+        },
+        '4.0.0': {
+            date: '2024-11-11',
+            codename: 'Vibe Coder',
+            highlights: [
+                'Initial v4 release with RBAC system',
+                'InstaVibe AI Web App Builder',
+                'Prompt Engineer v2 module',
+                'Multi-tenant SAAS architecture'
+            ]
         }
     }
 };
