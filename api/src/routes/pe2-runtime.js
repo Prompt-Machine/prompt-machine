@@ -69,6 +69,144 @@ function getClientIp(req) {
 }
 
 /**
+ * POST /api/pe2-runtime/execute/:slug
+ * Execute a deployed PE2 or PE2.5 tool by slug
+ * This endpoint is used by deployed tools that call /api/pe2-runtime/execute/SLUG
+ */
+router.post('/execute/:slug', async (req, res) => {
+    try {
+        const { slug } = req.params;
+        const { inputs } = req.body;
+
+        if (!inputs) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing inputs',
+                message: 'inputs are required in request body'
+            });
+        }
+
+        logger.info(`PE2 Runtime: Executing tool by slug: ${slug}`);
+
+        // First, try to find PE2.5 project by slug
+        let projectData = null;
+        let isPE25 = false;
+
+        const pe25Result = await query(`
+            SELECT p.*,
+                   json_agg(
+                       json_build_object(
+                           'name', f.name,
+                           'label', f.label,
+                           'type', f.type,
+                           'required', f.required,
+                           'help_text', f.help_text,
+                           'placeholder', f.placeholder
+                       ) ORDER BY f.sort_order
+                   ) FILTER (WHERE f.id IS NOT NULL) as fields
+            FROM pe25_projects p
+            LEFT JOIN pe25_fields f ON f.project_id = p.id
+            WHERE p.slug = $1
+            GROUP BY p.id
+        `, [slug]);
+
+        if (pe25Result.rows.length > 0) {
+            projectData = pe25Result.rows[0];
+            isPE25 = true;
+            logger.info(`Found PE2.5 project: ${projectData.name} (ID: ${projectData.id})`);
+        }
+
+        // If not found as PE2.5, try PE2 project by slug
+        if (!projectData) {
+            const pe2Result = await query(`
+                SELECT p.*,
+                       json_agg(
+                           json_build_object(
+                               'name', f.name,
+                               'label', f.label,
+                               'type', f.type,
+                               'required', f.required,
+                               'help_text', f.help_text,
+                               'placeholder', f.placeholder
+                           ) ORDER BY f.field_order
+                       ) FILTER (WHERE f.id IS NOT NULL) as fields
+                FROM pe2_projects p
+                LEFT JOIN pe2_fields f ON f.project_id = p.id
+                WHERE p.slug = $1
+                GROUP BY p.id
+            `, [slug]);
+
+            if (pe2Result.rows.length > 0) {
+                projectData = pe2Result.rows[0];
+                logger.info(`Found PE2 project: ${projectData.name} (ID: ${projectData.id})`);
+            }
+        }
+
+        if (!projectData) {
+            logger.warn(`Tool not found for slug: ${slug}`);
+            return res.status(404).json({
+                success: false,
+                error: 'Tool not found',
+                message: `No tool found with slug: ${slug}`
+            });
+        }
+
+        // Build the prompt
+        const systemPrompt = projectData.system_prompt || 'You are a helpful assistant.';
+        let executionPrompt = projectData.execution_prompt || '';
+
+        // Replace placeholders with input values
+        for (const [key, value] of Object.entries(inputs)) {
+            const placeholder = new RegExp(`{{${key}}}`, 'g');
+            executionPrompt = executionPrompt.replace(placeholder, value || '');
+        }
+
+        // Get optimal model
+        const model = await getOptimalModel(projectData.id);
+
+        // Call AI
+        logger.info(`Calling AI for ${isPE25 ? 'PE2.5' : 'PE2'} project ${projectData.id} with model ${model}`);
+
+        const response = await anthropic.messages.create({
+            model: model,
+            max_tokens: projectData.max_tokens || MAX_TOKENS,
+            system: systemPrompt,
+            messages: [
+                { role: 'user', content: executionPrompt }
+            ]
+        });
+
+        const output = response.content[0]?.text || '';
+
+        // Log execution
+        logger.info(`${isPE25 ? 'PE2.5' : 'PE2'} tool execution complete`, {
+            projectId: projectData.id,
+            slug: slug,
+            inputTokens: response.usage?.input_tokens,
+            outputTokens: response.usage?.output_tokens
+        });
+
+        res.json({
+            success: true,
+            data: {
+                output: output,
+                tool_name: projectData.name,
+                model: model,
+                usage: response.usage
+            }
+        });
+
+    } catch (error) {
+        logger.error('PE2 Runtime execute by slug error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Execution failed',
+            message: error.message
+        });
+    }
+});
+
+/**
  * POST /api/pe2-runtime/execute
  * Execute a deployed PE2 tool
  */
