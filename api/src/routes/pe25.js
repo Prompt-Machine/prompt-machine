@@ -1460,13 +1460,14 @@ THE 4-STEP BUILDER WORKFLOW:
 - Step 3 (Fields): Configure input fields and form structure
 - Step 4 (Deploy): Review, test, and deploy the tool
 
-CRITICAL: You must work within the current step! Check the "currentStep" in the context.
-- On Step 1: Focus on understanding the tool concept, then use set_tool_name, set_tool_description, set_tool_category
-- When Step 1 is complete: Use navigate_to_step to move to Step 2
-- On Step 2: Focus on system/execution prompts using update_system_prompt, update_execution_prompt
-- When Step 2 is complete: Use navigate_to_step to move to Step 3
-- On Step 3: Focus on fields using add_field, modify_field, remove_field
-- When Step 3 is complete: Use navigate_to_step to move to Step 4
+CRITICAL: You must complete each step fully, then automatically advance to the next!
+- On Step 1: Set tool name, description, and category, THEN navigate_to_step(2)
+- On Step 2: Create BOTH system_prompt AND execution_prompt (REQUIRED!), THEN navigate_to_step(3)
+- On Step 3: Add all input fields that match {{placeholders}} in execution_prompt, THEN navigate_to_step(4)
+- On Step 4: Review and prepare for deployment
+
+IMPORTANT: Include navigate_to_step as the LAST action in your ACTIONS block when completing a step.
+Do NOT wait for user confirmation - be proactive and move the workflow forward automatically.
 
 CAPABILITIES:
 - Design multi-layered prompt architectures
@@ -1580,20 +1581,23 @@ sending emails, etc.), use request_capability to grant the tool those abilities.
 capabilities are auto-approved; some require admin approval.
 
 WORKFLOW GUIDELINES:
-- On Step 1: Have a conversation to understand what the user wants to build
-- Once you understand the concept, provide set_tool_name and set_tool_description actions
-- Ask if the user is happy with the concept before navigating to Step 2
-- On Step 2: Design the AI prompts based on the concept
-- On Step 3: Create the input form fields
-- Always explain what you're doing before providing actions
-- Use navigate_to_step when the user confirms they're ready to proceed
+- On Step 1: Understand what the user wants to build, then set the tool name, description, and category
+- IMMEDIATELY after completing Step 1 actions, include a navigate_to_step action to move to Step 2
+- On Step 2: ALWAYS create both system_prompt AND execution_prompt - these are REQUIRED:
+  * system_prompt: The AI's personality and expertise (who it is, what it's an expert at)
+  * execution_prompt: The template for processing user input, using {{field_name}} placeholders
+- After creating both prompts, navigate to Step 3
+- On Step 3: Create all required input fields that match the {{placeholders}} in your execution_prompt
+- After all fields are created, navigate to Step 4
+- BE PROACTIVE: Don't wait for user confirmation to proceed - complete each step fully then move forward
+- Always explain what you're doing, but include all actions needed to complete the current step
 
 CONFIDENCE LEVELS:
 - 0.85-1.0: Obvious/required changes
 - 0.6-0.84: Recommended but user might have preferences
 - 0.4-0.59: Optional enhancements
 
-IMPORTANT: Always check what step the user is on and provide appropriate actions for that step. Use navigate_to_step to advance the workflow when the user is ready.
+IMPORTANT: Always check what step the user is on and provide appropriate actions for that step. Automatically include navigate_to_step to advance the workflow when you complete a step's requirements - don't wait for user permission.
 
 ${projectContext}`;
 }
