@@ -4,7 +4,6 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Affiliate Programs - AI Content Monetizer</title>
-    <link rel="stylesheet" href="/css/shared.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
     <style>
         :root {
@@ -518,6 +517,10 @@
                             <i class="fab fa-amazon" style="color: #ff9900;"></i>
                             <span>Amazon</span>
                         </div>
+                        <div class="network-option" data-network="ambassador" onclick="selectNetwork('ambassador')">
+                            <i class="fas fa-user-tie" style="color: #00bcd4;"></i>
+                            <span>Ambassador</span>
+                        </div>
                         <div class="network-option" data-network="cj" onclick="selectNetwork('cj')">
                             <i class="fas fa-link" style="color: #0075c9;"></i>
                             <span>CJ Affiliate</span>
@@ -530,23 +533,25 @@
                             <i class="fas fa-chart-line" style="color: #0091ff;"></i>
                             <span>Impact</span>
                         </div>
-                        <div class="network-option" data-network="adsense" onclick="selectNetwork('adsense')">
-                            <i class="fab fa-google" style="color: #4285f4;"></i>
-                            <span>AdSense</span>
-                        </div>
-                        <div class="network-option" data-network="custom" onclick="selectNetwork('custom')">
-                            <i class="fas fa-cog" style="color: var(--primary);"></i>
-                            <span>Custom</span>
+                        <div class="network-option" data-network="direct" onclick="selectNetwork('direct')">
+                            <i class="fas fa-external-link-alt" style="color: #10b981;"></i>
+                            <span>Direct Link</span>
                         </div>
                     </div>
                 </div>
 
                 <div class="form-group">
                     <label class="form-label">Program Name</label>
-                    <input type="text" class="form-input" id="programName" placeholder="e.g., Amazon Associates, My Blog Partners">
+                    <input type="text" class="form-input" id="programName" placeholder="e.g., Amazon Associates, Simplii Financial">
                 </div>
 
-                <div class="form-row">
+                <div class="form-group" id="directLinkGroup">
+                    <label class="form-label">Your Affiliate Link</label>
+                    <input type="url" class="form-input" id="affiliateLink" placeholder="e.g., https://blue.mbsy.co/77NWPR">
+                    <div class="form-hint">Paste your complete affiliate link here - this is what users will click</div>
+                </div>
+
+                <div class="form-row" id="paramGroup">
                     <div class="form-group">
                         <label class="form-label">Affiliate ID / Tag</label>
                         <input type="text" class="form-input" id="affiliateId" placeholder="e.g., mysite-20">
@@ -635,13 +640,31 @@
         function getNetworkIcon(network) {
             const icons = {
                 'amazon': 'fab fa-amazon',
+                'ambassador': 'fas fa-user-tie',
                 'cj': 'fas fa-link',
                 'shareasale': 'fas fa-share-alt',
                 'impact': 'fas fa-chart-line',
-                'adsense': 'fab fa-google',
+                'direct': 'fas fa-external-link-alt',
                 'custom': 'fas fa-cog'
             };
             return icons[network] || icons.custom;
+        }
+
+        function isDirectLinkNetwork(network) {
+            return ['ambassador', 'direct'].includes(network);
+        }
+
+        function updateFormFields(network) {
+            const directLinkGroup = document.getElementById('directLinkGroup');
+            const paramGroup = document.getElementById('paramGroup');
+
+            if (isDirectLinkNetwork(network)) {
+                directLinkGroup.style.display = 'block';
+                paramGroup.style.display = 'none';
+            } else {
+                directLinkGroup.style.display = 'none';
+                paramGroup.style.display = 'grid';
+            }
         }
 
         function renderPrograms() {
@@ -660,13 +683,17 @@
             grid.innerHTML = programs.map(program => `
                 <div class="program-card ${program.is_active ? '' : 'inactive'}">
                     <div class="program-info">
-                        <div class="program-icon ${program.network || 'custom'}">
+                        <div class="program-icon ${program.network || 'direct'}">
                             <i class="${getNetworkIcon(program.network)}"></i>
                         </div>
                         <div class="program-details">
                             <h3>${program.name}</h3>
                             <div class="program-meta">
-                                <span><i class="fas fa-tag"></i> ${program.affiliate_id || 'No ID'}</span>
+                                ${program.affiliate_link
+                                    ? `<span><i class="fas fa-link"></i> <a href="${program.affiliate_link}" target="_blank" style="color: inherit;">${new URL(program.affiliate_link).hostname}</a></span>`
+                                    : program.affiliate_id
+                                        ? `<span><i class="fas fa-tag"></i> ${program.affiliate_id}</span>`
+                                        : '<span><i class="fas fa-link"></i> Direct link</span>'}
                                 ${program.commission_rate ? `<span><i class="fas fa-percent"></i> ${program.commission_rate}%</span>` : ''}
                                 ${program.cookie_days ? `<span><i class="fas fa-cookie"></i> ${program.cookie_days} days</span>` : ''}
                             </div>
@@ -701,14 +728,17 @@
                 el.classList.toggle('selected', el.dataset.network === network);
             });
 
+            // Update form fields visibility
+            updateFormFields(network);
+
             // Auto-fill tracking param based on network
             const trackingParams = {
                 'amazon': 'tag',
                 'cj': 'aff_id',
                 'shareasale': 'afftrack',
                 'impact': 'irclickid',
-                'adsense': '',
-                'custom': 'ref'
+                'ambassador': '',
+                'direct': ''
             };
             document.getElementById('trackingParam').value = trackingParams[network] || 'ref';
         }
@@ -717,13 +747,14 @@
             editingId = null;
             document.getElementById('modalTitle').textContent = 'Add Affiliate Program';
             document.getElementById('programName').value = '';
+            document.getElementById('affiliateLink').value = '';
             document.getElementById('affiliateId').value = '';
             document.getElementById('trackingParam').value = 'ref';
             document.getElementById('commissionRate').value = '';
             document.getElementById('cookieDays').value = '30';
             document.getElementById('programNotes').value = '';
             document.getElementById('programActive').checked = true;
-            selectNetwork('custom');
+            selectNetwork('direct');  // Default to direct link for simplicity
             document.getElementById('programModal').classList.add('active');
         }
 
@@ -734,13 +765,14 @@
             editingId = id;
             document.getElementById('modalTitle').textContent = 'Edit Affiliate Program';
             document.getElementById('programName').value = program.name;
+            document.getElementById('affiliateLink').value = program.affiliate_link || '';
             document.getElementById('affiliateId').value = program.affiliate_id || '';
             document.getElementById('trackingParam').value = program.tracking_param || 'ref';
             document.getElementById('commissionRate').value = program.commission_rate || '';
             document.getElementById('cookieDays').value = program.cookie_days || 30;
             document.getElementById('programNotes').value = program.notes || '';
             document.getElementById('programActive').checked = program.is_active;
-            selectNetwork(program.network || 'custom');
+            selectNetwork(program.network || 'direct');
             document.getElementById('programModal').classList.add('active');
         }
 
@@ -749,10 +781,12 @@
         }
 
         async function saveProgram() {
+            const affiliateLink = document.getElementById('affiliateLink').value;
             const data = {
                 name: document.getElementById('programName').value,
                 network: selectedNetwork,
-                program_type: selectedNetwork === 'adsense' ? 'adsense' : 'affiliate',
+                program_type: 'affiliate',
+                affiliate_link: affiliateLink,
                 affiliate_id: document.getElementById('affiliateId').value,
                 tracking_param: document.getElementById('trackingParam').value,
                 commission_rate: parseFloat(document.getElementById('commissionRate').value) || null,
@@ -763,6 +797,12 @@
 
             if (!data.name) {
                 alert('Please enter a program name');
+                return;
+            }
+
+            // For direct link networks, require the affiliate link
+            if (isDirectLinkNetwork(selectedNetwork) && !affiliateLink) {
+                alert('Please enter your affiliate link');
                 return;
             }
 

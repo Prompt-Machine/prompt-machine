@@ -391,17 +391,17 @@
         async function loadAnalytics() {
             try {
                 const token = localStorage.getItem('token');
-                const response = await fetch(`${API_BASE}/monetizer/analytics?period=30d`, {
+                const response = await fetch(`${API_BASE}/monetizer/analytics?days=30`, {
                     headers: { 'Authorization': `Bearer ${token}` }
                 });
 
                 const data = await response.json();
 
-                if (data.success) {
+                if (data.success && data.summary) {
                     document.getElementById('stat-content').textContent = campaigns.reduce((sum, c) => sum + (c.content_count || 0), 0);
-                    document.getElementById('stat-views').textContent = formatNumber(data.analytics.totals.total_views || 0);
-                    document.getElementById('stat-clicks').textContent = formatNumber(data.analytics.totals.total_clicks || 0);
-                    document.getElementById('stat-revenue').textContent = '$' + (data.analytics.totals.total_revenue || 0).toFixed(2);
+                    document.getElementById('stat-views').textContent = formatNumber(data.summary.total_views || 0);
+                    document.getElementById('stat-clicks').textContent = formatNumber(data.summary.total_clicks || 0);
+                    document.getElementById('stat-revenue').textContent = '$' + (data.summary.total_revenue || 0).toFixed(2);
                 }
             } catch (error) {
                 console.error('Failed to load analytics:', error);

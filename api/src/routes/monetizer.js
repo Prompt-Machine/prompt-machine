@@ -193,11 +193,11 @@ router.get('/affiliates', authenticate, async (req, res) => {
     try {
         const result = await query(`
             SELECT * FROM monetizer_affiliate_programs
-            WHERE user_id = $1 AND is_active = true
-            ORDER BY name ASC
+            WHERE user_id = $1
+            ORDER BY is_active DESC, name ASC
         `, [req.user.id]);
 
-        res.json({ success: true, affiliates: result.rows });
+        res.json({ success: true, programs: result.rows });
     } catch (error) {
         logger.error('Error fetching affiliates:', error);
         res.status(500).json({ success: false, error: 'Failed to fetch affiliate programs' });
@@ -212,7 +212,7 @@ router.post('/affiliates', authenticate, async (req, res) => {
     try {
         const {
             name, program_type, network, tracking_param,
-            affiliate_id, commission_rate, cookie_days, notes
+            affiliate_id, affiliate_link, commission_rate, cookie_days, notes
         } = req.body;
 
         if (!name) {
@@ -222,19 +222,62 @@ router.post('/affiliates', authenticate, async (req, res) => {
         const result = await query(`
             INSERT INTO monetizer_affiliate_programs (
                 user_id, name, program_type, network, tracking_param,
-                affiliate_id, commission_rate, cookie_days, notes
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                affiliate_id, affiliate_link, commission_rate, cookie_days, notes
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             RETURNING *
         `, [
             req.user.id, name, program_type || 'affiliate', network,
-            tracking_param || 'ref', affiliate_id, commission_rate,
-            cookie_days || 30, notes
+            tracking_param || '', affiliate_id, affiliate_link,
+            commission_rate, cookie_days || 30, notes
         ]);
 
         res.json({ success: true, affiliate: result.rows[0] });
     } catch (error) {
         logger.error('Error creating affiliate program:', error);
         res.status(500).json({ success: false, error: 'Failed to create affiliate program' });
+    }
+});
+
+/**
+ * PUT /api/monetizer/affiliates/:id
+ * Update an affiliate program
+ */
+router.put('/affiliates/:id', authenticate, async (req, res) => {
+    try {
+        const {
+            name, program_type, network, tracking_param,
+            affiliate_id, affiliate_link, commission_rate, cookie_days, notes, is_active
+        } = req.body;
+
+        const result = await query(`
+            UPDATE monetizer_affiliate_programs
+            SET name = COALESCE($1, name),
+                program_type = COALESCE($2, program_type),
+                network = COALESCE($3, network),
+                tracking_param = COALESCE($4, tracking_param),
+                affiliate_id = $5,
+                affiliate_link = $6,
+                commission_rate = $7,
+                cookie_days = COALESCE($8, cookie_days),
+                notes = $9,
+                is_active = COALESCE($10, is_active),
+                updated_at = CURRENT_TIMESTAMP
+            WHERE id = $11 AND user_id = $12
+            RETURNING *
+        `, [
+            name, program_type, network, tracking_param,
+            affiliate_id, affiliate_link, commission_rate,
+            cookie_days, notes, is_active, req.params.id, req.user.id
+        ]);
+
+        if (result.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Affiliate program not found' });
+        }
+
+        res.json({ success: true, affiliate: result.rows[0] });
+    } catch (error) {
+        logger.error('Error updating affiliate program:', error);
+        res.status(500).json({ success: false, error: 'Failed to update affiliate program' });
     }
 });
 
