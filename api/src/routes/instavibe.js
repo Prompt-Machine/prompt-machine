@@ -16,6 +16,7 @@ const referralService = require('../services/referralService');
 const emailCaptureService = require('../services/emailCaptureService');
 const tierService = require('../services/tierService');
 const DeploymentInjector = require('../services/deploymentInjector');
+const directoryService = require('../services/directoryService');
 const fs = require('fs').promises;
 const path = require('path');
 
@@ -1078,6 +1079,21 @@ Crawl-delay: 1
             // Check and award achievements (non-blocking)
             gamificationService.checkAndAwardAchievements(req.user.id, 'app_deployed')
                 .catch(err => logger.error('Achievement check failed:', err));
+
+            // Add to public directory for SEO
+            try {
+                await directoryService.addToDirectory({
+                    url: deploymentUrl,
+                    title: project.name,
+                    description: project.description || 'A web application built with InstaVibe',
+                    contentHtml: '', // InstaVibe apps are dynamic
+                    sourceType: 'tool',
+                    sourceId: deployment.id,
+                    featuredImage: null
+                });
+            } catch (dirError) {
+                logger.warn('Failed to add to directory:', dirError.message);
+            }
 
             res.json({
                 success: true,

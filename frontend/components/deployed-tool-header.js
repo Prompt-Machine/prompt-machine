@@ -166,6 +166,24 @@
                         gap: 8px;
                         flex-shrink: 0;
                     ">
+                        <!-- Directory Link -->
+                        <a href="${config.platformUrl}/directory" target="_blank" style="
+                            color: white;
+                            text-decoration: none;
+                            padding: 8px 14px;
+                            border-radius: 8px;
+                            font-size: 13px;
+                            font-weight: 500;
+                            transition: background 0.2s;
+                            display: flex;
+                            align-items: center;
+                            gap: 6px;
+                        " onmouseover="this.style.background='rgba(255,255,255,0.15)'"
+                           onmouseout="this.style.background='transparent'">
+                            <i class="fas fa-th-large"></i>
+                            <span class="pm-hide-mobile">Directory</span>
+                        </a>
+
                         <!-- Home Link -->
                         <a href="${config.platformUrl}" target="_blank" style="
                             color: white;

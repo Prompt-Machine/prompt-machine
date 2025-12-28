@@ -787,8 +787,11 @@
                             ? `<a href="${content.deployment_url}" target="_blank" class="btn btn-primary">
                                 <i class="fas fa-external-link-alt"></i>
                                 View
-                              </a>`
-                            : `<button class="btn btn-primary" onclick="deployContent('${content.id}')">
+                              </a>
+                              <button class="btn btn-secondary" onclick="redeployContent('${content.id}', this)" title="Re-deploy">
+                                <i class="fas fa-sync-alt"></i>
+                              </button>`
+                            : `<button class="btn btn-primary" onclick="deployContent('${content.id}', this)">
                                 <i class="fas fa-rocket"></i>
                                 Deploy
                               </button>`}
@@ -874,8 +877,12 @@
             }
         }
 
-        async function deployContent(contentId) {
+        async function deployContent(contentId, btn) {
             if (!confirm('Deploy this content to a live page?')) return;
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div> Deploying...';
+            btn.disabled = true;
 
             try {
                 const data = await apiRequest(`/api/monetizer/content/${contentId}/deploy`, {
@@ -886,6 +893,29 @@
                 loadCampaign();
             } catch (error) {
                 alert('Failed to deploy: ' + error.message);
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+            }
+        }
+
+        async function redeployContent(contentId, btn) {
+            if (!confirm('Re-deploy this content with the latest changes?')) return;
+
+            const originalHTML = btn.innerHTML;
+            btn.innerHTML = '<div class="loading-spinner"></div>';
+            btn.disabled = true;
+
+            try {
+                const data = await apiRequest(`/api/monetizer/content/${contentId}/deploy`, {
+                    method: 'POST'
+                });
+
+                alert('Content re-deployed successfully!');
+                loadCampaign();
+            } catch (error) {
+                alert('Failed to re-deploy: ' + error.message);
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
             }
         }
 

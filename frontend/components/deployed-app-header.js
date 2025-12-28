@@ -116,6 +116,19 @@
                     ` : ''}
 
                     <!-- Navigation Links -->
+                    <a href="${config.homeUrl}/directory" target="_blank" style="
+                        color: white;
+                        text-decoration: none;
+                        padding: 8px 16px;
+                        border-radius: 8px;
+                        font-size: 14px;
+                        font-weight: 500;
+                        transition: background 0.2s;
+                        white-space: nowrap;
+                    " onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'">
+                        <i class="fas fa-th-large mr-1"></i> Directory
+                    </a>
+
                     <a href="${config.homeUrl}" target="_blank" style="
                         color: white;
                         text-decoration: none;

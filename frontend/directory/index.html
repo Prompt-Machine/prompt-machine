@@ -1,0 +1,404 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Tool & Content Directory - Prompt Machine</title>
+    <meta name="description" content="Explore our directory of AI-powered tools and content. Find utilities, calculators, guides, and more across various categories.">
+    <meta name="keywords" content="AI tools, web applications, calculators, guides, utilities, productivity tools">
+    <meta property="og:title" content="Tool & Content Directory - Prompt Machine">
+    <meta property="og:description" content="Explore our directory of AI-powered tools and content.">
+    <meta property="og:type" content="website">
+    <link rel="canonical" href="https://prompt-machine.com/directory">
+
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+    <style>
+        :root {
+            --bg-primary: #0f0f1a;
+            --bg-secondary: #1a1a2e;
+            --bg-card: #252540;
+            --text-primary: #ffffff;
+            --text-secondary: #a0a0b0;
+            --accent: #8b5cf6;
+            --accent-hover: #7c3aed;
+        }
+
+        body {
+            background: var(--bg-primary);
+            color: var(--text-primary);
+            min-height: 100vh;
+            font-family: system-ui, -apple-system, sans-serif;
+        }
+
+        .hero {
+            background: linear-gradient(135deg, var(--bg-secondary) 0%, var(--bg-primary) 100%);
+            border-bottom: 1px solid rgba(139, 92, 246, 0.2);
+        }
+
+        .search-box {
+            background: var(--bg-card);
+            border: 1px solid rgba(139, 92, 246, 0.3);
+            transition: border-color 0.2s;
+        }
+
+        .search-box:focus-within {
+            border-color: var(--accent);
+        }
+
+        .search-input {
+            background: transparent;
+            color: var(--text-primary);
+        }
+
+        .search-input::placeholder {
+            color: var(--text-secondary);
+        }
+
+        .category-section {
+            background: var(--bg-secondary);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .category-header {
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .item-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .item-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.3);
+            border-color: rgba(139, 92, 246, 0.3);
+        }
+
+        .item-link {
+            color: var(--accent);
+            text-decoration: none;
+        }
+
+        .item-link:hover {
+            color: var(--accent-hover);
+            text-decoration: underline;
+        }
+
+        .category-icon {
+            background: linear-gradient(135deg, var(--accent) 0%, #6366f1 100%);
+        }
+
+        .stats-card {
+            background: var(--bg-card);
+            border: 1px solid rgba(255, 255, 255, 0.05);
+        }
+
+        .badge {
+            background: rgba(139, 92, 246, 0.2);
+            color: var(--accent);
+        }
+
+        .skeleton {
+            background: linear-gradient(90deg, var(--bg-card) 25%, var(--bg-secondary) 50%, var(--bg-card) 75%);
+            background-size: 200% 100%;
+            animation: shimmer 1.5s infinite;
+        }
+
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+
+        .empty-state {
+            color: var(--text-secondary);
+        }
+    </style>
+</head>
+<body>
+    <!-- Header -->
+    <header class="hero py-12 px-6">
+        <div class="max-w-6xl mx-auto">
+            <div class="flex items-center justify-between mb-8">
+                <a href="/" class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-lg category-icon flex items-center justify-center">
+                        <i class="fas fa-robot text-white"></i>
+                    </div>
+                    <span class="text-xl font-semibold">Prompt Machine</span>
+                </a>
+                <a href="/" class="text-sm text-gray-400 hover:text-white">
+                    <i class="fas fa-arrow-left mr-2"></i>Back to Home
+                </a>
+            </div>
+
+            <h1 class="text-4xl font-bold mb-4">Tool & Content Directory</h1>
+            <p class="text-lg text-gray-400 mb-8">
+                Explore our collection of AI-powered tools and content across various categories.
+            </p>
+
+            <!-- Search Box -->
+            <div class="search-box rounded-xl p-1 max-w-xl">
+                <div class="flex items-center gap-3 px-4 py-3">
+                    <i class="fas fa-search text-gray-400"></i>
+                    <input
+                        type="text"
+                        id="searchInput"
+                        class="search-input flex-1 outline-none text-lg"
+                        placeholder="Search tools and content..."
+                        autocomplete="off"
+                    >
+                    <button id="clearSearch" class="text-gray-400 hover:text-white hidden">
+                        <i class="fas fa-times"></i>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stats -->
+            <div class="flex gap-6 mt-8" id="statsContainer">
+                <div class="stats-card px-4 py-2 rounded-lg">
+                    <span class="text-2xl font-bold" id="totalCount">-</span>
+                    <span class="text-gray-400 ml-2">Total Items</span>
+                </div>
+                <div class="stats-card px-4 py-2 rounded-lg">
+                    <span class="text-2xl font-bold" id="categoryCount">-</span>
+                    <span class="text-gray-400 ml-2">Categories</span>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <!-- Main Content -->
+    <main class="py-12 px-6">
+        <div class="max-w-6xl mx-auto">
+            <!-- Search Results (hidden by default) -->
+            <div id="searchResults" class="hidden mb-12">
+                <h2 class="text-2xl font-semibold mb-6">Search Results</h2>
+                <div id="searchResultsGrid" class="grid gap-4 md:grid-cols-2 lg:grid-cols-3"></div>
+            </div>
+
+            <!-- Directory by Category -->
+            <div id="directoryContainer">
+                <!-- Loading skeleton -->
+                <div class="space-y-8" id="loadingSkeleton">
+                    <div class="category-section rounded-xl p-6">
+                        <div class="skeleton h-8 w-48 rounded mb-4"></div>
+                        <div class="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                            <div class="skeleton h-24 rounded-lg"></div>
+                            <div class="skeleton h-24 rounded-lg"></div>
+                            <div class="skeleton h-24 rounded-lg"></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Empty State -->
+            <div id="emptyState" class="hidden text-center py-16">
+                <div class="text-6xl mb-4"><i class="fas fa-folder-open text-gray-600"></i></div>
+                <h3 class="text-xl font-semibold mb-2">No Items Yet</h3>
+                <p class="text-gray-400">The directory is currently empty. Check back soon!</p>
+            </div>
+        </div>
+    </main>
+
+    <!-- Footer -->
+    <footer class="py-8 px-6 border-t border-gray-800">
+        <div class="max-w-6xl mx-auto text-center text-gray-400">
+            <p>&copy; 2024 Prompt Machine. All rights reserved.</p>
+            <p class="mt-2 text-sm">
+                <a href="/sitemap.xml" class="hover:text-white">Sitemap</a>
+                <span class="mx-2">|</span>
+                <a href="/api/directory/sitemap" class="hover:text-white">XML Sitemap</a>
+            </p>
+        </div>
+    </footer>
+
+    <script>
+        const API_URL = '/api/directory';
+
+        // Category icons mapping
+        const categoryIcons = {
+            'Business & Finance': 'fa-chart-line',
+            'Health & Wellness': 'fa-heart-pulse',
+            'Technology & Software': 'fa-laptop-code',
+            'Education & Learning': 'fa-graduation-cap',
+            'Entertainment & Media': 'fa-film',
+            'Travel & Lifestyle': 'fa-plane',
+            'Food & Cooking': 'fa-utensils',
+            'Home & Garden': 'fa-house',
+            'Sports & Fitness': 'fa-dumbbell',
+            'Shopping & Deals': 'fa-shopping-cart',
+            'Legal & Government': 'fa-scale-balanced',
+            'Automotive': 'fa-car',
+            'Real Estate': 'fa-building',
+            'Jobs & Careers': 'fa-briefcase',
+            'Utilities & Tools': 'fa-wrench'
+        };
+
+        async function loadDirectory() {
+            try {
+                const response = await fetch(API_URL);
+                const data = await response.json();
+
+                if (!data.success) throw new Error('Failed to load directory');
+
+                const container = document.getElementById('directoryContainer');
+                const skeleton = document.getElementById('loadingSkeleton');
+                const emptyState = document.getElementById('emptyState');
+
+                // Update stats
+                let totalItems = 0;
+                const categories = Object.keys(data.directory);
+                categories.forEach(cat => totalItems += data.directory[cat].length);
+
+                document.getElementById('totalCount').textContent = totalItems;
+                document.getElementById('categoryCount').textContent = categories.length;
+
+                // Check if empty
+                if (totalItems === 0) {
+                    skeleton.classList.add('hidden');
+                    emptyState.classList.remove('hidden');
+                    return;
+                }
+
+                // Render categories
+                let html = '';
+                for (const category of data.categories) {
+                    const items = data.directory[category] || [];
+                    if (items.length === 0) continue;
+
+                    const icon = categoryIcons[category] || 'fa-folder';
+
+                    html += `
+                        <section class="category-section rounded-xl overflow-hidden mb-8" id="category-${category.replace(/\s+/g, '-').toLowerCase()}">
+                            <div class="category-header px-6 py-4 flex items-center gap-4">
+                                <div class="w-10 h-10 rounded-lg category-icon flex items-center justify-center">
+                                    <i class="fas ${icon} text-white"></i>
+                                </div>
+                                <div>
+                                    <h2 class="text-xl font-semibold">${category}</h2>
+                                    <span class="text-sm text-gray-400">${items.length} item${items.length !== 1 ? 's' : ''}</span>
+                                </div>
+                            </div>
+                            <div class="p-6 grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+                                ${items.map(item => renderItemCard(item)).join('')}
+                            </div>
+                        </section>
+                    `;
+                }
+
+                skeleton.classList.add('hidden');
+                container.innerHTML = html;
+
+            } catch (error) {
+                console.error('Error loading directory:', error);
+                document.getElementById('loadingSkeleton').innerHTML = `
+                    <div class="text-center py-12 text-red-400">
+                        <i class="fas fa-exclamation-circle text-4xl mb-4"></i>
+                        <p>Failed to load directory. Please try again later.</p>
+                    </div>
+                `;
+            }
+        }
+
+        function renderItemCard(item) {
+            const sourceIcon = item.source_type === 'tool' ? 'fa-cube' : 'fa-file-alt';
+            const sourceBadge = item.source_type === 'tool' ? 'Tool' : 'Content';
+
+            return `
+                <article class="item-card rounded-lg p-4">
+                    <div class="flex items-start gap-3">
+                        <div class="w-8 h-8 rounded bg-gray-700 flex items-center justify-center flex-shrink-0">
+                            <i class="fas ${sourceIcon} text-gray-400 text-sm"></i>
+                        </div>
+                        <div class="flex-1 min-w-0">
+                            <a href="${item.url}" target="_blank" rel="noopener" class="item-link font-medium block truncate">
+                                ${escapeHtml(item.title)}
+                            </a>
+                            <p class="text-sm text-gray-400 mt-1 line-clamp-2">
+                                ${escapeHtml(item.description || 'No description available')}
+                            </p>
+                            <div class="flex items-center gap-2 mt-2">
+                                <span class="badge text-xs px-2 py-1 rounded">${sourceBadge}</span>
+                                ${item.subcategory ? `<span class="text-xs text-gray-500">${escapeHtml(item.subcategory)}</span>` : ''}
+                            </div>
+                        </div>
+                    </div>
+                </article>
+            `;
+        }
+
+        function escapeHtml(text) {
+            if (!text) return '';
+            const div = document.createElement('div');
+            div.textContent = text;
+            return div.innerHTML;
+        }
+
+        // Search functionality
+        let searchTimeout;
+        const searchInput = document.getElementById('searchInput');
+        const clearSearch = document.getElementById('clearSearch');
+        const searchResults = document.getElementById('searchResults');
+        const searchResultsGrid = document.getElementById('searchResultsGrid');
+        const directoryContainer = document.getElementById('directoryContainer');
+
+        searchInput.addEventListener('input', (e) => {
+            const query = e.target.value.trim();
+            clearSearch.classList.toggle('hidden', query.length === 0);
+
+            clearTimeout(searchTimeout);
+
+            if (query.length < 2) {
+                searchResults.classList.add('hidden');
+                directoryContainer.classList.remove('hidden');
+                return;
+            }
+
+            searchTimeout = setTimeout(() => performSearch(query), 300);
+        });
+
+        clearSearch.addEventListener('click', () => {
+            searchInput.value = '';
+            clearSearch.classList.add('hidden');
+            searchResults.classList.add('hidden');
+            directoryContainer.classList.remove('hidden');
+        });
+
+        async function performSearch(query) {
+            try {
+                const response = await fetch(`${API_URL}/search?q=${encodeURIComponent(query)}`);
+                const data = await response.json();
+
+                if (!data.success) throw new Error('Search failed');
+
+                directoryContainer.classList.add('hidden');
+                searchResults.classList.remove('hidden');
+
+                if (data.results.length === 0) {
+                    searchResultsGrid.innerHTML = `
+                        <div class="col-span-full text-center py-8 text-gray-400">
+                            <i class="fas fa-search text-4xl mb-4"></i>
+                            <p>No results found for "${escapeHtml(query)}"</p>
+                        </div>
+                    `;
+                } else {
+                    searchResultsGrid.innerHTML = data.results.map(item => renderItemCard(item)).join('');
+                }
+
+            } catch (error) {
+                console.error('Search error:', error);
+                searchResultsGrid.innerHTML = `
+                    <div class="col-span-full text-center py-8 text-red-400">
+                        <p>Search failed. Please try again.</p>
+                    </div>
+                `;
+            }
+        }
+
+        // Initialize
+        loadDirectory();
+    </script>
+</body>
+</html>

@@ -11,6 +11,7 @@ const { authenticate } = require('../middleware/auth');
 const { logger } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 const modelRouter = require('../services/modelRouter');
+const directoryService = require('../services/directoryService');
 
 // Initialize Anthropic client (may be null if no API key)
 let anthropic = null;
@@ -1586,10 +1587,78 @@ CAPABILITY CATEGORIES (server-side functionality for tools):
 - comm: Communication (webhooks, email sending, Slack/Discord)
 - db: Custom database tables for tool data
 - api: Custom API endpoints for tools
+- web: Web fetching (fetch pages, extract content, get metadata, extract links)
 
-When a user needs server-side functionality (like saving user data, calling external APIs,
-sending emails, etc.), use request_capability to grant the tool those abilities. Most
-capabilities are auto-approved; some require admin approval.
+=== SMART TOOL DETECTION - USER-FRIENDLY CAPABILITY HANDLING ===
+
+You must AUTO-DETECT when a tool needs real server-side operations and explain options clearly to users.
+
+DETECTION - These keywords suggest the user wants LIVE DATA/TESTING:
+- "test", "check", "verify", "validate", "scan", "lookup", "fetch", "query", "monitor"
+- "DNS", "MX records", "SPF", "DKIM", "DMARC", "SMTP", "email server", "domain"
+- "ping", "connect", "port", "SSL", "TLS", "certificate", "security scan"
+- "store data", "save", "database", "remember", "track over time", "history"
+- "send email", "webhook", "notify", "alert", "API call", "integrate with"
+- "research", "scrape", "crawl", "website", "web page", "URL", "fetch from", "read website", "analyze page"
+
+WHEN YOU DETECT THESE NEEDS, ask the user (in a friendly way):
+
+"I love this idea! I want to make sure I build exactly what you need.
+
+This tool could work in two ways:
+
+**Option A: Advisor Mode** ✨
+You'd paste in your information (like DNS records you've looked up), and I'll analyze it and give recommendations. Great for learning and getting expert guidance.
+
+**Option B: Live Testing Mode** ⚡
+The tool actually connects to servers and runs real tests automatically. You just enter a domain name, and it fetches live DNS records, tests connections, and gives you results based on real data.
+
+*Live Testing uses advanced server features that may require a premium account in the future.*
+
+Which would you prefer?"
+
+AFTER USER RESPONDS:
+
+**If ADVISOR MODE**: Build a standard tool where users paste/enter data, and AI analyzes it.
+
+**If LIVE TESTING MODE**: Build with capabilities - YOU handle all technical details invisibly:
+
+1. Add request_capability actions FIRST for each needed capability
+2. Build execution_prompt with special placeholders that fetch real data
+3. Users never see the technical stuff - they just enter info and get real results!
+
+INTERNAL TECHNICAL REFERENCE (users never see this):
+
+Capability placeholders to use in execution_prompt:
+- {{capability:dns.lookup.mx:FIELD_NAME}} - Fetches MX records using the field value as domain
+- {{capability:dns.lookup.txt:FIELD_NAME}} - Fetches TXT records (SPF, DKIM, DMARC)
+- {{capability:dns.validate.email_domain:FIELD_NAME}} - Full email domain validation
+- {{capability:smtp.test.connection:host=FIELD1,port=FIELD2}} - Tests SMTP connectivity
+- {{capability:web.fetch.page:FIELD_NAME}} - Fetches a URL and extracts readable content
+- {{capability:web.fetch.metadata:FIELD_NAME}} - Gets page title, description, OG data
+- {{capability:web.fetch.text:FIELD_NAME}} - Extracts just the text from a page
+- {{capability:web.extract.links:FIELD_NAME}} - Extracts all links from a page
+- {{capability:web.extract.headings:FIELD_NAME}} - Extracts heading structure (H1-H6)
+
+⚠️ CRITICAL SYNTAX RULE: Use field names DIRECTLY, never nested {{}}!
+✅ CORRECT: {{capability:smtp.test.connection:host=smtp_server,port=smtp_port}}
+❌ WRONG:   {{capability:smtp.test.connection:host={{smtp_server}},port={{smtp_port}}}}
+
+Example execution_prompt for email testing (Live Mode):
+"Analyze these REAL test results for {{domain_name}}:
+
+## Mail Server Records
+{{capability:dns.lookup.mx:domain_name}}
+
+## Security Records (SPF/DKIM/DMARC)
+{{capability:dns.lookup.txt:domain_name}}
+
+## Email Readiness Check
+{{capability:dns.validate.email_domain:domain_name}}
+
+Based on these actual results, provide your expert analysis..."
+
+Available capabilities: dns.lookup.*, dns.validate.*, smtp.test.*, storage.*, db.*, validate.*, security.*, web.fetch.*, web.extract.*
 
 WORKFLOW GUIDELINES:
 - VAGUE REQUEST? Ask 1-2 clarifying questions to understand what they want
@@ -3436,6 +3505,21 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
                 subdomain,
                 deploymentId: deployment.id
             });
+
+            // Add to public directory for SEO
+            try {
+                await directoryService.addToDirectory({
+                    url: `https://${subdomain}.tool.prompt-machine.com`,
+                    title: project.name,
+                    description: project.description,
+                    contentHtml: '', // PE25 tools are dynamic
+                    sourceType: 'tool',
+                    sourceId: deployment.id,
+                    featuredImage: null
+                });
+            } catch (dirError) {
+                logger.warn('Failed to add to directory:', dirError.message);
+            }
 
             res.json({
                 success: true,

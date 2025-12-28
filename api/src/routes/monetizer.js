@@ -11,6 +11,7 @@ const { logger } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 const webHandler = require('../services/capabilities/handlers/web');
 const crypto = require('crypto');
+const directoryService = require('../services/directoryService');
 
 const anthropic = new Anthropic({
     apiKey: process.env.ANTHROPIC_API_KEY || ''
@@ -489,8 +490,21 @@ router.post('/content/:id/generate', authenticate, async (req, res) => {
         // Build the generation prompt
         const generatedContent = await generateContentWithAI(content, productData);
 
+        logger.info('Generated content result:', {
+            hasTitle: !!generatedContent.title,
+            hasHtml: !!generatedContent.contentHtml,
+            htmlLength: generatedContent.contentHtml?.length || 0,
+            title: generatedContent.title
+        });
+
+        // Validate generated content
+        if (!generatedContent.contentHtml || generatedContent.contentHtml.length < 50) {
+            logger.error('Generated content HTML is too short or empty');
+            throw new Error('Content generation produced empty result');
+        }
+
         // Update the content
-        await query(`
+        const updateResult = await query(`
             UPDATE monetizer_content
             SET title = $1,
                 meta_title = $2,
@@ -501,6 +515,7 @@ router.post('/content/:id/generate', authenticate, async (req, res) => {
                 last_regenerated_at = NOW(),
                 updated_at = NOW()
             WHERE id = $6
+            RETURNING id
         `, [
             generatedContent.title,
             generatedContent.metaTitle,
@@ -510,10 +525,12 @@ router.post('/content/:id/generate', authenticate, async (req, res) => {
             content.id
         ]);
 
+        logger.info('Update result:', { rowCount: updateResult.rowCount });
+
         // Get updated content
         const updated = await query(`SELECT * FROM monetizer_content WHERE id = $1`, [content.id]);
 
-        logger.info('Content generated:', { id: content.id, title: generatedContent.title });
+        logger.info('Content generated successfully:', { id: content.id, title: generatedContent.title });
         res.json({ success: true, content: updated.rows[0] });
     } catch (error) {
         logger.error('Error generating content:', error);
@@ -634,6 +651,22 @@ router.post('/content/:id/deploy', authenticate, async (req, res) => {
                 updated_at = NOW()
             WHERE id = $3
         `, [finalSubdomain, deploymentUrl, req.params.id]);
+
+        // Add to public directory for SEO
+        try {
+            await directoryService.addToDirectory({
+                url: deploymentUrl,
+                title: contentData.title,
+                description: contentData.meta_description || contentData.description,
+                contentHtml: contentData.content_html,
+                sourceType: 'content',
+                sourceId: req.params.id,
+                featuredImage: contentData.featured_image_url
+            });
+        } catch (dirError) {
+            logger.warn('Failed to add to directory:', dirError.message);
+            // Don't fail deployment if directory fails
+        }
 
         logger.info('Content deployed:', { id: req.params.id, subdomain: finalSubdomain });
 
@@ -959,75 +992,138 @@ async function generateContent(contentId, userId) {
 }
 
 async function generateContentWithAI(content, productData) {
-    const systemPrompt = content.system_prompt || `You are an expert affiliate content writer. Create compelling, honest, and SEO-optimized content that drives conversions while providing genuine value to readers. Always disclose affiliate relationships naturally.`;
+    const systemPrompt = content.system_prompt || `You are an expert affiliate content writer who creates ORIGINAL content.
+
+CRITICAL RULES:
+1. NEVER copy or closely paraphrase the source material
+2. Write entirely in YOUR OWN VOICE with your own structure
+3. Use the research data only to understand the product/offer - then write fresh content
+4. Create unique angles, examples, and perspectives not found in the source
+5. Be conversational, engaging, and add your own insights
+6. Focus on helping readers make informed decisions`;
 
     const contentTypeInstructions = {
-        review: 'Write a comprehensive product review with pros, cons, features, and a clear recommendation.',
-        comparison: 'Create a balanced comparison highlighting strengths of each option with a clear winner for different use cases.',
-        listicle: 'Write an engaging list article with compelling descriptions for each item.',
-        guide: 'Create a helpful how-to guide that naturally incorporates product recommendations.',
-        landing: 'Write punchy, conversion-focused landing page copy with strong CTAs.',
-        adsense: 'Create comprehensive, informative content designed to keep readers engaged.'
+        review: 'Write an honest, balanced review sharing your perspective on the product. Include what you like, concerns, and who it\'s best for.',
+        comparison: 'Compare options from a helpful advisor perspective. Give your opinion on which is best for different situations.',
+        listicle: 'Create an engaging list with your own descriptions and insights - don\'t just repeat marketing copy.',
+        guide: 'Write a helpful guide in your own words that naturally mentions the product where relevant.',
+        landing: 'Create persuasive but honest landing page copy that highlights real benefits.',
+        adsense: 'Write informative, engaging content that keeps readers interested and provides real value.'
     };
 
-    const userPrompt = `Create ${content.content_type} content for: ${content.product_name || content.title}
+    const userPrompt = `Write ORIGINAL ${content.content_type} content about: ${content.product_name || content.title}
 
-${productData ? `PRODUCT RESEARCH DATA:
-Title: ${productData.title}
-Description: ${productData.description || 'N/A'}
-Content Summary: ${productData.content?.substring(0, 2000) || 'N/A'}
+${productData ? `RESEARCH NOTES (use for understanding only - DO NOT copy this text):
+- Product: ${productData.title}
+- Key info: ${productData.description || 'N/A'}
+- Details: ${productData.content?.substring(0, 1500) || 'N/A'}
 ` : ''}
 
-REQUIREMENTS:
-- Content Type: ${content.content_type}
-- Tone: ${content.tone || 'professional'}
-- Target Word Count: ${content.target_word_count || 1000} words
-- SEO Keywords: ${content.seo_keywords?.join(', ') || 'relevant keywords'}
-${content.affiliate_link ? `- Include natural CTAs linking to the product` : ''}
+YOUR TASK:
+Write completely original content in your own voice. Use the research to understand the offer, then create fresh content with:
+- Your own unique title and angle
+- Original structure and flow
+- Your own examples and explanations
+- Conversational, helpful tone
+- Honest perspective (not just marketing hype)
+
+SPECS:
+- Type: ${content.content_type}
+- Tone: ${content.tone || 'conversational and helpful'}
+- Length: ~${content.target_word_count || 800} words
+- Keywords to include naturally: ${content.seo_keywords?.join(', ') || 'relevant terms'}
+${content.affiliate_link ? `- Include 2-3 natural call-to-action links` : ''}
 
 ${contentTypeInstructions[content.content_type] || 'Create engaging, valuable content.'}
 
-OUTPUT FORMAT (respond with valid JSON):
+Respond with JSON:
 {
-  "title": "Compelling SEO title",
-  "metaTitle": "SEO meta title (50-60 chars)",
-  "metaDescription": "Meta description (150-160 chars)",
-  "contentMarkdown": "Full article content in Markdown format with ## headings",
-  "contentHtml": "Full article content in clean HTML format"
+  "title": "Your unique, compelling title",
+  "metaTitle": "SEO title (50-60 chars)",
+  "metaDescription": "Enticing description (150-160 chars)",
+  "contentMarkdown": "Your full original article in Markdown",
+  "contentHtml": "Same content as clean HTML"
 }`;
 
     const response = await anthropic.messages.create({
         model: 'claude-sonnet-4-5-20250929',
-        max_tokens: 4096,
+        max_tokens: 8192,
         system: systemPrompt,
         messages: [{ role: 'user', content: userPrompt }]
     });
 
     const responseText = response.content[0].text;
-    logger.info('AI response received, length:', responseText.length);
+    logger.info(`AI response received, length: ${responseText.length}`);
+    logger.info('Response preview:', responseText.substring(0, 300));
 
     // Parse JSON response - try multiple extraction methods
-    try {
-        // Method 1: Try to extract JSON from markdown code block
-        const codeBlockMatch = responseText.match(/```(?:json)?\s*([\s\S]*?)```/);
-        if (codeBlockMatch) {
-            const jsonContent = codeBlockMatch[1].trim();
-            const parsed = JSON.parse(jsonContent);
-            logger.info('Parsed JSON from markdown code block');
-            return parsed;
-        }
 
-        // Method 2: Try to extract raw JSON object
-        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
-        if (jsonMatch) {
-            const parsed = JSON.parse(jsonMatch[0]);
-            logger.info('Parsed JSON from raw response');
+    // Method 1: Try to extract JSON from markdown code block (with or without closing ```)
+    try {
+        const codeBlockMatch = responseText.match(/```(?:json)?\s*([\s\S]*?)(?:```|$)/);
+        if (codeBlockMatch) {
+            let jsonContent = codeBlockMatch[1].trim();
+            // If it doesn't end with }, find the last }
+            if (!jsonContent.endsWith('}')) {
+                const lastBrace = jsonContent.lastIndexOf('}');
+                if (lastBrace > 0) {
+                    jsonContent = jsonContent.substring(0, lastBrace + 1);
+                }
+            }
+            logger.info('Found code block, attempting to parse JSON, length:', jsonContent.length);
+            const parsed = JSON.parse(jsonContent);
+            logger.info('Successfully parsed JSON from markdown code block');
             return parsed;
         }
     } catch (e) {
-        logger.warn('Failed to parse AI response as JSON:', e.message);
-        logger.warn('Response preview:', responseText.substring(0, 500));
+        logger.warn('Method 1 failed:', e.message);
     }
+
+    // Method 2: Try to extract raw JSON object
+    try {
+        const jsonMatch = responseText.match(/\{[\s\S]*\}/);
+        if (jsonMatch) {
+            logger.info('Found raw JSON, attempting to parse');
+            const parsed = JSON.parse(jsonMatch[0]);
+            logger.info('Successfully parsed JSON from raw response');
+            return parsed;
+        }
+    } catch (e) {
+        logger.warn('Method 2 failed:', e.message);
+    }
+
+    // Method 3: Try to extract individual fields from truncated JSON
+    try {
+        logger.info('Attempting to extract individual fields from truncated JSON');
+        const titleMatch = responseText.match(/"title"\s*:\s*"([^"]+)"/);
+        const metaTitleMatch = responseText.match(/"metaTitle"\s*:\s*"([^"]+)"/);
+        const metaDescMatch = responseText.match(/"metaDescription"\s*:\s*"([^"]+)"/);
+        const contentHtmlMatch = responseText.match(/"contentHtml"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"|"\s*\}|$)/);
+        const contentMdMatch = responseText.match(/"contentMarkdown"\s*:\s*"([\s\S]*?)(?:"\s*,\s*"|"\s*\}|$)/);
+
+        if (titleMatch && (contentHtmlMatch || contentMdMatch)) {
+            logger.info('Successfully extracted fields from truncated JSON');
+
+            let htmlContent = contentHtmlMatch ? contentHtmlMatch[1] : '';
+            let mdContent = contentMdMatch ? contentMdMatch[1] : '';
+
+            // Unescape JSON string escapes
+            htmlContent = htmlContent.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+            mdContent = mdContent.replace(/\\n/g, '\n').replace(/\\"/g, '"').replace(/\\\\/g, '\\');
+
+            return {
+                title: titleMatch[1],
+                metaTitle: metaTitleMatch ? metaTitleMatch[1] : titleMatch[1].substring(0, 60),
+                metaDescription: metaDescMatch ? metaDescMatch[1] : '',
+                contentHtml: htmlContent,
+                contentMarkdown: mdContent
+            };
+        }
+    } catch (e) {
+        logger.warn('Method 3 failed:', e.message);
+    }
+
+    logger.warn('All JSON parsing methods failed, using fallback');
 
     // Fallback: use response as content with better formatting
     logger.info('Using fallback content formatting');
@@ -1153,11 +1249,38 @@ function buildContentPageHtml(content, adConfig) {
     ` : ''}
 </head>
 <body class="bg-gray-50 min-h-screen">
+    <!-- Site Header -->
+    <header class="bg-gradient-to-r from-purple-700 to-indigo-700 shadow-lg sticky top-0 z-50">
+        <div class="max-w-6xl mx-auto px-4">
+            <div class="flex items-center justify-between h-14">
+                <a href="https://prompt-machine.com" target="_blank" class="flex items-center space-x-2 text-white hover:opacity-90 transition">
+                    <div class="w-8 h-8 bg-white rounded-lg flex items-center justify-center">
+                        <svg class="w-5 h-5 text-purple-600" fill="currentColor" viewBox="0 0 20 20">
+                            <path d="M10 2L3 7l7 5 7-5-7-5zM3 12l7 5 7-5M3 17l7 5 7-5"/>
+                        </svg>
+                    </div>
+                    <span class="font-bold text-lg hidden sm:inline">Prompt Machine</span>
+                </a>
+                <nav class="flex items-center space-x-4">
+                    <a href="https://prompt-machine.com/directory" target="_blank" class="text-white hover:text-purple-200 transition text-sm font-medium flex items-center space-x-1">
+                        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z"/>
+                        </svg>
+                        <span>Directory</span>
+                    </a>
+                    <a href="https://prompt-machine.com" target="_blank" class="bg-white text-purple-700 px-4 py-1.5 rounded-lg text-sm font-semibold hover:bg-purple-50 transition">
+                        Create Your Own
+                    </a>
+                </nav>
+            </div>
+        </div>
+    </header>
+
     <!-- Header Ad Slot -->
     ${adConfig.enabled ? '<div id="ad-slot-header" class="max-w-4xl mx-auto px-4 pt-4"></div>' : ''}
 
     <article class="max-w-4xl mx-auto px-4 py-8">
-        <!-- Header -->
+        <!-- Article Header -->
         <header class="mb-8">
             <h1 class="text-3xl md:text-4xl font-bold text-gray-900 mb-4">${escapeHtml(content.title)}</h1>
             <p class="text-gray-500 text-sm">
@@ -1175,7 +1298,7 @@ function buildContentPageHtml(content, adConfig) {
         <!-- Primary CTA -->
         <div class="bg-gradient-to-r from-purple-600 to-indigo-600 rounded-xl p-6 mb-8 text-center">
             <p class="text-white/90 mb-4">Ready to get started?</p>
-            <a href="${trackingLink}" class="cta-button bg-white !text-purple-700 hover:bg-gray-100" target="_blank" rel="noopener sponsored">
+            <a href="${trackingLink}" class="cta-button bg-white !text-black hover:bg-gray-100" target="_blank" rel="noopener sponsored">
                 Check It Out Now →
             </a>
         </div>
@@ -1206,7 +1329,7 @@ function buildContentPageHtml(content, adConfig) {
                 <strong>Affiliate Disclosure:</strong> This page contains affiliate links.
                 If you make a purchase through these links, we may earn a commission at no extra cost to you.
             </p>
-            <p>© ${new Date().getFullYear()} | Powered by <a href="https://prompt-machine.com" class="text-purple-600 hover:underline">Prompt Machine</a></p>
+            <p>© ${new Date().getFullYear()} | Powered by <a href="https://prompt-machine.com" class="text-purple-600 hover:underline">Prompt Machine</a> - Using The <a href="https://prompt-machine.com/monetizer" class="text-purple-600 hover:underline">AI Content Monetizer</a></p>
         </footer>
     </article>
 

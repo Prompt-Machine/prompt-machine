@@ -136,6 +136,13 @@ async function createHeader(userName, userEmail, userRole, fetchPlatformName = f
                         </a>
                     </div>
 
+                    <nav class="hidden md:flex items-center space-x-6">
+                        <a href="/directory" class="text-white hover:text-purple-200 transition flex items-center space-x-2">
+                            <i class="fas fa-th-large"></i>
+                            <span>Directory</span>
+                        </a>
+                    </nav>
+
                     <div class="relative">
                         <button id="profileDropdownBtn" class="flex items-center space-x-3 text-white hover:bg-purple-700 px-3 py-2 rounded-lg transition focus:outline-none focus:ring-2 focus:ring-purple-400">
                             <div class="text-right hidden sm:block">
