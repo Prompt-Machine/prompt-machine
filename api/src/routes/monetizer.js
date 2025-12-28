@@ -1095,7 +1095,7 @@ async function deployContentPage(content, subdomain) {
 
     logger.info('Deployed content page:', { subdomain, dir: deployDir });
 
-    return `https://${subdomain}.prompt-machine.com`;
+    return `https://${subdomain}.tool.prompt-machine.com`;
 }
 
 function buildContentPageHtml(content, adConfig) {

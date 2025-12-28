@@ -110,6 +110,14 @@
 
         .btn-secondary:hover { border-color: var(--primary); }
 
+        .btn-danger {
+            background: linear-gradient(135deg, var(--danger) 0%, #dc2626 100%);
+            color: white;
+            padding: 0.5rem 0.75rem;
+        }
+
+        .btn-danger:hover { transform: translateY(-1px); box-shadow: 0 4px 12px rgba(239, 68, 68, 0.3); }
+
         .container {
             max-width: 1400px;
             margin: 0 auto;
@@ -780,6 +788,9 @@
                                 <i class="fas fa-rocket"></i>
                                 Deploy
                               </button>`}
+                        <button class="btn btn-danger" onclick="deleteContent('${content.id}')" title="Delete">
+                            <i class="fas fa-trash"></i>
+                        </button>
                     </div>
                 </div>
             `).join('');
@@ -871,6 +882,21 @@
                 loadCampaign();
             } catch (error) {
                 alert('Failed to deploy: ' + error.message);
+            }
+        }
+
+        async function deleteContent(contentId) {
+            if (!confirm('Are you sure you want to delete this content? This action cannot be undone.')) return;
+
+            try {
+                await apiRequest(`/api/monetizer/content/${contentId}`, {
+                    method: 'DELETE'
+                });
+
+                alert('Content deleted successfully!');
+                loadCampaign();
+            } catch (error) {
+                alert('Failed to delete: ' + error.message);
             }
         }
 
