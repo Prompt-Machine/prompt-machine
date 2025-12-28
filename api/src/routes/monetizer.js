@@ -29,7 +29,11 @@ router.get('/campaigns', authenticate, async (req, res) => {
         const result = await query(`
             SELECT c.*,
                    ap.name as default_affiliate_name,
-                   (SELECT COUNT(*) FROM monetizer_content WHERE campaign_id = c.id) as content_count
+                   (SELECT COUNT(*) FROM monetizer_content
+                    WHERE campaign_id = c.id
+                    AND content_html IS NOT NULL
+                    AND content_html != ''
+                    AND content_html != '<p>Click "Regenerate" to generate content...</p>') as content_count
             FROM monetizer_campaigns c
             LEFT JOIN monetizer_affiliate_programs ap ON c.default_affiliate_program_id = ap.id
             WHERE c.user_id = $1 AND c.status != 'archived'
@@ -103,7 +107,8 @@ router.get('/campaigns/:id', authenticate, async (req, res) => {
 
         const content = await query(`
             SELECT id, title, slug, subdomain, content_type, status,
-                   is_deployed, view_count, click_count, created_at
+                   is_deployed, deployment_url, view_count, click_count,
+                   estimated_revenue, featured_image_url, created_at
             FROM monetizer_content
             WHERE campaign_id = $1
             ORDER BY created_at DESC
@@ -112,7 +117,7 @@ router.get('/campaigns/:id', authenticate, async (req, res) => {
         res.json({
             success: true,
             campaign: campaign.rows[0],
-            content: content.rows
+            contents: content.rows
         });
     } catch (error) {
         logger.error('Error fetching campaign:', error);
@@ -999,25 +1004,62 @@ OUTPUT FORMAT (respond with valid JSON):
     });
 
     const responseText = response.content[0].text;
+    logger.info('AI response received, length:', responseText.length);
 
-    // Parse JSON response
+    // Parse JSON response - try multiple extraction methods
     try {
-        // Try to extract JSON from response
+        // Method 1: Try to extract JSON from markdown code block
+        const codeBlockMatch = responseText.match(/```(?:json)?\s*([\s\S]*?)```/);
+        if (codeBlockMatch) {
+            const jsonContent = codeBlockMatch[1].trim();
+            const parsed = JSON.parse(jsonContent);
+            logger.info('Parsed JSON from markdown code block');
+            return parsed;
+        }
+
+        // Method 2: Try to extract raw JSON object
         const jsonMatch = responseText.match(/\{[\s\S]*\}/);
         if (jsonMatch) {
-            return JSON.parse(jsonMatch[0]);
+            const parsed = JSON.parse(jsonMatch[0]);
+            logger.info('Parsed JSON from raw response');
+            return parsed;
         }
     } catch (e) {
-        logger.warn('Failed to parse AI response as JSON, using raw text');
+        logger.warn('Failed to parse AI response as JSON:', e.message);
+        logger.warn('Response preview:', responseText.substring(0, 500));
     }
 
-    // Fallback: use response as content
+    // Fallback: use response as content with better formatting
+    logger.info('Using fallback content formatting');
+
+    // Try to extract a reasonable title from the response
+    let extractedTitle = content.title || 'Generated Content';
+    const titleMatch = responseText.match(/^#\s+(.+)$/m) || responseText.match(/<h1>([^<]+)<\/h1>/i);
+    if (titleMatch) {
+        extractedTitle = titleMatch[1].trim();
+    }
+
+    // Convert markdown-style content to HTML if needed
+    let htmlContent = responseText;
+    if (!responseText.includes('<')) {
+        // Simple markdown to HTML conversion
+        htmlContent = responseText
+            .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+            .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+            .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+            .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+            .replace(/\*(.+?)\*/g, '<em>$1</em>')
+            .replace(/\n\n/g, '</p><p>')
+            .replace(/\n/g, '<br>');
+        htmlContent = `<p>${htmlContent}</p>`;
+    }
+
     return {
-        title: content.title || 'Generated Content',
-        metaTitle: content.title || 'Generated Content',
-        metaDescription: 'Discover more about this product.',
+        title: extractedTitle,
+        metaTitle: extractedTitle.substring(0, 60),
+        metaDescription: responseText.substring(0, 160).replace(/[#*\n]/g, ' ').trim(),
         contentMarkdown: responseText,
-        contentHtml: `<div class="content">${responseText.replace(/\n/g, '<br>')}</div>`
+        contentHtml: htmlContent
     };
 }
 

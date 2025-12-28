@@ -16,6 +16,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
 
+    <!-- Header Component -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+
     <style>
         body { font-family: 'Inter', sans-serif; }
         .gradient-bg {
@@ -35,7 +39,10 @@
     </style>
 </head>
 <body class="bg-gray-50 min-h-screen">
-    <!-- Navigation -->
+    <!-- Main Header -->
+    <div id="headerContainer"></div>
+
+    <!-- Module Navigation -->
     <nav class="bg-white shadow-sm border-b border-gray-200">
         <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
             <div class="flex justify-between h-16">
@@ -309,6 +316,13 @@
 
         // Initialize
         document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize main header
+            const headerContainer = document.getElementById('headerContainer');
+            if (headerContainer && typeof createHeader === 'function') {
+                headerContainer.innerHTML = await createHeader(null, null, null, true);
+                initHeader();
+            }
+
             await loadCampaigns();
             await loadAnalytics();
         });

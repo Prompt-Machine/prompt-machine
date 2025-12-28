@@ -5,6 +5,10 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Campaign - AI Content Monetizer</title>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+
+    <!-- Header Component -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
     <style>
         :root {
             --primary: #8b5cf6;
@@ -452,6 +456,9 @@
     </style>
 </head>
 <body>
+    <!-- Main Header -->
+    <div id="headerContainer"></div>
+
     <header class="header">
         <div class="header-left">
             <a href="/monetizer/" class="back-btn">
@@ -866,6 +873,16 @@
                 alert('Failed to deploy: ' + error.message);
             }
         }
+
+        // Initialize main header
+        async function initMainHeader() {
+            const headerContainer = document.getElementById('headerContainer');
+            if (headerContainer && typeof createHeader === 'function') {
+                headerContainer.innerHTML = await createHeader(null, null, null, true);
+                initHeader();
+            }
+        }
+        initMainHeader();
 
         // Initialize
         if (!campaignId) {

@@ -15,6 +15,10 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
 
+    <!-- Header Component -->
+    <script src="/frontend-config.js"></script>
+    <script src="/components/header.js"></script>
+
     <style>
         body { font-family: 'Inter', sans-serif; }
         .gradient-bg { background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); }
@@ -198,6 +202,9 @@
         </div>
         <p class="ai-tip"><i class="fas fa-lightbulb mr-2"></i>This usually takes 30-60 seconds</p>
     </div>
+
+    <!-- Main Header -->
+    <div id="headerContainer"></div>
 
     <!-- Top Bar -->
     <div class="bg-white border-b border-gray-200 sticky top-0 z-40">
@@ -422,6 +429,13 @@
 
         // Initialize
         document.addEventListener('DOMContentLoaded', async () => {
+            // Initialize main header
+            const headerContainer = document.getElementById('headerContainer');
+            if (headerContainer && typeof createHeader === 'function') {
+                headerContainer.innerHTML = await createHeader(null, null, null, true);
+                initHeader();
+            }
+
             const params = new URLSearchParams(window.location.search);
             contentId = params.get('id');
 
