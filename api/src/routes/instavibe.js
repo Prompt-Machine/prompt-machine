@@ -1482,7 +1482,17 @@ router.delete('/projects/:id',
                 logger.error('Error deleting conversations:', convError);
             }
 
-            // Step 5: Finally, delete the project itself
+            // Step 5: Remove from public directory
+            if (project.deployment_id) {
+                try {
+                    await directoryService.removeFromDirectory('tool', project.deployment_id);
+                    logger.info(`Removed from public directory for deployment: ${project.deployment_id}`);
+                } catch (dirError) {
+                    logger.warn('Failed to remove from directory:', dirError.message);
+                }
+            }
+
+            // Step 6: Finally, delete the project itself
             await query('DELETE FROM instavibe_projects WHERE id = $1', [req.params.id]);
 
             logger.info(`Project ${req.params.id} (${project.name}) deleted successfully by user ${req.user.id}`);

@@ -314,37 +314,51 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig) {
     const apiUrl = 'https://api.prompt-machine.com';
 
     const fields = project.fields || [];
-    const settings = typeof project.settings === 'string' ? JSON.parse(project.settings) : (project.settings || {});
 
-    // Build form fields HTML
-    let fieldsHTML = '';
-    for (const field of fields) {
-        const fieldSettings = typeof field.settings === 'string' ? JSON.parse(field.settings) : (field.settings || {});
-        const required = field.is_required ? 'required' : '';
-        const placeholder = fieldSettings.placeholder || '';
+    // Build form fields HTML - matching original PE 2.5 format with Tailwind classes
+    const fieldsHTML = fields.map(field => {
+        const options = typeof field.options === 'string' ? JSON.parse(field.options) : (field.options || []);
+        const required = field.required ? 'required' : '';
+        const helpText = field.help_text ? `<p class="text-sm text-gray-500 mt-1">${escapeHtml(field.help_text)}</p>` : '';
 
-        fieldsHTML += `
-            <div class="form-group">
-                <label for="${field.field_key}">${escapeHtml(field.label)}${field.is_required ? ' *' : ''}</label>
-        `;
-
-        if (field.field_type === 'textarea') {
-            fieldsHTML += `<textarea id="${field.field_key}" name="${field.field_key}" placeholder="${escapeHtml(placeholder)}" ${required}></textarea>`;
-        } else if (field.field_type === 'select' && fieldSettings.options) {
-            fieldsHTML += `<select id="${field.field_key}" name="${field.field_key}" ${required}>
-                <option value="">Select...</option>
-                ${fieldSettings.options.map(opt => `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`).join('')}
-            </select>`;
-        } else {
-            fieldsHTML += `<input type="${field.field_type || 'text'}" id="${field.field_key}" name="${field.field_key}" placeholder="${escapeHtml(placeholder)}" ${required}>`;
+        switch (field.type) {
+            case 'textarea':
+                return `
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">${escapeHtml(field.label)}</label>
+                        <textarea name="${field.name}" id="${field.name}" ${required}
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="${escapeHtml(field.placeholder || '')}" rows="4"></textarea>
+                        ${helpText}
+                    </div>`;
+            case 'select':
+                const selectOptions = options.map(opt => {
+                    if (typeof opt === 'string') {
+                        return `<option value="${escapeHtml(opt)}">${escapeHtml(opt)}</option>`;
+                    }
+                    return `<option value="${escapeHtml(opt.value || opt.label)}">${escapeHtml(opt.label)}</option>`;
+                }).join('');
+                return `
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">${escapeHtml(field.label)}</label>
+                        <select name="${field.name}" id="${field.name}" ${required}
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent">
+                            <option value="">Select...</option>
+                            ${selectOptions}
+                        </select>
+                        ${helpText}
+                    </div>`;
+            default:
+                return `
+                    <div class="field-group">
+                        <label class="block text-sm font-medium text-gray-700 mb-1">${escapeHtml(field.label)}</label>
+                        <input type="${field.type || 'text'}" name="${field.name}" id="${field.name}" ${required}
+                            class="w-full px-4 py-3 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-transparent"
+                            placeholder="${escapeHtml(field.placeholder || '')}">
+                        ${helpText}
+                    </div>`;
         }
-
-        if (field.help_text) {
-            fieldsHTML += `<small class="help-text">${escapeHtml(field.help_text)}</small>`;
-        }
-
-        fieldsHTML += '</div>';
-    }
+    }).join('');
 
     return `<!DOCTYPE html>
 <html lang="en">
@@ -355,69 +369,96 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig) {
     <meta name="description" content="${escapeHtml(project.description || '')}">
     <link rel="stylesheet" href="${platformUrl}/css/deployed-tool.css">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        .field-group { margin-bottom: 1.5rem; }
+        .loading { opacity: 0.7; pointer-events: none; }
+        .output-section { display: none; }
+        .output-section.visible { display: block; animation: pm-fadeIn 0.4s ease; }
+        @keyframes pm-fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+    </style>
     <script>
         window.DEPLOYED_TOOL_CONFIG = {
             toolId: '${project.project_id}',
-            toolName: '${escapeHtml(project.name)}',
-            toolDescription: '${escapeHtml(project.description || '')}',
+            toolName: '${escapeHtml(project.name).replace(/'/g, "\\'")}',
+            toolDescription: '${escapeHtml(project.description || '').replace(/'/g, "\\'")}',
+            toolSlug: '${subdomain}',
+            creatorName: '',
+            moduleType: 'pe25',
+            moduleVersion: '2.5.1',
             platformName: 'Prompt Machine',
             platformVersion: '4.1.0',
             platformUrl: '${platformUrl}',
-            moduleType: 'pe25',
-            moduleVersion: '2.5.1',
+            logoUrl: '${platformUrl}/public/images/favicon.svg',
+            requiresAuth: false,
+            showSearch: false,
             enableSharing: true,
             adsEnabled: ${advertisingConfig.enabled}
         };
     </script>
-    <script src="${platformUrl}/components/deployed-tool-header.js"></script>
 </head>
-<body>
+<body class="pm-tool-container">
+    <!-- Platform Header -->
     <div id="pm-tool-header-placeholder"></div>
+    <script src="${platformUrl}/components/deployed-tool-header.js"></script>
 
-    <main class="tool-container">
-        <div class="tool-header">
-            <h1>${escapeHtml(project.name)}</h1>
-            ${project.description ? `<p class="tool-description">${escapeHtml(project.description)}</p>` : ''}
-        </div>
+    <!-- Main Content -->
+    <main>
+        <div class="container mx-auto px-4 py-8 max-w-3xl">
+            <div class="pm-tool-card">
+                <div class="pm-tool-header">
+                    <h1 class="pm-tool-title">${escapeHtml(project.name)}</h1>
+                    <p class="pm-tool-description">${escapeHtml(project.description || '')}</p>
+                </div>
 
-        <form id="toolForm" class="tool-form">
-            ${fieldsHTML}
-            <button type="submit" id="submitBtn" class="submit-btn">
-                <i class="fas fa-magic"></i> Generate
-            </button>
-        </form>
+                <form id="toolForm" class="pm-form">
+                    ${fieldsHTML}
 
-        <div id="output" class="output-container" style="display: none;">
-            <div class="output-header">
-                <h2>Result</h2>
-                <button type="button" id="copyBtn" class="copy-btn">
-                    <i class="fas fa-copy"></i> Copy
-                </button>
+                    <button type="submit" id="submitBtn" class="pm-submit-btn">
+                        <i class="fas fa-magic"></i>
+                        <span>Generate</span>
+                    </button>
+                </form>
+
+                <div id="outputSection" class="pm-output-section">
+                    <div class="pm-output-divider"></div>
+                    <div class="pm-output-header">
+                        <i class="fas fa-sparkles pm-output-icon"></i>
+                        <h2 class="pm-output-title">Results</h2>
+                    </div>
+                    <div id="output" class="pm-output-content"></div>
+                    <div class="pm-output-actions">
+                        <button onclick="copyOutput()" class="pm-action-btn pm-action-btn-secondary">
+                            <i class="fas fa-copy"></i>Copy
+                        </button>
+                    </div>
+                </div>
             </div>
-            <div id="outputContent" class="output-content"></div>
         </div>
     </main>
 
+    <!-- Platform Footer -->
+    <div id="pm-tool-footer-placeholder"></div>
     <script src="${platformUrl}/components/deployed-tool-footer.js"></script>
+
     <script>
-        const form = document.getElementById('toolForm');
-        const output = document.getElementById('output');
-        const outputContent = document.getElementById('outputContent');
-        const submitBtn = document.getElementById('submitBtn');
-        const copyBtn = document.getElementById('copyBtn');
+        const API_URL = '${apiUrl}';
+        const PROJECT_ID = '${project.project_id}';
 
-        form.addEventListener('submit', async (e) => {
+        document.getElementById('toolForm').addEventListener('submit', async (e) => {
             e.preventDefault();
+            const btn = document.getElementById('submitBtn');
+            const originalText = btn.innerHTML;
 
-            submitBtn.disabled = true;
-            submitBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
-            output.style.display = 'none';
-
-            const formData = new FormData(form);
-            const data = Object.fromEntries(formData.entries());
+            btn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            btn.disabled = true;
+            btn.classList.add('loading');
 
             try {
-                const response = await fetch('${apiUrl}/api/pe2-runtime/execute/${project.project_id}', {
+                const formData = new FormData(e.target);
+                const data = Object.fromEntries(formData.entries());
+
+                const response = await fetch(API_URL + '/api/pe2-runtime/execute/' + PROJECT_ID, {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/json' },
                     body: JSON.stringify({ inputs: data })
@@ -426,30 +467,36 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig) {
                 const result = await response.json();
 
                 if (result.success) {
-                    outputContent.innerHTML = result.output || result.result || 'No output generated';
-                    output.style.display = 'block';
+                    document.getElementById('output').innerHTML = formatOutput(result.data.output || result.data);
+                    document.getElementById('outputSection').classList.add('visible');
                 } else {
-                    outputContent.innerHTML = '<p class="error">Error: ' + (result.error || 'Generation failed') + '</p>';
-                    output.style.display = 'block';
+                    alert('Error: ' + (result.error || 'Generation failed'));
                 }
             } catch (error) {
-                outputContent.innerHTML = '<p class="error">Error: ' + error.message + '</p>';
-                output.style.display = 'block';
+                alert('Error: ' + error.message);
             } finally {
-                submitBtn.disabled = false;
-                submitBtn.innerHTML = '<i class="fas fa-magic"></i> Generate';
+                btn.innerHTML = originalText;
+                btn.disabled = false;
+                btn.classList.remove('loading');
             }
         });
 
-        copyBtn.addEventListener('click', () => {
-            const text = outputContent.innerText;
-            navigator.clipboard.writeText(text).then(() => {
-                copyBtn.innerHTML = '<i class="fas fa-check"></i> Copied!';
-                setTimeout(() => {
-                    copyBtn.innerHTML = '<i class="fas fa-copy"></i> Copy';
-                }, 2000);
-            });
-        });
+        function formatOutput(text) {
+            if (typeof text !== 'string') text = JSON.stringify(text, null, 2);
+            return text
+                .replace(/\\n/g, '<br>')
+                .replace(/\\*\\*(.+?)\\*\\*/g, '<strong>$1</strong>')
+                .replace(/^### (.+)$/gm, '<h3 class="text-lg font-bold mt-4 mb-2">$1</h3>')
+                .replace(/^## (.+)$/gm, '<h2 class="text-xl font-bold mt-4 mb-2">$1</h2>')
+                .replace(/^# (.+)$/gm, '<h1 class="text-2xl font-bold mt-4 mb-2">$1</h1>')
+                .replace(/^- (.+)$/gm, '<li class="ml-4">$1</li>');
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('output').innerText;
+            navigator.clipboard.writeText(output);
+            alert('Copied to clipboard!');
+        }
     </script>
 </body>
 </html>`;

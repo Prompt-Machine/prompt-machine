@@ -11,6 +11,7 @@ const { logger } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 const pe2PdfService = require('../services/pe2PdfService');
 const modelRouter = require('../services/modelRouter');
+const directoryService = require('../services/directoryService');
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -303,8 +304,16 @@ router.delete('/projects/:id', authenticate, async (req, res) => {
             }
         }
 
-        // Delete deployment records
+        // Delete deployment records and directory entries
         for (const deployment of deploymentsResult.rows) {
+            // Remove from public directory
+            try {
+                await directoryService.removeFromDirectory('tool', deployment.id);
+                logger.info(`Removed from public directory: ${deployment.id}`);
+            } catch (dirError) {
+                logger.warn('Failed to remove from directory:', dirError.message);
+            }
+
             await query('DELETE FROM deployments WHERE id = $1', [deployment.id]);
         }
 

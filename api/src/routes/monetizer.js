@@ -583,7 +583,43 @@ router.put('/content/:id', authenticate, async (req, res) => {
  * DELETE /api/monetizer/content/:id
  */
 router.delete('/content/:id', authenticate, async (req, res) => {
+    const fs = require('fs').promises;
+    const path = require('path');
+
     try {
+        // Get content first to check if deployed
+        const contentResult = await query(`
+            SELECT id, subdomain, is_deployed FROM monetizer_content
+            WHERE id = $1 AND user_id = $2
+        `, [req.params.id, req.user.id]);
+
+        if (contentResult.rows.length === 0) {
+            return res.status(404).json({ success: false, error: 'Content not found' });
+        }
+
+        const content = contentResult.rows[0];
+
+        // Delete deployed files if they exist
+        if (content.subdomain && content.is_deployed) {
+            const deploymentsDir = process.env.DEPLOYMENTS_DIR || path.join(__dirname, '../../../deployed-tools');
+            const deploymentPath = path.join(deploymentsDir, content.subdomain);
+            try {
+                await fs.rm(deploymentPath, { recursive: true, force: true });
+                logger.info(`Deleted deployment files: ${deploymentPath}`);
+            } catch (fileError) {
+                logger.warn('Failed to delete deployment files:', fileError.message);
+            }
+        }
+
+        // Remove from public directory
+        try {
+            await directoryService.removeFromDirectory('content', req.params.id);
+            logger.info(`Removed from directory: content ${req.params.id}`);
+        } catch (dirError) {
+            logger.warn('Failed to remove from directory:', dirError.message);
+        }
+
+        // Delete from database
         await query(`
             DELETE FROM monetizer_content
             WHERE id = $1 AND user_id = $2

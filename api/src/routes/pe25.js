@@ -634,7 +634,7 @@ router.delete('/projects/:id', authenticate, async (req, res) => {
 
         // Get deployments
         const deploymentsResult = await query(
-            'SELECT subdomain FROM pe25_deployments WHERE project_id = $1',
+            'SELECT id, subdomain FROM pe25_deployments WHERE project_id = $1',
             [projectId]
         );
 
@@ -648,6 +648,18 @@ router.delete('/projects/:id', authenticate, async (req, res) => {
                     logger.info(`Deleted deployment files: ${deploymentPath}`);
                 } catch (fileError) {
                     logger.error(`Failed to delete deployment files:`, fileError);
+                }
+            }
+        }
+
+        // Remove from public directory
+        for (const deployment of deploymentsResult.rows) {
+            if (deployment.id) {
+                try {
+                    await directoryService.removeFromDirectory('tool', deployment.id);
+                    logger.info(`Removed from directory: deployment ${deployment.id}`);
+                } catch (dirError) {
+                    logger.warn('Failed to remove from directory:', dirError.message);
                 }
             }
         }

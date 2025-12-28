@@ -442,6 +442,7 @@ app.use('/api/storage', userStorageRoutes); // User file storage management (req
 app.use('/api/support', authenticate, supportRoutes);
 app.use('/api/settings', settingsRoutes); // Public /public endpoint, auth handled internally for admin endpoints
 app.use('/api/admin/system', adminSystemRoutes); // System operations (API testing, DB info, backups) - superadmin only
+app.use('/api/maintenance', require('./routes/maintenance')); // Maintenance tools (superadmin only)
 app.use('/api/modules', moduleRoutes); // Some endpoints public, some require auth
 app.use('/api/packages', packageRoutes); // Some endpoints public, admin endpoints require auth
 app.use('/api/custom-packages', authenticate, customPackageRoutes);

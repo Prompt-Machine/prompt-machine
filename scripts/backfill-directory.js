@@ -88,7 +88,7 @@ async function backfillDirectory() {
         const instavibeDeployments = await pool.query(`
             SELECT d.id, d.subdomain, p.name, p.description
             FROM deployments d
-            JOIN instavibe_projects p ON p.id = d.project_id
+            JOIN instavibe_projects p ON p.deployment_id = d.id
             WHERE d.status = 'active' AND d.subdomain IS NOT NULL
         `);
 

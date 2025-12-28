@@ -92,6 +92,8 @@ router.post('/execute/:slug', async (req, res) => {
         let projectData = null;
         let isPE25 = false;
 
+        // Try to find by slug first, then by ID if slug is numeric
+        const isNumeric = /^\d+$/.test(slug);
         const pe25Result = await query(`
             SELECT p.*,
                    json_agg(
@@ -106,9 +108,9 @@ router.post('/execute/:slug', async (req, res) => {
                    ) FILTER (WHERE f.id IS NOT NULL) as fields
             FROM pe25_projects p
             LEFT JOIN pe25_fields f ON f.project_id = p.id
-            WHERE p.slug = $1
+            WHERE p.slug = $1 ${isNumeric ? 'OR p.id = $2' : ''}
             GROUP BY p.id
-        `, [slug]);
+        `, isNumeric ? [slug, parseInt(slug)] : [slug]);
 
         if (pe25Result.rows.length > 0) {
             projectData = pe25Result.rows[0];
@@ -159,6 +161,79 @@ router.post('/execute/:slug', async (req, res) => {
         for (const [key, value] of Object.entries(inputs)) {
             const placeholder = new RegExp(`{{${key}}}`, 'g');
             executionPrompt = executionPrompt.replace(placeholder, value || '');
+        }
+
+        // Execute capability placeholders if present
+        // Format: {{capability:category.action:param_source}}
+        // Example: {{capability:dns.lookup.mx:domain_name}} uses inputs.domain_name as domain
+        const capabilityRegex = /\{\{capability:([^:}]+)(?::([^}]+))?\}\}/g;
+        const capabilityMatches = [...executionPrompt.matchAll(capabilityRegex)];
+
+        if (capabilityMatches.length > 0) {
+            logger.info(`Executing ${capabilityMatches.length} capabilities for tool ${slug}`);
+            const capabilityService = require('../services/capabilities');
+
+            for (const match of capabilityMatches) {
+                const [fullMatch, capabilityKey, paramSource] = match;
+                try {
+                    // Build params from input values
+                    // paramSource can be a field name or a colon-separated list of param mappings
+                    let params = {};
+
+                    if (paramSource) {
+                        // Check if it's a simple field reference or complex mapping
+                        if (paramSource.includes('=')) {
+                            // Complex: domain=domain_name,server=smtp_server
+                            paramSource.split(',').forEach(mapping => {
+                                const [paramName, inputField] = mapping.split('=');
+                                params[paramName.trim()] = inputs[inputField.trim()] || '';
+                            });
+                        } else {
+                            // Simple: assume it's the domain/primary param
+                            const primaryParam = capabilityKey.includes('dns') ? 'domain'
+                                : capabilityKey.includes('smtp') ? 'server' : 'input';
+                            params[primaryParam] = inputs[paramSource] || paramSource;
+                        }
+                    } else {
+                        // No param source - try to infer from inputs
+                        if (inputs.domain || inputs.domain_name) {
+                            params.domain = inputs.domain || inputs.domain_name;
+                        }
+                        if (inputs.server || inputs.smtp_server) {
+                            params.server = inputs.server || inputs.smtp_server;
+                        }
+                        if (inputs.port || inputs.smtp_port) {
+                            params.port = parseInt(inputs.port || inputs.smtp_port);
+                        }
+                    }
+
+                    logger.info(`Executing capability: ${capabilityKey}`, { params });
+
+                    // Execute the capability
+                    const result = await capabilityService.executeCapability(
+                        capabilityKey,
+                        params,
+                        { toolId: projectData.id, userId: null }
+                    );
+
+                    // Format result for inclusion in prompt
+                    const resultText = typeof result === 'string'
+                        ? result
+                        : JSON.stringify(result, null, 2);
+
+                    // Replace the capability placeholder with the result
+                    executionPrompt = executionPrompt.replace(fullMatch, resultText);
+                    logger.info(`Capability ${capabilityKey} executed successfully`);
+
+                } catch (capError) {
+                    logger.error(`Capability ${capabilityKey} failed:`, capError);
+                    // Replace with error message so AI knows the test failed
+                    executionPrompt = executionPrompt.replace(
+                        fullMatch,
+                        `[ERROR: ${capabilityKey} failed - ${capError.message}]`
+                    );
+                }
+            }
         }
 
         // Get optimal model

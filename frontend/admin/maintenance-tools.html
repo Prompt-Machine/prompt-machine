@@ -1,0 +1,714 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <link rel="icon" type="image/svg+xml" href="/public/images/favicon.svg">
+    <title>Maintenance Tools - Admin - Prompt Machine</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        .tool-card {
+            transition: all 0.2s ease;
+        }
+        .tool-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1);
+        }
+        .log-output {
+            font-family: 'Courier New', monospace;
+            font-size: 12px;
+            line-height: 1.4;
+            white-space: pre-wrap;
+            word-break: break-all;
+        }
+        .status-badge {
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.7; }
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="admin-maintenance">
+    <div id="headerContainer"></div>
+    <div id="breadcrumbContainer"></div>
+
+    <main class="container mx-auto px-4 py-8 max-w-6xl">
+        <!-- Page Header -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h1 class="text-3xl font-bold text-gray-900 mb-2">
+                        <i class="fas fa-tools text-purple-600 mr-3"></i>
+                        Maintenance Tools
+                    </h1>
+                    <p class="text-gray-600">System maintenance, cleanup, and diagnostic tools</p>
+                </div>
+                <button onclick="loadStatus()" class="px-4 py-2 bg-indigo-600 text-white rounded-lg hover:bg-indigo-700 transition">
+                    <i class="fas fa-sync-alt mr-2"></i>
+                    Refresh Status
+                </button>
+            </div>
+        </div>
+
+        <!-- System Status -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <h2 class="text-xl font-bold text-gray-800 mb-4">
+                <i class="fas fa-chart-bar text-purple-600 mr-2"></i>
+                System Status
+            </h2>
+            <div id="statusContainer" class="grid grid-cols-2 md:grid-cols-4 gap-4">
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-purple-600" id="stat-pe25">-</div>
+                    <div class="text-sm text-gray-600">PE 2.5 Projects</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-indigo-600" id="stat-pe2">-</div>
+                    <div class="text-sm text-gray-600">PE v2 Projects</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-blue-600" id="stat-instavibe">-</div>
+                    <div class="text-sm text-gray-600">InstaVibe Apps</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-green-600" id="stat-monetizer">-</div>
+                    <div class="text-sm text-gray-600">Monetizer Content</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-teal-600" id="stat-folders">-</div>
+                    <div class="text-sm text-gray-600">Deployed Folders</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-cyan-600" id="stat-directory">-</div>
+                    <div class="text-sm text-gray-600">Directory Entries</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-red-600" id="stat-orphans">-</div>
+                    <div class="text-sm text-gray-600">Orphaned Deployments</div>
+                </div>
+                <div class="bg-gray-50 rounded-lg p-4 text-center">
+                    <div class="text-3xl font-bold text-gray-600" id="stat-uptime">-</div>
+                    <div class="text-sm text-gray-600">API Status</div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Maintenance Tools Grid -->
+        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+            <!-- Cleanup Orphans -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-broom text-orange-500 mr-2"></i>
+                            Cleanup Orphans
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Remove orphaned deployments, projects without valid data, and unused folders.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-orange-100 text-orange-700 rounded">Destructive</span>
+                </div>
+                <div class="bg-orange-50 border-l-4 border-orange-400 p-3 mb-4 text-sm">
+                    <i class="fas fa-exclamation-triangle text-orange-500 mr-2"></i>
+                    This will permanently delete orphaned data and files.
+                </div>
+                <button onclick="runTool('cleanup-orphans', this)"
+                    class="w-full px-4 py-2 bg-orange-500 text-white rounded-lg hover:bg-orange-600 transition flex items-center justify-center">
+                    <i class="fas fa-play mr-2"></i>
+                    Run Cleanup
+                </button>
+            </div>
+
+            <!-- Backfill Directory -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-folder-plus text-blue-500 mr-2"></i>
+                            Backfill Directory
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Add all existing deployments to the public SEO directory.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-blue-100 text-blue-700 rounded">Safe</span>
+                </div>
+                <div class="bg-blue-50 border-l-4 border-blue-400 p-3 mb-4 text-sm">
+                    <i class="fas fa-info-circle text-blue-500 mr-2"></i>
+                    Uses AI to categorize content. May take a few minutes.
+                </div>
+                <button onclick="runTool('backfill-directory', this)"
+                    class="w-full px-4 py-2 bg-blue-500 text-white rounded-lg hover:bg-blue-600 transition flex items-center justify-center">
+                    <i class="fas fa-play mr-2"></i>
+                    Run Backfill
+                </button>
+            </div>
+
+            <!-- Redeploy All -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-rocket text-purple-500 mr-2"></i>
+                            Redeploy All Tools
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Regenerate all deployed tool HTML with updated headers/footers.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-purple-100 text-purple-700 rounded">Updates</span>
+                </div>
+                <div class="bg-purple-50 border-l-4 border-purple-400 p-3 mb-4 text-sm">
+                    <i class="fas fa-info-circle text-purple-500 mr-2"></i>
+                    Useful after updating platform-wide headers or styles.
+                </div>
+                <button onclick="runTool('redeploy-all', this)"
+                    class="w-full px-4 py-2 bg-purple-500 text-white rounded-lg hover:bg-purple-600 transition flex items-center justify-center">
+                    <i class="fas fa-play mr-2"></i>
+                    Redeploy All
+                </button>
+            </div>
+
+            <!-- Scan Dead Links -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-link text-yellow-500 mr-2"></i>
+                            Scan Dead Links
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Find directory entries pointing to non-existent deployments.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-yellow-100 text-yellow-700 rounded">Scan</span>
+                </div>
+                <div class="flex gap-2 mb-4">
+                    <label class="flex items-center gap-2 text-sm text-gray-600">
+                        <input type="checkbox" id="autoRemoveDeadLinks" class="rounded">
+                        Auto-remove dead links
+                    </label>
+                </div>
+                <button onclick="scanDeadLinks(this)"
+                    class="w-full px-4 py-2 bg-yellow-500 text-white rounded-lg hover:bg-yellow-600 transition flex items-center justify-center">
+                    <i class="fas fa-search mr-2"></i>
+                    Scan Directory
+                </button>
+            </div>
+
+            <!-- Clear Directory -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-eraser text-red-500 mr-2"></i>
+                            Clear Directory
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Remove all entries from the public SEO directory.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-red-100 text-red-700 rounded">Destructive</span>
+                </div>
+                <div class="bg-red-50 border-l-4 border-red-400 p-3 mb-4 text-sm">
+                    <i class="fas fa-exclamation-triangle text-red-500 mr-2"></i>
+                    Run "Backfill Directory" after to repopulate.
+                </div>
+                <button onclick="runTool('clear-directory', this)"
+                    class="w-full px-4 py-2 bg-red-500 text-white rounded-lg hover:bg-red-600 transition flex items-center justify-center">
+                    <i class="fas fa-play mr-2"></i>
+                    Clear Directory
+                </button>
+            </div>
+
+            <!-- Restart API -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-sync text-green-500 mr-2"></i>
+                            Restart API
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            Restart the API server to apply code changes.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-green-100 text-green-700 rounded">System</span>
+                </div>
+                <div class="bg-green-50 border-l-4 border-green-400 p-3 mb-4 text-sm">
+                    <i class="fas fa-info-circle text-green-500 mr-2"></i>
+                    Page will reload automatically after restart.
+                </div>
+                <button onclick="restartAPI(this)"
+                    class="w-full px-4 py-2 bg-green-500 text-white rounded-lg hover:bg-green-600 transition flex items-center justify-center">
+                    <i class="fas fa-play mr-2"></i>
+                    Restart API
+                </button>
+            </div>
+
+            <!-- View Logs -->
+            <div class="tool-card bg-white rounded-lg shadow-md p-6">
+                <div class="flex items-start justify-between mb-4">
+                    <div>
+                        <h3 class="text-lg font-bold text-gray-800">
+                            <i class="fas fa-file-alt text-gray-500 mr-2"></i>
+                            View API Logs
+                        </h3>
+                        <p class="text-sm text-gray-600 mt-1">
+                            View recent API server logs for debugging.
+                        </p>
+                    </div>
+                    <span class="px-2 py-1 text-xs bg-gray-100 text-gray-700 rounded">Read-only</span>
+                </div>
+                <div class="flex gap-2 mb-4">
+                    <select id="logLines" class="flex-1 px-3 py-2 border border-gray-300 rounded-lg">
+                        <option value="25">Last 25 lines</option>
+                        <option value="50" selected>Last 50 lines</option>
+                        <option value="100">Last 100 lines</option>
+                        <option value="200">Last 200 lines</option>
+                    </select>
+                </div>
+                <button onclick="viewLogs(this)"
+                    class="w-full px-4 py-2 bg-gray-500 text-white rounded-lg hover:bg-gray-600 transition flex items-center justify-center">
+                    <i class="fas fa-eye mr-2"></i>
+                    View Logs
+                </button>
+            </div>
+        </div>
+
+        <!-- Deployed Tools List -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800">
+                    <i class="fas fa-server text-purple-600 mr-2"></i>
+                    Deployed Tools
+                </h2>
+                <button onclick="loadDeployedTools()" class="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition">
+                    <i class="fas fa-sync-alt mr-1"></i>
+                    Refresh
+                </button>
+            </div>
+            <div id="deployedToolsContainer">
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                    <p>Loading deployed tools...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Directory Entries -->
+        <div class="bg-white rounded-lg shadow-md p-6 mb-6">
+            <div class="flex items-center justify-between mb-4">
+                <h2 class="text-xl font-bold text-gray-800">
+                    <i class="fas fa-book text-blue-600 mr-2"></i>
+                    Directory Entries
+                </h2>
+                <button onclick="loadDirectoryEntries()" class="px-3 py-1 text-sm bg-gray-100 text-gray-700 rounded hover:bg-gray-200 transition">
+                    <i class="fas fa-sync-alt mr-1"></i>
+                    Refresh
+                </button>
+            </div>
+            <div id="directoryEntriesContainer">
+                <div class="text-center py-8 text-gray-500">
+                    <i class="fas fa-spinner fa-spin text-2xl mb-2"></i>
+                    <p>Loading directory entries...</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Output Modal -->
+        <div id="outputModal" class="fixed inset-0 bg-black bg-opacity-50 hidden z-50 flex items-center justify-center p-4">
+            <div class="bg-white rounded-lg shadow-xl max-w-4xl w-full max-h-[80vh] flex flex-col">
+                <div class="flex items-center justify-between p-4 border-b">
+                    <h3 class="text-lg font-bold text-gray-800" id="modalTitle">Output</h3>
+                    <button onclick="closeModal()" class="text-gray-500 hover:text-gray-700">
+                        <i class="fas fa-times text-xl"></i>
+                    </button>
+                </div>
+                <div class="p-4 overflow-auto flex-1 bg-gray-900 text-green-400">
+                    <pre id="modalOutput" class="log-output"></pre>
+                </div>
+                <div class="p-4 border-t flex justify-end gap-2">
+                    <button onclick="copyOutput()" class="px-4 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition">
+                        <i class="fas fa-copy mr-2"></i>
+                        Copy
+                    </button>
+                    <button onclick="closeModal()" class="px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                        Close
+                    </button>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <script src="/js/csrf-helper.js"></script>
+    <script src="/components/header.js"></script>
+
+    <script>
+        const API_URL = '';
+
+        // Load status on page load
+        document.addEventListener('DOMContentLoaded', () => {
+            loadStatus();
+            loadDeployedTools();
+            loadDirectoryEntries();
+        });
+
+        async function loadStatus() {
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/status`);
+                const data = await response.json();
+
+                if (data.success) {
+                    document.getElementById('stat-pe25').textContent = data.status.projects.pe25;
+                    document.getElementById('stat-pe2').textContent = data.status.projects.pe2;
+                    document.getElementById('stat-instavibe').textContent = data.status.projects.instavibe;
+                    document.getElementById('stat-monetizer').textContent = data.status.projects.monetizer;
+                    document.getElementById('stat-folders').textContent = data.status.deployments.folders;
+                    document.getElementById('stat-directory').textContent = data.status.deployments.directoryEntries;
+                    document.getElementById('stat-orphans').textContent = data.status.deployments.orphanedDeployments;
+                    document.getElementById('stat-uptime').innerHTML = '<i class="fas fa-check-circle text-green-500"></i>';
+                }
+            } catch (error) {
+                console.error('Error loading status:', error);
+                document.getElementById('stat-uptime').innerHTML = '<i class="fas fa-times-circle text-red-500"></i>';
+            }
+        }
+
+        async function loadDeployedTools() {
+            const container = document.getElementById('deployedToolsContainer');
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/deployed-tools`);
+                const data = await response.json();
+
+                if (data.success && data.tools.length > 0) {
+                    container.innerHTML = `
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b">
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Subdomain</th>
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Last Modified</th>
+                                        <th class="text-right py-2 px-3 text-sm font-medium text-gray-600">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.tools.map(tool => `
+                                        <tr class="border-b hover:bg-gray-50">
+                                            <td class="py-2 px-3">
+                                                <a href="${tool.url}" target="_blank" class="text-purple-600 hover:text-purple-800">
+                                                    ${tool.subdomain}
+                                                    <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                                                </a>
+                                            </td>
+                                            <td class="py-2 px-3 text-sm text-gray-600">
+                                                ${new Date(tool.modifiedAt).toLocaleString()}
+                                            </td>
+                                            <td class="py-2 px-3 text-right">
+                                                <button onclick="deleteDeployment('${tool.subdomain}')"
+                                                    class="text-red-500 hover:text-red-700 text-sm">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-sm text-gray-500 mt-3">
+                            Total: ${data.count} deployed tools
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-folder-open text-4xl mb-2"></i>
+                            <p>No deployed tools found</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading deployed tools:', error);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-red-500">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                        <p>Error loading deployed tools</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function runTool(tool, button) {
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Running...';
+            button.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/${tool}`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    showModal(tool.replace(/-/g, ' ').replace(/\b\w/g, l => l.toUpperCase()),
+                        data.output || data.message || 'Completed successfully');
+                    loadStatus();
+                    loadDeployedTools();
+                } else {
+                    showModal('Error', data.error || 'Operation failed');
+                }
+            } catch (error) {
+                showModal('Error', error.message);
+            } finally {
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+            }
+        }
+
+        async function restartAPI(button) {
+            if (!confirm('Are you sure you want to restart the API? The page will reload.')) {
+                return;
+            }
+
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Restarting...';
+            button.disabled = true;
+
+            try {
+                await fetch(`${API_URL}/api/maintenance/restart-api`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' }
+                });
+
+                // Wait and reload
+                setTimeout(() => {
+                    window.location.reload();
+                }, 5000);
+            } catch (error) {
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+                alert('Error: ' + error.message);
+            }
+        }
+
+        async function viewLogs(button) {
+            const lines = document.getElementById('logLines').value;
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Loading...';
+            button.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/logs?lines=${lines}`);
+                const data = await response.json();
+
+                if (data.success) {
+                    showModal('API Logs', data.logs);
+                } else {
+                    showModal('Error', data.error || 'Failed to load logs');
+                }
+            } catch (error) {
+                showModal('Error', error.message);
+            } finally {
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+            }
+        }
+
+        async function deleteDeployment(subdomain) {
+            if (!confirm(`Are you sure you want to delete the deployment "${subdomain}"?\n\nThis will only delete the files, not the database records.`)) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/deployed-tools/${subdomain}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    loadDeployedTools();
+                    loadStatus();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to delete'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        function showModal(title, content) {
+            document.getElementById('modalTitle').textContent = title;
+            document.getElementById('modalOutput').textContent = content;
+            document.getElementById('outputModal').classList.remove('hidden');
+        }
+
+        function closeModal() {
+            document.getElementById('outputModal').classList.add('hidden');
+        }
+
+        function copyOutput() {
+            const output = document.getElementById('modalOutput').textContent;
+            navigator.clipboard.writeText(output);
+            alert('Copied to clipboard!');
+        }
+
+        async function loadDirectoryEntries() {
+            const container = document.getElementById('directoryEntriesContainer');
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/directory-entries`);
+                const data = await response.json();
+
+                if (data.success && data.entries.length > 0) {
+                    container.innerHTML = `
+                        <div class="overflow-x-auto">
+                            <table class="w-full">
+                                <thead>
+                                    <tr class="border-b">
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Status</th>
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Title</th>
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Category</th>
+                                        <th class="text-left py-2 px-3 text-sm font-medium text-gray-600">Type</th>
+                                        <th class="text-right py-2 px-3 text-sm font-medium text-gray-600">Actions</th>
+                                    </tr>
+                                </thead>
+                                <tbody>
+                                    ${data.entries.map(entry => `
+                                        <tr class="border-b hover:bg-gray-50">
+                                            <td class="py-2 px-3">
+                                                ${entry.status === 'alive' ? '<span class="text-green-500"><i class="fas fa-check-circle"></i></span>' :
+                                                  entry.status === 'dead' ? '<span class="text-red-500"><i class="fas fa-times-circle"></i></span>' :
+                                                  '<span class="text-gray-400"><i class="fas fa-question-circle"></i></span>'}
+                                            </td>
+                                            <td class="py-2 px-3">
+                                                <a href="${entry.url}" target="_blank" class="text-purple-600 hover:text-purple-800">
+                                                    ${entry.title.substring(0, 50)}${entry.title.length > 50 ? '...' : ''}
+                                                    <i class="fas fa-external-link-alt text-xs ml-1"></i>
+                                                </a>
+                                            </td>
+                                            <td class="py-2 px-3 text-sm text-gray-600">
+                                                ${entry.category || '-'}
+                                            </td>
+                                            <td class="py-2 px-3 text-sm">
+                                                <span class="px-2 py-1 text-xs rounded ${entry.source_type === 'tool' ? 'bg-purple-100 text-purple-700' : 'bg-blue-100 text-blue-700'}">
+                                                    ${entry.source_type}
+                                                </span>
+                                            </td>
+                                            <td class="py-2 px-3 text-right">
+                                                <button onclick="deleteDirectoryEntry('${entry.id}')"
+                                                    class="text-red-500 hover:text-red-700 text-sm">
+                                                    <i class="fas fa-trash"></i>
+                                                </button>
+                                            </td>
+                                        </tr>
+                                    `).join('')}
+                                </tbody>
+                            </table>
+                        </div>
+                        <div class="text-sm text-gray-500 mt-3">
+                            Total: ${data.count} directory entries
+                        </div>
+                    `;
+                } else {
+                    container.innerHTML = `
+                        <div class="text-center py-8 text-gray-500">
+                            <i class="fas fa-folder-open text-4xl mb-2"></i>
+                            <p>No directory entries found</p>
+                        </div>
+                    `;
+                }
+            } catch (error) {
+                console.error('Error loading directory entries:', error);
+                container.innerHTML = `
+                    <div class="text-center py-8 text-red-500">
+                        <i class="fas fa-exclamation-triangle text-4xl mb-2"></i>
+                        <p>Error loading directory entries</p>
+                    </div>
+                `;
+            }
+        }
+
+        async function scanDeadLinks(button) {
+            const autoRemove = document.getElementById('autoRemoveDeadLinks').checked;
+            const originalHtml = button.innerHTML;
+            button.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Scanning...';
+            button.disabled = true;
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/scan-dead-links`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ autoRemove })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    let output = `Scan Results:\n`;
+                    output += `Total entries: ${data.results.total}\n`;
+                    output += `Alive: ${data.results.alive}\n`;
+                    output += `Dead: ${data.results.dead.length}\n`;
+                    if (autoRemove) {
+                        output += `Removed: ${data.results.removed}\n`;
+                    }
+                    output += `\nDead Links:\n`;
+                    data.results.dead.forEach(d => {
+                        output += `  - ${d.title}\n    ${d.url}\n`;
+                    });
+
+                    showModal('Dead Link Scan Results', output);
+                    loadStatus();
+                    loadDirectoryEntries();
+                } else {
+                    showModal('Error', data.error || 'Scan failed');
+                }
+            } catch (error) {
+                showModal('Error', error.message);
+            } finally {
+                button.innerHTML = originalHtml;
+                button.disabled = false;
+            }
+        }
+
+        async function deleteDirectoryEntry(id) {
+            if (!confirm('Are you sure you want to delete this directory entry?')) {
+                return;
+            }
+
+            try {
+                const response = await fetch(`${API_URL}/api/maintenance/directory-entries/${id}`, {
+                    method: 'DELETE'
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    loadDirectoryEntries();
+                    loadStatus();
+                } else {
+                    alert('Error: ' + (data.error || 'Failed to delete'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Close modal on escape
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'Escape') closeModal();
+        });
+
+        // Close modal on backdrop click
+        document.getElementById('outputModal').addEventListener('click', (e) => {
+            if (e.target === e.currentTarget) closeModal();
+        });
+    </script>
+</body>
+</html>

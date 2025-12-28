@@ -179,6 +179,19 @@ async function createHeader(userName, userEmail, userRole, fetchPlatformName = f
                                     Analytics
                                 </a>
                                 ` : ''}
+                                ${actualRole === 'superadmin' ? `
+                                <div class="border-t border-gray-200 mt-1 pt-1">
+                                    <div class="px-4 py-1 text-xs text-gray-400 uppercase tracking-wide">Super Admin</div>
+                                    <a href="/admin/system-settings.html" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
+                                        <i class="fas fa-server mr-3 text-purple-600"></i>
+                                        System Settings
+                                    </a>
+                                    <a href="/admin/maintenance-tools.html" class="flex items-center px-4 py-2 text-sm text-gray-700 hover:bg-purple-50 transition">
+                                        <i class="fas fa-tools mr-3 text-purple-600"></i>
+                                        Maintenance Tools
+                                    </a>
+                                </div>
+                                ` : ''}
                             </div>
 
                             <div class="border-t border-gray-200">
