@@ -105,13 +105,14 @@ class DomainSettings {
 
     /**
      * Get the full app URL with protocol (e.g., https://app.prompt-machine.com)
+     * Uses app_domain from database as-is (no prefix added)
      * @returns {Promise<string>}
      */
     async getAppUrl() {
         const domain = await this.getSetting('app_domain');
         const useSSL = await this.getSetting('use_ssl', 'true');
         const protocol = useSSL === 'true' ? 'https' : 'http';
-        return `${protocol}://app.${domain}`;
+        return `${protocol}://${domain}`;
     }
 
     /**

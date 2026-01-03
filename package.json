@@ -1,6 +1,6 @@
 {
   "name": "prompt-machine-saas-v2",
-  "version": "4.2.0",
+  "version": "4.3.0",
   "description": "AI-powered tool creation platform with RBAC - Complete SAAS solution",
   "main": "api/src/index.js",
   "scripts": {
@@ -14,6 +14,7 @@
     "@paypal/checkout-server-sdk": "^1.0.3",
     "archiver": "^7.0.1",
     "axios": "^1.6.5",
+    "bcrypt": "^6.0.0",
     "bcryptjs": "^2.4.3",
     "canvas": "^2.11.2",
     "cheerio": "^1.0.0-rc.12",

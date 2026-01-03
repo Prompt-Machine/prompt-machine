@@ -256,7 +256,7 @@ async function generateToolHTML(project, subdomain, deployment = null, advertisi
             moduleType: 'pe2',
             moduleVersion: '2.0.0',
             platformName: 'Prompt Machine',
-            platformVersion: '4.1.0',
+            platformVersion: '4.3.0',
             platformUrl: '${appUrl}',
             logoUrl: '${appUrl}/public/images/favicon.svg',
             requiresAuth: false,
@@ -983,7 +983,8 @@ function escapeHtml(text) {
 let currentOutputs = []; // Store outputs for sharing
 
 function getShareUrl(shareToken) {
-    return \`https://app.prompt-machine.com/gallery/output.html?token=\${shareToken}\`;
+    const baseUrl = window.DEPLOYED_TOOL_CONFIG?.platformUrl || 'https://app.prompt-machine.com';
+    return \`\${baseUrl}/gallery/output.html?token=\${shareToken}\`;
 }
 
 function getOutputById(outputId) {

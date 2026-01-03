@@ -240,6 +240,7 @@ async function generatePE2ToolHTML(project, fields, subdomain, apiUrl, appUrl) {
             slug: '${project.slug}',
             subdomain: '${subdomain}',
             apiUrl: '${apiUrl}',
+            appUrl: '${appUrl}',
             version: ${project.version || 1},
             isMultiStep: ${isMultiStep},
             enableGallery: ${project.enable_public_gallery},
@@ -1192,7 +1193,8 @@ function showNotification(message, type = 'info') {
 
 function showSharePopup(output) {
     // Implementation for share popup
-    const shareUrl = \`https://app.prompt-machine.com/o/\${output.share_token}\`;
+    const baseUrl = window.pe2Config?.appUrl || 'https://app.prompt-machine.com';
+    const shareUrl = \`\${baseUrl}/o/\${output.share_token}\`;
 
     // Simple implementation - you can enhance this with a modal
     if (navigator.share) {

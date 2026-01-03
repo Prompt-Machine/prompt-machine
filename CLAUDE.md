@@ -6,7 +6,7 @@ This document provides essential context for Claude when working on this codebas
 
 Prompt Machine is a multi-tenant SAAS platform for AI-powered tool creation. Users can build, deploy, and monetize custom AI tools without coding.
 
-**Version:** 4.1.0 (Capability Core)
+**Version:** 4.3.0 (Public Directory & Module Pages)
 **Tech Stack:** Node.js/Express backend, PostgreSQL database, vanilla JavaScript frontend
 
 ## Directory Structure

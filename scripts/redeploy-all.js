@@ -387,7 +387,7 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig) {
             moduleType: 'pe25',
             moduleVersion: '2.5.1',
             platformName: 'Prompt Machine',
-            platformVersion: '4.1.0',
+            platformVersion: '4.3.0',
             platformUrl: '${platformUrl}',
             logoUrl: '${platformUrl}/public/images/favicon.svg',
             requiresAuth: false,

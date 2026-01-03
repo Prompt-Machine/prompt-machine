@@ -40,7 +40,7 @@ router.get('/stats', authenticate, async (req, res) => {
         const result = await query(
             `SELECT
                 COUNT(*) as file_count,
-                COALESCE(SUM(file_size), 0) as used_space
+                COALESCE(SUM(file_size_bytes), 0) as used_space
             FROM generated_files
             WHERE user_id = $1`,
             [userId]
@@ -100,15 +100,15 @@ router.get('/files', authenticate, async (req, res) => {
         const directResult = await query(
             `SELECT
                 id,
-                file_name,
-                file_size,
+                original_filename,
+                file_size_bytes,
                 file_type,
                 file_path,
                 share_token,
                 is_public,
                 metadata,
                 created_at,
-                accessed_at
+                download_count
             FROM generated_files
             WHERE user_id = $1
             ORDER BY created_at DESC`,
@@ -119,17 +119,17 @@ router.get('/files', authenticate, async (req, res) => {
             const metadata = row.metadata || {};
             return {
                 id: row.id,
-                file_name: row.file_name,
-                file_size: parseInt(row.file_size),
-                file_size_mb: (parseInt(row.file_size) / (1024 * 1024)).toFixed(2),
+                file_name: row.original_filename,
+                file_size: parseInt(row.file_size_bytes),
+                file_size_mb: (parseInt(row.file_size_bytes) / (1024 * 1024)).toFixed(2),
                 file_type: row.file_type,
                 tool_name: metadata.project_name || metadata.tool_name || 'Unknown Tool',
                 tool_slug: metadata.project_slug || metadata.tool_slug || 'unknown',
                 created_at: row.created_at,
-                accessed_at: row.accessed_at,
+                accessed_at: row.created_at,
                 share_token: row.share_token,
                 is_public: row.is_public,
-                download_count: 0,
+                download_count: row.download_count || 0,
                 metadata: metadata
             };
         });
@@ -201,11 +201,11 @@ router.post('/save', authenticate, async (req, res) => {
             });
         }
 
-        // Generate unique file path
+        // Generate unique file path - use same structure as generated_files
         const fileId = uuidv4();
         const sanitizedFileName = fileName.replace(/[^a-z0-9._-]/gi, '_');
-        const relativeFilePath = path.join(userId, `${fileId}_${sanitizedFileName}`);
-        const absoluteFilePath = path.join(PDF_STORAGE_DIR, relativeFilePath);
+        const relativeFilePath = `generated/${userId}/${sanitizedFileName}`;
+        const absoluteFilePath = path.join(__dirname, '../../user-files', relativeFilePath);
 
         // Ensure user directory exists
         await fs.mkdir(path.dirname(absoluteFilePath), { recursive: true });
@@ -213,23 +213,31 @@ router.post('/save', authenticate, async (req, res) => {
         // Save PDF to filesystem
         await fs.writeFile(absoluteFilePath, pdfBuffer);
 
-        // Save metadata to database
+        // Save metadata to database - use generated_files table for consistency
+        const fullMetadata = {
+            ...metadata,
+            project_name: toolName,
+            project_slug: toolSlug,
+            tool_name: toolName,
+            tool_slug: toolSlug
+        };
+
         const insertResult = await query(
-            `INSERT INTO user_pdf_storage (
-                id, user_id, project_id, file_name, file_path,
-                file_size, tool_name, tool_slug, metadata, created_at
+            `INSERT INTO generated_files (
+                id, user_id, project_id, file_type, file_path,
+                file_size_bytes, original_filename, mime_type, metadata, created_at
             ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, NOW())
             RETURNING *`,
             [
                 fileId,
                 userId,
                 projectId,
-                sanitizedFileName,
+                'pdf',
                 relativeFilePath,
                 fileSize,
-                toolName,
-                toolSlug,
-                JSON.stringify(metadata)
+                sanitizedFileName,
+                'application/pdf',
+                JSON.stringify(fullMetadata)
             ]
         );
 
@@ -246,11 +254,11 @@ router.post('/save', authenticate, async (req, res) => {
             success: true,
             data: {
                 id: savedFile.id,
-                fileName: savedFile.file_name,
-                fileSize: savedFile.file_size,
-                fileSizeMB: (savedFile.file_size / (1024 * 1024)).toFixed(2),
-                toolName: savedFile.tool_name,
-                toolSlug: savedFile.tool_slug,
+                fileName: savedFile.original_filename,
+                fileSize: savedFile.file_size_bytes,
+                fileSizeMB: (savedFile.file_size_bytes / (1024 * 1024)).toFixed(2),
+                toolName: fullMetadata.tool_name,
+                toolSlug: fullMetadata.tool_slug,
                 createdAt: savedFile.created_at
             },
             message: 'PDF saved successfully to your account'
@@ -266,18 +274,61 @@ router.post('/save', authenticate, async (req, res) => {
     }
 });
 
+// Base directory for generated files
+const USER_FILES_DIR = process.env.USER_FILES_DIR || path.join(__dirname, '../../user-files');
+
 /**
  * GET /api/pdf-storage/download/:id
  * Download a specific PDF file
+ * Supports token via query param for direct browser downloads
  */
-router.get('/download/:id', authenticate, async (req, res) => {
+router.get('/download/:id', async (req, res) => {
     try {
-        const userId = req.user.id;
+        // Support token from query param (for direct browser downloads) or header
+        let userId;
+        const queryToken = req.query.token;
+        const authHeader = req.headers.authorization;
+
+        if (queryToken) {
+            // Verify token from query param
+            const jwt = require('jsonwebtoken');
+            try {
+                const decoded = jwt.verify(queryToken, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'Invalid token',
+                    message: 'Authentication token is invalid or expired'
+                });
+            }
+        } else if (authHeader && authHeader.startsWith('Bearer ')) {
+            // Verify token from header
+            const jwt = require('jsonwebtoken');
+            try {
+                const token = authHeader.split(' ')[1];
+                const decoded = jwt.verify(token, process.env.JWT_SECRET);
+                userId = decoded.id;
+            } catch (err) {
+                return res.status(401).json({
+                    success: false,
+                    error: 'Invalid token',
+                    message: 'Authentication token is invalid or expired'
+                });
+            }
+        } else {
+            return res.status(401).json({
+                success: false,
+                error: 'Authentication required',
+                message: 'No authentication token provided'
+            });
+        }
+
         const fileId = req.params.id;
 
-        // Get file metadata
+        // Get file metadata from generated_files table
         const result = await query(
-            'SELECT * FROM user_pdf_storage WHERE id = $1 AND user_id = $2',
+            'SELECT * FROM generated_files WHERE id = $1 AND user_id = $2',
             [fileId, userId]
         );
 
@@ -290,7 +341,7 @@ router.get('/download/:id', authenticate, async (req, res) => {
         }
 
         const fileRecord = result.rows[0];
-        const filePath = path.join(PDF_STORAGE_DIR, fileRecord.file_path);
+        const filePath = path.join(USER_FILES_DIR, fileRecord.file_path);
 
         // Check if file exists on disk
         try {
@@ -306,13 +357,13 @@ router.get('/download/:id', authenticate, async (req, res) => {
 
         // Update access tracking
         await query(
-            'UPDATE user_pdf_storage SET accessed_at = NOW(), download_count = download_count + 1 WHERE id = $1',
+            'UPDATE generated_files SET download_count = COALESCE(download_count, 0) + 1 WHERE id = $1',
             [fileId]
         );
 
         // Send file
         res.setHeader('Content-Type', 'application/pdf');
-        res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.file_name}"`);
+        res.setHeader('Content-Disposition', `attachment; filename="${fileRecord.original_filename}"`);
         res.sendFile(filePath);
 
     } catch (error) {
@@ -334,9 +385,9 @@ router.delete('/delete/:id', authenticate, async (req, res) => {
         const userId = req.user.id;
         const fileId = req.params.id;
 
-        // Get file metadata
+        // Get file metadata from generated_files table
         const result = await query(
-            'SELECT * FROM user_pdf_storage WHERE id = $1 AND user_id = $2',
+            'SELECT * FROM generated_files WHERE id = $1 AND user_id = $2',
             [fileId, userId]
         );
 
@@ -349,7 +400,7 @@ router.delete('/delete/:id', authenticate, async (req, res) => {
         }
 
         const fileRecord = result.rows[0];
-        const filePath = path.join(PDF_STORAGE_DIR, fileRecord.file_path);
+        const filePath = path.join(USER_FILES_DIR, fileRecord.file_path);
 
         // Delete from filesystem
         try {
@@ -360,14 +411,14 @@ router.delete('/delete/:id', authenticate, async (req, res) => {
 
         // Delete from database (trigger will update quota automatically)
         await query(
-            'DELETE FROM user_pdf_storage WHERE id = $1',
+            'DELETE FROM generated_files WHERE id = $1',
             [fileId]
         );
 
         logger.info('PDF deleted from user account', {
             userId,
             fileId,
-            fileName: fileRecord.file_name
+            fileName: fileRecord.original_filename
         });
 
         res.json({
@@ -375,9 +426,9 @@ router.delete('/delete/:id', authenticate, async (req, res) => {
             message: 'PDF deleted successfully',
             data: {
                 id: fileId,
-                fileName: fileRecord.file_name,
-                freedSpace: fileRecord.file_size,
-                freedSpaceMB: (fileRecord.file_size / (1024 * 1024)).toFixed(2)
+                fileName: fileRecord.original_filename,
+                freedSpace: fileRecord.file_size_bytes,
+                freedSpaceMB: (fileRecord.file_size_bytes / (1024 * 1024)).toFixed(2)
             }
         });
 
@@ -400,9 +451,11 @@ router.delete('/delete-by-tool/:toolSlug', authenticate, async (req, res) => {
         const userId = req.user.id;
         const toolSlug = req.params.toolSlug;
 
-        // Get all files for this tool
+        // Get all files for this tool from generated_files (tool_slug stored in metadata)
         const result = await query(
-            'SELECT * FROM user_pdf_storage WHERE user_id = $1 AND tool_slug = $2',
+            `SELECT * FROM generated_files
+             WHERE user_id = $1
+             AND (metadata->>'project_slug' = $2 OR metadata->>'tool_slug' = $2)`,
             [userId, toolSlug]
         );
 
@@ -419,7 +472,7 @@ router.delete('/delete-by-tool/:toolSlug', authenticate, async (req, res) => {
 
         // Delete each file
         for (const fileRecord of result.rows) {
-            const filePath = path.join(PDF_STORAGE_DIR, fileRecord.file_path);
+            const filePath = path.join(USER_FILES_DIR, fileRecord.file_path);
 
             try {
                 await fs.unlink(filePath);
@@ -428,14 +481,15 @@ router.delete('/delete-by-tool/:toolSlug', authenticate, async (req, res) => {
             }
 
             await query(
-                'DELETE FROM user_pdf_storage WHERE id = $1',
+                'DELETE FROM generated_files WHERE id = $1',
                 [fileRecord.id]
             );
 
             deletedCount++;
-            totalFreedSpace += fileRecord.file_size;
+            totalFreedSpace += parseInt(fileRecord.file_size_bytes) || 0;
         }
 
+        const metadata = result.rows[0].metadata || {};
         logger.info('All PDFs deleted for tool', {
             userId,
             toolSlug,
@@ -444,7 +498,7 @@ router.delete('/delete-by-tool/:toolSlug', authenticate, async (req, res) => {
 
         res.json({
             success: true,
-            message: `Deleted ${deletedCount} PDF file(s) for ${result.rows[0].tool_name || toolSlug}`,
+            message: `Deleted ${deletedCount} PDF file(s) for ${metadata.project_name || metadata.tool_name || toolSlug}`,
             data: {
                 deletedCount,
                 toolSlug,

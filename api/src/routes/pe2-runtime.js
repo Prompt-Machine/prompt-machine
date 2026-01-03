@@ -15,6 +15,11 @@ const pe2PdfService = require('../services/pe2PdfService');
 const pe2ImageService = require('../services/pe2ImageService');
 const pe2FileStorageService = require('../services/pe2FileStorageService');
 const modelRouter = require('../services/modelRouter');
+const {
+    resolveToolFromSlug,
+    optionalToolAuth,
+    verifyToolToken
+} = require('../middleware/toolAuth');
 
 const router = express.Router();
 
@@ -66,6 +71,125 @@ function getClientIp(req) {
         }
     }
     return req.socket.remoteAddress || req.connection.remoteAddress || null;
+}
+
+/**
+ * Check tool auth requirements and authenticate user if needed
+ * Returns { authenticated: boolean, toolUser: object|null, error: string|null }
+ */
+async function checkToolAuth(projectId, req) {
+    try {
+        // Get tool auth settings
+        const authResult = await query(`
+            SELECT tas.auth_enabled, tas.auth_mode, tas.data_scope_mode
+            FROM tool_auth_settings tas
+            WHERE tas.tool_id = $1
+        `, [projectId]);
+
+        // No auth settings = public tool
+        if (authResult.rows.length === 0 || !authResult.rows[0].auth_enabled) {
+            return { authenticated: false, toolUser: null, authRequired: false, error: null };
+        }
+
+        const authSettings = authResult.rows[0];
+
+        // Public mode = no auth required
+        if (authSettings.auth_mode === 'public') {
+            // Try to authenticate if token provided, but don't require it
+            const authHeader = req.headers.authorization;
+            if (authHeader && authHeader.startsWith('Bearer ')) {
+                try {
+                    const token = authHeader.split(' ')[1];
+                    const decoded = verifyToolToken(token, projectId);
+
+                    // Get user details
+                    const userResult = await query(`
+                        SELECT id, email, display_name, status FROM tool_users WHERE id = $1
+                    `, [decoded.id]);
+
+                    if (userResult.rows.length > 0 && userResult.rows[0].status === 'active') {
+                        return {
+                            authenticated: true,
+                            toolUser: userResult.rows[0],
+                            authRequired: false,
+                            dataScopeMode: authSettings.data_scope_mode,
+                            error: null
+                        };
+                    }
+                } catch (e) {
+                    // Invalid token in public mode - just ignore it
+                }
+            }
+            return { authenticated: false, toolUser: null, authRequired: false, error: null };
+        }
+
+        // Auth required modes: 'private' or 'invite_only'
+        const authHeader = req.headers.authorization;
+        if (!authHeader || !authHeader.startsWith('Bearer ')) {
+            return {
+                authenticated: false,
+                toolUser: null,
+                authRequired: true,
+                error: 'Authentication required. Please log in to use this tool.'
+            };
+        }
+
+        try {
+            const token = authHeader.split(' ')[1];
+            const decoded = verifyToolToken(token, projectId);
+
+            // Get user details and verify status
+            const userResult = await query(`
+                SELECT id, email, display_name, status FROM tool_users WHERE id = $1 AND tool_id = $2
+            `, [decoded.id, projectId]);
+
+            if (userResult.rows.length === 0) {
+                return {
+                    authenticated: false,
+                    toolUser: null,
+                    authRequired: true,
+                    error: 'User not found'
+                };
+            }
+
+            const toolUser = userResult.rows[0];
+
+            if (toolUser.status !== 'active') {
+                return {
+                    authenticated: false,
+                    toolUser: null,
+                    authRequired: true,
+                    error: `Your account is ${toolUser.status}`
+                };
+            }
+
+            return {
+                authenticated: true,
+                toolUser,
+                authRequired: true,
+                dataScopeMode: authSettings.data_scope_mode,
+                error: null
+            };
+        } catch (e) {
+            if (e.message === 'Token expired') {
+                return {
+                    authenticated: false,
+                    toolUser: null,
+                    authRequired: true,
+                    error: 'Session expired. Please log in again.'
+                };
+            }
+            return {
+                authenticated: false,
+                toolUser: null,
+                authRequired: true,
+                error: 'Invalid authentication token'
+            };
+        }
+    } catch (error) {
+        logger.error('Tool auth check error:', error);
+        return { authenticated: false, toolUser: null, authRequired: false, error: null };
+    }
 }
 
 /**
@@ -153,6 +277,25 @@ router.post('/execute/:slug', async (req, res) => {
             });
         }
 
+        // Check tool auth requirements
+        const authCheck = await checkToolAuth(projectData.id, req);
+
+        if (authCheck.authRequired && authCheck.error) {
+            return res.status(401).json({
+                success: false,
+                error: 'Authentication required',
+                message: authCheck.error,
+                authRequired: true
+            });
+        }
+
+        // Store tool user context for data scoping
+        const toolUserContext = authCheck.authenticated ? {
+            toolUserId: authCheck.toolUser.id,
+            toolUserEmail: authCheck.toolUser.email,
+            dataScopeMode: authCheck.dataScopeMode
+        } : null;
+
         // Build the prompt
         const systemPrompt = projectData.system_prompt || 'You are a helpful assistant.';
         let executionPrompt = projectData.execution_prompt || '';
@@ -213,7 +356,12 @@ router.post('/execute/:slug', async (req, res) => {
                     const result = await capabilityService.executeCapability(
                         capabilityKey,
                         params,
-                        { toolId: projectData.id, userId: null }
+                        {
+                            toolId: projectData.id,
+                            userId: null,
+                            toolUserId: toolUserContext?.toolUserId || null,
+                            dataScopeMode: toolUserContext?.dataScopeMode || 'shared'
+                        }
                     );
 
                     // Format result for inclusion in prompt
@@ -258,7 +406,9 @@ router.post('/execute/:slug', async (req, res) => {
             projectId: projectData.id,
             slug: slug,
             inputTokens: response.usage?.input_tokens,
-            outputTokens: response.usage?.output_tokens
+            outputTokens: response.usage?.output_tokens,
+            toolUserId: toolUserContext?.toolUserId || null,
+            authenticated: authCheck.authenticated
         });
 
         res.json({
@@ -267,7 +417,12 @@ router.post('/execute/:slug', async (req, res) => {
                 output: output,
                 tool_name: projectData.name,
                 model: model,
-                usage: response.usage
+                usage: response.usage,
+                authenticated: authCheck.authenticated,
+                user: authCheck.authenticated ? {
+                    id: toolUserContext.toolUserId,
+                    email: toolUserContext.toolUserEmail
+                } : null
             }
         });
 
@@ -595,6 +750,7 @@ router.post('/generate-pdf', async (req, res) => {
         const {
             project_id,
             project_name,
+            project_slug,
             inputs,
             output,
             stats,
@@ -618,6 +774,7 @@ router.post('/generate-pdf', async (req, res) => {
         const pdfInfo = await pe2PdfService.generateToolOutputPDF({
             projectId: project_id,
             projectName: project_name,
+            toolSlug: project_slug || '',
             inputs: inputs || {},
             output,
             stats: stats || {},

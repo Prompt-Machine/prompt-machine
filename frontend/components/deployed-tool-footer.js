@@ -23,7 +23,7 @@
 
         // Platform info
         platformName: 'Prompt Machine',
-        platformVersion: '4.1.0',
+        platformVersion: '4.3.0',
         platformUrl: 'https://prompt-machine.com',
         logoUrl: 'https://prompt-machine.com/public/images/favicon.svg',
 
@@ -36,11 +36,11 @@
         adsEnabled: true
     };
 
-    // Module display names
+    // Module display names and icons
     const moduleInfo = {
-        'pe25': { name: 'Prompt Engineer 2.5', shortName: 'PE 2.5', icon: 'fa-wand-magic-sparkles' },
-        'pe2': { name: 'Prompt Engineer v2', shortName: 'PE v2', icon: 'fa-wand-magic-sparkles' },
-        'instavibe': { name: 'InstaVibe', shortName: 'InstaVibe', icon: 'fa-rocket' }
+        'pe25': { name: 'Prompt Engineer 2.5', shortName: 'PE 2.5', icon: 'fa-wand-magic-sparkles', color: '#7c3aed' },
+        'pe2': { name: 'Prompt Engineer v2', shortName: 'PE v2', icon: 'fa-robot', color: '#3b82f6' },
+        'instavibe': { name: 'InstaVibe', shortName: 'InstaVibe', icon: 'fa-rocket', color: '#ec4899' }
     };
 
     const currentModule = moduleInfo[config.moduleType] || moduleInfo.pe25;
@@ -48,16 +48,13 @@
 
     // Create footer HTML
     const footerHTML = `
-        <footer id="pm-tool-footer" style="
-            background: linear-gradient(135deg, #1a1a2e 0%, #16213e 50%, #0f3460 100%);
-            color: white;
-            padding: 0;
-            margin-top: 40px;
-        ">
-            <!-- Tool Info Section -->
+        <footer id="pm-tool-footer" style="margin-top: 48px;">
+            <!-- Tool Info Section (Purple Gradient) -->
             <div style="
                 background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
                 padding: 32px 20px;
+                text-align: center;
+                color: white;
             ">
                 <div style="
                     max-width: 1200px;
@@ -65,39 +62,25 @@
                     display: flex;
                     flex-direction: column;
                     align-items: center;
-                    text-align: center;
                     gap: 16px;
                 ">
                     <!-- Tool Icon & Name -->
                     <div style="
                         display: flex;
                         align-items: center;
-                        gap: 16px;
+                        gap: 12px;
                     ">
-                        <div style="
-                            width: 56px;
-                            height: 56px;
-                            background: rgba(255,255,255,0.2);
-                            border-radius: 14px;
-                            display: flex;
-                            align-items: center;
-                            justify-content: center;
-                            backdrop-filter: blur(10px);
-                        ">
-                            <i class="fas ${currentModule.icon}" style="font-size: 24px;"></i>
-                        </div>
+                        <i class="fas ${currentModule.icon}" style="font-size: 32px;"></i>
                         <div style="text-align: left;">
-                            <h3 style="
-                                font-size: 22px;
+                            <div style="
+                                font-size: 24px;
                                 font-weight: 700;
-                                margin: 0;
-                                letter-spacing: -0.5px;
-                            ">${config.toolName}</h3>
-                            <p style="
-                                font-size: 14px;
+                                margin-bottom: 4px;
+                            ">${config.toolName}</div>
+                            <div style="
+                                font-size: 13px;
                                 opacity: 0.9;
-                                margin: 4px 0 0 0;
-                            ">Built with ${currentModule.name}</p>
+                            ">Built with ${currentModule.name}</div>
                         </div>
                     </div>
 
@@ -107,7 +90,7 @@
                         opacity: 0.9;
                         max-width: 600px;
                         line-height: 1.6;
-                        margin: 0;
+                        margin: 8px 0;
                     ">${config.toolDescription}</p>
                     ` : ''}
 
@@ -115,14 +98,17 @@
                     <!-- Share Section -->
                     <div style="
                         display: flex;
+                        flex-wrap: wrap;
                         align-items: center;
+                        justify-content: center;
                         gap: 12px;
                         margin-top: 8px;
                     ">
-                        <span style="font-size: 13px; opacity: 0.8;">Share this tool:</span>
+                        <span style="font-size: 13px; opacity: 0.85;">Share this tool:</span>
                         <div style="display: flex; gap: 8px;">
                             <a href="https://twitter.com/intent/tweet?url=${encodeURIComponent(window.location.href)}&text=${encodeURIComponent(config.toolName + ' - AI Tool')}"
                                target="_blank"
+                               title="Share on Twitter"
                                style="
                                    width: 36px;
                                    height: 36px;
@@ -134,12 +120,13 @@
                                    color: white;
                                    text-decoration: none;
                                    transition: background 0.2s;
-                               " onmouseover="this.style.background='rgba(255,255,255,0.25)'"
+                               " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
                                   onmouseout="this.style.background='rgba(255,255,255,0.15)'">
                                 <i class="fab fa-x-twitter"></i>
                             </a>
                             <a href="https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(window.location.href)}"
                                target="_blank"
+                               title="Share on Facebook"
                                style="
                                    width: 36px;
                                    height: 36px;
@@ -151,12 +138,13 @@
                                    color: white;
                                    text-decoration: none;
                                    transition: background 0.2s;
-                               " onmouseover="this.style.background='rgba(255,255,255,0.25)'"
+                               " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
                                   onmouseout="this.style.background='rgba(255,255,255,0.15)'">
                                 <i class="fab fa-facebook-f"></i>
                             </a>
                             <a href="https://www.linkedin.com/shareArticle?mini=true&url=${encodeURIComponent(window.location.href)}&title=${encodeURIComponent(config.toolName)}"
                                target="_blank"
+                               title="Share on LinkedIn"
                                style="
                                    width: 36px;
                                    height: 36px;
@@ -168,11 +156,12 @@
                                    color: white;
                                    text-decoration: none;
                                    transition: background 0.2s;
-                               " onmouseover="this.style.background='rgba(255,255,255,0.25)'"
+                               " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
                                   onmouseout="this.style.background='rgba(255,255,255,0.15)'">
                                 <i class="fab fa-linkedin-in"></i>
                             </a>
                             <button onclick="navigator.clipboard.writeText(window.location.href); this.innerHTML='<i class=\\'fas fa-check\\'></i>'; setTimeout(() => this.innerHTML='<i class=\\'fas fa-link\\'></i>', 2000);"
+                               title="Copy Link"
                                style="
                                    width: 36px;
                                    height: 36px;
@@ -185,7 +174,7 @@
                                    border: none;
                                    cursor: pointer;
                                    transition: background 0.2s;
-                               " onmouseover="this.style.background='rgba(255,255,255,0.25)'"
+                               " onmouseover="this.style.background='rgba(255,255,255,0.3)'"
                                   onmouseout="this.style.background='rgba(255,255,255,0.15)'">
                                 <i class="fas fa-link"></i>
                             </button>
@@ -195,45 +184,47 @@
                 </div>
             </div>
 
-            <!-- Platform Section -->
-            <div style="padding: 40px 20px 24px;">
+            <!-- Platform Section (Dark Background) -->
+            <div style="
+                background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+                padding: 48px 20px 32px;
+                color: white;
+            ">
                 <div style="
                     max-width: 1200px;
                     margin: 0 auto;
                 ">
-                    <!-- Main Content -->
+                    <!-- Main Content Grid -->
                     <div style="
                         display: grid;
-                        grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-                        gap: 40px;
-                        margin-bottom: 32px;
+                        grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+                        gap: 48px;
+                        margin-bottom: 40px;
                     ">
-                        <!-- Branding Column -->
+                        <!-- Column 1: Prompt Machine Branding -->
                         <div>
-                            <a href="${config.platformUrl}" target="_blank" style="
+                            <div style="
                                 display: flex;
                                 align-items: center;
                                 gap: 12px;
-                                text-decoration: none;
-                                color: white;
                                 margin-bottom: 16px;
                             ">
-                                <div style="
-                                    width: 44px;
-                                    height: 44px;
-                                    background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
-                                    border-radius: 10px;
-                                    display: flex;
-                                    align-items: center;
-                                    justify-content: center;
-                                ">
-                                    <i class="fas fa-magic" style="font-size: 20px;"></i>
-                                </div>
+                                <i class="fas fa-magic" style="
+                                    font-size: 28px;
+                                    color: #667eea;
+                                "></i>
                                 <div>
-                                    <div style="font-size: 18px; font-weight: 700;">${config.platformName}</div>
-                                    <div style="font-size: 12px; opacity: 0.7;">AI Tool Platform</div>
+                                    <div style="
+                                        font-size: 20px;
+                                        font-weight: 700;
+                                        line-height: 1.2;
+                                    ">${config.platformName}</div>
+                                    <div style="
+                                        font-size: 12px;
+                                        color: rgba(255,255,255,0.6);
+                                    ">AI Tool Platform</div>
                                 </div>
-                            </a>
+                            </div>
                             <p style="
                                 font-size: 14px;
                                 color: rgba(255,255,255,0.7);
@@ -242,110 +233,87 @@
                             ">Create powerful AI tools without coding. Build, deploy, and monetize your ideas.</p>
                         </div>
 
-                        <!-- Quick Links Column -->
+                        <!-- Column 2: Quick Links -->
                         <div>
                             <h4 style="
-                                font-size: 14px;
+                                font-size: 12px;
                                 font-weight: 600;
                                 text-transform: uppercase;
-                                letter-spacing: 1px;
-                                opacity: 0.7;
-                                margin: 0 0 16px 0;
+                                letter-spacing: 1.5px;
+                                color: rgba(255,255,255,0.5);
+                                margin: 0 0 20px 0;
                             ">Quick Links</h4>
-                            <div style="display: flex; flex-direction: column; gap: 10px;">
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
                                 <a href="${config.platformUrl}" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
+                                    color: rgba(255,255,255,0.8);
                                     text-decoration: none;
                                     font-size: 14px;
                                     transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-home" style="width: 16px;"></i> Home
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Home
                                 </a>
-                                <a href="${config.platformUrl}/gallery/" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
+                                <a href="${config.platformUrl}/directory/" target="_blank" style="
+                                    color: rgba(255,255,255,0.8);
                                     text-decoration: none;
                                     font-size: 14px;
                                     transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-images" style="width: 16px;"></i> Gallery
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Directory
                                 </a>
-                                <a href="${config.platformUrl}/pe25/" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
+                                <a href="${config.platformUrl}/pe25/builder.html" target="_blank" style="
+                                    color: rgba(255,255,255,0.8);
                                     text-decoration: none;
                                     font-size: 14px;
                                     transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-wand-magic-sparkles" style="width: 16px;"></i> PE 2.5
-                                </a>
-                                <a href="${config.platformUrl}/instavibe/" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
-                                    text-decoration: none;
-                                    font-size: 14px;
-                                    transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-rocket" style="width: 16px;"></i> InstaVibe
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Create Tool
                                 </a>
                             </div>
                         </div>
 
-                        <!-- Get Started Column -->
+                        <!-- Column 3: Legal & Account -->
                         <div>
                             <h4 style="
-                                font-size: 14px;
+                                font-size: 12px;
                                 font-weight: 600;
                                 text-transform: uppercase;
-                                letter-spacing: 1px;
-                                opacity: 0.7;
-                                margin: 0 0 16px 0;
-                            ">Get Started</h4>
-                            <div style="display: flex; flex-direction: column; gap: 10px;">
-                                <a href="${config.platformUrl}/register.html" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
-                                    text-decoration: none;
-                                    font-size: 14px;
-                                    transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-user-plus" style="width: 16px;"></i> Create Account
-                                </a>
+                                letter-spacing: 1.5px;
+                                color: rgba(255,255,255,0.5);
+                                margin: 0 0 20px 0;
+                            ">Legal & Account</h4>
+                            <div style="display: flex; flex-direction: column; gap: 12px;">
                                 <a href="${config.platformUrl}/login.html" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
+                                    color: rgba(255,255,255,0.8);
                                     text-decoration: none;
                                     font-size: 14px;
                                     transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-sign-in-alt" style="width: 16px;"></i> Login
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Login
                                 </a>
-                                ${config.requiresAuth ? `
-                                <a href="${config.platformUrl}/dashboard.html" target="_blank" style="
-                                    color: rgba(255,255,255,0.85);
+                                <a href="${config.platformUrl}/register.html" target="_blank" style="
+                                    color: rgba(255,255,255,0.8);
                                     text-decoration: none;
                                     font-size: 14px;
                                     transition: color 0.2s;
-                                    display: flex;
-                                    align-items: center;
-                                    gap: 8px;
-                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.85)'">
-                                    <i class="fas fa-grid-2" style="width: 16px;"></i> Dashboard
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Register
                                 </a>
-                                ` : ''}
+                                <a href="${config.platformUrl}/legal/privacy-policy.html" target="_blank" style="
+                                    color: rgba(255,255,255,0.8);
+                                    text-decoration: none;
+                                    font-size: 14px;
+                                    transition: color 0.2s;
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Privacy
+                                </a>
+                                <a href="${config.platformUrl}/legal/terms-of-service.html" target="_blank" style="
+                                    color: rgba(255,255,255,0.8);
+                                    text-decoration: none;
+                                    font-size: 14px;
+                                    transition: color 0.2s;
+                                " onmouseover="this.style.color='white'" onmouseout="this.style.color='rgba(255,255,255,0.8)'">
+                                    Terms
+                                </a>
                             </div>
                         </div>
                     </div>
@@ -353,34 +321,31 @@
                     <!-- Divider -->
                     <div style="
                         height: 1px;
-                        background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+                        background: rgba(255,255,255,0.1);
                         margin-bottom: 24px;
                     "></div>
 
                     <!-- Copyright Row -->
                     <div style="
-                        display: flex;
-                        flex-wrap: wrap;
-                        justify-content: space-between;
-                        align-items: center;
-                        gap: 16px;
-                        font-size: 13px;
+                        text-align: center;
                         color: rgba(255,255,255,0.6);
                     ">
-                        <div>
+                        <p style="
+                            font-size: 13px;
+                            margin: 0 0 8px 0;
+                        ">
                             &copy; ${currentYear} ${config.platformName}. All rights reserved.
-                        </div>
-                        <div style="display: flex; align-items: center; gap: 8px;">
-                            <span>Powered by</span>
-                            <a href="${config.platformUrl}" target="_blank" style="
+                        </p>
+                        <p style="
+                            font-size: 13px;
+                            margin: 0;
+                        ">
+                            Powered by <a href="${config.platformUrl}" target="_blank" style="
                                 color: #667eea;
-                                text-decoration: none;
+                                text-decoration: underline;
                                 font-weight: 600;
-                                transition: color 0.2s;
-                            " onmouseover="this.style.color='#764ba2'" onmouseout="this.style.color='#667eea'">
-                                ${config.platformName}
-                            </a>
-                        </div>
+                            ">${config.platformName}</a>
+                        </p>
                     </div>
                 </div>
             </div>

@@ -146,11 +146,34 @@
 
                 <!-- Desktop Navigation -->
                 <div class="hidden md:flex items-center space-x-8">
+                    <a href="#modules" class="text-gray-700 hover:text-purple-600 transition font-medium">Modules</a>
                     <a href="#features" class="text-gray-700 hover:text-purple-600 transition font-medium">Features</a>
                     <a href="#how-it-works" class="text-gray-700 hover:text-purple-600 transition font-medium">How It Works</a>
-                    <a href="#use-cases" class="text-gray-700 hover:text-purple-600 transition font-medium">Use Cases</a>
+                    <div class="relative" id="directoryDropdown">
+                        <button id="directoryDropdownBtn" class="text-gray-700 hover:text-purple-600 transition font-medium flex items-center gap-1">
+                            Directory
+                            <i class="fas fa-chevron-down text-xs"></i>
+                        </button>
+                        <div id="directoryDropdownMenu" class="hidden absolute top-full right-0 mt-2 w-56 bg-white rounded-lg shadow-xl border border-gray-200 overflow-hidden z-50">
+                            <a href="/directory/pe25/" class="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-purple-50 transition border-b border-gray-100">
+                                <i class="fas fa-wand-magic-sparkles" style="color: #a855f7;"></i>
+                                <span>PE 2.5 Tools</span>
+                            </a>
+                            <a href="/directory/pe2/" class="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-purple-50 transition border-b border-gray-100">
+                                <i class="fas fa-robot" style="color: #3b82f6;"></i>
+                                <span>PE 2 Tools</span>
+                            </a>
+                            <a href="/directory/instavibe/" class="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-purple-50 transition border-b border-gray-100">
+                                <i class="fas fa-bolt" style="color: #10b981;"></i>
+                                <span>InstaVibe Apps</span>
+                            </a>
+                            <a href="/directory/monetizer/" class="flex items-center gap-3 px-4 py-3 text-sm text-gray-700 hover:bg-purple-50 transition">
+                                <i class="fas fa-coins" style="color: #f59e0b;"></i>
+                                <span>AI Content</span>
+                            </a>
+                        </div>
+                    </div>
                     <a href="#pricing" class="text-gray-700 hover:text-purple-600 transition font-medium">Pricing</a>
-                    <a href="/saas.html" class="text-gray-700 hover:text-purple-600 transition font-medium">For Agencies</a>
                     <a href="/login.html" class="text-gray-700 hover:text-purple-600 transition font-medium">Sign In</a>
                     <a href="/register.html" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-md">
                         Start Free
@@ -166,11 +189,29 @@
             <!-- Mobile Menu -->
             <div id="mobileMenu" class="hidden md:hidden py-4 border-t border-gray-200">
                 <div class="flex flex-col space-y-4">
+                    <a href="#modules" class="text-gray-700 hover:text-purple-600 transition font-medium">Modules</a>
                     <a href="#features" class="text-gray-700 hover:text-purple-600 transition font-medium">Features</a>
                     <a href="#how-it-works" class="text-gray-700 hover:text-purple-600 transition font-medium">How It Works</a>
-                    <a href="#use-cases" class="text-gray-700 hover:text-purple-600 transition font-medium">Use Cases</a>
+                    <div class="border-l-2 border-purple-300 pl-4">
+                        <p class="text-sm text-gray-500 font-semibold mb-2">Directory</p>
+                        <a href="/directory/pe25/" class="flex items-center gap-2 text-gray-700 hover:text-purple-600 transition font-medium mb-2">
+                            <i class="fas fa-wand-magic-sparkles text-purple-600"></i>
+                            PE 2.5 Tools
+                        </a>
+                        <a href="/directory/pe2/" class="flex items-center gap-2 text-gray-700 hover:text-purple-600 transition font-medium mb-2">
+                            <i class="fas fa-robot text-blue-600"></i>
+                            PE 2 Tools
+                        </a>
+                        <a href="/directory/instavibe/" class="flex items-center gap-2 text-gray-700 hover:text-purple-600 transition font-medium mb-2">
+                            <i class="fas fa-bolt text-green-600"></i>
+                            InstaVibe Apps
+                        </a>
+                        <a href="/directory/monetizer/" class="flex items-center gap-2 text-gray-700 hover:text-purple-600 transition font-medium">
+                            <i class="fas fa-coins text-amber-600"></i>
+                            AI Content
+                        </a>
+                    </div>
                     <a href="#pricing" class="text-gray-700 hover:text-purple-600 transition font-medium">Pricing</a>
-                    <a href="/saas.html" class="text-gray-700 hover:text-purple-600 transition font-medium">For Agencies</a>
                     <a href="/login.html" class="text-gray-700 hover:text-purple-600 transition font-medium">Sign In</a>
                     <a href="/register.html" class="px-6 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg text-center font-semibold">
                         Start Free
@@ -257,50 +298,237 @@
         </div>
     </section>
 
-    <!-- Features Section -->
-    <section id="features" class="py-20 bg-white">
+    <!-- Modules Section -->
+    <section id="modules" class="py-20 bg-white">
         <div class="container mx-auto px-4">
             <!-- Section Header -->
             <div class="text-center mb-16">
                 <h2 class="text-4xl font-bold text-gray-900 mb-4">
-                    Everything You Need to Build AI Apps
+                    Choose Your Builder
                 </h2>
                 <p class="text-xl text-gray-600 max-w-2xl mx-auto">
-                    From simple tools to complex applications, Prompt Machine has you covered
+                    Four powerful modules for every use case - from instant apps to advanced AI tools
+                </p>
+            </div>
+
+            <div class="grid md:grid-cols-2 gap-8 max-w-5xl mx-auto mb-16">
+                <!-- PE 2.5 Module -->
+                <div class="feature-card bg-gradient-to-br from-purple-50 to-white rounded-2xl p-8 border-2 border-purple-200 hover:border-purple-400 transition">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-wand-magic-sparkles text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-900">Prompt Engineer 2.5</h3>
+                            <p class="text-purple-600 font-semibold">Unified AI Tool Builder</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4 text-lg">Our most advanced AI-powered tool builder with conversational AI assistance. Build sophisticated tools through natural conversation.</p>
+                    <ul class="space-y-2 mb-6">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-purple-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Conversational AI-assisted building</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-purple-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Advanced capability system</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-purple-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Dynamic API endpoints & database</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-purple-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Real-time collaboration</span>
+                        </li>
+                    </ul>
+                    <div class="flex gap-3">
+                        <a href="/pe25-info.html" class="flex-1 px-4 py-2 border-2 border-purple-600 text-purple-600 rounded-lg hover:bg-purple-50 transition font-semibold text-center">
+                            Learn More
+                        </a>
+                        <a href="/pe25/builder.html" class="flex-1 px-4 py-2 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold text-center">
+                            Start Building
+                        </a>
+                    </div>
+                </div>
+
+                <!-- PE 2 Module -->
+                <div class="feature-card bg-gradient-to-br from-blue-50 to-white rounded-2xl p-8 border-2 border-blue-200 hover:border-blue-400 transition">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-robot text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-900">Prompt Engineer 2</h3>
+                            <p class="text-blue-600 font-semibold">Original Tool Builder</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4 text-lg">The original Prompt Engineer with proven stability. Full customization with visual prompt engineering tools.</p>
+                    <ul class="space-y-2 mb-6">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-blue-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Visual prompt engineering</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-blue-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Advanced customization options</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-blue-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Proven stability & reliability</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-blue-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Complex workflow support</span>
+                        </li>
+                    </ul>
+                    <div class="flex gap-3">
+                        <a href="/pe2-info.html" class="flex-1 px-4 py-2 border-2 border-blue-600 text-blue-600 rounded-lg hover:bg-blue-50 transition font-semibold text-center">
+                            Learn More
+                        </a>
+                        <a href="/pe2/builder.html" class="flex-1 px-4 py-2 bg-gradient-to-r from-blue-600 to-cyan-600 text-white rounded-lg hover:from-blue-700 hover:to-cyan-700 transition font-semibold text-center">
+                            Start Building
+                        </a>
+                    </div>
+                </div>
+
+                <!-- InstaVibe Module -->
+                <div class="feature-card bg-gradient-to-br from-green-50 to-white rounded-2xl p-8 border-2 border-green-200 hover:border-green-400 transition">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-bolt text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-900">InstaVibe</h3>
+                            <p class="text-green-600 font-semibold">Instant App Creator</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4 text-lg">Describe your app in plain English and get a fully functional tool in seconds. Perfect for MVPs and quick prototypes.</p>
+                    <ul class="space-y-2 mb-6">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Instant AI app generation</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Plain English descriptions</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Perfect for MVPs & testing ideas</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-green-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Deploy in under 60 seconds</span>
+                        </li>
+                    </ul>
+                    <div class="flex gap-3">
+                        <a href="/instavibe-info.html" class="flex-1 px-4 py-2 border-2 border-green-600 text-green-600 rounded-lg hover:bg-green-50 transition font-semibold text-center">
+                            Learn More
+                        </a>
+                        <a href="/instavibe/" class="flex-1 px-4 py-2 bg-gradient-to-r from-green-500 to-emerald-600 text-white rounded-lg hover:from-green-600 hover:to-emerald-700 transition font-semibold text-center">
+                            Start Building
+                        </a>
+                    </div>
+                </div>
+
+                <!-- Monetizer/AI Content Module -->
+                <div class="feature-card bg-gradient-to-br from-amber-50 to-white rounded-2xl p-8 border-2 border-amber-200 hover:border-amber-400 transition">
+                    <div class="flex items-center gap-4 mb-6">
+                        <div class="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center">
+                            <i class="fas fa-coins text-white text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-2xl font-bold text-gray-900">AI Content & Monetizer</h3>
+                            <p class="text-amber-600 font-semibold">Content Monetization Platform</p>
+                        </div>
+                    </div>
+                    <p class="text-gray-700 mb-4 text-lg">Create AI-generated content and monetize it with built-in advertising. Turn your content into revenue streams.</p>
+                    <ul class="space-y-2 mb-6">
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-amber-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">AI content generation</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-amber-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Built-in ad monetization</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-amber-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">SEO-optimized pages</span>
+                        </li>
+                        <li class="flex items-start">
+                            <i class="fas fa-check text-amber-600 mr-2 mt-1"></i>
+                            <span class="text-gray-600">Revenue tracking & analytics</span>
+                        </li>
+                    </ul>
+                    <div class="flex gap-3">
+                        <a href="/monetizer-info.html" class="flex-1 px-4 py-2 border-2 border-amber-600 text-amber-600 rounded-lg hover:bg-amber-50 transition font-semibold text-center">
+                            Learn More
+                        </a>
+                        <a href="/monetizer/campaign.html" class="flex-1 px-4 py-2 bg-gradient-to-r from-amber-500 to-orange-600 text-white rounded-lg hover:from-amber-600 hover:to-orange-700 transition font-semibold text-center">
+                            Start Creating
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Tool Directory CTA -->
+            <div class="text-center bg-gradient-to-br from-purple-100 to-indigo-100 rounded-2xl p-8">
+                <h3 class="text-2xl font-bold text-gray-900 mb-3">Explore Our Tool Directory</h3>
+                <p class="text-gray-700 mb-6">Browse thousands of tools created by our community across all modules</p>
+                <a href="/directory/" class="inline-block px-8 py-3 bg-gradient-to-r from-purple-600 to-indigo-600 text-white rounded-lg hover:from-purple-700 hover:to-indigo-700 transition font-semibold shadow-lg">
+                    <i class="fas fa-th-large mr-2"></i>
+                    Browse Tool Directory
+                </a>
+            </div>
+        </div>
+    </section>
+
+    <!-- Features Section -->
+    <section id="features" class="py-20 bg-gradient-to-br from-gray-50 to-purple-50">
+        <div class="container mx-auto px-4">
+            <!-- Section Header -->
+            <div class="text-center mb-16">
+                <h2 class="text-4xl font-bold text-gray-900 mb-4">
+                    Platform Features
+                </h2>
+                <p class="text-xl text-gray-600 max-w-2xl mx-auto">
+                    Everything you need to build, deploy, and scale AI applications
                 </p>
             </div>
 
             <div class="grid md:grid-cols-2 lg:grid-cols-4 gap-8">
                 <!-- Feature 1 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-purple-50 to-white">
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
                     <div class="w-16 h-16 bg-gradient-to-br from-purple-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <i class="fas fa-wand-magic-sparkles text-white text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">InstaVibe Builder</h3>
-                    <p class="text-gray-600">Describe your app in plain English. AI builds it instantly. Perfect for simple tools and MVPs.</p>
-                </div>
-
-                <!-- Feature 2 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-indigo-50 to-white">
-                    <div class="w-16 h-16 bg-gradient-to-br from-indigo-600 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <i class="fas fa-sliders text-white text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Advanced PE2 Engine</h3>
-                    <p class="text-gray-600">Full customization for complex apps. Build sophisticated AI workflows with visual tools.</p>
-                </div>
-
-                <!-- Feature 3 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-blue-50 to-white">
-                    <div class="w-16 h-16 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-rocket text-white text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-3">Instant Deployment</h3>
                     <p class="text-gray-600">One-click deployment to the cloud. Get a shareable URL immediately. No DevOps required.</p>
                 </div>
 
-                <!-- Feature 4 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-green-50 to-white">
+                <!-- Feature 2 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
+                    <div class="w-16 h-16 bg-gradient-to-br from-blue-600 to-cyan-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-gauge-high text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Smart Cost Optimization</h3>
+                    <p class="text-gray-600">AI automatically selects the right model for each task. Save money without sacrificing quality.</p>
+                </div>
+
+                <!-- Feature 3 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
                     <div class="w-16 h-16 bg-gradient-to-br from-green-500 to-emerald-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-th-large text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Tool Directory</h3>
+                    <p class="text-gray-600">Share your apps and get discovered. Searchable directories for each module type.</p>
+                </div>
+
+                <!-- Feature 4 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
+                    <div class="w-16 h-16 bg-gradient-to-br from-amber-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-images text-white text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-3">Output Gallery</h3>
@@ -308,39 +536,39 @@
                 </div>
 
                 <!-- Feature 5 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-pink-50 to-white">
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
                     <div class="w-16 h-16 bg-gradient-to-br from-pink-500 to-rose-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <i class="fas fa-th-large text-white text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Tool Directory</h3>
-                    <p class="text-gray-600">Share your apps and get discovered. Searchable directories for each module type.</p>
-                </div>
-
-                <!-- Feature 6 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-yellow-50 to-white">
-                    <div class="w-16 h-16 bg-gradient-to-br from-yellow-500 to-orange-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
-                        <i class="fas fa-gauge-high text-white text-2xl"></i>
-                    </div>
-                    <h3 class="text-xl font-bold text-gray-900 mb-3">Smart Cost Optimization</h3>
-                    <p class="text-gray-600">AI automatically selects the right model for each task. Save money without sacrificing quality.</p>
-                </div>
-
-                <!-- Feature 7 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-purple-50 to-white">
-                    <div class="w-16 h-16 bg-gradient-to-br from-purple-600 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-mobile-screen text-white text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-3">Mobile-First Design</h3>
                     <p class="text-gray-600">All apps are responsive by default. Build once, works everywhere - phone, tablet, desktop.</p>
                 </div>
 
-                <!-- Feature 8 -->
-                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-gradient-to-br from-gray-50 to-white">
-                    <div class="w-16 h-16 bg-gradient-to-br from-gray-700 to-gray-900 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                <!-- Feature 6 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
+                    <div class="w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
                         <i class="fas fa-shield-halved text-white text-2xl"></i>
                     </div>
                     <h3 class="text-xl font-bold text-gray-900 mb-3">Enterprise Security</h3>
                     <p class="text-gray-600">CSRF protection, RBAC, secure authentication. Your data and apps are always protected.</p>
+                </div>
+
+                <!-- Feature 7 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
+                    <div class="w-16 h-16 bg-gradient-to-br from-cyan-500 to-blue-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-code text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Custom Capabilities</h3>
+                    <p class="text-gray-600">Request advanced capabilities like database access, APIs, and webhooks for your tools.</p>
+                </div>
+
+                <!-- Feature 8 -->
+                <div class="feature-card text-center p-8 rounded-xl hover:shadow-xl bg-white">
+                    <div class="w-16 h-16 bg-gradient-to-br from-red-500 to-pink-600 rounded-2xl flex items-center justify-center mx-auto mb-6">
+                        <i class="fas fa-chart-line text-white text-2xl"></i>
+                    </div>
+                    <h3 class="text-xl font-bold text-gray-900 mb-3">Analytics & Insights</h3>
+                    <p class="text-gray-600">Track usage, performance, and user engagement with built-in analytics dashboards.</p>
                 </div>
             </div>
         </div>
@@ -894,6 +1122,24 @@
                 }
             });
         });
+
+        // Directory dropdown functionality
+        const directoryDropdownBtn = document.getElementById('directoryDropdownBtn');
+        const directoryDropdownMenu = document.getElementById('directoryDropdownMenu');
+
+        if (directoryDropdownBtn && directoryDropdownMenu) {
+            directoryDropdownBtn.addEventListener('click', (e) => {
+                e.stopPropagation();
+                directoryDropdownMenu.classList.toggle('hidden');
+            });
+
+            // Close dropdown when clicking outside
+            document.addEventListener('click', (e) => {
+                if (!document.getElementById('directoryDropdown').contains(e.target)) {
+                    directoryDropdownMenu.classList.add('hidden');
+                }
+            });
+        }
     </script>
 </body>
 </html>
