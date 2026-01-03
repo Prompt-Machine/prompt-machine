@@ -71,7 +71,7 @@
                         justify-content: center;
                         align-items: center;
                     ">
-                        <a href="${config.platformUrl}/marketplace" target="_blank" style="
+                        <a href="${config.platformUrl}/directory" target="_blank" style="
                             color: white;
                             text-decoration: none;
                             padding: 8px 16px;
@@ -83,7 +83,7 @@
                             gap: 6px;
                         " onmouseover="this.style.backgroundColor='rgba(255,255,255,0.1)'"
                            onmouseout="this.style.backgroundColor='transparent'">
-                            <i class="fas fa-store"></i>Marketplace
+                            <i class="fas fa-th-large"></i>Directory
                         </a>
                         <a href="${config.platformUrl}/instavibe" target="_blank" style="
                             color: white;

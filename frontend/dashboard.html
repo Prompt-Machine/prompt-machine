@@ -140,8 +140,8 @@
 
         <!-- Admin-only sections -->
         <div id="adminSections" class="hidden">
-            <!-- Marketplace Section -->
-            <div class="mb-10">
+            <!-- Marketplace Section (Superadmin only) -->
+            <div id="marketplaceSection" class="mb-10 hidden">
                 <h2 class="text-2xl font-bold text-gray-900 mb-6 flex items-center">
                     <i class="fas fa-store text-purple-600 mr-3"></i>
                     Marketplace
@@ -664,8 +664,13 @@
                 ];
 
                 document.getElementById('modulesGrid').innerHTML = createModuleGrid(coreModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
-                document.getElementById('marketplaceGrid').innerHTML = createModuleGrid(marketplaceModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
                 document.getElementById('configGrid').innerHTML = createModuleGrid(configModules, 'grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6');
+
+                // Show marketplace section only for superadmins
+                if (userData.userRole === 'superadmin') {
+                    document.getElementById('marketplaceGrid').innerHTML = createModuleGrid(marketplaceModules, 'grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-6');
+                    document.getElementById('marketplaceSection').classList.remove('hidden');
+                }
 
                 document.getElementById('adminSections').classList.remove('hidden');
             } else {

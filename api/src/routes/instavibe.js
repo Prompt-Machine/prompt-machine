@@ -1089,7 +1089,8 @@ Crawl-delay: 1
                     contentHtml: '', // InstaVibe apps are dynamic
                     sourceType: 'tool',
                     sourceId: deployment.id,
-                    featuredImage: null
+                    featuredImage: null,
+                    module: 'instavibe'
                 });
             } catch (dirError) {
                 logger.warn('Failed to add to directory:', dirError.message);

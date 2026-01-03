@@ -88,10 +88,19 @@ Respond with ONLY a JSON object (no markdown, no explanation):
 
 /**
  * Add or update an item in the public directory
+ * @param {Object} params - Directory entry parameters
+ * @param {string} params.url - The URL of the deployed tool/content
+ * @param {string} params.title - Title of the tool/content
+ * @param {string} params.description - Description
+ * @param {string} params.contentHtml - HTML content for AI categorization
+ * @param {string} params.sourceType - 'tool' or 'content'
+ * @param {string} params.sourceId - ID of the source record
+ * @param {string} params.featuredImage - Featured image URL
+ * @param {string} params.module - Module identifier: 'pe2', 'pe25', 'instavibe', 'monetizer'
  */
-async function addToDirectory({ url, title, description, contentHtml, sourceType, sourceId, featuredImage }) {
+async function addToDirectory({ url, title, description, contentHtml, sourceType, sourceId, featuredImage, module }) {
     try {
-        console.log(`[Directory] Adding to directory: ${title} (${url})`);
+        console.log(`[Directory] Adding to directory: ${title} (${url}) [module: ${module}]`);
 
         // Get AI categorization
         const categorization = await categorizeContent(title, description, contentHtml);
@@ -102,8 +111,8 @@ async function addToDirectory({ url, title, description, contentHtml, sourceType
         const result = await pool.query(`
             INSERT INTO public_directory (
                 url, title, description, category, subcategory,
-                source_type, source_id, featured_image, keywords
-            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
+                source_type, source_id, featured_image, keywords, module
+            ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
             ON CONFLICT (url) DO UPDATE SET
                 title = EXCLUDED.title,
                 description = EXCLUDED.description,
@@ -111,6 +120,7 @@ async function addToDirectory({ url, title, description, contentHtml, sourceType
                 subcategory = EXCLUDED.subcategory,
                 featured_image = EXCLUDED.featured_image,
                 keywords = EXCLUDED.keywords,
+                module = EXCLUDED.module,
                 updated_at = NOW()
             RETURNING *
         `, [
@@ -122,7 +132,8 @@ async function addToDirectory({ url, title, description, contentHtml, sourceType
             sourceType,
             sourceId,
             featuredImage,
-            categorization.keywords
+            categorization.keywords,
+            module
         ]);
 
         console.log(`[Directory] Successfully added: ${result.rows[0].id}`);
@@ -151,13 +162,20 @@ async function removeFromDirectory(sourceType, sourceId) {
 
 /**
  * Get all directory items grouped by category
+ * @param {string|null} module - Optional module filter: 'pe2', 'pe25', 'instavibe', 'monetizer'
  */
-async function getDirectory() {
+async function getDirectory(module = null) {
     try {
-        const result = await pool.query(`
-            SELECT * FROM public_directory
-            ORDER BY category, subcategory, title
-        `);
+        let query = 'SELECT * FROM public_directory';
+        const params = [];
+
+        if (module) {
+            query += ' WHERE module = $1';
+            params.push(module);
+        }
+        query += ' ORDER BY category, subcategory, title';
+
+        const result = await pool.query(query, params);
 
         // Group by category
         const grouped = {};
@@ -177,23 +195,37 @@ async function getDirectory() {
 
 /**
  * Get directory stats
+ * @param {string|null} module - Optional module filter: 'pe2', 'pe25', 'instavibe', 'monetizer'
  */
-async function getStats() {
+async function getStats(module = null) {
     try {
+        let whereClause = '';
+        const params = [];
+
+        if (module) {
+            whereClause = 'WHERE module = $1';
+            params.push(module);
+        }
+
         const result = await pool.query(`
             SELECT
                 category,
                 COUNT(*) as count
             FROM public_directory
+            ${whereClause}
             GROUP BY category
             ORDER BY count DESC
-        `);
+        `, params);
 
-        const total = await pool.query('SELECT COUNT(*) FROM public_directory');
+        const total = await pool.query(
+            `SELECT COUNT(*) FROM public_directory ${whereClause}`,
+            params
+        );
 
         return {
             total: parseInt(total.rows[0].count),
-            byCategory: result.rows
+            byCategory: result.rows,
+            module: module
         };
     } catch (error) {
         console.error('[Directory] Error getting stats:', error);
@@ -203,23 +235,36 @@ async function getStats() {
 
 /**
  * Search the directory
+ * @param {string} query - Search query
+ * @param {string|null} module - Optional module filter: 'pe2', 'pe25', 'instavibe', 'monetizer'
  */
-async function search(query) {
+async function search(query, module = null) {
     try {
-        const result = await pool.query(`
+        let sql = `
             SELECT * FROM public_directory
-            WHERE
+            WHERE (
                 title ILIKE $1 OR
                 description ILIKE $1 OR
                 category ILIKE $1 OR
                 subcategory ILIKE $1 OR
                 $2 = ANY(keywords)
+            )
+        `;
+        const params = [`%${query}%`, query.toLowerCase()];
+
+        if (module) {
+            sql += ' AND module = $3';
+            params.push(module);
+        }
+
+        sql += `
             ORDER BY
                 CASE WHEN title ILIKE $1 THEN 0 ELSE 1 END,
                 title
             LIMIT 50
-        `, [`%${query}%`, query.toLowerCase()]);
+        `;
 
+        const result = await pool.query(sql, params);
         return result.rows;
     } catch (error) {
         console.error('[Directory] Error searching:', error);

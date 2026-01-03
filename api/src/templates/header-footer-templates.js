@@ -126,9 +126,43 @@ function getHeaderHTML(options = {}) {
                         <i class="fas ${moduleIcon}" style="margin-right: 4px;"></i> ${moduleName}
                     </a>
                     ${customLinksHTML}
-                    <a href="https://prompt-machine.com/marketplace/" target="_blank" style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'" title="Browse Marketplace">
-                        <i class="fas fa-store" style="margin-right: 4px;"></i> Marketplace
-                    </a>
+                    <!-- Directory Dropdown -->
+                    <div class="pm-directory-dropdown" style="position: relative;">
+                        <button style="color: white; text-decoration: none; padding: 8px 16px; border-radius: 8px; font-size: 14px; font-weight: 500; transition: background 0.2s; white-space: nowrap; background: transparent; border: none; cursor: pointer; display: flex; align-items: center; gap: 6px;" onmouseover="this.style.background='rgba(255,255,255,0.2)'" onmouseout="this.style.background='transparent'" onclick="this.nextElementSibling.classList.toggle('pm-dropdown-open')">
+                            <i class="fas fa-th-large"></i> Directory <i class="fas fa-chevron-down" style="font-size: 10px;"></i>
+                        </button>
+                        <div class="pm-dropdown-menu" style="display: none; position: absolute; top: 100%; right: 0; background: white; border-radius: 8px; box-shadow: 0 4px 20px rgba(0,0,0,0.2); min-width: 220px; z-index: 1000; overflow: hidden; margin-top: 4px;">
+                            <a href="https://prompt-machine.com/directory/pe25/" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #333; text-decoration: none; font-size: 14px; border-bottom: 1px solid #eee;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'">
+                                <i class="fas fa-wand-magic-sparkles" style="color: #a855f7; width: 16px;"></i>
+                                <span>PE 2.5 Tools</span>
+                            </a>
+                            <a href="https://prompt-machine.com/directory/pe2/" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #333; text-decoration: none; font-size: 14px; border-bottom: 1px solid #eee;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'">
+                                <i class="fas fa-robot" style="color: #3b82f6; width: 16px;"></i>
+                                <span>PE 2 Tools</span>
+                            </a>
+                            <a href="https://prompt-machine.com/directory/instavibe/" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #333; text-decoration: none; font-size: 14px; border-bottom: 1px solid #eee;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'">
+                                <i class="fas fa-bolt" style="color: #10b981; width: 16px;"></i>
+                                <span>InstaVibe Apps</span>
+                            </a>
+                            <a href="https://prompt-machine.com/directory/monetizer/" style="display: flex; align-items: center; gap: 10px; padding: 12px 16px; color: #333; text-decoration: none; font-size: 14px;" onmouseover="this.style.background='#f3f4f6'" onmouseout="this.style.background='white'">
+                                <i class="fas fa-coins" style="color: #f59e0b; width: 16px;"></i>
+                                <span>AI Content</span>
+                            </a>
+                        </div>
+                    </div>
+                    <style>
+                        .pm-dropdown-menu.pm-dropdown-open { display: block !important; }
+                        @media (max-width: 768px) {
+                            .pm-dropdown-menu { position: fixed !important; left: 16px !important; right: 16px !important; top: auto !important; bottom: 16px !important; min-width: auto !important; }
+                        }
+                    </style>
+                    <script>
+                        document.addEventListener('click', function(e) {
+                            if (!e.target.closest('.pm-directory-dropdown')) {
+                                document.querySelectorAll('.pm-dropdown-menu').forEach(m => m.classList.remove('pm-dropdown-open'));
+                            }
+                        });
+                    </script>
                     ${tierBadgeHTML}
                     ${upgradeButtonHTML}
                 </div>
@@ -195,7 +229,7 @@ function getFooterHTML(options = {}) {
 
     return `
         <!-- Intelligent Footer -->
-        <footer id="pm-app-footer" style="text-align: center; color: rgba(255,255,255,0.7); margin-top: 3rem; padding-bottom: 2rem;">
+        <footer id="pm-app-footer" style="background: linear-gradient(135deg, #667eea 0%, #764ba2 100%); text-align: center; color: rgba(255,255,255,0.7); margin-top: 3rem; padding: 2rem 1rem;">
             ${analyticsHTML}
 
             <!-- Legal & Platform Links -->

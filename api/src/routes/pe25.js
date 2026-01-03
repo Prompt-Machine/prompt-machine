@@ -3527,7 +3527,8 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
                     contentHtml: '', // PE25 tools are dynamic
                     sourceType: 'tool',
                     sourceId: deployment.id,
-                    featuredImage: null
+                    featuredImage: null,
+                    module: 'pe25'
                 });
             } catch (dirError) {
                 logger.warn('Failed to add to directory:', dirError.message);

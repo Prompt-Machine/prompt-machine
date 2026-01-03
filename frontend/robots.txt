@@ -1,0 +1,11 @@
+# Prompt Machine robots.txt
+User-agent: *
+Allow: /
+
+# Disallow admin and internal pages
+Disallow: /admin/
+Disallow: /dashboard/
+Disallow: /api/
+
+# Sitemap
+Sitemap: https://prompt-machine.com/sitemap.xml

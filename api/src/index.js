@@ -68,6 +68,9 @@ const freemiumRoutes = require('./routes/freemium');
 const adminSystemRoutes = require('./routes/admin-system');
 const paymentsRoutes = require('./routes/payments'); // Payment gateway settings and checkout
 const capabilitiesRoutes = require('./routes/capabilities'); // Capability system for PE 2.5
+const toolAuthRoutes = require('./routes/tool-auth'); // Tool-specific user authentication
+const toolUsersRoutes = require('./routes/tool-users'); // Tool user management (admin)
+const toolRolesRoutes = require('./routes/tool-roles'); // Tool role management (admin)
 
 // Import services
 const { initializeDatabase } = require('./config/database');
@@ -476,11 +479,79 @@ app.use('/api/payments', paymentsRoutes); // Payment gateway settings and checko
 app.use('/api/capabilities', capabilitiesRoutes); // Capability system for PE 2.5 AI (auth handled internally)
 app.use('/api/monetizer', require('./routes/monetizer')); // AI Content Monetizer module (auth handled per endpoint)
 app.use('/api/directory', require('./routes/directory')); // Public SEO directory (no auth - public)
+app.use('/api/tool-auth', toolAuthRoutes); // Tool-specific user authentication (public endpoints)
+app.use('/api/tool-admin', toolUsersRoutes); // Tool user management (requires tool admin)
+app.use('/api/tool-admin', toolRolesRoutes); // Tool role and permission management (requires tool admin)
 
 // Webhook endpoints (no auth required, validated by signature)
 app.use('/api/webhooks/stripe', express.raw({ type: 'application/json' }), require('./routes/webhooks/stripe'));
 app.use('/api/webhooks/square', require('./routes/webhooks/square'));
 app.use('/api/webhooks/paypal', require('./routes/webhooks/paypal'));
+
+// Dynamic sitemap endpoint - auto-updates when tools are created/deleted
+app.get('/sitemap.xml', async (req, res) => {
+    try {
+        const directoryService = require('./services/directoryService');
+        const today = new Date().toISOString().split('T')[0];
+
+        // Static pages
+        const staticPages = [
+            { loc: 'https://prompt-machine.com/', priority: '1.0', changefreq: 'weekly' },
+            { loc: 'https://prompt-machine.com/login.html', priority: '0.7', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/register.html', priority: '0.7', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/directory/', priority: '0.9', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/directory/pe25/', priority: '0.9', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/directory/pe2/', priority: '0.9', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/directory/instavibe/', priority: '0.9', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/directory/monetizer/', priority: '0.9', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/gallery/', priority: '0.8', changefreq: 'daily' },
+            { loc: 'https://prompt-machine.com/legal/about.html', priority: '0.6', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/legal/privacy-policy.html', priority: '0.6', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/legal/terms-of-service.html', priority: '0.6', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/legal/cookie-policy.html', priority: '0.5', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/legal/disclaimer.html', priority: '0.5', changefreq: 'monthly' },
+            { loc: 'https://prompt-machine.com/legal/contact.html', priority: '0.6', changefreq: 'monthly' }
+        ];
+
+        // Get all directory items
+        const directory = await directoryService.getDirectory();
+
+        let xml = '<?xml version="1.0" encoding="UTF-8"?>\n';
+        xml += '<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">\n';
+
+        // Add static URLs
+        for (const page of staticPages) {
+            xml += `  <url>\n`;
+            xml += `    <loc>${page.loc}</loc>\n`;
+            xml += `    <priority>${page.priority}</priority>\n`;
+            xml += `    <changefreq>${page.changefreq}</changefreq>\n`;
+            xml += `    <lastmod>${today}</lastmod>\n`;
+            xml += `  </url>\n`;
+        }
+
+        // Add dynamic URLs from directory (all deployed tools/content)
+        for (const category of Object.keys(directory)) {
+            for (const item of directory[category]) {
+                const lastmod = item.updated_at ? new Date(item.updated_at).toISOString().split('T')[0] : today;
+                xml += `  <url>\n`;
+                xml += `    <loc>${item.url}</loc>\n`;
+                xml += `    <priority>0.7</priority>\n`;
+                xml += `    <changefreq>weekly</changefreq>\n`;
+                xml += `    <lastmod>${lastmod}</lastmod>\n`;
+                xml += `  </url>\n`;
+            }
+        }
+
+        xml += '</urlset>';
+
+        res.set('Content-Type', 'application/xml');
+        res.set('Cache-Control', 'public, max-age=3600'); // Cache for 1 hour
+        res.send(xml);
+    } catch (error) {
+        logger.error('Sitemap generation error:', error);
+        res.status(500).send('<?xml version="1.0" encoding="UTF-8"?><urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"></urlset>');
+    }
+});
 
 // 404 handler
 app.use((req, res, next) => {
