@@ -1,11 +1,62 @@
 /**
  * Database Capability Handlers
  * Handles custom database operations for tools
+ * Supports tool user data scoping for authenticated tools
  */
 
 const pool = require('../../../config/database');
 
 class DBHandler {
+  /**
+   * Get effective user ID for data scoping
+   * Priority: toolUserId (if tool auth) > userId (PM user) > null
+   */
+  getEffectiveUserId(context) {
+    // Tool user ID takes precedence for tool-authenticated requests
+    if (context.toolUserId) {
+      return context.toolUserId;
+    }
+    // Fall back to PM user ID
+    return context.userId || null;
+  }
+
+  /**
+   * Check if data scoping should be applied
+   * Returns { shouldScope: boolean, userId: string|null, canReadAll: boolean }
+   */
+  async checkDataScope(context) {
+    const dataScopeMode = context.dataScopeMode || 'user';
+    const effectiveUserId = this.getEffectiveUserId(context);
+
+    // Shared mode = no scoping
+    if (dataScopeMode === 'shared') {
+      return { shouldScope: false, userId: effectiveUserId, canReadAll: true };
+    }
+
+    // User mode = always scope to current user
+    if (dataScopeMode === 'user') {
+      return { shouldScope: true, userId: effectiveUserId, canReadAll: false };
+    }
+
+    // Role-based mode = check for data.read_all permission
+    if (dataScopeMode === 'role_based' && context.toolUserId) {
+      try {
+        const result = await pool.query(
+          'SELECT tool_user_has_permission($1, $2) as has_permission',
+          [context.toolUserId, 'data.read_all']
+        );
+        const canReadAll = result.rows[0]?.has_permission || false;
+        return { shouldScope: !canReadAll, userId: effectiveUserId, canReadAll };
+      } catch (e) {
+        // If check fails, default to scoped
+        return { shouldScope: true, userId: effectiveUserId, canReadAll: false };
+      }
+    }
+
+    // Default to user scoping
+    return { shouldScope: true, userId: effectiveUserId, canReadAll: false };
+  }
+
   async execute(capabilityKey, params, context) {
     const handlers = {
       'db.table.create': () => this.createTable(params, context),
@@ -57,18 +108,26 @@ class DBHandler {
     // Build columns from schema
     const columns = this.buildColumns(schema);
 
-    // Create table
+    // Create table with support for both PM users and tool users
     const createSQL = `
       CREATE TABLE IF NOT EXISTS ${physicalName} (
         id UUID PRIMARY KEY DEFAULT gen_random_uuid(),
         user_id UUID REFERENCES users(id),
+        tool_user_id UUID REFERENCES tool_users(id),
         ${columns},
         created_at TIMESTAMP DEFAULT NOW(),
         updated_at TIMESTAMP DEFAULT NOW()
       )
     `;
 
+    // Create index on tool_user_id for efficient filtering
+    const toolUserIndexSQL = `
+      CREATE INDEX IF NOT EXISTS idx_${physicalName}_tool_user_id
+      ON ${physicalName}(tool_user_id)
+    `;
+
     await pool.query(createSQL);
+    await pool.query(toolUserIndexSQL);
 
     // Create indexes
     for (const idx of indexes) {
@@ -198,20 +257,32 @@ class DBHandler {
 
   async queryRead(params, context) {
     const { tableName, where = {}, select = '*', orderBy, limit = 100, offset = 0 } = params;
-    const { toolId, userId } = context;
+    const { toolId } = context;
 
     if (!tableName) throw new Error('tableName is required');
 
     const physicalName = await this.getPhysicalTableName(toolId, tableName);
 
+    // Check data scope settings
+    const scopeCheck = await this.checkDataScope(context);
+
     // Build query
     let query = `SELECT ${Array.isArray(select) ? select.join(', ') : select} FROM ${physicalName}`;
     const queryParams = [];
     let paramIndex = 1;
+    const clauses = [];
 
-    // Always filter by user_id for user-scoped tables
-    const clauses = [`user_id = $${paramIndex++}`];
-    queryParams.push(userId);
+    // Apply data scoping based on context
+    if (scopeCheck.shouldScope && scopeCheck.userId) {
+      // Determine which user ID column to filter on
+      if (context.toolUserId) {
+        clauses.push(`tool_user_id = $${paramIndex++}`);
+        queryParams.push(context.toolUserId);
+      } else if (context.userId) {
+        clauses.push(`user_id = $${paramIndex++}`);
+        queryParams.push(context.userId);
+      }
+    }
 
     // Add where conditions
     for (const [key, value] of Object.entries(where)) {
@@ -255,7 +326,9 @@ class DBHandler {
       }
     }
 
-    query += ` WHERE ${clauses.join(' AND ')}`;
+    if (clauses.length > 0) {
+      query += ` WHERE ${clauses.join(' AND ')}`;
+    }
 
     // Order by
     if (orderBy) {
@@ -303,7 +376,7 @@ class DBHandler {
 
   async insertRecord(params, context) {
     const { tableName, data } = params;
-    const { toolId, userId } = context;
+    const { toolId, userId, toolUserId } = context;
 
     if (!tableName) throw new Error('tableName is required');
     if (!data) throw new Error('data is required');
@@ -317,13 +390,26 @@ class DBHandler {
       const columns = Object.keys(record);
       const values = Object.values(record);
 
-      const placeholders = values.map((_, i) => `$${i + 2}`).join(', ');
+      // Build column list and placeholders based on whether we have tool_user_id
+      let userColumns = 'user_id';
+      let userPlaceholders = '$1';
+      let userValues = [userId];
+      let nextParamIndex = 2;
+
+      if (toolUserId) {
+        userColumns = 'user_id, tool_user_id';
+        userPlaceholders = '$1, $2';
+        userValues = [userId, toolUserId];
+        nextParamIndex = 3;
+      }
+
+      const placeholders = values.map((_, i) => `$${i + nextParamIndex}`).join(', ');
 
       const result = await pool.query(`
-        INSERT INTO ${physicalName} (user_id, ${columns.join(', ')})
-        VALUES ($1, ${placeholders})
+        INSERT INTO ${physicalName} (${userColumns}, ${columns.join(', ')})
+        VALUES (${userPlaceholders}, ${placeholders})
         RETURNING id
-      `, [userId, ...values]);
+      `, [...userValues, ...values]);
 
       insertedIds.push(result.rows[0].id);
     }
@@ -337,12 +423,15 @@ class DBHandler {
 
   async updateRecord(params, context) {
     const { tableName, data, where = {} } = params;
-    const { toolId, userId } = context;
+    const { toolId, toolUserId } = context;
 
     if (!tableName) throw new Error('tableName is required');
     if (!data) throw new Error('data is required');
 
     const physicalName = await this.getPhysicalTableName(toolId, tableName);
+
+    // Check data scope settings
+    const scopeCheck = await this.checkDataScope(context);
 
     const columns = Object.keys(data);
     const values = Object.values(data);
@@ -350,21 +439,32 @@ class DBHandler {
     let paramIndex = 1;
     const setClauses = columns.map(col => `${col} = $${paramIndex++}`);
 
-    // Always include user_id filter
-    const whereClauses = [`user_id = $${paramIndex++}`];
-    const whereValues = [userId];
+    // Apply scoping based on context
+    const whereClauses = [];
+    const whereValues = [];
+
+    if (scopeCheck.shouldScope && scopeCheck.userId) {
+      if (toolUserId) {
+        whereClauses.push(`tool_user_id = $${paramIndex++}`);
+        whereValues.push(toolUserId);
+      } else if (context.userId) {
+        whereClauses.push(`user_id = $${paramIndex++}`);
+        whereValues.push(context.userId);
+      }
+    }
 
     for (const [key, value] of Object.entries(where)) {
       whereClauses.push(`${key} = $${paramIndex++}`);
       whereValues.push(value);
     }
 
-    const result = await pool.query(`
-      UPDATE ${physicalName}
-      SET ${setClauses.join(', ')}, updated_at = NOW()
-      WHERE ${whereClauses.join(' AND ')}
-      RETURNING id
-    `, [...values, ...whereValues]);
+    let query = `UPDATE ${physicalName} SET ${setClauses.join(', ')}, updated_at = NOW()`;
+    if (whereClauses.length > 0) {
+      query += ` WHERE ${whereClauses.join(' AND ')}`;
+    }
+    query += ' RETURNING id';
+
+    const result = await pool.query(query, [...values, ...whereValues]);
 
     return {
       success: true,
@@ -374,26 +474,42 @@ class DBHandler {
 
   async deleteRecord(params, context) {
     const { tableName, where = {} } = params;
-    const { toolId, userId } = context;
+    const { toolId, toolUserId } = context;
 
     if (!tableName) throw new Error('tableName is required');
 
     const physicalName = await this.getPhysicalTableName(toolId, tableName);
 
+    // Check data scope settings
+    const scopeCheck = await this.checkDataScope(context);
+
     let paramIndex = 1;
-    const whereClauses = [`user_id = $${paramIndex++}`];
-    const whereValues = [userId];
+    const whereClauses = [];
+    const whereValues = [];
+
+    // Apply scoping based on context
+    if (scopeCheck.shouldScope && scopeCheck.userId) {
+      if (toolUserId) {
+        whereClauses.push(`tool_user_id = $${paramIndex++}`);
+        whereValues.push(toolUserId);
+      } else if (context.userId) {
+        whereClauses.push(`user_id = $${paramIndex++}`);
+        whereValues.push(context.userId);
+      }
+    }
 
     for (const [key, value] of Object.entries(where)) {
       whereClauses.push(`${key} = $${paramIndex++}`);
       whereValues.push(value);
     }
 
-    const result = await pool.query(`
-      DELETE FROM ${physicalName}
-      WHERE ${whereClauses.join(' AND ')}
-      RETURNING id
-    `, whereValues);
+    let query = `DELETE FROM ${physicalName}`;
+    if (whereClauses.length > 0) {
+      query += ` WHERE ${whereClauses.join(' AND ')}`;
+    }
+    query += ' RETURNING id';
+
+    const result = await pool.query(query, whereValues);
 
     return {
       success: true,
@@ -403,7 +519,7 @@ class DBHandler {
 
   async upsertRecord(params, context) {
     const { tableName, data, conflictKey = 'id' } = params;
-    const { toolId, userId } = context;
+    const { toolId, userId, toolUserId } = context;
 
     if (!tableName) throw new Error('tableName is required');
     if (!data) throw new Error('data is required');
@@ -412,18 +528,32 @@ class DBHandler {
 
     const columns = Object.keys(data);
     const values = Object.values(data);
-    const placeholders = values.map((_, i) => `$${i + 2}`).join(', ');
+
+    // Build column list and placeholders based on whether we have tool_user_id
+    let userColumns = 'user_id';
+    let userPlaceholders = '$1';
+    let userValues = [userId];
+    let nextParamIndex = 2;
+
+    if (toolUserId) {
+      userColumns = 'user_id, tool_user_id';
+      userPlaceholders = '$1, $2';
+      userValues = [userId, toolUserId];
+      nextParamIndex = 3;
+    }
+
+    const placeholders = values.map((_, i) => `$${i + nextParamIndex}`).join(', ');
     const updateClauses = columns
       .filter(c => c !== conflictKey)
       .map(c => `${c} = EXCLUDED.${c}`)
       .join(', ');
 
     const result = await pool.query(`
-      INSERT INTO ${physicalName} (user_id, ${columns.join(', ')})
-      VALUES ($1, ${placeholders})
+      INSERT INTO ${physicalName} (${userColumns}, ${columns.join(', ')})
+      VALUES (${userPlaceholders}, ${placeholders})
       ON CONFLICT (${conflictKey}) DO UPDATE SET ${updateClauses}, updated_at = NOW()
       RETURNING id
-    `, [userId, ...values]);
+    `, [...userValues, ...values]);
 
     return {
       success: true,
@@ -433,12 +563,15 @@ class DBHandler {
 
   async aggregate(params, context) {
     const { tableName, aggregations, where = {}, groupBy } = params;
-    const { toolId, userId } = context;
+    const { toolId, toolUserId } = context;
 
     if (!tableName) throw new Error('tableName is required');
     if (!aggregations) throw new Error('aggregations is required');
 
     const physicalName = await this.getPhysicalTableName(toolId, tableName);
+
+    // Check data scope settings
+    const scopeCheck = await this.checkDataScope(context);
 
     // Build aggregation expressions
     const aggExpressions = [];
@@ -458,14 +591,31 @@ class DBHandler {
       query = `SELECT ${groupCols.join(', ')}, ${aggExpressions.join(', ')}`;
     }
 
-    query += ` FROM ${physicalName} WHERE user_id = $1`;
-    const queryParams = [userId];
-    let paramIndex = 2;
+    query += ` FROM ${physicalName}`;
+
+    const queryParams = [];
+    let paramIndex = 1;
+    const whereClauses = [];
+
+    // Apply scoping based on context
+    if (scopeCheck.shouldScope && scopeCheck.userId) {
+      if (toolUserId) {
+        whereClauses.push(`tool_user_id = $${paramIndex++}`);
+        queryParams.push(toolUserId);
+      } else if (context.userId) {
+        whereClauses.push(`user_id = $${paramIndex++}`);
+        queryParams.push(context.userId);
+      }
+    }
 
     // Add where conditions
     for (const [key, value] of Object.entries(where)) {
-      query += ` AND ${key} = $${paramIndex++}`;
+      whereClauses.push(`${key} = $${paramIndex++}`);
       queryParams.push(value);
+    }
+
+    if (whereClauses.length > 0) {
+      query += ` WHERE ${whereClauses.join(' AND ')}`;
     }
 
     if (groupBy) {

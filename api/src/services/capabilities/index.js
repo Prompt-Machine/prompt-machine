@@ -11,6 +11,30 @@ const usageTracker = require('./usageTracker');
 const provisionerService = require('./provisionerService');
 const requestHandler = require('./requestHandler');
 
+// Capability handlers
+const dnsHandler = require('./handlers/dns');
+const smtpHandler = require('./handlers/smtp');
+const storageHandler = require('./handlers/storage');
+const aiHandler = require('./handlers/ai');
+const dbHandler = require('./handlers/db');
+const validateHandler = require('./handlers/validate');
+const securityHandler = require('./handlers/security');
+const processHandler = require('./handlers/process');
+const commHandler = require('./handlers/comm');
+const webHandler = require('./handlers/web');
+const subtoolHandler = require('./handlers/subtool');
+const textHandler = require('./handlers/text');
+const mathHandler = require('./handlers/math');
+const formatHandler = require('./handlers/format');
+const chartHandler = require('./handlers/chart');
+const timeHandler = require('./handlers/time');
+const geoHandler = require('./handlers/geo');
+const docHandler = require('./handlers/doc');
+const seoHandler = require('./handlers/seo');
+const ecommerceHandler = require('./handlers/ecommerce');
+const socialHandler = require('./handlers/social');
+const legalHandler = require('./handlers/legal');
+
 /**
  * Main Capability Service
  * Orchestrates all capability operations
@@ -143,6 +167,80 @@ class CapabilityService {
   }
 
   /**
+   * Execute a capability directly
+   * Used by PE 2.5 runtime to execute capability placeholders
+   * @param {string} capabilityKey - e.g., 'dns.lookup.mx', 'smtp.test.connection'
+   * @param {object} params - Parameters for the capability
+   * @param {object} context - Context (toolId, userId, etc.)
+   * @returns {Promise<object>} - Result from the capability handler
+   */
+  async executeCapability(capabilityKey, params, context = {}) {
+    // Determine which handler to use based on capability category
+    const category = capabilityKey.split('.')[0];
+
+    const handlerMap = {
+      'dns': dnsHandler,
+      'smtp': smtpHandler,
+      'storage': storageHandler,
+      'ai': aiHandler,
+      'db': dbHandler,
+      'validate': validateHandler,
+      'security': securityHandler,
+      'process': processHandler,
+      'comm': commHandler,
+      'web': webHandler,
+      'subtool': subtoolHandler,
+      'text': textHandler,
+      'math': mathHandler,
+      'format': formatHandler,
+      'chart': chartHandler,
+      'time': timeHandler,
+      'geo': geoHandler,
+      'doc': docHandler,
+      'seo': seoHandler,
+      'ecommerce': ecommerceHandler,
+      'social': socialHandler,
+      'legal': legalHandler
+    };
+
+    const handler = handlerMap[category];
+    if (!handler) {
+      throw new Error(`No handler found for capability category: ${category}`);
+    }
+
+    // Log capability usage for analytics
+    try {
+      if (context.toolId) {
+        await this.usage.recordUsage(
+          context.userId || null,
+          context.toolId,
+          capabilityKey,
+          0 // credits consumed
+        );
+      }
+    } catch (trackError) {
+      console.warn('Failed to track capability usage:', trackError.message);
+    }
+
+    // Execute the capability
+    try {
+      const result = await handler.execute(capabilityKey, params, context);
+      return {
+        success: true,
+        capability: capabilityKey,
+        result
+      };
+    } catch (error) {
+      console.error(`Capability execution error [${capabilityKey}]:`, error);
+      return {
+        success: false,
+        capability: capabilityKey,
+        error: error.message
+      };
+    }
+  }
+
+  /**
    * Build PE 2.5 system prompt extension for capabilities
    */
   getSystemPromptExtension() {
@@ -170,6 +268,19 @@ Use the capability protocol to request and use capabilities.
 - tool: Analytics, sharing, cross-tool features
 - db: Custom database tables
 - api: Custom API endpoints
+- web: Web page fetching, content extraction
+- subtool: Nested tool deployments (sub-tools with isolated storage)
+- text: Text processing (case transform, slugify, count, extract, search/replace)
+- math: Math operations (arithmetic, stats, conversions, financial calculations)
+- format: Data formatting (numbers, currency, dates, phone, bytes, masks)
+- chart: Chart data preparation (line, bar, pie, scatter, histogram, trends)
+- time: Date/time operations (parse, format, diff, add, timezone, business days)
+- geo: Geographic calculations (distance, bearing, bounds, center, nearby)
+- doc: Document generation (markdown, HTML, tables, templates, TOC)
+- seo: SEO utilities (meta tags, keywords, readability, schema.org, OpenGraph)
+- ecommerce: E-commerce (cart, pricing, tax, shipping, inventory, coupons)
+- social: Social media (share URLs, post formatting, hashtags, engagement)
+- legal: Legal documents (disclaimers, privacy, terms, GDPR, cookies)
 
 ### Request Protocol:
 
