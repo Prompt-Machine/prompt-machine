@@ -20,6 +20,7 @@ const { csrfProtection, csrfTokenMiddleware } = require('./middleware/csrf');
 const { identifyTenant, enforceTenantIsolation } = require('./middleware/tenantContext');
 const { assignPackageContext } = require('./middleware/packageContext');
 const session = require('express-session');
+const RedisStore = require('connect-redis').default;
 
 // Import routes
 const authRoutes = require('./routes/auth');
@@ -170,8 +171,8 @@ const corsOptions = {
 
 app.use(cors(corsOptions));
 
-// Session configuration (required for CSRF)
-app.use(session({
+// Session configuration with Redis store for production
+const sessionConfig = {
     secret: process.env.SESSION_SECRET || crypto.randomBytes(32).toString('hex'),
     resave: false,
     saveUninitialized: false,
@@ -181,7 +182,39 @@ app.use(session({
         sameSite: 'strict',
         maxAge: 24 * 60 * 60 * 1000 // 24 hours
     }
-}));
+};
+
+// Use Redis store in production to avoid memory leaks
+if (process.env.REDIS_ENABLED === 'true') {
+    const redis = require('redis');
+    const redisClient = redis.createClient({
+        socket: {
+            host: process.env.REDIS_HOST || 'localhost',
+            port: parseInt(process.env.REDIS_PORT) || 6379
+        },
+        password: process.env.REDIS_PASSWORD || undefined
+    });
+
+    // Connect Redis client (async but store handles it gracefully)
+    redisClient.connect().catch(err => {
+        logger.error('Redis session store connection error:', err);
+    });
+
+    redisClient.on('error', (err) => {
+        logger.error('Redis session client error:', err);
+    });
+
+    redisClient.on('connect', () => {
+        logger.info('Redis session store connected');
+    });
+
+    sessionConfig.store = new RedisStore({ client: redisClient, prefix: 'sess:' });
+    logger.info('Session store: Redis');
+} else {
+    logger.warn('Session store: MemoryStore (not recommended for production)');
+}
+
+app.use(session(sessionConfig));
 
 // Body parsing middleware with enhanced limits
 app.use(express.json({ 
@@ -313,6 +346,38 @@ const limiter = rateLimit({
 });
 
 app.use('/api/', limiter);
+
+// Request timeout middleware for AI-heavy endpoints (3 minutes)
+// PE 2.5 wizard tools with many fields can take 90+ seconds for AI to generate
+const aiTimeoutMiddleware = (req, res, next) => {
+    // Set timeout for AI endpoints to 3 minutes (matches Anthropic SDK timeout)
+    req.setTimeout(180000);
+    res.setTimeout(180000);
+
+    // Set a backup timeout that sends error if response not sent
+    const timeoutId = setTimeout(() => {
+        if (!res.headersSent) {
+            logger.error(`Request timeout: ${req.method} ${req.path}`);
+            res.status(504).json({
+                success: false,
+                error: 'Request timeout',
+                message: 'The AI request took too long to process. Please try again with a simpler request.'
+            });
+        }
+    }, 175000); // 175s to give 5s buffer before socket timeout
+
+    // Clear timeout on response finish
+    res.on('finish', () => clearTimeout(timeoutId));
+    res.on('close', () => clearTimeout(timeoutId));
+
+    next();
+};
+
+// Apply AI timeout to PE2.5 and PE2 chat endpoints
+app.use('/api/pe25/chat', aiTimeoutMiddleware);
+app.use('/api/pe25/analyze', aiTimeoutMiddleware);
+app.use('/api/pe2/generate', aiTimeoutMiddleware);
+app.use('/api/instavibe', aiTimeoutMiddleware);
 
 // Stricter rate limit for auth endpoints
 const authLimiter = rateLimit({
@@ -474,6 +539,8 @@ app.use('/api/workflows', authenticate, workflowsRoutes); // Workflow engine for
 app.use('/api/pe2', authenticate, pe2Routes); // Prompt Engineer 2 v1.0.0-beta - Advanced AI Tool Builder (requires auth)
 app.use('/api/pe25', authenticate, pe25Routes); // PE2.5 Unified AI Tool Builder v2.5.0-beta (requires auth)
 app.use('/api/pe2-runtime', require('./routes/pe2-runtime')); // PE2 Runtime for executing deployed PE2 tools (public)
+app.use('/api/subtool', require('./routes/subtool')); // Sub-tool management API (auth required for creation)
+app.use('/api/subtool-runtime', require('./routes/subtool-runtime')); // Sub-tool runtime for nested deployments (public access)
 app.use('/api/instavibe', require('./routes/instavibe')); // InstaVibe AI web app builder v1.0.0-beta (auth handled per endpoint)
 app.use('/api/payments', paymentsRoutes); // Payment gateway settings and checkout (auth handled per endpoint)
 app.use('/api/capabilities', capabilitiesRoutes); // Capability system for PE 2.5 AI (auth handled internally)
@@ -649,18 +716,25 @@ async function startServer() {
 
         // Start server on localhost (backend)
         const server = app.listen(PORT, 'localhost', () => {
-            logger.info(`🚀 Prompt Machine API Server v4.0.1`);
+            logger.info(`🚀 Prompt Machine API Server v4.3.1`);
             logger.info(`🔐 RBAC Permission System Active`);
             logger.info(`📡 Server running on localhost:${PORT}`);
             logger.info(`🌍 Environment: ${process.env.NODE_ENV || 'development'}`);
             logger.info(`🔗 API URL: ${process.env.API_URL || `http://localhost:${PORT}`}`);
-            
+
             if (process.env.NODE_ENV === 'production') {
                 logger.info('✅ Production mode - all security features enabled');
             } else {
                 logger.warn('⚠️  Development mode - some security features may be relaxed');
             }
         });
+
+        // Configure server timeouts for long-running AI requests
+        // PE 2.5 wizard tools can take 90+ seconds to generate
+        server.timeout = 200000;        // 200 seconds overall request timeout
+        server.keepAliveTimeout = 65000; // Keep-alive timeout (slightly higher than nginx)
+        server.headersTimeout = 70000;   // Headers timeout (must be > keepAliveTimeout)
+        logger.info(`Server timeouts configured: request=${server.timeout}ms, keepAlive=${server.keepAliveTimeout}ms`);
 
         // Graceful shutdown
         process.on('SIGTERM', shutDown);
