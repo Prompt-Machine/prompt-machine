@@ -44,20 +44,44 @@ const upload = multer({
 // GET /api/users (admin only)
 router.get('/', authorize('admin', 'superadmin'), async (req, res) => {
     try {
-        const { 
-            page = 1, 
-            limit = 20, 
-            search, 
-            role, 
+        const {
+            page = 1,
+            limit = 20,
+            search,
+            role,
             status,
-            sort = 'created_at',
-            order = 'desc' 
+            sort,
+            order,
+            sortBy,  // Alternative naming from frontend
+            sortDir  // Alternative naming from frontend
         } = req.query;
-        
+
         const offset = (page - 1) * limit;
-        
+
+        // Map frontend column names to actual database columns
+        const sortColumnMap = {
+            'name': 'u.first_name',
+            'first_name': 'u.first_name',
+            'last_name': 'u.last_name',
+            'email': 'u.email',
+            'role': 'u.role',
+            'status': 'u.status',
+            'email_verified': 'u.email_verified',
+            'created_at': 'u.created_at',
+            'last_login': 'u.last_login',
+            'project_count': 'project_count'  // Alias from SELECT
+        };
+
+        // Use sortBy/sortDir if provided, otherwise use sort/order
+        const requestedSort = sortBy || sort || 'created_at';
+        const requestedOrder = sortDir || order || 'desc';
+
+        // Validate and get the actual column to sort by (prevent SQL injection)
+        const sortColumn = sortColumnMap[requestedSort] || 'u.created_at';
+        const sortOrder = requestedOrder.toLowerCase() === 'asc' ? 'ASC' : 'DESC';
+
         let usersQuery = `
-            SELECT 
+            SELECT
                 u.*,
                 COUNT(DISTINCT p.id) as project_count,
                 s.plan_id,
@@ -67,41 +91,41 @@ router.get('/', authorize('admin', 'superadmin'), async (req, res) => {
             LEFT JOIN subscriptions s ON s.user_id = u.id AND s.status IN ('active', 'trialing')
             LEFT JOIN subscription_plans sp ON sp.id = s.plan_id
         `;
-        
+
         const conditions = [];
         const queryParams = [];
         let paramCount = 1;
-        
+
         // Search filter
         if (search) {
             conditions.push(`(u.email ILIKE $${paramCount} OR u.first_name ILIKE $${paramCount} OR u.last_name ILIKE $${paramCount} OR u.company ILIKE $${paramCount})`);
             queryParams.push(`%${search}%`);
             paramCount++;
         }
-        
+
         // Role filter
         if (role) {
             conditions.push(`u.role = $${paramCount}`);
             queryParams.push(role);
             paramCount++;
         }
-        
+
         // Status filter
         if (status) {
             conditions.push(`u.status = $${paramCount}`);
             queryParams.push(status);
             paramCount++;
         }
-        
+
         // Add WHERE clause
         if (conditions.length > 0) {
             usersQuery += ' WHERE ' + conditions.join(' AND ');
         }
-        
-        // Add GROUP BY and ORDER BY
-        usersQuery += ` 
+
+        // Add GROUP BY and ORDER BY (using validated sort column)
+        usersQuery += `
             GROUP BY u.id, s.plan_id, sp.name
-            ORDER BY u.${sort} ${order.toUpperCase()}
+            ORDER BY ${sortColumn} ${sortOrder}
             LIMIT $${paramCount} OFFSET $${paramCount + 1}
         `;
         

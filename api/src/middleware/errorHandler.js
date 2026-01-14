@@ -93,7 +93,12 @@ function errorHandler(err, req, res, next) {
     if (err.code) {
         response.code = err.code;
     }
-    
+
+    // Guard against sending response if headers already sent
+    if (res.headersSent) {
+        return next(err);
+    }
+
     res.status(err.statusCode).json(response);
 }
 

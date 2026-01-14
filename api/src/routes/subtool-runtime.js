@@ -99,8 +99,7 @@ router.get(/^\/execute\/([^\/]+)\/([^\/]*)(.*)$/, async (req, res) => {
     // Resolve sub-tool
     const subToolResult = await query(`
       SELECT sd.*, pd.subdomain as parent_subdomain, p.name as parent_name,
-             p.system_prompt, p.execution_prompt, p.ai_model, p.max_tokens,
-             p.fields
+             p.system_prompt, p.execution_prompt, p.ai_model, p.max_tokens
       FROM pe25_sub_deployments sd
       JOIN pe25_deployments pd ON pd.id = sd.parent_deployment_id
       JOIN pe25_projects p ON p.id = sd.parent_project_id
@@ -180,7 +179,7 @@ router.post('/execute/:parentSubdomain/:subSlug', async (req, res) => {
     // Resolve sub-tool
     const subToolResult = await query(`
       SELECT sd.*, p.system_prompt, p.execution_prompt, p.ai_model, p.max_tokens,
-             p.fields, pd.subdomain as parent_subdomain
+             pd.subdomain as parent_subdomain
       FROM pe25_sub_deployments sd
       JOIN pe25_projects p ON p.id = sd.parent_project_id
       JOIN pe25_deployments pd ON pd.id = sd.parent_deployment_id

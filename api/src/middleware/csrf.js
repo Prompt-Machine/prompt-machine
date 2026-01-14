@@ -45,6 +45,7 @@ const EXCLUDED_PATHS = [
     '/api/freemium/track-conversion', // Public conversion tracking (for deployed tools)
     '/api/freemium/atomic-check-track', // ATOMIC check-and-track (RECOMMENDED - prevents race conditions)
     '/api/advertising/track', // Public ad tracking endpoint (for deployed tools)
+    '/api/tool-auth', // Tool-specific auth endpoints (register, login, etc. for deployed tools)
     // Without /api prefix (for req.path after routing)
     '/webhooks/stripe',
     '/webhooks/square',
@@ -69,7 +70,8 @@ const EXCLUDED_PATHS = [
     '/freemium/track-usage',
     '/freemium/track-conversion',
     '/freemium/atomic-check-track',
-    '/advertising/track'
+    '/advertising/track',
+    '/tool-auth' // Tool-specific auth endpoints
 ];
 
 // Generate and attach CSRF token to request
