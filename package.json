@@ -63,8 +63,6 @@
   "license": "MIT",
   "_securityAudit": "2026-01-14T14:50:00Z",
   "overrides": {
-    "cookie": "^1.0.2",
-    "send": "^1.1.0",
-    "serve-static": "^2.1.0"
+    "cookie": "^1.0.2"
   }
 }
