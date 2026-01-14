@@ -344,14 +344,30 @@
         </div>
     </main>
 
+    <script src="/frontend-config.js"></script>
     <script src="/js/csrf-helper.js"></script>
     <script src="/components/header.js"></script>
 
     <script>
-        const API_URL = '';
+
+        // Get auth headers for API calls
+        function getAuthHeaders() {
+            const token = localStorage.getItem('token');
+            return {
+                'Authorization': `Bearer ${token}`,
+                'Content-Type': 'application/json'
+            };
+        }
 
         // Load status on page load
         document.addEventListener('DOMContentLoaded', () => {
+            // Check if user is authenticated
+            const token = localStorage.getItem('token');
+            if (!token) {
+                window.location.href = '/login.html';
+                return;
+            }
+
             loadStatus();
             loadDeployedTools();
             loadDirectoryEntries();
@@ -359,7 +375,9 @@
 
         async function loadStatus() {
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/status`);
+                const response = await fetch(getApiUrl('/maintenance/status'), {
+                    headers: getAuthHeaders()
+                });
                 const data = await response.json();
 
                 if (data.success) {
@@ -382,7 +400,9 @@
             const container = document.getElementById('deployedToolsContainer');
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/deployed-tools`);
+                const response = await fetch(getApiUrl('/maintenance/deployed-tools'), {
+                    headers: getAuthHeaders()
+                });
                 const data = await response.json();
 
                 if (data.success && data.tools.length > 0) {
@@ -448,9 +468,9 @@
             button.disabled = true;
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/${tool}`, {
+                const response = await fetch(getApiUrl(`/maintenance/${tool}`), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: getAuthHeaders()
                 });
 
                 const data = await response.json();
@@ -481,9 +501,9 @@
             button.disabled = true;
 
             try {
-                await fetch(`${API_URL}/api/maintenance/restart-api`, {
+                await fetch(getApiUrl('/maintenance/restart-api'), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' }
+                    headers: getAuthHeaders()
                 });
 
                 // Wait and reload
@@ -504,7 +524,9 @@
             button.disabled = true;
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/logs?lines=${lines}`);
+                const response = await fetch(getApiUrl(`/maintenance/logs?lines=${lines}`), {
+                    headers: getAuthHeaders()
+                });
                 const data = await response.json();
 
                 if (data.success) {
@@ -526,8 +548,9 @@
             }
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/deployed-tools/${subdomain}`, {
-                    method: 'DELETE'
+                const response = await fetch(getApiUrl(`/maintenance/deployed-tools/${subdomain}`), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
                 });
 
                 const data = await response.json();
@@ -563,7 +586,9 @@
             const container = document.getElementById('directoryEntriesContainer');
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/directory-entries`);
+                const response = await fetch(getApiUrl('/maintenance/directory-entries'), {
+                    headers: getAuthHeaders()
+                });
                 const data = await response.json();
 
                 if (data.success && data.entries.length > 0) {
@@ -642,9 +667,9 @@
             button.disabled = true;
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/scan-dead-links`, {
+                const response = await fetch(getApiUrl('/maintenance/scan-dead-links'), {
                     method: 'POST',
-                    headers: { 'Content-Type': 'application/json' },
+                    headers: getAuthHeaders(),
                     body: JSON.stringify({ autoRemove })
                 });
 
@@ -683,8 +708,9 @@
             }
 
             try {
-                const response = await fetch(`${API_URL}/api/maintenance/directory-entries/${id}`, {
-                    method: 'DELETE'
+                const response = await fetch(getApiUrl(`/maintenance/directory-entries/${id}`), {
+                    method: 'DELETE',
+                    headers: getAuthHeaders()
                 });
 
                 const data = await response.json();

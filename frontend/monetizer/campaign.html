@@ -465,6 +465,39 @@
             margin-right: 0.5rem;
             color: var(--text-secondary);
         }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Style option cards */
+        .style-option {
+            position: relative;
+        }
+        .style-option:hover {
+            border-color: #8b5cf6 !important;
+            background: rgba(139, 92, 246, 0.05);
+        }
+        .style-option:has(input:checked) {
+            border-color: #8b5cf6 !important;
+            background: rgba(139, 92, 246, 0.1);
+            box-shadow: 0 0 0 2px rgba(139, 92, 246, 0.2);
+        }
+        .style-option:has(input:checked)::after {
+            content: '✓';
+            position: absolute;
+            top: 0.5rem;
+            right: 0.5rem;
+            background: #8b5cf6;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+        }
     </style>
 </head>
 <body>
@@ -649,6 +682,110 @@
         </div>
     </div>
 
+    <!-- Deploy Confirmation Modal -->
+    <div class="modal-overlay" id="deployModal">
+        <div class="modal" style="max-width: 600px;">
+            <div class="modal-header">
+                <h2 class="modal-title" id="deployModalTitle">Deploy Content</h2>
+                <button class="modal-close" onclick="closeModal('deployModal')">&times;</button>
+            </div>
+            <div class="modal-body">
+                <div class="form-group">
+                    <label class="form-label">Content Title</label>
+                    <input type="text" class="form-input" id="deployContentTitle" readonly style="background: var(--bg-input); opacity: 0.7;">
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Subdomain</label>
+                    <div style="display: flex; align-items: center; gap: 0.5rem;">
+                        <input type="text" class="form-input" id="deploySubdomain" placeholder="my-content-page" style="flex: 1;">
+                        <span style="color: var(--text-secondary); font-size: 0.85rem;">.tool.prompt-machine.com</span>
+                    </div>
+                </div>
+
+                <!-- Page Style Selection -->
+                <div class="form-group" style="margin-top: 1.5rem;">
+                    <label class="form-label">Page Style</label>
+                    <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.75rem;">
+                        <label class="style-option" style="display: flex; flex-direction: column; padding: 1rem; border: 2px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: all 0.2s;">
+                            <input type="radio" name="pageStyle" value="modern" checked style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <i class="fas fa-bolt" style="color: #8b5cf6;"></i>
+                                <strong>Modern & Bold</strong>
+                            </div>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">Gradients, floating shapes, bold typography</span>
+                        </label>
+                        <label class="style-option" style="display: flex; flex-direction: column; padding: 1rem; border: 2px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: all 0.2s;">
+                            <input type="radio" name="pageStyle" value="minimal" style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <i class="fas fa-feather" style="color: #6b7280;"></i>
+                                <strong>Clean & Minimal</strong>
+                            </div>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">White space, elegant, focused content</span>
+                        </label>
+                        <label class="style-option" style="display: flex; flex-direction: column; padding: 1rem; border: 2px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: all 0.2s;">
+                            <input type="radio" name="pageStyle" value="magazine" style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <i class="fas fa-newspaper" style="color: #0ea5e9;"></i>
+                                <strong>Magazine Style</strong>
+                            </div>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">Editorial layout, pull quotes, images</span>
+                        </label>
+                        <label class="style-option" style="display: flex; flex-direction: column; padding: 1rem; border: 2px solid var(--border-color); border-radius: 8px; cursor: pointer; transition: all 0.2s;">
+                            <input type="radio" name="pageStyle" value="conversion" style="display: none;">
+                            <div style="display: flex; align-items: center; gap: 0.5rem; margin-bottom: 0.5rem;">
+                                <i class="fas fa-chart-line" style="color: #10b981;"></i>
+                                <strong>High-Converting</strong>
+                            </div>
+                            <span style="font-size: 0.75rem; color: var(--text-secondary);">Trust badges, urgency, testimonials</span>
+                        </label>
+                    </div>
+                </div>
+
+                <!-- Visual Options -->
+                <div class="form-group" style="margin-top: 1rem;">
+                    <label class="form-label">Visual Elements</label>
+                    <div style="display: flex; flex-wrap: wrap; gap: 0.75rem;">
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="optFeaturedImage" checked style="accent-color: #8b5cf6;">
+                            <span style="font-size: 0.875rem;">Featured Image</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="optTrustBadges" style="accent-color: #8b5cf6;">
+                            <span style="font-size: 0.875rem;">Trust Badges</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="optTestimonials" style="accent-color: #8b5cf6;">
+                            <span style="font-size: 0.875rem;">Testimonials</span>
+                        </label>
+                        <label style="display: flex; align-items: center; gap: 0.5rem; cursor: pointer;">
+                            <input type="checkbox" id="optDecorative" checked style="accent-color: #8b5cf6;">
+                            <span style="font-size: 0.875rem;">Decorative Elements</span>
+                        </label>
+                    </div>
+                </div>
+
+                <div id="deployWarning" class="hidden" style="background: rgba(245, 158, 11, 0.1); border: 1px solid rgba(245, 158, 11, 0.3); border-radius: 8px; padding: 1rem; margin-top: 1rem;">
+                    <div style="display: flex; align-items: flex-start; gap: 0.75rem;">
+                        <i class="fas fa-exclamation-triangle" style="color: #f59e0b; margin-top: 2px;"></i>
+                        <div>
+                            <strong style="color: #f59e0b;">Subdomain Change Detected</strong>
+                            <p style="font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.25rem;">
+                                Changing the subdomain will remove the old deployment at <strong id="oldSubdomainDisplay"></strong> and create a new one.
+                            </p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('deployModal')">Cancel</button>
+                <button class="btn btn-primary" id="confirmDeployBtn" onclick="confirmDeploy()">
+                    <i class="fas fa-rocket"></i>
+                    Deploy
+                </button>
+            </div>
+        </div>
+    </div>
+
     <script src="/js/csrf-helper.js"></script>
     <script>
         const campaignId = new URLSearchParams(window.location.search).get('id');
@@ -656,6 +793,11 @@
         let contents = [];
         let affiliatePrograms = [];
         let currentFilter = 'all';
+
+        // Deploy modal state
+        let deployingContentId = null;
+        let deployingContentTitle = '';
+        let originalSubdomain = null;
 
         async function getAuthToken() {
             return localStorage.getItem('token');
@@ -756,12 +898,18 @@
                             : `<i class="fas fa-file-alt"></i>`}
                     </div>
                     <div class="content-body">
-                        <span class="content-type-badge">${content.content_type}</span>
+                        <div style="display: flex; align-items: flex-start; justify-content: space-between; margin-bottom: 0.5rem;">
+                            <span class="content-type-badge">${content.content_type}</span>
+                            ${content.is_deployed
+                                ? `<span style="display: inline-flex; align-items: center; gap: 4px; font-size: 0.7rem; padding: 2px 8px; border-radius: 10px; background: rgba(16, 185, 129, 0.2); color: var(--success);">
+                                     <i class="fas fa-check-circle"></i> Deployed
+                                   </span>`
+                                : ''}
+                        </div>
                         <h3 class="content-title">${content.title || 'Untitled'}</h3>
                         <div class="content-meta">
                             <span class="status-dot status-${content.status}"></span>
                             ${content.status.charAt(0).toUpperCase() + content.status.slice(1)}
-                            ${content.is_deployed ? ' • <i class="fas fa-globe"></i> Live' : ''}
                         </div>
                         <div class="content-stats">
                             <div class="content-stat">
@@ -778,26 +926,55 @@
                             </div>
                         </div>
                     </div>
-                    <div class="content-actions">
-                        <a href="/monetizer/editor.html?id=${content.id}" class="btn btn-secondary">
+
+                    <!-- Primary Action Row (Deploy or View) -->
+                    <div style="padding: 0.75rem 1.25rem; background: var(--bg-input); border-top: 1px solid var(--border-color);">
+                        ${content.is_deployed
+                            ? `<div style="display: flex; gap: 0.5rem;">
+                                    <a href="${content.deployment_url}" target="_blank" class="btn btn-primary" style="flex: 1; justify-content: center;">
+                                        <i class="fas fa-external-link-alt"></i>
+                                        View Live
+                                    </a>
+                                    <button class="btn btn-secondary" onclick="redeployContent('${content.id}', this)" title="Re-deploy" style="padding: 0.5rem 0.75rem;">
+                                        <i class="fas fa-sync-alt"></i>
+                                    </button>
+                                </div>`
+                            : `<button class="btn btn-primary" onclick="deployContent('${content.id}', this)" style="width: 100%; justify-content: center; padding: 0.75rem;">
+                                    <i class="fas fa-rocket"></i>
+                                    Deploy to Subdomain
+                                </button>`}
+                    </div>
+
+                    <!-- Secondary Actions Row (Edit, Advertise, Delete) -->
+                    <div class="content-actions" style="display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 0.5rem;">
+                        <a href="/monetizer/editor.html?id=${content.id}" class="btn btn-secondary" style="justify-content: center; padding: 0.5rem;">
                             <i class="fas fa-edit"></i>
                             Edit
                         </a>
-                        ${content.is_deployed
-                            ? `<a href="${content.deployment_url}" target="_blank" class="btn btn-primary">
-                                <i class="fas fa-external-link-alt"></i>
-                                View
-                              </a>
-                              <button class="btn btn-secondary" onclick="redeployContent('${content.id}', this)" title="Re-deploy">
-                                <i class="fas fa-sync-alt"></i>
-                              </button>`
-                            : `<button class="btn btn-primary" onclick="deployContent('${content.id}', this)">
-                                <i class="fas fa-rocket"></i>
-                                Deploy
-                              </button>`}
-                        <button class="btn btn-danger" onclick="deleteContent('${content.id}')" title="Delete">
-                            <i class="fas fa-trash"></i>
+                        <button class="btn btn-secondary" onclick="manageAdvertising('${content.id}', '${(content.title || 'Untitled').replace(/'/g, "\\'")}')" style="justify-content: center; padding: 0.5rem; background: rgba(245, 158, 11, 0.2); color: #f59e0b; border-color: rgba(245, 158, 11, 0.3);">
+                            <i class="fas fa-bullhorn"></i>
+                            Advertise
                         </button>
+                        <button class="btn btn-danger" onclick="deleteContent('${content.id}')" style="justify-content: center; padding: 0.5rem;">
+                            <i class="fas fa-trash"></i>
+                            Delete
+                        </button>
+                    </div>
+
+                    <!-- Status Toggle -->
+                    <div style="padding: 0.75rem 1.25rem; border-top: 1px solid var(--border-color); display: flex; align-items: center; justify-content: space-between;">
+                        <span style="font-size: 0.85rem; color: var(--text-secondary);">
+                            <i class="fas fa-toggle-on" style="color: var(--primary); margin-right: 0.5rem;"></i>
+                            Content Status
+                        </span>
+                        <label style="position: relative; display: inline-block; width: 50px; height: 26px;">
+                            <input type="checkbox"
+                                   ${content.status === 'published' ? 'checked' : ''}
+                                   onchange="toggleContentStatus('${content.id}', this.checked)"
+                                   style="opacity: 0; width: 0; height: 0;">
+                            <span style="position: absolute; cursor: pointer; top: 0; left: 0; right: 0; bottom: 0; background-color: ${content.status === 'published' ? 'var(--primary)' : '#cbd5e0'}; transition: 0.4s; border-radius: 26px;"></span>
+                            <span style="position: absolute; content: ''; height: 20px; width: 20px; left: ${content.status === 'published' ? '26px' : '3px'}; bottom: 3px; background-color: white; transition: 0.4s; border-radius: 50%;"></span>
+                        </label>
                     </div>
                 </div>
             `).join('');
@@ -877,43 +1054,137 @@
             }
         }
 
-        async function deployContent(contentId, btn) {
-            if (!confirm('Deploy this content to a live page?')) return;
+        // Show deploy modal for new deployment
+        function deployContent(contentId, btn) {
+            const content = contents.find(c => c.id === contentId);
+            if (!content) return;
 
+            deployingContentId = contentId;
+            deployingContentTitle = content.title || 'Untitled';
+            originalSubdomain = content.subdomain || null;
+
+            document.getElementById('deployModalTitle').textContent = 'Deploy Content';
+            document.getElementById('deployContentTitle').value = deployingContentTitle;
+
+            // Generate suggested subdomain from title
+            const suggestedSubdomain = originalSubdomain || generateSubdomain(deployingContentTitle);
+            document.getElementById('deploySubdomain').value = suggestedSubdomain;
+
+            // Hide warning for new deployments
+            document.getElementById('deployWarning').classList.add('hidden');
+
+            // Update button text
+            document.getElementById('confirmDeployBtn').innerHTML = '<i class="fas fa-rocket"></i> Deploy';
+
+            document.getElementById('deployModal').classList.add('active');
+
+            // Add input listener to check for subdomain changes
+            document.getElementById('deploySubdomain').oninput = checkSubdomainChange;
+        }
+
+        // Show deploy modal for re-deployment
+        function redeployContent(contentId, btn) {
+            const content = contents.find(c => c.id === contentId);
+            if (!content) {
+                alert('Content not found. Please refresh the page and try again.');
+                return;
+            }
+
+            deployingContentId = contentId;
+            deployingContentTitle = content.title || 'Untitled';
+            originalSubdomain = content.subdomain || null;
+
+            document.getElementById('deployModalTitle').textContent = 'Re-deploy Content';
+            document.getElementById('deployContentTitle').value = deployingContentTitle;
+            document.getElementById('deploySubdomain').value = originalSubdomain || generateSubdomain(deployingContentTitle);
+
+            // Hide warning initially
+            document.getElementById('deployWarning').classList.add('hidden');
+
+            // Update button text - also re-enable it in case it was disabled
+            const confirmBtn = document.getElementById('confirmDeployBtn');
+            confirmBtn.innerHTML = '<i class="fas fa-sync-alt"></i> Re-deploy';
+            confirmBtn.disabled = false;
+
+            document.getElementById('deployModal').classList.add('active');
+
+            // Add input listener to check for subdomain changes
+            document.getElementById('deploySubdomain').oninput = checkSubdomainChange;
+        }
+
+        // Check if subdomain has changed and show warning
+        function checkSubdomainChange() {
+            const newSubdomain = document.getElementById('deploySubdomain').value.trim().toLowerCase();
+            const warning = document.getElementById('deployWarning');
+
+            if (originalSubdomain && newSubdomain !== originalSubdomain) {
+                document.getElementById('oldSubdomainDisplay').textContent = originalSubdomain + '.tool.prompt-machine.com';
+                warning.classList.remove('hidden');
+            } else {
+                warning.classList.add('hidden');
+            }
+        }
+
+        // Generate subdomain from title
+        function generateSubdomain(title) {
+            return title
+                .toLowerCase()
+                .replace(/[^a-z0-9]+/g, '-')
+                .replace(/^-+|-+$/g, '')
+                .substring(0, 50);
+        }
+
+        // Confirm and execute deployment
+        async function confirmDeploy() {
+            const subdomain = document.getElementById('deploySubdomain').value.trim().toLowerCase();
+
+            // Validate subdomain
+            if (!subdomain) {
+                alert('Please enter a subdomain');
+                return;
+            }
+
+            if (!/^[a-z0-9][a-z0-9-]*[a-z0-9]$|^[a-z0-9]$/.test(subdomain)) {
+                alert('Subdomain must contain only lowercase letters, numbers, and hyphens. It cannot start or end with a hyphen.');
+                return;
+            }
+
+            // Gather style options
+            const pageStyle = document.querySelector('input[name="pageStyle"]:checked')?.value || 'modern';
+            const styleOptions = {
+                style: pageStyle,
+                featuredImage: document.getElementById('optFeaturedImage')?.checked || false,
+                trustBadges: document.getElementById('optTrustBadges')?.checked || false,
+                testimonials: document.getElementById('optTestimonials')?.checked || false,
+                decorative: document.getElementById('optDecorative')?.checked || false
+            };
+
+            const btn = document.getElementById('confirmDeployBtn');
             const originalHTML = btn.innerHTML;
             btn.innerHTML = '<div class="loading-spinner"></div> Deploying...';
             btn.disabled = true;
 
             try {
-                const data = await apiRequest(`/api/monetizer/content/${contentId}/deploy`, {
-                    method: 'POST'
+                const data = await apiRequest(`/api/monetizer/content/${deployingContentId}/deploy`, {
+                    method: 'POST',
+                    body: JSON.stringify({ subdomain, styleOptions })
                 });
 
-                alert('Content deployed successfully!');
+                // Re-enable button before closing modal
+                btn.innerHTML = originalHTML;
+                btn.disabled = false;
+
+                closeModal('deployModal');
+
+                if (data.deployment.previousSubdomain) {
+                    alert(`Content deployed successfully!\n\nOld deployment at ${data.deployment.previousSubdomain}.tool.prompt-machine.com has been removed.\n\nNew URL: ${data.deployment.url}`);
+                } else {
+                    alert(`Content deployed successfully!\n\nURL: ${data.deployment.url}`);
+                }
+
                 loadCampaign();
             } catch (error) {
                 alert('Failed to deploy: ' + error.message);
-                btn.innerHTML = originalHTML;
-                btn.disabled = false;
-            }
-        }
-
-        async function redeployContent(contentId, btn) {
-            if (!confirm('Re-deploy this content with the latest changes?')) return;
-
-            const originalHTML = btn.innerHTML;
-            btn.innerHTML = '<div class="loading-spinner"></div>';
-            btn.disabled = true;
-
-            try {
-                const data = await apiRequest(`/api/monetizer/content/${contentId}/deploy`, {
-                    method: 'POST'
-                });
-
-                alert('Content re-deployed successfully!');
-                loadCampaign();
-            } catch (error) {
-                alert('Failed to re-deploy: ' + error.message);
                 btn.innerHTML = originalHTML;
                 btn.disabled = false;
             }
@@ -931,6 +1202,29 @@
                 loadCampaign();
             } catch (error) {
                 alert('Failed to delete: ' + error.message);
+            }
+        }
+
+        // Manage advertising for content
+        function manageAdvertising(contentId, contentTitle) {
+            window.location.href = `/monetization/advertising.html?contentId=${contentId}&contentTitle=${encodeURIComponent(contentTitle)}&campaignId=${campaignId}&module=monetizer`;
+        }
+
+        // Toggle content status (published/draft)
+        async function toggleContentStatus(contentId, isPublished) {
+            try {
+                await apiRequest(`/api/monetizer/content/${contentId}`, {
+                    method: 'PUT',
+                    body: JSON.stringify({
+                        status: isPublished ? 'published' : 'draft'
+                    })
+                });
+
+                // Reload to reflect changes
+                loadCampaign();
+            } catch (error) {
+                alert('Failed to update status: ' + error.message);
+                loadCampaign(); // Reload to reset toggle
             }
         }
 

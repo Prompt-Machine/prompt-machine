@@ -317,6 +317,7 @@
                         <div id="aiChatMessages" class="bg-white/10 rounded-lg p-4 h-64 overflow-y-auto mb-4 text-sm">
                             <div class="mb-3">
                                 <p class="text-purple-200">Hi! I'm your AI assistant. Describe your tool idea and I'll help you design it.</p>
+                                <p class="text-purple-300/70 text-xs mt-2"><i class="fas fa-lightbulb mr-1"></i>Tip: If something doesn't work right after deployment, come back here and tell me what happened - I'll fix it!</p>
                             </div>
                         </div>
                         <div class="flex gap-2">
@@ -325,9 +326,15 @@
                                 <i class="fas fa-paper-plane"></i>
                             </button>
                         </div>
-                        <button onclick="analyzeWithAI()" class="w-full mt-4 px-4 py-3 bg-white/20 hover:bg-white/30 rounded-lg font-semibold transition">
-                            <i class="fas fa-magic mr-2"></i>Deep Analysis
-                        </button>
+                        <!-- Quick action buttons -->
+                        <div class="flex gap-2 mt-3">
+                            <button onclick="reportProblemToAI()" class="flex-1 px-3 py-2 bg-amber-500/30 hover:bg-amber-500/50 border border-amber-400/50 rounded-lg text-sm font-medium transition" title="Tell the AI about issues with your tool">
+                                <i class="fas fa-bug mr-1"></i>Report Problem
+                            </button>
+                            <button onclick="analyzeWithAI()" class="flex-1 px-3 py-2 bg-white/20 hover:bg-white/30 rounded-lg text-sm font-medium transition">
+                                <i class="fas fa-magic mr-1"></i>Deep Analysis
+                            </button>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -574,7 +581,7 @@
                     <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-toggle-on text-green-600 mr-2"></i>Features</h2>
                     <div class="space-y-3">
                         <label class="flex items-center gap-3 cursor-pointer">
-                            <input type="checkbox" id="enablePDF" checked class="w-5 h-5 text-green-600 rounded">
+                            <input type="checkbox" id="enablePDF" checked class="w-5 h-5 text-green-600 rounded" onchange="togglePDFConfig()">
                             <span>Enable PDF Generation</span>
                         </label>
                         <label class="flex items-center gap-3 cursor-pointer">
@@ -585,6 +592,76 @@
                             <input type="checkbox" id="enableGallery" class="w-5 h-5 text-green-600 rounded">
                             <span>Enable Public Gallery</span>
                         </label>
+                    </div>
+                </div>
+
+                <!-- PDF Configuration -->
+                <div id="pdfConfigPanel" class="bg-white rounded-xl shadow-lg p-6">
+                    <h2 class="text-xl font-bold text-gray-900 mb-4"><i class="fas fa-file-pdf text-red-600 mr-2"></i>PDF Configuration</h2>
+                    <div class="space-y-4">
+                        <!-- Style Selector -->
+                        <div>
+                            <label class="block text-sm font-medium text-gray-700 mb-2">PDF Style</label>
+                            <div id="pdfStyleGrid" class="grid grid-cols-1 gap-2">
+                                <div class="pdf-style-option selected" data-style="clean-modern">
+                                    <div class="flex items-center gap-3 p-3 border-2 border-purple-500 rounded-lg cursor-pointer hover:bg-purple-50 transition">
+                                        <div class="w-8 h-8 rounded bg-gradient-to-br from-purple-500 to-indigo-600"></div>
+                                        <div>
+                                            <div class="font-medium text-gray-900">Clean Modern</div>
+                                            <div class="text-xs text-gray-500">Purple accents, minimalist design</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="pdf-style-option" data-style="professional-dark">
+                                    <div class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                        <div class="w-8 h-8 rounded bg-gradient-to-br from-slate-700 to-slate-900"></div>
+                                        <div>
+                                            <div class="font-medium text-gray-900">Professional Dark</div>
+                                            <div class="text-xs text-gray-500">Dark theme, high contrast</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="pdf-style-option" data-style="minimal-light">
+                                    <div class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                        <div class="w-8 h-8 rounded bg-gradient-to-br from-gray-200 to-gray-400"></div>
+                                        <div>
+                                            <div class="font-medium text-gray-900">Minimal Light</div>
+                                            <div class="text-xs text-gray-500">Ultra-minimal, maximum whitespace</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="pdf-style-option" data-style="colorful-gradient">
+                                    <div class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                        <div class="w-8 h-8 rounded bg-gradient-to-br from-pink-500 to-purple-500"></div>
+                                        <div>
+                                            <div class="font-medium text-gray-900">Colorful Gradient</div>
+                                            <div class="text-xs text-gray-500">Vibrant colors, eye-catching</div>
+                                        </div>
+                                    </div>
+                                </div>
+                                <div class="pdf-style-option" data-style="classic-corporate">
+                                    <div class="flex items-center gap-3 p-3 border-2 border-gray-200 rounded-lg cursor-pointer hover:bg-gray-50 transition">
+                                        <div class="w-8 h-8 rounded bg-gradient-to-br from-blue-900 to-blue-700"></div>
+                                        <div>
+                                            <div class="font-medium text-gray-900">Classic Corporate</div>
+                                            <div class="text-xs text-gray-500">Navy & gold, professional reports</div>
+                                        </div>
+                                    </div>
+                                </div>
+                            </div>
+                            <input type="hidden" id="selectedPdfStyle" value="clean-modern">
+                        </div>
+
+                        <!-- QR Code Toggle -->
+                        <div class="pt-4 border-t border-gray-200">
+                            <label class="flex items-center gap-3 cursor-pointer">
+                                <input type="checkbox" id="enablePdfQr" class="w-5 h-5 text-purple-600 rounded">
+                                <div>
+                                    <span class="font-medium text-gray-900">Include QR Code</span>
+                                    <p class="text-xs text-gray-500 mt-0.5">Adds a QR code on the last page linking back to your tool</p>
+                                </div>
+                            </label>
+                        </div>
                     </div>
                 </div>
 
@@ -825,8 +902,36 @@
                 generateCleverSubdomain();
             }
 
+            // Auto-generate SEO when entering Step 4 (if not already generated)
+            if (step === 4 && !projectData.public_description) {
+                // Show a message that SEO is being generated
+                const publicDescField = document.getElementById('publicDescription');
+                if (publicDescField) {
+                    publicDescField.placeholder = 'Auto-generating SEO description...';
+                }
+                // Generate SEO in background
+                setTimeout(() => {
+                    generateSEO();
+                }, 500);
+            }
+
             // Populate the new step with any existing data
             populateCurrentStep();
+
+            // Auto-optimize prompts when entering Step 2 if flagged from Deep Analysis
+            if (step === 2 && projectData._promptsNeedOptimization) {
+                // Clear the flag so we don't re-optimize on revisits
+                projectData._promptsNeedOptimization = false;
+                // Run optimization after a short delay to let the UI settle
+                setTimeout(() => {
+                    const systemPrompt = document.getElementById('systemPrompt').value;
+                    const executionPrompt = document.getElementById('executionPrompt').value;
+                    if (systemPrompt && executionPrompt) {
+                        showNotification('Auto-optimizing prompts from Deep Analysis...', 'info');
+                        optimizePrompts();
+                    }
+                }, 300);
+            }
         }
 
         // Generate a clever subdomain from the tool name
@@ -998,6 +1103,11 @@
                     projectData.enable_images = document.getElementById('enableImages')?.checked;
                     projectData.enable_gallery = document.getElementById('enableGallery')?.checked;
                     projectData.monetization_enabled = document.getElementById('enableMonetization')?.checked;
+                    // PDF configuration
+                    projectData.pdf_config = {
+                        style: document.getElementById('selectedPdfStyle')?.value || 'clean-modern',
+                        qr_enabled: document.getElementById('enablePdfQr')?.checked || false
+                    };
                     break;
             }
             console.log('Step data saved:', { step: currentStep, name: projectData.name, description: projectData.description?.substring(0, 50) });
@@ -1038,6 +1148,13 @@
                     document.getElementById('enableImages').checked = projectData.enable_images || false;
                     document.getElementById('enableGallery').checked = projectData.enable_gallery || false;
                     document.getElementById('enableMonetization').checked = projectData.monetization_enabled || false;
+                    // PDF configuration
+                    const pdfConfig = projectData.pdf_config || {};
+                    const pdfStyle = pdfConfig.style || 'clean-modern';
+                    document.getElementById('selectedPdfStyle').value = pdfStyle;
+                    selectPdfStyle(pdfStyle);
+                    document.getElementById('enablePdfQr').checked = pdfConfig.qr_enabled || false;
+                    togglePDFConfig();
                     break;
             }
             console.log('Step populated:', { step: currentStep, name: projectData.name });
@@ -1139,6 +1256,41 @@
             document.getElementById('singleLayerPrompts').classList.toggle('hidden', isMulti);
             document.getElementById('multiLayerPrompts').classList.toggle('hidden', !isMulti);
         }
+
+        // PDF Configuration Functions
+        function togglePDFConfig() {
+            const pdfEnabled = document.getElementById('enablePDF')?.checked;
+            const pdfConfigPanel = document.getElementById('pdfConfigPanel');
+            if (pdfConfigPanel) {
+                pdfConfigPanel.style.display = pdfEnabled ? 'block' : 'none';
+            }
+        }
+
+        function selectPdfStyle(styleId) {
+            // Update hidden input
+            document.getElementById('selectedPdfStyle').value = styleId;
+
+            // Update visual selection
+            document.querySelectorAll('.pdf-style-option').forEach(option => {
+                const isSelected = option.dataset.style === styleId;
+                option.classList.toggle('selected', isSelected);
+                const border = option.querySelector('.border-2');
+                if (border) {
+                    border.classList.toggle('border-purple-500', isSelected);
+                    border.classList.toggle('border-gray-200', !isSelected);
+                    border.classList.toggle('bg-purple-50', isSelected);
+                }
+            });
+        }
+
+        // Initialize PDF style click handlers
+        document.addEventListener('DOMContentLoaded', function() {
+            document.querySelectorAll('.pdf-style-option').forEach(option => {
+                option.addEventListener('click', function() {
+                    selectPdfStyle(this.dataset.style);
+                });
+            });
+        });
 
         let specialistCount = 0;
         function addSpecialist() {
@@ -1397,9 +1549,31 @@
                 }
             } catch (error) {
                 showNotification(error.message || 'Deployment failed', 'error');
+                // Show helpful debugging prompt
+                showDeploymentErrorHelp(error.message);
             } finally {
                 hideAIThinking();
             }
+        }
+
+        // Show helpful error message with debugging tips
+        function showDeploymentErrorHelp(errorMsg) {
+            const messagesDiv = document.getElementById('aiChatMessages');
+            if (!messagesDiv) return;
+
+            messagesDiv.innerHTML += `
+                <div class="mb-3 p-3 rounded-lg bg-amber-500/20 border border-amber-400/40">
+                    <p class="text-amber-200 font-medium mb-2"><i class="fas fa-exclamation-triangle mr-1"></i> Deployment Issue Detected</p>
+                    <p class="text-amber-100/80 text-sm mb-2">${escapeHtml(errorMsg || 'An error occurred during deployment')}</p>
+                    <p class="text-purple-200 text-sm mb-3">
+                        <i class="fas fa-lightbulb mr-1"></i> <strong>Don't worry!</strong> This happens sometimes. Click the button below to report the issue and I'll help fix it.
+                    </p>
+                    <button onclick="reportProblemToAI()" class="px-4 py-2 bg-amber-500 hover:bg-amber-600 text-white rounded-lg text-sm font-medium transition">
+                        <i class="fas fa-bug mr-1"></i> Report to AI for Fix
+                    </button>
+                </div>
+            `;
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
         // Test the tool before deploying
@@ -1423,14 +1597,120 @@
                 return;
             }
 
-            const fieldInputs = fields.map(f => `
-                <div class="mb-3">
-                    <label class="block text-sm font-medium text-gray-700 mb-1">${f.label || f.name}</label>
-                    <input type="text" id="test-field-${f.name}" name="${f.name}"
-                        class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
-                        placeholder="${f.placeholder || `Enter ${f.label || f.name}`}">
-                </div>
-            `).join('');
+            const fieldInputs = fields.map(f => {
+                const label = f.label || f.name;
+                const placeholder = f.placeholder || `Enter ${label}`;
+                const required = f.required ? 'required' : '';
+                const helpText = f.help_text ? `<p class="text-xs text-gray-500 mt-1">${escapeHtml(f.help_text)}</p>` : '';
+
+                let inputHtml = '';
+
+                switch(f.type) {
+                    case 'textarea':
+                        inputHtml = `<textarea id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="${escapeHtml(placeholder)}" rows="3"></textarea>`;
+                        break;
+
+                    case 'select':
+                        const selectOptions = (f.options || []).map(opt => {
+                            const val = typeof opt === 'object' ? opt.value : opt;
+                            const lbl = typeof opt === 'object' ? opt.label : opt;
+                            return `<option value="${escapeHtml(val)}">${escapeHtml(lbl)}</option>`;
+                        }).join('');
+                        inputHtml = `<select id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">
+                            <option value="">Select ${label}...</option>
+                            ${selectOptions}
+                        </select>`;
+                        break;
+
+                    case 'radio':
+                        const radioOptions = (f.options || []).map((opt, idx) => {
+                            const val = typeof opt === 'object' ? opt.value : opt;
+                            const lbl = typeof opt === 'object' ? opt.label : opt;
+                            return `<label class="flex items-center gap-2 cursor-pointer">
+                                <input type="radio" name="${f.name}" value="${escapeHtml(val)}" ${idx === 0 ? 'checked' : ''}
+                                    class="text-purple-600 focus:ring-purple-500">
+                                <span class="text-gray-700">${escapeHtml(lbl)}</span>
+                            </label>`;
+                        }).join('');
+                        inputHtml = `<div class="space-y-2">${radioOptions}</div>`;
+                        break;
+
+                    case 'checkbox':
+                        inputHtml = `<label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" id="test-field-${f.name}" name="${f.name}" value="true"
+                                class="rounded text-purple-600 focus:ring-purple-500">
+                            <span class="text-gray-700">${escapeHtml(label)}</span>
+                        </label>`;
+                        break;
+
+                    case 'number':
+                        inputHtml = `<input type="number" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="${escapeHtml(placeholder)}"
+                            ${f.validation?.min !== undefined ? `min="${f.validation.min}"` : ''}
+                            ${f.validation?.max !== undefined ? `max="${f.validation.max}"` : ''}>`;
+                        break;
+
+                    case 'slider':
+                        const min = f.validation?.min || 0;
+                        const max = f.validation?.max || 100;
+                        const defaultVal = f.default_value || Math.floor((min + max) / 2);
+                        inputHtml = `<div class="flex items-center gap-3">
+                            <input type="range" id="test-field-${f.name}" name="${f.name}"
+                                class="flex-1 h-2 bg-gray-200 rounded-lg appearance-none cursor-pointer"
+                                min="${min}" max="${max}" value="${defaultVal}"
+                                oninput="document.getElementById('slider-val-${f.name}').textContent = this.value">
+                            <span id="slider-val-${f.name}" class="text-purple-600 font-bold min-w-[3rem] text-center">${defaultVal}</span>
+                        </div>`;
+                        break;
+
+                    case 'date':
+                        inputHtml = `<input type="date" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">`;
+                        break;
+
+                    case 'time':
+                        inputHtml = `<input type="time" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500">`;
+                        break;
+
+                    case 'color':
+                        inputHtml = `<input type="color" id="test-field-${f.name}" name="${f.name}"
+                            class="w-16 h-10 border border-gray-300 rounded-lg cursor-pointer" value="#6366f1">`;
+                        break;
+
+                    case 'email':
+                        inputHtml = `<input type="email" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="${escapeHtml(placeholder)}">`;
+                        break;
+
+                    case 'url':
+                        inputHtml = `<input type="url" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="${escapeHtml(placeholder)}">`;
+                        break;
+
+                    default: // text and any other type
+                        inputHtml = `<input type="text" id="test-field-${f.name}" name="${f.name}" ${required}
+                            class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500"
+                            placeholder="${escapeHtml(placeholder)}">`;
+                }
+
+                // For checkbox, label is already included in inputHtml
+                const showLabel = f.type !== 'checkbox';
+
+                return `
+                    <div class="mb-4">
+                        ${showLabel ? `<label class="block text-sm font-medium text-gray-700 mb-1">${escapeHtml(label)}${f.required ? '<span class="text-red-500 ml-1">*</span>' : ''}</label>` : ''}
+                        ${inputHtml}
+                        ${helpText}
+                    </div>
+                `;
+            }).join('');
 
             const modalHtml = `
                 <div id="testModal" class="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
@@ -1661,6 +1941,7 @@
             document.getElementById('aiChatMessages').innerHTML = `
                 <div class="mb-3">
                     <p class="text-purple-200">Hi! I'm your AI assistant. Describe your tool idea and I'll help you design it.</p>
+                    <p class="text-purple-300/70 text-xs mt-2"><i class="fas fa-lightbulb mr-1"></i>Tip: If something doesn't work right after deployment, come back here and tell me what happened - I'll fix it!</p>
                 </div>
             `;
             showNotification('Chat history cleared', 'info');
@@ -1719,6 +2000,15 @@
                     const data = await response.json();
                     const aiResponse = data.data?.response || data.response || 'No response received';
                     const actions = data.data?.actions || data.actions || [];
+                    const warning = data.data?.warning;
+                    const wasTruncated = data.data?.truncated;
+
+                    // Display truncation warning if present
+                    if (warning) {
+                        messagesDiv.innerHTML += `<div class="mb-2 p-2 rounded bg-yellow-500/20 border border-yellow-400/50">
+                            <p class="text-yellow-300 text-sm"><i class="fas fa-exclamation-triangle mr-1"></i>${escapeHtml(warning)}</p>
+                        </div>`;
+                    }
 
                     // Display the AI response
                     messagesDiv.innerHTML += `<div class="mb-3"><p class="text-purple-200">${formatAIResponse(aiResponse)}</p></div>`;
@@ -1749,6 +2039,118 @@
             messagesDiv.scrollTop = messagesDiv.scrollHeight;
         }
 
+        // Report problem to AI - opens a modal to describe the issue
+        function reportProblemToAI() {
+            // Create a modal for problem reporting
+            const modal = document.createElement('div');
+            modal.id = 'reportProblemModal';
+            modal.className = 'fixed inset-0 bg-black/50 flex items-center justify-center z-50';
+            modal.innerHTML = `
+                <div class="bg-white rounded-xl p-6 max-w-lg w-full mx-4 shadow-xl">
+                    <div class="flex items-center gap-3 mb-4">
+                        <div class="w-10 h-10 bg-amber-100 rounded-full flex items-center justify-center">
+                            <i class="fas fa-bug text-amber-600"></i>
+                        </div>
+                        <div>
+                            <h3 class="text-lg font-bold text-gray-900">Report a Problem</h3>
+                            <p class="text-sm text-gray-500">Tell the AI what went wrong and it'll help fix it</p>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">What type of issue?</label>
+                        <div class="grid grid-cols-2 gap-2">
+                            <button onclick="selectProblemType(this, 'deployment')" class="problem-type-btn px-3 py-2 border-2 border-gray-200 rounded-lg text-sm hover:border-purple-500 transition">
+                                <i class="fas fa-cloud-upload-alt mr-1"></i> Deployment Error
+                            </button>
+                            <button onclick="selectProblemType(this, 'output')" class="problem-type-btn px-3 py-2 border-2 border-gray-200 rounded-lg text-sm hover:border-purple-500 transition">
+                                <i class="fas fa-file-alt mr-1"></i> Wrong Output
+                            </button>
+                            <button onclick="selectProblemType(this, 'fields')" class="problem-type-btn px-3 py-2 border-2 border-gray-200 rounded-lg text-sm hover:border-purple-500 transition">
+                                <i class="fas fa-list mr-1"></i> Field Issues
+                            </button>
+                            <button onclick="selectProblemType(this, 'other')" class="problem-type-btn px-3 py-2 border-2 border-gray-200 rounded-lg text-sm hover:border-purple-500 transition">
+                                <i class="fas fa-question mr-1"></i> Other
+                            </button>
+                        </div>
+                    </div>
+
+                    <div class="mb-4">
+                        <label class="block text-sm font-medium text-gray-700 mb-2">Describe the problem:</label>
+                        <textarea id="problemDescription" class="w-full px-3 py-2 border border-gray-300 rounded-lg focus:ring-2 focus:ring-purple-500 focus:border-purple-500" rows="4" placeholder="What happened? What did you expect? Any error messages?"></textarea>
+                    </div>
+
+                    <div class="bg-blue-50 rounded-lg p-3 mb-4">
+                        <p class="text-blue-800 text-sm">
+                            <i class="fas fa-lightbulb mr-1"></i>
+                            <strong>Don't worry!</strong> Debugging is a normal part of building tools. The AI will analyze the issue and suggest fixes.
+                        </p>
+                    </div>
+
+                    <div class="flex gap-3">
+                        <button onclick="closeProblemModal()" class="flex-1 px-4 py-2 border border-gray-300 rounded-lg text-gray-700 hover:bg-gray-50 transition">
+                            Cancel
+                        </button>
+                        <button onclick="submitProblemReport()" class="flex-1 px-4 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">
+                            <i class="fas fa-paper-plane mr-1"></i> Send to AI
+                        </button>
+                    </div>
+                </div>
+            `;
+            document.body.appendChild(modal);
+        }
+
+        let selectedProblemType = '';
+
+        function selectProblemType(btn, type) {
+            // Clear previous selection
+            document.querySelectorAll('.problem-type-btn').forEach(b => {
+                b.classList.remove('border-purple-500', 'bg-purple-50');
+                b.classList.add('border-gray-200');
+            });
+            // Select this one
+            btn.classList.remove('border-gray-200');
+            btn.classList.add('border-purple-500', 'bg-purple-50');
+            selectedProblemType = type;
+        }
+
+        function closeProblemModal() {
+            const modal = document.getElementById('reportProblemModal');
+            if (modal) modal.remove();
+            selectedProblemType = '';
+        }
+
+        function submitProblemReport() {
+            const description = document.getElementById('problemDescription').value.trim();
+            if (!description) {
+                showNotification('Please describe the problem', 'error');
+                return;
+            }
+
+            // Build the problem report message
+            let message = '🐛 **Problem Report**\n\n';
+
+            if (selectedProblemType) {
+                const typeLabels = {
+                    'deployment': 'Deployment Error',
+                    'output': 'Wrong/Unexpected Output',
+                    'fields': 'Field Configuration Issue',
+                    'other': 'Other Issue'
+                };
+                message += `**Issue Type:** ${typeLabels[selectedProblemType]}\n\n`;
+            }
+
+            message += `**Description:** ${description}\n\n`;
+            message += `Please analyze this issue and provide fixes. If needed, simplify the tool to make it work.`;
+
+            closeProblemModal();
+
+            // Send to the AI chat
+            const input = document.getElementById('aiChatInput');
+            input.value = message;
+            sendAiChat();
+        }
+
         // Escape HTML to prevent XSS
         function escapeHtml(text) {
             const div = document.createElement('div');
@@ -1758,8 +2160,30 @@
 
         // Format AI response for display
         function formatAIResponse(text) {
+            // First, strip any remaining ACTIONS blocks or raw JSON that shouldn't be shown
+            let cleanText = text
+                // Remove ACTIONS blocks with various formats
+                .replace(/ACTIONS:\s*```json[\s\S]*?(```|$)/gi, '')
+                .replace(/ACTIONS:\s*`json[\s\S]*?(`|$)/gi, '')
+                // Remove any JSON blocks containing "actions" array
+                .replace(/```json\s*\{[\s\S]*?"actions"[\s\S]*?(```|$)/gi, '')
+                .replace(/`json\s*\{[\s\S]*?"actions"[\s\S]*?(`|$)/gi, '')
+                // Remove incomplete JSON at end of response
+                .replace(/\{\s*"actions"\s*:\s*\[[\s\S]*$/g, '')
+                .replace(/\{\s*"type"\s*:\s*"[^"]*"[\s\S]*$/g, '')
+                // Remove stray code block markers
+                .replace(/```json\s*$/gi, '')
+                .replace(/`json\s*$/gi, '')
+                .replace(/```\s*$/g, '')
+                .trim();
+
+            // If cleaning removed everything meaningful, provide fallback message
+            if (!cleanText || cleanText.length < 10) {
+                cleanText = "I've prepared the changes for your tool. Please review the suggested actions below.";
+            }
+
             // Convert markdown-style formatting to HTML
-            return escapeHtml(text)
+            return escapeHtml(cleanText)
                 .replace(/\*\*(.*?)\*\*/g, '<strong>$1</strong>')
                 .replace(/\*(.*?)\*/g, '<em>$1</em>')
                 .replace(/`(.*?)`/g, '<code class="bg-white/10 px-1 rounded">$1</code>')
@@ -1794,12 +2218,14 @@
                     const data = await response.json();
                     const analysis = data.data?.analysis || data.analysis;
                     if (analysis) {
-                        // Apply analysis suggestions
+                        // Apply analysis suggestions - update BOTH DOM and projectData
                         if (analysis.systemPromptSuggestion) {
                             document.getElementById('systemPrompt').value = analysis.systemPromptSuggestion;
+                            projectData.system_prompt = analysis.systemPromptSuggestion;
                         }
                         if (analysis.executionPromptSuggestion) {
                             document.getElementById('executionPrompt').value = analysis.executionPromptSuggestion;
+                            projectData.execution_prompt = analysis.executionPromptSuggestion;
                         }
                         if (analysis.suggestedFields && analysis.suggestedFields.length > 0) {
                             projectData.fields = analysis.suggestedFields.map(f => ({
@@ -1815,7 +2241,11 @@
                             }));
                             renderFields();
                         }
-                        showNotification(`Analysis complete! Found ${analysis.suggestedFields?.length || 0} suggested fields`, 'success');
+                        // Mark that prompts need optimization (will auto-trigger on Step 2)
+                        projectData._promptsNeedOptimization = true;
+                        // Save to localStorage so changes persist
+                        saveToolStateToStorage();
+                        showNotification(`Analysis complete! Found ${analysis.suggestedFields?.length || 0} suggested fields. Go to Step 2 for auto-optimization.`, 'success');
                     }
                 } else {
                     const errorData = await response.json().catch(() => ({}));
@@ -1860,10 +2290,14 @@
                     const result = data.data || data;
                     if (result.optimizedSystemPrompt) {
                         document.getElementById('systemPrompt').value = result.optimizedSystemPrompt;
+                        projectData.system_prompt = result.optimizedSystemPrompt;
                     }
                     if (result.optimizedExecutionPrompt) {
                         document.getElementById('executionPrompt').value = result.optimizedExecutionPrompt;
+                        projectData.execution_prompt = result.optimizedExecutionPrompt;
                     }
+                    // Save optimized prompts to localStorage
+                    saveToolStateToStorage();
                     const improvement = result.qualityScore ?
                         ` (Quality: ${result.qualityScore.before} → ${result.qualityScore.after})` : '';
                     showNotification('Prompts optimized!' + improvement, 'success');
@@ -2601,6 +3035,15 @@
                 renderFields();
                 updateConfigUI();
                 saveChatMemory();
+
+                // Auto-save to server to persist AI changes
+                if (projectId) {
+                    saveDraft().then(saved => {
+                        if (saved) {
+                            console.log('AI change auto-saved to server');
+                        }
+                    }).catch(err => console.warn('Auto-save failed:', err));
+                }
             } else {
                 showNotification(result.error || 'Failed to apply action', 'error');
             }
@@ -2644,6 +3087,15 @@
                 renderFields();
                 updateConfigUI();
                 saveChatMemory();
+
+                // Auto-save to server to persist AI changes
+                if (projectId) {
+                    saveDraft().then(saved => {
+                        if (saved) {
+                            console.log('AI changes auto-saved to server');
+                        }
+                    }).catch(err => console.warn('Auto-save failed:', err));
+                }
             } else {
                 showNotification(result.error || 'Failed to apply changes', 'error');
             }
