@@ -6,7 +6,7 @@ This document provides essential context for Claude when working on this codebas
 
 Prompt Machine is a multi-tenant SAAS platform for AI-powered tool creation. Users can build, deploy, and monetize custom AI tools without coding.
 
-**Version:** 4.3.1 (A/B Test UX & Security Fixes)
+**Version:** 4.4.0 (Express 5.x Migration)
 **Tech Stack:** Node.js/Express backend, PostgreSQL database, vanilla JavaScript frontend
 
 ## Directory Structure
@@ -240,6 +240,7 @@ curl http://localhost:3001/api/capabilities \
 
 ## Version History
 
+- **4.4.0** (2026-01-14) - Express 5.x Migration: Resolves Dependabot vulnerabilities
 - **4.3.1** (2026-01-14) - A/B Test UX: Slide panel, task monitors, XSS security fix
 - **4.3.0** (2026-01-10) - Public Directory & Module Pages
 - **4.2.0** (2026-01-05) - Maintenance Tools & Deletion Fixes

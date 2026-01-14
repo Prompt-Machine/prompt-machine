@@ -1,6 +1,6 @@
 {
   "name": "prompt-machine-saas-v2",
-  "version": "4.3.1",
+  "version": "4.4.0",
   "description": "AI-powered tool creation platform with RBAC - Complete SAAS solution",
   "main": "api/src/index.js",
   "scripts": {
@@ -23,7 +23,7 @@
     "cookie-parser": "^1.4.7",
     "cors": "^2.8.5",
     "dotenv": "^16.3.1",
-    "express": "^4.18.2",
+    "express": "^5.0.0",
     "express-rate-limit": "^7.1.5",
     "express-session": "^1.18.2",
     "express-validator": "^7.2.1",
@@ -61,8 +61,5 @@
   },
   "author": "Prompt Machine Team",
   "license": "MIT",
-  "_securityAudit": "2026-01-14T14:50:00Z",
-  "overrides": {
-    "cookie": "^1.0.2"
-  }
+  "_securityAudit": "2026-01-14T15:30:00Z"
 }

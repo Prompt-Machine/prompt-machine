@@ -1,4 +1,4 @@
-// Prompt Machine SAAS v4.0.1 - Main API Server
+// Prompt Machine SAAS v4.4.0 - Main API Server
 // Complete RBAC implementation with granular permissions
 
 const express = require('express');
