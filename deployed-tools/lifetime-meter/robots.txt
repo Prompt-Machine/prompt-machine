@@ -1,4 +1,0 @@
-User-agent: *
-Allow: /
-Sitemap: https://lifetime-meter.prompt-machine.com/sitemap.xml
-Crawl-delay: 1
