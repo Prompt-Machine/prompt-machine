@@ -69,6 +69,15 @@ function closeToast() {
     document.getElementById('toast').classList.add('hidden');
 }
 
+// PDF Configuration Toggle
+function togglePE2PdfConfig() {
+    const pdfCheckbox = document.getElementById('generatePdfCheckbox');
+    const pdfConfigPanel = document.getElementById('pe2PdfConfigPanel');
+    if (pdfConfigPanel) {
+        pdfConfigPanel.classList.toggle('hidden', !pdfCheckbox?.checked);
+    }
+}
+
 // Step Navigation
 // Templates Library Functions
 function toggleTemplatesView() {
@@ -311,6 +320,73 @@ function showMarketplaceBanner(toolName) {
     step1Content.insertBefore(banner, step1Content.firstChild);
 }
 
+/**
+ * Navigate to a specific step - called when clicking on step indicators
+ * This handles validation and ensures the step can be displayed
+ */
+function navigateToStep(stepNum) {
+    // Step 1 is always accessible
+    if (stepNum === 1) {
+        goToStep(1);
+        return;
+    }
+
+    // Step 2 requires either:
+    // - analysisData (from AI analysis or loaded project)
+    // - fields already defined
+    // - tool name and description filled in
+    if (stepNum === 2) {
+        const name = document.getElementById('toolName').value.trim();
+        const description = document.getElementById('toolDescription').value.trim();
+
+        // If we don't have analysisData but have fields or basic info, create mock data
+        if (!state.analysisData) {
+            if (state.fields && state.fields.length > 0) {
+                state.analysisData = {
+                    toolType: 'Manual Configuration',
+                    complexity: 'moderate',
+                    outputStyle: 'detailed',
+                    suggestedFields: state.fields
+                };
+            } else if (name && description) {
+                // Allow going to step 2 with just name/description - user can add fields manually
+                state.toolData = { name, description, targetAudience: document.getElementById('targetAudience').value };
+                state.analysisData = {
+                    toolType: 'Manual Configuration',
+                    complexity: 'moderate',
+                    outputStyle: 'detailed',
+                    suggestedFields: []
+                };
+                showToast('You can add fields manually or use AI to suggest fields', 'info');
+            } else {
+                showToast('Please fill in the tool name and description first', 'warning');
+                return;
+            }
+        }
+        goToStep(2);
+        return;
+    }
+
+    // Step 3 requires fields to be defined
+    if (stepNum === 3) {
+        if (!state.fields || state.fields.length === 0) {
+            showToast('Please add at least one field before proceeding to Step 3', 'warning');
+            return;
+        }
+        // Ensure analysisData exists for consistency
+        if (!state.analysisData) {
+            state.analysisData = {
+                toolType: 'Manual Configuration',
+                complexity: 'moderate',
+                outputStyle: 'detailed',
+                suggestedFields: state.fields
+            };
+        }
+        goToStep(3);
+        return;
+    }
+}
+
 function goToStep(stepNum) {
     // Hide all steps
     for (let i = 1; i <= 3; i++) {
@@ -517,7 +593,7 @@ function addChatMessage(content, role, suggestions = null) {
                 <i class="fas ${isAI ? 'fa-robot' : 'fa-user'} text-sm"></i>
             </div>
             <div class="flex-1">
-                <p class="text-sm text-gray-700 whitespace-pre-wrap">${content}</p>
+                <p class="text-sm text-gray-700 whitespace-pre-wrap">${escapeHtml(content)}</p>
                 ${suggestionsHtml}
             </div>
         </div>
@@ -624,10 +700,53 @@ function renderFields() {
         return;
     }
 
-    state.fields.forEach((field, index) => {
-        const fieldCard = createFieldCard(field, index);
-        container.appendChild(fieldCard);
-    });
+    // When wizard mode is enabled, only show unassigned fields
+    // Fields assigned to wizard steps are managed within the wizard UI
+    if (state.multiStepEnabled && state.wizardSteps && state.wizardSteps.length > 0) {
+        // Get all field IDs assigned to any wizard step
+        const assignedFieldIds = new Set();
+        state.wizardSteps.forEach(step => {
+            step.fields.forEach(fId => assignedFieldIds.add(fId));
+        });
+
+        // Only show unassigned fields
+        const unassignedFields = state.fields.filter(f => !assignedFieldIds.has(f.id));
+
+        if (unassignedFields.length === 0) {
+            container.innerHTML = `
+                <div class="text-center py-8 text-gray-500 bg-gradient-to-r from-green-50 to-emerald-50 rounded-lg border-2 border-green-200">
+                    <i class="fas fa-check-circle text-green-500 text-4xl mb-3"></i>
+                    <p class="font-semibold text-green-700">All fields are assigned to wizard steps!</p>
+                    <p class="text-sm text-gray-600 mt-1">Manage fields in the wizard configuration above.</p>
+                </div>
+            `;
+            return;
+        }
+
+        // Show header for unassigned fields
+        const headerDiv = document.createElement('div');
+        headerDiv.className = 'mb-4 p-3 bg-yellow-50 border border-yellow-200 rounded-lg';
+        headerDiv.innerHTML = `
+            <div class="flex items-center gap-2 text-yellow-800">
+                <i class="fas fa-exclamation-triangle"></i>
+                <span class="font-semibold">Unassigned Fields (${unassignedFields.length})</span>
+            </div>
+            <p class="text-sm text-yellow-700 mt-1">These fields are not assigned to any wizard step. Assign them above or they won't appear in the tool.</p>
+        `;
+        container.appendChild(headerDiv);
+
+        unassignedFields.forEach((field, index) => {
+            const actualIndex = state.fields.findIndex(f => f.id === field.id);
+            const fieldCard = createFieldCard(field, actualIndex);
+            container.appendChild(fieldCard);
+        });
+    } else {
+        // Normal mode - show all fields
+        state.fields.forEach((field, index) => {
+            const fieldCard = createFieldCard(field, index);
+            container.appendChild(fieldCard);
+        });
+    }
 }
 
 function createFieldCard(field, index) {
@@ -638,7 +757,7 @@ function createFieldCard(field, index) {
     const choicesHtml = field.choices && field.choices.length > 0
         ? `<div class="text-xs text-gray-600 mt-2">
                <i class="fas fa-list mr-1"></i>
-               Options: ${field.choices.slice(0, 3).join(', ')}${field.choices.length > 3 ? '...' : ''}
+               Options: ${field.choices.slice(0, 3).map(c => escapeHtml(typeof c === 'string' ? c : c.label || c.value)).join(', ')}${field.choices.length > 3 ? '...' : ''}
            </div>`
         : '';
 
@@ -657,7 +776,7 @@ function createFieldCard(field, index) {
                <div class="flex flex-wrap gap-2">
                    ${field.examples.map(ex => `
                        <span class="inline-block px-3 py-1 bg-white border border-blue-200 rounded-full text-xs text-gray-700 font-mono">
-                           ${ex.length > 30 ? ex.substring(0, 30) + '...' : ex}
+                           ${escapeHtml(ex.length > 30 ? ex.substring(0, 30) + '...' : ex)}
                        </span>
                    `).join('')}
                </div>
@@ -676,10 +795,10 @@ function createFieldCard(field, index) {
                     <input type="checkbox" ${field.selected ? 'checked' : ''}
                            onclick="event.stopPropagation(); toggleFieldSelection(${index})"
                            class="w-4 h-4 text-purple-600 rounded">
-                    <h4 class="font-semibold text-gray-900">${field.label || field.name}</h4>
+                    <h4 class="font-semibold text-gray-900">${escapeHtml(field.label || field.name)}</h4>
                     ${field.aiGenerated ? '<span class="text-xs bg-purple-100 text-purple-800 px-2 py-1 rounded">AI</span>' : ''}
                 </div>
-                <p class="text-sm text-gray-600">${field.helpText || 'No description'}</p>
+                <p class="text-sm text-gray-600">${escapeHtml(field.helpText || 'No description')}</p>
                 <div class="flex gap-2 mt-2">
                     <span class="text-xs px-2 py-1 bg-gray-100 rounded">${field.type}</span>
                     ${field.required ? '<span class="text-xs px-2 py-1 bg-red-100 text-red-800 rounded">Required</span>' : ''}
@@ -722,7 +841,7 @@ function createConditionalLogicDisplay(logic) {
     return `
         <div class="mt-2 p-2 bg-orange-50 border border-orange-200 rounded text-xs">
             <i class="fas fa-code-branch text-orange-600 mr-1"></i>
-            <span class="text-gray-700">Show when <strong>${fieldLabel}</strong> ${operatorLabels[logic.operator]} ${logic.value ? `"${logic.value}"` : ''}</span>
+            <span class="text-gray-700">Show when <strong>${escapeHtml(fieldLabel)}</strong> ${operatorLabels[logic.operator] || logic.operator} ${logic.value ? `"${escapeHtml(logic.value)}"` : ''}</span>
         </div>
     `;
 }
@@ -757,7 +876,7 @@ function editField(index) {
         choicesHtml = field.choices.map((choice, i) => `
             <div class="flex gap-2 items-center mb-2">
                 <input type="text"
-                       value="${typeof choice === 'string' ? choice : choice.label || choice.value}"
+                       value="${escapeHtml(typeof choice === 'string' ? choice : choice.label || choice.value)}"
                        class="edit-choice-input flex-1 px-3 py-2 border rounded-lg"
                        placeholder="Choice ${i + 1}"
                        data-choice-index="${i}">
@@ -786,7 +905,7 @@ function editField(index) {
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Field Name (Internal ID)
                     </label>
-                    <input type="text" id="editFieldName" value="${field.name}"
+                    <input type="text" id="editFieldName" value="${escapeHtml(field.name)}"
                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
                            pattern="[a-z0-9_]+" placeholder="field_name" required>
                     <p class="text-xs text-gray-500 mt-1">Lowercase, numbers, and underscores only</p>
@@ -797,7 +916,7 @@ function editField(index) {
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Field Label (Displayed to users)
                     </label>
-                    <input type="text" id="editFieldLabel" value="${field.label || ''}"
+                    <input type="text" id="editFieldLabel" value="${escapeHtml(field.label || '')}"
                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
                            placeholder="User-friendly label" required>
                 </div>
@@ -832,7 +951,7 @@ function editField(index) {
                     </label>
                     <textarea id="editFieldHelpText"
                               class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
-                              rows="2" placeholder="Brief description or instructions">${field.helpText || ''}</textarea>
+                              rows="2" placeholder="Brief description or instructions">${escapeHtml(field.helpText || '')}</textarea>
                 </div>
 
                 <!-- Placeholder -->
@@ -840,7 +959,7 @@ function editField(index) {
                     <label class="block text-sm font-semibold text-gray-700 mb-2">
                         Placeholder Text
                     </label>
-                    <input type="text" id="editFieldPlaceholder" value="${field.placeholder || ''}"
+                    <input type="text" id="editFieldPlaceholder" value="${escapeHtml(field.placeholder || '')}"
                            class="w-full px-4 py-2 border-2 border-gray-300 rounded-lg focus:border-purple-500 focus:outline-none"
                            placeholder="Example: Enter your name...">
                 </div>
@@ -1202,6 +1321,9 @@ function toggleMultiStepMode() {
         configSection.classList.add('hidden');
         state.multiStepEnabled = false;
     }
+
+    // Refresh field list to show/hide based on wizard mode
+    renderFields();
 }
 
 function addWizardStep() {
@@ -1253,13 +1375,16 @@ function assignFieldToStep(fieldId, stepId) {
         step.fields = step.fields.filter(fId => fId !== fieldId);
     });
 
-    // Add to target step
-    const step = state.wizardSteps.find(s => s.id === stepId);
-    if (step && !step.fields.includes(fieldId)) {
-        step.fields.push(fieldId);
+    // Add to target step (if stepId is provided)
+    if (stepId) {
+        const step = state.wizardSteps.find(s => s.id === stepId);
+        if (step && !step.fields.includes(fieldId)) {
+            step.fields.push(fieldId);
+        }
     }
 
     renderWizardSteps();
+    renderFields(); // Update field list to show/hide assigned fields
 }
 
 function renderWizardSteps() {
@@ -1369,6 +1494,7 @@ async function aiSuggestWizardSteps() {
         }));
 
         renderWizardSteps();
+        renderFields(); // Update field list to hide assigned fields
         hideLoading();
         showToast(`AI organized ${selectedFields.length} fields into ${state.wizardSteps.length} logical steps!`, 'success');
 
@@ -1993,6 +2119,18 @@ function createTestFields() {
         return;
     }
 
+    // Check if wizard mode is enabled and has steps with assigned fields
+    if (state.multiStepEnabled && state.wizardSteps && state.wizardSteps.length > 0) {
+        // Check if any steps have fields assigned
+        const hasAssignedFields = state.wizardSteps.some(step => step.fields && step.fields.length > 0);
+
+        if (hasAssignedFields) {
+            createWizardTestFields(container, selectedFields);
+            return;
+        }
+    }
+
+    // Default: flat grid of all fields
     container.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>';
     const grid = container.querySelector('div');
 
@@ -2004,6 +2142,144 @@ function createTestFields() {
         `;
         grid.appendChild(div);
     });
+}
+
+// Track current wizard test step
+let currentTestWizardStep = 0;
+
+function createWizardTestFields(container, selectedFields) {
+    currentTestWizardStep = 0;
+
+    // Build wizard UI
+    container.innerHTML = `
+        <div class="wizard-test-container">
+            <!-- Step Progress Indicator -->
+            <div class="flex items-center justify-center mb-6">
+                ${state.wizardSteps.map((step, index) => `
+                    <div class="flex items-center">
+                        <div id="wizardStepIndicator_${index}"
+                             class="w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all
+                                    ${index === 0 ? 'bg-purple-600 text-white' : 'bg-gray-200 text-gray-500'}">
+                            ${index + 1}
+                        </div>
+                        ${index < state.wizardSteps.length - 1 ? `
+                            <div class="w-12 h-1 mx-1 ${index < currentTestWizardStep ? 'bg-purple-600' : 'bg-gray-200'}"></div>
+                        ` : ''}
+                    </div>
+                `).join('')}
+            </div>
+
+            <!-- Step Title -->
+            <div id="wizardStepTitle" class="text-center mb-4">
+                <h4 class="text-lg font-bold text-gray-900">${state.wizardSteps[0].name}</h4>
+                <p class="text-sm text-gray-600">${state.wizardSteps[0].description || ''}</p>
+            </div>
+
+            <!-- Step Content -->
+            <div id="wizardStepContent" class="mb-6"></div>
+
+            <!-- Navigation Buttons -->
+            <div class="flex justify-between mt-6">
+                <button id="wizardPrevBtn" onclick="navigateWizardTest(-1)"
+                        class="hidden px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition font-semibold">
+                    <i class="fas fa-arrow-left mr-2"></i>Previous
+                </button>
+                <div class="flex-1"></div>
+                <button id="wizardNextBtn" onclick="navigateWizardTest(1)"
+                        class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold">
+                    Next<i class="fas fa-arrow-right ml-2"></i>
+                </button>
+            </div>
+        </div>
+    `;
+
+    // Render first step
+    renderWizardTestStep(0);
+}
+
+function renderWizardTestStep(stepIndex) {
+    const step = state.wizardSteps[stepIndex];
+    if (!step) return;
+
+    const contentContainer = document.getElementById('wizardStepContent');
+    const stepFields = step.fields
+        .map(fId => state.fields.find(f => f.id === fId))
+        .filter(Boolean);
+
+    if (stepFields.length === 0) {
+        contentContainer.innerHTML = `
+            <div class="text-center py-8 text-gray-500">
+                <i class="fas fa-inbox text-3xl mb-2"></i>
+                <p>No fields assigned to this step</p>
+            </div>
+        `;
+    } else {
+        contentContainer.innerHTML = '<div class="grid grid-cols-1 md:grid-cols-2 gap-4"></div>';
+        const grid = contentContainer.querySelector('div');
+
+        stepFields.forEach(field => {
+            const div = document.createElement('div');
+            div.innerHTML = `
+                <label class="block text-sm font-semibold text-gray-700 mb-2">${field.label}</label>
+                ${createFieldInput(field)}
+            `;
+            grid.appendChild(div);
+        });
+    }
+
+    // Update step title
+    const titleContainer = document.getElementById('wizardStepTitle');
+    titleContainer.innerHTML = `
+        <h4 class="text-lg font-bold text-gray-900">${step.name}</h4>
+        <p class="text-sm text-gray-600">${step.description || ''}</p>
+    `;
+
+    // Update step indicators
+    state.wizardSteps.forEach((s, i) => {
+        const indicator = document.getElementById(`wizardStepIndicator_${i}`);
+        if (indicator) {
+            if (i < stepIndex) {
+                indicator.className = 'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all bg-green-500 text-white';
+            } else if (i === stepIndex) {
+                indicator.className = 'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all bg-purple-600 text-white';
+            } else {
+                indicator.className = 'w-10 h-10 rounded-full flex items-center justify-center font-bold text-sm transition-all bg-gray-200 text-gray-500';
+            }
+        }
+    });
+
+    // Update navigation buttons
+    const prevBtn = document.getElementById('wizardPrevBtn');
+    const nextBtn = document.getElementById('wizardNextBtn');
+
+    if (stepIndex === 0) {
+        prevBtn.classList.add('hidden');
+    } else {
+        prevBtn.classList.remove('hidden');
+    }
+
+    if (stepIndex === state.wizardSteps.length - 1) {
+        nextBtn.innerHTML = '<i class="fas fa-check mr-2"></i>Complete';
+        nextBtn.className = 'px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 transition font-semibold';
+    } else {
+        nextBtn.innerHTML = 'Next<i class="fas fa-arrow-right ml-2"></i>';
+        nextBtn.className = 'px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition font-semibold';
+    }
+}
+
+function navigateWizardTest(direction) {
+    const newStep = currentTestWizardStep + direction;
+
+    if (newStep < 0) return;
+
+    if (newStep >= state.wizardSteps.length) {
+        // Completed all steps - show completion message
+        showToast('All wizard steps completed! You can now run the test.', 'success');
+        return;
+    }
+
+    currentTestWizardStep = newStep;
+    renderWizardTestStep(newStep);
 }
 
 function createFieldInput(field) {
@@ -2122,6 +2398,10 @@ async function runTest() {
     const generatePdfCheckbox = document.getElementById('generatePdfCheckbox');
     const generatePdf = generatePdfCheckbox ? generatePdfCheckbox.checked : false;
 
+    // Get PDF configuration options
+    const pdfStyle = document.getElementById('pe2PdfStyle')?.value || 'clean-modern';
+    const pdfQrEnabled = document.getElementById('pe2PdfQrEnabled')?.checked || false;
+
     showLoading(generatePdf ? 'Running test and generating PDF...' : 'Running test...');
 
     try {
@@ -2134,7 +2414,9 @@ async function runTest() {
             body: JSON.stringify({
                 testInputs,
                 useAiData: false,
-                generatePdf
+                generatePdf,
+                pdfStyle,
+                pdfQrEnabled
             })
         });
 
@@ -2228,7 +2510,11 @@ async function saveProject() {
             isPublic: true,
             multiStepEnabled: state.multiStepEnabled || false,
             wizardSteps: state.wizardSteps || [],
-            enablePdfExport: document.getElementById('generatePdfCheckbox')?.checked || false
+            enablePdfExport: document.getElementById('generatePdfCheckbox')?.checked || false,
+            pdfConfig: {
+                style: document.getElementById('pe2PdfStyle')?.value || 'clean-modern',
+                qr_enabled: document.getElementById('pe2PdfQrEnabled')?.checked || false
+            }
         };
 
         const response = await fetch(getApiUrl('/pe2/projects'), {
@@ -2314,8 +2600,29 @@ async function loadProjectForEditing(projectId) {
             pdfCheckbox.checked = project.enable_pdf_export || false;
         }
 
+        // Set mock analysisData so Step 2 works properly when editing
+        // This allows the user to navigate to Step 2/3 without re-running AI analysis
+        if (state.fields && state.fields.length > 0) {
+            state.analysisData = {
+                toolType: 'Existing Project',
+                complexity: 'moderate',
+                outputStyle: 'detailed',
+                suggestedFields: state.fields
+            };
+        }
+
         hideLoading();
-        showToast('Project loaded', 'success');
+        showToast('Project loaded! You can edit any step.', 'success');
+
+        // Auto-navigate to appropriate step based on project completeness
+        if (state.systemPrompt && state.executionTemplate && state.fields.length > 0) {
+            // Project has prompts and fields - go to Step 3 (Generate & Test)
+            goToStep(3);
+        } else if (state.fields.length > 0) {
+            // Project has fields but maybe missing prompts - go to Step 2
+            goToStep(2);
+        }
+        // Otherwise stay on Step 1
 
     } catch (error) {
         console.error('Load error:', error);
@@ -2332,8 +2639,73 @@ let abTestState = {
     winner: null
 };
 
+// Task monitor animation utilities
+function updateTaskMonitor(monitorPrefix, step, status, progress) {
+    // Update status text
+    const statusEl = document.getElementById(`${monitorPrefix}TaskStatus`);
+    if (statusEl) statusEl.textContent = status;
+
+    // Update progress bar
+    const progressBar = document.getElementById(`${monitorPrefix}ProgressBar`);
+    if (progressBar) progressBar.style.width = `${progress}%`;
+
+    // Update step states
+    for (let i = 1; i <= 5; i++) {
+        const stepEl = document.getElementById(`${monitorPrefix}Step${i}`);
+        if (!stepEl) continue;
+
+        stepEl.classList.remove('active', 'completed', 'pending');
+        if (i < step) {
+            stepEl.classList.add('completed');
+            const icon = stepEl.querySelector('.task-step-icon i');
+            if (icon) icon.className = 'fas fa-check';
+        } else if (i === step) {
+            stepEl.classList.add('active');
+            const icon = stepEl.querySelector('.task-step-icon i');
+            if (icon) icon.className = 'fas fa-circle';
+        } else {
+            stepEl.classList.add('pending');
+            const icon = stepEl.querySelector('.task-step-icon i');
+            if (icon) icon.className = 'fas fa-circle';
+        }
+    }
+}
+
+function showTaskMonitor(monitorId) {
+    const monitor = document.getElementById(monitorId);
+    if (monitor) {
+        monitor.classList.remove('hidden');
+        // Reset all steps to initial state
+        const prefix = monitorId.replace('TaskMonitor', '');
+        for (let i = 1; i <= 5; i++) {
+            const stepEl = document.getElementById(`${prefix}Step${i}`);
+            if (stepEl) {
+                stepEl.classList.remove('active', 'completed');
+                stepEl.classList.add(i === 1 ? 'active' : 'pending');
+                const icon = stepEl.querySelector('.task-step-icon i');
+                if (icon) icon.className = 'fas fa-circle';
+            }
+        }
+        const progressBar = document.getElementById(`${prefix}ProgressBar`);
+        if (progressBar) progressBar.style.width = '0%';
+    }
+}
+
+function hideTaskMonitor(monitorId) {
+    const monitor = document.getElementById(monitorId);
+    if (monitor) monitor.classList.add('hidden');
+}
+
 function openABTestModal() {
-    document.getElementById('abTestModal').classList.remove('hidden');
+    // Open slide-in panel
+    const panel = document.getElementById('abTestPanel');
+    const backdrop = document.getElementById('abTestBackdrop');
+
+    if (panel) panel.classList.add('open');
+    if (backdrop) backdrop.classList.add('open');
+
+    // Prevent body scroll when panel is open
+    document.body.style.overflow = 'hidden';
 
     // Set Variant A (current prompts)
     abTestState.variantA = {
@@ -2346,20 +2718,60 @@ function openABTestModal() {
 
     // Reset variant B
     abTestState.variantB = null;
-    document.getElementById('variantBContent').innerHTML = '<div class="text-sm text-gray-500 text-center py-8">Click "Generate" to create an optimized alternative</div>';
+    document.getElementById('variantBContent').innerHTML = `
+        <i class="fas fa-lightbulb text-3xl text-orange-300 mb-2"></i>
+        <p>Click Generate to create an optimized alternative</p>
+    `;
+    document.getElementById('variantBContent').classList.remove('hidden');
     document.getElementById('runTestBtn').disabled = true;
     document.getElementById('abTestResults').classList.add('hidden');
     document.getElementById('applyWinnerBtn').classList.add('hidden');
+
+    // Reset task monitors
+    hideTaskMonitor('variantBTaskMonitor');
+    hideTaskMonitor('runTestTaskMonitor');
+
+    // Reset score
+    document.getElementById('variantAScore').textContent = 'Not tested';
 }
 
 function closeABTestModal() {
-    document.getElementById('abTestModal').classList.add('hidden');
+    closeABTestPanel();
+}
+
+function closeABTestPanel() {
+    const panel = document.getElementById('abTestPanel');
+    const backdrop = document.getElementById('abTestBackdrop');
+
+    if (panel) panel.classList.remove('open');
+    if (backdrop) backdrop.classList.remove('open');
+
+    // Restore body scroll
+    document.body.style.overflow = '';
 }
 
 async function generateVariantB() {
-    showLoading('Generating optimized variant...');
+    // Disable button and hide content, show task monitor
+    const generateBtn = document.getElementById('generateVariantBBtn');
+    if (generateBtn) generateBtn.disabled = true;
+
+    document.getElementById('variantBContent').classList.add('hidden');
+    showTaskMonitor('variantBTaskMonitor');
+
+    // Simulate progress steps
+    updateTaskMonitor('variantB', 1, 'Analyzing current prompts...', 10);
 
     try {
+        // Step 2: Identifying opportunities
+        setTimeout(() => {
+            updateTaskMonitor('variantB', 2, 'Identifying optimization opportunities...', 30);
+        }, 500);
+
+        // Step 3: Generating
+        setTimeout(() => {
+            updateTaskMonitor('variantB', 3, 'Generating optimized variant...', 60);
+        }, 1000);
+
         const response = await fetch(getApiUrl('/pe2/optimize-prompt'), {
             method: 'POST',
             headers: {
@@ -2380,37 +2792,72 @@ async function generateVariantB() {
             throw new Error(data.message || 'Optimization failed');
         }
 
+        // Step 4: Finalizing
+        updateTaskMonitor('variantB', 4, 'Finalizing result...', 90);
+
         // Store Variant B
         abTestState.variantB = {
             systemPrompt: data.data.optimizedSystemPrompt,
             executionTemplate: data.data.optimizedExecutionTemplate
         };
 
-        // Display Variant B
+        // Short delay to show completion
+        await new Promise(resolve => setTimeout(resolve, 500));
+        updateTaskMonitor('variantB', 5, 'Complete!', 100);
+
+        // Hide task monitor after brief success display
+        await new Promise(resolve => setTimeout(resolve, 800));
+        hideTaskMonitor('variantBTaskMonitor');
+
+        // Display Variant B with mobile-friendly layout
         document.getElementById('variantBContent').innerHTML = `
-            <div class="grid grid-cols-2 gap-4">
+            <div class="space-y-3">
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">System Prompt</label>
-                    <div class="bg-white p-3 rounded border border-orange-300 text-xs font-mono max-h-32 overflow-y-auto">${abTestState.variantB.systemPrompt}</div>
+                    <div class="bg-white p-2 sm:p-3 rounded-lg border border-orange-300 text-xs font-mono max-h-24 sm:max-h-32 overflow-y-auto">${escapeHtml(abTestState.variantB.systemPrompt)}</div>
                 </div>
                 <div>
                     <label class="block text-xs font-semibold text-gray-700 mb-1">Execution Template</label>
-                    <div class="bg-white p-3 rounded border border-orange-300 text-xs font-mono max-h-32 overflow-y-auto">${abTestState.variantB.executionTemplate}</div>
+                    <div class="bg-white p-2 sm:p-3 rounded-lg border border-orange-300 text-xs font-mono max-h-24 sm:max-h-32 overflow-y-auto">${escapeHtml(abTestState.variantB.executionTemplate)}</div>
                 </div>
             </div>
         `;
+        document.getElementById('variantBContent').classList.remove('hidden');
 
         // Enable Run Test button
         document.getElementById('runTestBtn').disabled = false;
 
-        hideLoading();
         showToast('Variant B generated successfully!', 'success');
 
     } catch (error) {
         console.error('Variant generation error:', error);
-        hideLoading();
+        hideTaskMonitor('variantBTaskMonitor');
+        document.getElementById('variantBContent').innerHTML = `
+            <div class="text-center py-4">
+                <i class="fas fa-exclamation-triangle text-3xl text-red-400 mb-2"></i>
+                <p class="text-red-600 text-sm">Failed to generate: ${escapeHtml(error.message)}</p>
+                <p class="text-gray-500 text-xs mt-1">Click Generate to try again</p>
+            </div>
+        `;
+        document.getElementById('variantBContent').classList.remove('hidden');
         showToast('Failed to generate variant: ' + error.message, 'error');
+    } finally {
+        if (generateBtn) generateBtn.disabled = false;
     }
+}
+
+// Helper function to escape HTML for safe rendering in innerHTML
+function escapeHtml(text) {
+    if (text === null || text === undefined) return '';
+    const str = String(text);
+    const htmlEscapes = {
+        '&': '&amp;',
+        '<': '&lt;',
+        '>': '&gt;',
+        '"': '&quot;',
+        "'": '&#39;'
+    };
+    return str.replace(/[&<>"']/g, char => htmlEscapes[char]);
 }
 
 async function runABTest() {
@@ -2419,9 +2866,29 @@ async function runABTest() {
         return;
     }
 
-    showLoading('Running A/B test with AI evaluation...');
+    // Disable button and show task monitor
+    const runBtn = document.getElementById('runTestBtn');
+    if (runBtn) runBtn.disabled = true;
+
+    showTaskMonitor('runTestTaskMonitor');
+    updateTaskMonitor('runTest', 1, 'Preparing test scenarios...', 10);
 
     try {
+        // Step 2: Evaluating Variant A
+        setTimeout(() => {
+            updateTaskMonitor('runTest', 2, 'Evaluating Variant A...', 25);
+        }, 600);
+
+        // Step 3: Evaluating Variant B
+        setTimeout(() => {
+            updateTaskMonitor('runTest', 3, 'Evaluating Variant B...', 45);
+        }, 1200);
+
+        // Step 4: Comparing
+        setTimeout(() => {
+            updateTaskMonitor('runTest', 4, 'Comparing results...', 65);
+        }, 1800);
+
         const response = await fetch(getApiUrl('/pe2/ab-test'), {
             method: 'POST',
             headers: {
@@ -2442,19 +2909,32 @@ async function runABTest() {
             throw new Error(data.message || 'A/B test failed');
         }
 
+        // Step 5: Determining winner
+        updateTaskMonitor('runTest', 5, 'Determining winner...', 90);
+
         abTestState.testResults = data.data;
         abTestState.winner = data.data.winner;
+
+        // Short delay to show completion
+        await new Promise(resolve => setTimeout(resolve, 500));
+        updateTaskMonitor('runTest', 5, `Winner: Variant ${data.data.winner}!`, 100);
+
+        // Hide task monitor after brief success display
+        await new Promise(resolve => setTimeout(resolve, 1000));
+        hideTaskMonitor('runTestTaskMonitor');
 
         // Display results
         displayABTestResults(data.data);
 
-        hideLoading();
         showToast(`Test complete! ${data.data.winner === 'A' ? 'Original' : 'Optimized'} variant won!`, 'success');
 
     } catch (error) {
         console.error('A/B test error:', error);
-        hideLoading();
+        hideTaskMonitor('runTestTaskMonitor');
         showToast('A/B test failed: ' + error.message, 'error');
+    } finally {
+        // Only re-enable if we have variant B
+        if (runBtn && abTestState.variantB) runBtn.disabled = false;
     }
 }
 
@@ -2462,39 +2942,55 @@ function displayABTestResults(results) {
     const resultsDiv = document.getElementById('abTestResults');
     const contentDiv = document.getElementById('testResultsContent');
 
-    // Update scores
-    document.getElementById('variantAScore').innerHTML = `<span class="text-lg font-bold ${results.winner === 'A' ? 'text-green-600' : 'text-gray-600'}">${results.variantA.score}/100 ${results.winner === 'A' ? '👑' : ''}</span>`;
+    // Update Variant A score in header
+    const scoreEl = document.getElementById('variantAScore');
+    if (scoreEl) {
+        scoreEl.innerHTML = `<span class="text-sm sm:text-base font-bold ${results.winner === 'A' ? 'text-green-600' : 'text-gray-600'}">${results.variantA.score}/100 ${results.winner === 'A' ? '<i class="fas fa-crown text-yellow-500"></i>' : ''}</span>`;
+    }
 
+    // Build mobile-friendly results display
     contentDiv.innerHTML = `
-        <div class="grid grid-cols-2 gap-6 mb-4">
-            <div class="text-center p-4 rounded-lg ${results.winner === 'A' ? 'bg-green-100 border-2 border-green-500' : 'bg-gray-100'}">
-                <div class="text-3xl font-bold ${results.winner === 'A' ? 'text-green-600' : 'text-gray-600'}">${results.variantA.score}</div>
-                <div class="text-sm text-gray-700 mt-1">Variant A Score</div>
-                ${results.winner === 'A' ? '<div class="text-xs text-green-700 font-semibold mt-2">WINNER 🏆</div>' : ''}
+        <!-- Score Comparison -->
+        <div class="grid grid-cols-2 gap-2 sm:gap-4 mb-4">
+            <div class="text-center p-2 sm:p-4 rounded-lg ${results.winner === 'A' ? 'bg-green-100 border-2 border-green-500' : 'bg-gray-100'}">
+                <div class="text-2xl sm:text-3xl font-bold ${results.winner === 'A' ? 'text-green-600' : 'text-gray-600'}">${results.variantA.score}</div>
+                <div class="text-xs sm:text-sm text-gray-700 mt-1">Variant A</div>
+                ${results.winner === 'A' ? '<div class="text-xs text-green-700 font-semibold mt-1 sm:mt-2"><i class="fas fa-trophy mr-1"></i>WINNER</div>' : ''}
             </div>
-            <div class="text-center p-4 rounded-lg ${results.winner === 'B' ? 'bg-green-100 border-2 border-green-500' : 'bg-gray-100'}">
-                <div class="text-3xl font-bold ${results.winner === 'B' ? 'text-green-600' : 'text-gray-600'}">${results.variantB.score}</div>
-                <div class="text-sm text-gray-700 mt-1">Variant B Score</div>
-                ${results.winner === 'B' ? '<div class="text-xs text-green-700 font-semibold mt-2">WINNER 🏆</div>' : ''}
+            <div class="text-center p-2 sm:p-4 rounded-lg ${results.winner === 'B' ? 'bg-green-100 border-2 border-green-500' : 'bg-gray-100'}">
+                <div class="text-2xl sm:text-3xl font-bold ${results.winner === 'B' ? 'text-green-600' : 'text-gray-600'}">${results.variantB.score}</div>
+                <div class="text-xs sm:text-sm text-gray-700 mt-1">Variant B</div>
+                ${results.winner === 'B' ? '<div class="text-xs text-green-700 font-semibold mt-1 sm:mt-2"><i class="fas fa-trophy mr-1"></i>WINNER</div>' : ''}
             </div>
         </div>
 
-        <div class="mb-4">
-            <h5 class="font-semibold text-gray-900 mb-2">Why ${results.winner === 'A' ? 'Original' : 'Optimized'} Won:</h5>
-            <p class="text-sm text-gray-700">${results.reasoning}</p>
+        <!-- Reasoning -->
+        <div class="mb-4 p-3 bg-purple-50 rounded-lg border border-purple-200">
+            <h5 class="font-semibold text-gray-900 mb-2 text-xs sm:text-sm flex items-center gap-2">
+                <i class="fas fa-lightbulb text-purple-600"></i>
+                Why ${results.winner === 'A' ? 'Original' : 'Optimized'} Won
+            </h5>
+            <p class="text-xs sm:text-sm text-gray-700">${escapeHtml(results.reasoning)}</p>
         </div>
 
-        <div class="grid grid-cols-2 gap-4 text-xs">
-            <div>
-                <h6 class="font-semibold text-gray-700 mb-1">Variant A Strengths:</h6>
-                <ul class="list-disc list-inside space-y-1 text-gray-600">
-                    ${results.variantA.strengths.map(s => `<li>${s}</li>`).join('')}
+        <!-- Strengths Comparison -->
+        <div class="space-y-3 text-xs">
+            <div class="p-2 bg-blue-50 rounded-lg">
+                <h6 class="font-semibold text-blue-800 mb-1 flex items-center gap-1">
+                    <span class="bg-blue-600 text-white px-1.5 py-0.5 rounded text-xs">A</span>
+                    Strengths
+                </h6>
+                <ul class="list-disc list-inside space-y-0.5 text-gray-600">
+                    ${(results.variantA.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
                 </ul>
             </div>
-            <div>
-                <h6 class="font-semibold text-gray-700 mb-1">Variant B Strengths:</h6>
-                <ul class="list-disc list-inside space-y-1 text-gray-600">
-                    ${results.variantB.strengths.map(s => `<li>${s}</li>`).join('')}
+            <div class="p-2 bg-orange-50 rounded-lg">
+                <h6 class="font-semibold text-orange-800 mb-1 flex items-center gap-1">
+                    <span class="bg-orange-600 text-white px-1.5 py-0.5 rounded text-xs">B</span>
+                    Strengths
+                </h6>
+                <ul class="list-disc list-inside space-y-0.5 text-gray-600">
+                    ${(results.variantB.strengths || []).map(s => `<li>${escapeHtml(s)}</li>`).join('')}
                 </ul>
             </div>
         </div>

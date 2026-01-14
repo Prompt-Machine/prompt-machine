@@ -116,6 +116,122 @@
             position: relative;
             cursor: help;
         }
+
+        /* A/B Test Slide Panel Styles */
+        .ab-test-panel {
+            transform: translateX(100%);
+            transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+        .ab-test-panel.open {
+            transform: translateX(0);
+        }
+        .ab-test-backdrop {
+            opacity: 0;
+            visibility: hidden;
+            transition: opacity 0.3s ease, visibility 0.3s ease;
+        }
+        .ab-test-backdrop.open {
+            opacity: 1;
+            visibility: visible;
+        }
+
+        /* Task Monitor Styles */
+        .task-monitor {
+            background: linear-gradient(135deg, #1e1b4b 0%, #312e81 100%);
+            border-radius: 12px;
+            padding: 16px;
+            margin: 12px 0;
+        }
+        .task-monitor-header {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            margin-bottom: 12px;
+        }
+        .task-monitor-icon {
+            width: 40px;
+            height: 40px;
+            background: linear-gradient(135deg, #8b5cf6 0%, #a855f7 100%);
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-size: 18px;
+        }
+        .task-monitor-title {
+            color: white;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        .task-monitor-status {
+            color: #a5b4fc;
+            font-size: 12px;
+        }
+        .task-monitor-progress {
+            height: 6px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 3px;
+            overflow: hidden;
+            margin-bottom: 8px;
+        }
+        .task-monitor-progress-bar {
+            height: 100%;
+            background: linear-gradient(90deg, #8b5cf6 0%, #ec4899 50%, #8b5cf6 100%);
+            background-size: 200% 100%;
+            animation: progressShimmer 1.5s ease-in-out infinite;
+            border-radius: 3px;
+        }
+        @keyframes progressShimmer {
+            0% { background-position: 200% 0; }
+            100% { background-position: -200% 0; }
+        }
+        .task-monitor-steps {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+        .task-step {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 11px;
+            color: #94a3b8;
+        }
+        .task-step.active {
+            color: #a5b4fc;
+        }
+        .task-step.completed {
+            color: #4ade80;
+        }
+        .task-step-icon {
+            width: 16px;
+            height: 16px;
+            border-radius: 50%;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 8px;
+            flex-shrink: 0;
+        }
+        .task-step.pending .task-step-icon {
+            background: rgba(255, 255, 255, 0.1);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+        .task-step.active .task-step-icon {
+            background: #8b5cf6;
+            animation: pulse 1.5s infinite;
+        }
+        .task-step.completed .task-step-icon {
+            background: #22c55e;
+        }
+        @keyframes spinIcon {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+        .spinning {
+            animation: spinIcon 1s linear infinite;
+        }
     </style>
 </head>
 <body class="bg-gradient-to-br from-purple-50 to-indigo-100 min-h-screen" data-page-type="pe2-builder">
@@ -171,14 +287,14 @@
                 <span id="currentStepLabel" class="text-sm text-gray-600">Step 1 of 3</span>
             </div>
             <div class="flex space-x-2">
-                <div id="step1" class="step-indicator flex-1 h-2 rounded-full step-active"></div>
-                <div id="step2" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
-                <div id="step3" class="step-indicator flex-1 h-2 rounded-full step-pending"></div>
+                <div id="step1" onclick="navigateToStep(1)" class="step-indicator flex-1 h-2 rounded-full step-active cursor-pointer hover:opacity-80 transition-opacity" title="Click to go to Step 1"></div>
+                <div id="step2" onclick="navigateToStep(2)" class="step-indicator flex-1 h-2 rounded-full step-pending cursor-pointer hover:opacity-80 transition-opacity" title="Click to go to Step 2"></div>
+                <div id="step3" onclick="navigateToStep(3)" class="step-indicator flex-1 h-2 rounded-full step-pending cursor-pointer hover:opacity-80 transition-opacity" title="Click to go to Step 3"></div>
             </div>
             <div class="flex justify-between mt-2 text-xs text-gray-600">
-                <span>Describe & Chat</span>
-                <span>Design Fields</span>
-                <span>Generate & Test</span>
+                <span class="cursor-pointer hover:text-purple-600" onclick="navigateToStep(1)">Describe & Chat</span>
+                <span class="cursor-pointer hover:text-purple-600" onclick="navigateToStep(2)">Design Fields</span>
+                <span class="cursor-pointer hover:text-purple-600" onclick="navigateToStep(3)">Generate & Test</span>
             </div>
         </div>
 
@@ -572,13 +688,45 @@
 
                     <!-- PDF Generation Checkbox -->
                     <label class="flex items-center gap-2 ml-4 cursor-pointer">
-                        <input type="checkbox" id="generatePdfCheckbox"
+                        <input type="checkbox" id="generatePdfCheckbox" onchange="togglePE2PdfConfig()"
                             class="w-5 h-5 text-red-600 border-gray-300 rounded focus:ring-red-500">
                         <span class="flex items-center gap-2 text-sm font-medium text-gray-700">
                             <i class="fas fa-file-pdf text-red-600"></i>
                             Generate PDF
                         </span>
                     </label>
+                </div>
+
+                <!-- PDF Configuration Panel (shown when PDF checkbox is checked) -->
+                <div id="pe2PdfConfigPanel" class="hidden mb-4 bg-gradient-to-r from-red-50 to-pink-50 rounded-xl p-4 border border-red-200">
+                    <h4 class="text-sm font-bold text-gray-800 mb-3 flex items-center gap-2">
+                        <i class="fas fa-palette text-red-600"></i>
+                        PDF Style Configuration
+                    </h4>
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                        <!-- Style Selector -->
+                        <div>
+                            <label class="block text-xs font-medium text-gray-700 mb-2">Style</label>
+                            <select id="pe2PdfStyle" class="w-full px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-red-500 focus:border-transparent">
+                                <option value="clean-modern">Clean Modern (Purple)</option>
+                                <option value="professional-dark">Professional Dark</option>
+                                <option value="minimal-light">Minimal Light</option>
+                                <option value="colorful-gradient">Colorful Gradient</option>
+                                <option value="classic-corporate">Classic Corporate (Navy)</option>
+                            </select>
+                        </div>
+                        <!-- QR Code Toggle -->
+                        <div class="flex items-center">
+                            <label class="flex items-center gap-2 cursor-pointer">
+                                <input type="checkbox" id="pe2PdfQrEnabled"
+                                    class="w-4 h-4 text-red-600 border-gray-300 rounded focus:ring-red-500">
+                                <span class="text-sm text-gray-700">
+                                    <i class="fas fa-qrcode text-gray-500 mr-1"></i>
+                                    Include QR code on last page
+                                </span>
+                            </label>
+                        </div>
+                    </div>
                 </div>
 
                 <!-- Test Input Fields -->
@@ -801,78 +949,164 @@
         </div>
     </div>
 
-    <!-- A/B Test Modal -->
-    <div id="abTestModal" class="hidden fixed inset-0 bg-black bg-opacity-50 z-50 flex items-center justify-center p-4">
-        <div class="bg-white rounded-2xl shadow-2xl max-w-5xl w-full max-h-[90vh] overflow-y-auto">
-            <div class="p-6 border-b border-gray-200">
-                <div class="flex items-center justify-between">
-                    <h3 class="text-2xl font-bold text-gray-900">
-                        <i class="fas fa-flask text-orange-600 mr-2"></i>
-                        A/B Test Your Prompts
+    <!-- A/B Test Slide-in Panel -->
+    <div id="abTestBackdrop" class="ab-test-backdrop fixed inset-0 bg-black bg-opacity-50 z-40" onclick="closeABTestPanel()"></div>
+    <div id="abTestPanel" class="ab-test-panel fixed top-0 right-0 h-full w-full sm:w-[480px] md:w-[560px] lg:w-[640px] bg-white shadow-2xl z-50 flex flex-col">
+        <!-- Panel Header -->
+        <div class="bg-gradient-to-r from-orange-500 to-red-500 p-4 sm:p-6 flex-shrink-0">
+            <div class="flex items-center justify-between">
+                <div>
+                    <h3 class="text-xl sm:text-2xl font-bold text-white flex items-center gap-2">
+                        <i class="fas fa-flask"></i>
+                        A/B Test
                     </h3>
-                    <button onclick="closeABTestModal()" class="text-gray-400 hover:text-gray-600">
-                        <i class="fas fa-times text-2xl"></i>
-                    </button>
+                    <p class="text-orange-100 text-sm mt-1 hidden sm:block">Compare prompt variations</p>
                 </div>
-                <p class="text-sm text-gray-600 mt-2">Create variations and see which performs better</p>
+                <button onclick="closeABTestPanel()" class="text-white hover:text-orange-200 transition p-2">
+                    <i class="fas fa-times text-xl"></i>
+                </button>
             </div>
+        </div>
 
-            <div class="p-6">
-                <!-- Variant A (Original) -->
-                <div class="mb-6 p-4 bg-blue-50 border-2 border-blue-200 rounded-lg">
-                    <div class="flex items-center justify-between mb-3">
-                        <h4 class="font-bold text-gray-900 flex items-center gap-2">
-                            <span class="bg-blue-600 text-white px-3 py-1 rounded-full text-sm">Variant A</span>
-                            Original (Current)
-                        </h4>
-                        <span id="variantAScore" class="text-sm font-semibold text-gray-600">Not tested yet</span>
-                    </div>
-                    <div class="grid grid-cols-2 gap-4">
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">System Prompt</label>
-                            <div class="bg-white p-3 rounded border border-blue-300 text-xs font-mono max-h-32 overflow-y-auto" id="variantASystem"></div>
-                        </div>
-                        <div>
-                            <label class="block text-xs font-semibold text-gray-700 mb-1">Execution Template</label>
-                            <div class="bg-white p-3 rounded border border-blue-300 text-xs font-mono max-h-32 overflow-y-auto" id="variantAExecution"></div>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Variant B (AI Generated) -->
-                <div class="mb-6 p-4 bg-orange-50 border-2 border-orange-200 rounded-lg">
-                    <div class="flex items-center justify-between mb-3">
-                        <h4 class="font-bold text-gray-900 flex items-center gap-2">
-                            <span class="bg-orange-600 text-white px-3 py-1 rounded-full text-sm">Variant B</span>
-                            AI Optimized Alternative
-                        </h4>
-                        <button onclick="generateVariantB()" class="text-sm bg-orange-600 text-white px-3 py-1 rounded hover:bg-orange-700 transition">
-                            <i class="fas fa-sync-alt mr-1"></i>Generate
-                        </button>
-                    </div>
-                    <div id="variantBContent" class="text-sm text-gray-500 text-center py-8">
-                        Click "Generate" to create an optimized alternative
-                    </div>
-                </div>
-
-                <!-- Test Results -->
-                <div id="abTestResults" class="hidden mb-6 p-4 bg-green-50 border-2 border-green-200 rounded-lg">
-                    <h4 class="font-bold text-gray-900 mb-3">
-                        <i class="fas fa-chart-bar text-green-600 mr-2"></i>Test Results
+        <!-- Panel Content (Scrollable) -->
+        <div class="flex-1 overflow-y-auto p-4 sm:p-6">
+            <!-- Variant A (Original) -->
+            <div class="mb-4 p-3 sm:p-4 bg-blue-50 border-2 border-blue-200 rounded-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="font-bold text-gray-900 flex items-center gap-2 text-sm sm:text-base">
+                        <span class="bg-blue-600 text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm">A</span>
+                        <span class="hidden sm:inline">Original (Current)</span>
+                        <span class="sm:hidden">Original</span>
                     </h4>
-                    <div id="testResultsContent"></div>
+                    <span id="variantAScore" class="text-xs sm:text-sm font-semibold text-gray-600">Not tested</span>
                 </div>
-
-                <!-- Test Actions -->
-                <div class="flex gap-3">
-                    <button onclick="runABTest()" id="runTestBtn" class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white px-6 py-3 rounded-lg font-semibold hover:from-green-700 hover:to-emerald-700 transition disabled:opacity-50" disabled>
-                        <i class="fas fa-play mr-2"></i>Run Test
-                    </button>
-                    <button onclick="applyWinningVariant()" id="applyWinnerBtn" class="flex-1 bg-purple-600 text-white px-6 py-3 rounded-lg font-semibold hover:bg-purple-700 transition hidden">
-                        <i class="fas fa-check mr-2"></i>Apply Winner
-                    </button>
+                <div class="space-y-3">
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">System Prompt</label>
+                        <div class="bg-white p-2 sm:p-3 rounded-lg border border-blue-300 text-xs font-mono max-h-24 sm:max-h-32 overflow-y-auto" id="variantASystem"></div>
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold text-gray-700 mb-1">Execution Template</label>
+                        <div class="bg-white p-2 sm:p-3 rounded-lg border border-blue-300 text-xs font-mono max-h-24 sm:max-h-32 overflow-y-auto" id="variantAExecution"></div>
+                    </div>
                 </div>
             </div>
+
+            <!-- Variant B (AI Generated) -->
+            <div class="mb-4 p-3 sm:p-4 bg-orange-50 border-2 border-orange-200 rounded-xl">
+                <div class="flex items-center justify-between mb-3">
+                    <h4 class="font-bold text-gray-900 flex items-center gap-2 text-sm sm:text-base">
+                        <span class="bg-orange-600 text-white px-2 sm:px-3 py-1 rounded-full text-xs sm:text-sm">B</span>
+                        <span class="hidden sm:inline">AI Optimized</span>
+                        <span class="sm:hidden">Optimized</span>
+                    </h4>
+                    <button onclick="generateVariantB()" id="generateVariantBBtn" class="text-xs sm:text-sm bg-orange-600 text-white px-2 sm:px-3 py-1 rounded-lg hover:bg-orange-700 transition flex items-center gap-1">
+                        <i class="fas fa-magic"></i>
+                        <span class="hidden sm:inline">Generate</span>
+                    </button>
+                </div>
+
+                <!-- Task Monitor for Variant B Generation -->
+                <div id="variantBTaskMonitor" class="hidden task-monitor">
+                    <div class="task-monitor-header">
+                        <div class="task-monitor-icon">
+                            <i class="fas fa-cog spinning"></i>
+                        </div>
+                        <div>
+                            <div class="task-monitor-title">Generating Optimized Variant</div>
+                            <div class="task-monitor-status" id="variantBTaskStatus">Initializing...</div>
+                        </div>
+                    </div>
+                    <div class="task-monitor-progress">
+                        <div class="task-monitor-progress-bar" id="variantBProgressBar" style="width: 0%"></div>
+                    </div>
+                    <div class="task-monitor-steps">
+                        <div class="task-step active" id="variantBStep1">
+                            <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                            <span>Analyzing current prompts</span>
+                        </div>
+                        <div class="task-step pending" id="variantBStep2">
+                            <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                            <span>Identifying optimization opportunities</span>
+                        </div>
+                        <div class="task-step pending" id="variantBStep3">
+                            <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                            <span>Generating optimized variant</span>
+                        </div>
+                        <div class="task-step pending" id="variantBStep4">
+                            <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                            <span>Finalizing result</span>
+                        </div>
+                    </div>
+                </div>
+
+                <div id="variantBContent" class="text-sm text-gray-500 text-center py-6 sm:py-8">
+                    <i class="fas fa-lightbulb text-3xl text-orange-300 mb-2"></i>
+                    <p>Click Generate to create an optimized alternative</p>
+                </div>
+            </div>
+
+            <!-- Task Monitor for Running Test -->
+            <div id="runTestTaskMonitor" class="hidden task-monitor mb-4">
+                <div class="task-monitor-header">
+                    <div class="task-monitor-icon">
+                        <i class="fas fa-vial spinning"></i>
+                    </div>
+                    <div>
+                        <div class="task-monitor-title">Running A/B Comparison</div>
+                        <div class="task-monitor-status" id="runTestTaskStatus">Starting test...</div>
+                    </div>
+                </div>
+                <div class="task-monitor-progress">
+                    <div class="task-monitor-progress-bar" id="runTestProgressBar" style="width: 0%"></div>
+                </div>
+                <div class="task-monitor-steps">
+                    <div class="task-step active" id="runTestStep1">
+                        <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                        <span>Preparing test scenarios</span>
+                    </div>
+                    <div class="task-step pending" id="runTestStep2">
+                        <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                        <span>Evaluating Variant A</span>
+                    </div>
+                    <div class="task-step pending" id="runTestStep3">
+                        <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                        <span>Evaluating Variant B</span>
+                    </div>
+                    <div class="task-step pending" id="runTestStep4">
+                        <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                        <span>Comparing results</span>
+                    </div>
+                    <div class="task-step pending" id="runTestStep5">
+                        <div class="task-step-icon"><i class="fas fa-circle"></i></div>
+                        <span>Determining winner</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Test Results -->
+            <div id="abTestResults" class="hidden mb-4 p-3 sm:p-4 bg-green-50 border-2 border-green-200 rounded-xl">
+                <h4 class="font-bold text-gray-900 mb-3 flex items-center gap-2 text-sm sm:text-base">
+                    <i class="fas fa-chart-bar text-green-600"></i>
+                    Test Results
+                </h4>
+                <div id="testResultsContent"></div>
+            </div>
+        </div>
+
+        <!-- Panel Footer (Fixed at bottom) -->
+        <div class="p-4 sm:p-6 border-t border-gray-200 bg-gray-50 flex-shrink-0">
+            <div class="flex flex-col sm:flex-row gap-2 sm:gap-3">
+                <button onclick="runABTest()" id="runTestBtn" class="flex-1 bg-gradient-to-r from-green-600 to-emerald-600 text-white px-4 sm:px-6 py-3 rounded-xl font-semibold hover:from-green-700 hover:to-emerald-700 transition disabled:opacity-50 disabled:cursor-not-allowed text-sm sm:text-base" disabled>
+                    <i class="fas fa-play mr-2"></i>Run Test
+                </button>
+                <button onclick="applyWinningVariant()" id="applyWinnerBtn" class="flex-1 bg-gradient-to-r from-purple-600 to-indigo-600 text-white px-4 sm:px-6 py-3 rounded-xl font-semibold hover:from-purple-700 hover:to-indigo-700 transition text-sm sm:text-base hidden">
+                    <i class="fas fa-trophy mr-2"></i>Apply Winner
+                </button>
+            </div>
+            <button onclick="closeABTestPanel()" class="w-full mt-2 sm:mt-3 bg-gray-200 text-gray-700 px-4 sm:px-6 py-2 rounded-xl font-semibold hover:bg-gray-300 transition text-sm">
+                Close Panel
+            </button>
         </div>
     </div>
 
