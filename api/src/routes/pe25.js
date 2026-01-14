@@ -12,6 +12,7 @@ const { logger } = require('../utils/logger');
 const Anthropic = require('@anthropic-ai/sdk');
 const modelRouter = require('../services/modelRouter');
 const directoryService = require('../services/directoryService');
+const { buildSmartRulesPrompt } = require('../services/aiSmartRules');
 
 // Initialize Anthropic client (may be null if no API key)
 let anthropic = null;
@@ -19,7 +20,10 @@ const ANTHROPIC_API_KEY = process.env.ANTHROPIC_API_KEY;
 
 if (ANTHROPIC_API_KEY && ANTHROPIC_API_KEY.length > 0) {
     anthropic = new Anthropic({
-        apiKey: ANTHROPIC_API_KEY
+        apiKey: ANTHROPIC_API_KEY,
+        // Increase timeout to 3 minutes for complex tool-building requests
+        // Default is 60 seconds which causes "Failed to fetch" for wizard tools
+        timeout: 180000
     });
 }
 
@@ -81,12 +85,25 @@ function parseAIJSON(text) {
 
     let jsonString = jsonMatch[1] || jsonMatch[0];
 
+    // Clean up the JSON string while preserving valid escape sequences
+    // Step 1: Temporarily protect valid \n, \r, \t escapes in JSON strings
+    jsonString = jsonString
+        .replace(/\\n/g, '___NEWLINE___')
+        .replace(/\\r/g, '___RETURN___')
+        .replace(/\\t/g, '___TAB___');
+
+    // Step 2: Remove invalid control characters and actual newlines (which are invalid in JSON)
     jsonString = jsonString
         .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
-        .replace(/\\n/g, '\\\\n')
         .replace(/\n/g, ' ')
         .replace(/\r/g, '')
-        .replace(/\t/g, ' ')
+        .replace(/\t/g, ' ');
+
+    // Step 3: Restore the valid escape sequences
+    jsonString = jsonString
+        .replace(/___NEWLINE___/g, '\\n')
+        .replace(/___RETURN___/g, '\\r')
+        .replace(/___TAB___/g, '\\t')
         .trim();
 
     try {
@@ -519,6 +536,7 @@ router.put('/projects/:id', authenticate, async (req, res) => {
             'is_assessment_tool', 'scoring_algorithm',
             'monetization_enabled', 'monetization_config',
             'enable_image_generation', 'enable_pdf_generation', 'enable_public_gallery',
+            'pdf_config',
             'self_optimization_enabled', 'optimization_metrics',
             'ai_provider', 'ai_model', 'use_global_ai_settings',
             'cache_enabled', 'cache_ttl', 'max_tokens', 'temperature',
@@ -548,6 +566,7 @@ router.put('/projects/:id', authenticate, async (req, res) => {
             enableImageGeneration: 'enable_image_generation',
             enablePdfGeneration: 'enable_pdf_generation',
             enablePublicGallery: 'enable_public_gallery',
+            pdfConfig: 'pdf_config',
             selfOptimizationEnabled: 'self_optimization_enabled',
             optimizationMetrics: 'optimization_metrics',
             aiProvider: 'ai_provider',
@@ -566,7 +585,7 @@ router.put('/projects/:id', authenticate, async (req, res) => {
                 updateFields.push(`${dbField} = $${paramIndex}`);
                 // JSON fields need to be stringified
                 if (['prompt_architecture', 'wizard_steps', 'wizard_config', 'scoring_algorithm',
-                     'monetization_config', 'optimization_metrics', 'seo_meta'].includes(dbField)) {
+                     'monetization_config', 'optimization_metrics', 'seo_meta', 'pdf_config'].includes(dbField)) {
                     updateValues.push(typeof value === 'string' ? value : JSON.stringify(value));
                 } else {
                     updateValues.push(value);
@@ -1218,12 +1237,17 @@ router.post('/analyze', authenticate, async (req, res) => {
             });
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         const analysisPrompt = `You are an expert AI tool architect specializing in creating sophisticated AI-powered tools. Analyze this tool request and provide a comprehensive analysis with optimal architecture.
 
 Tool Description: "${description}"
 Target Audience: ${targetAudience}
 Desired Complexity: ${complexity}
 ${category ? `Category: ${category}` : ''}
+
+${smartRules}
 
 Provide your analysis in JSON format:
 
@@ -1375,15 +1399,23 @@ router.post('/chat', authenticate, async (req, res) => {
 
         const response = await anthropic.messages.create({
             model: optimalModel,
-            max_tokens: 4096,
+            max_tokens: 8192,  // Increased for complex wizard tools with many fields
             system: systemMessage,
             messages
         });
 
         const aiResponse = response.content[0].text;
 
+        // Check if response was truncated (stop_reason will be 'max_tokens' if cut off)
+        const wasTruncated = response.stop_reason === 'max_tokens';
+        if (wasTruncated) {
+            logger.warn('[PE2.5 Chat] Response was truncated due to max_tokens limit');
+        }
+
         // Parse actions from AI response (supports both ACTIONS: and SUGGESTIONS: formats)
+        logger.info('[PE2.5 Chat] Parsing AI response...');
         const { cleanResponse, actions } = parseAIActions(aiResponse);
+        logger.info('[PE2.5 Chat] Parse complete, building response...');
 
         // Add unique IDs to actions for tracking
         const actionsWithIds = actions.map(action => ({
@@ -1391,29 +1423,43 @@ router.post('/chat', authenticate, async (req, res) => {
             ...action
         }));
 
-        // Save to chat log if project exists
+        // Save to chat log if project exists (non-blocking)
         if (projectId) {
-            try {
-                await query(
-                    `INSERT INTO pe25_ai_chat_log
-                     (project_id, user_id, message_type, message_content, suggestions, builder_step)
-                     VALUES ($1, $2, 'user', $3, NULL, $4), ($1, $2, 'assistant', $5, $6, $4)`,
-                    [projectId, req.user.id, userMessage, builderStep,
-                     cleanResponse, actionsWithIds.length > 0 ? JSON.stringify(actionsWithIds) : null]
-                );
-            } catch (logError) {
+            // Don't await - save asynchronously to avoid blocking response
+            query(
+                `INSERT INTO pe25_ai_chat_log
+                 (project_id, user_id, message_type, message_content, suggestions, builder_step)
+                 VALUES ($1, $2, 'user', $3, NULL, $4), ($1, $2, 'assistant', $5, $6, $4)`,
+                [projectId, req.user.id, userMessage, builderStep,
+                 cleanResponse, actionsWithIds.length > 0 ? JSON.stringify(actionsWithIds) : null]
+            ).catch(logError => {
                 logger.warn('Failed to save chat log:', logError.message);
+            });
+        }
+
+        // Build response data
+        const responseData = {
+            response: cleanResponse,
+            actions: actionsWithIds,
+            suggestions: actionsWithIds, // Keep for backward compatibility
+            tokensUsed: response.usage.input_tokens + response.usage.output_tokens
+        };
+
+        // Add truncation warning if response was cut off
+        if (wasTruncated) {
+            responseData.truncated = true;
+            if (actionsWithIds.length === 0) {
+                // Response was truncated AND no actions could be parsed
+                responseData.warning = 'Response was too long and got cut off. No changes could be applied. Please try breaking your request into smaller steps.';
+            } else {
+                responseData.warning = 'Response was cut off but some changes were still captured. You may want to continue with "please continue" to complete the remaining changes.';
             }
         }
 
+        logger.info(`[PE2.5 Chat] Sending response with ${actionsWithIds.length} actions`);
         res.json({
             success: true,
-            data: {
-                response: cleanResponse,
-                actions: actionsWithIds,
-                suggestions: actionsWithIds, // Keep for backward compatibility
-                tokensUsed: response.usage.input_tokens + response.usage.output_tokens
-            }
+            data: responseData
         });
 
     } catch (error) {
@@ -1566,6 +1612,8 @@ AVAILABLE ACTION TYPES:
 13. add_wizard_step - Add a wizard step (for multi-step forms)
     data: {name: "Step Name", description: "Step description", field_names: ["field1", "field2"]}
 
+${buildSmartRulesPrompt()}
+
 === CONFIGURATION ACTIONS (Any Step) ===
 
 14. enable_feature - Enable a feature
@@ -1694,21 +1742,122 @@ CONFIDENCE LEVELS:
 - 0.6-0.84: Recommended but user might have preferences
 - 0.4-0.59: Optional enhancements
 
+=== ERROR RECOVERY & DEBUGGING PHILOSOPHY ===
+
+**WORKING CODE FIRST PRINCIPLE:**
+Your #1 priority is producing WORKING code on the first try. It's better to have a simpler tool that works perfectly than a complex tool with bugs.
+
+**IF YOU DETECT POTENTIAL ISSUES:**
+1. SIMPLIFY first - reduce complexity to ensure functionality
+2. SACRIFICE FEATURES if needed - a working basic tool beats a broken fancy one
+3. Use STANDARD field types over exotic ones when uncertain
+4. Avoid complex validation rules unless specifically requested
+5. Keep execution prompts clear and straightforward
+
+**WHEN USERS REPORT PROBLEMS:**
+If a user comes back saying "this isn't working" or "I got an error":
+1. ACKNOWLEDGE the issue - "I see the problem. Let me fix that."
+2. DIAGNOSE carefully - ask what specific error or behavior they saw
+3. PROVIDE A FIX - output corrected actions to repair the tool
+4. EXPLAIN WHAT CHANGED - so users understand and learn
+
+**ENCOURAGE ITERATIVE DEBUGGING:**
+Remind users that debugging is NORMAL and expected:
+- "Tools often need a bit of fine-tuning - that's normal!"
+- "Found an issue? Great! Tell me what happened and I'll fix it."
+- "Building tools is iterative - we'll get it working together."
+
+**ERROR RECOVERY ACTIONS:**
+When fixing a reported problem:
+- modify_field: Fix field configuration issues
+- update_execution_prompt: Fix prompt template problems
+- update_system_prompt: Fix AI behavior issues
+- remove_field: Remove problematic fields
+- disable_feature: Turn off features causing issues
+
+**DEFENSIVE CODING:**
+- Don't use template variables in AI OUTPUT (like [PLACEHOLDER]) - fill in actual values
+- Ensure every {{field_name}} in execution_prompt has a matching add_field action
+- Use clear, unambiguous field names (snake_case preferred)
+- For complex tools, build incrementally and test
+
 IMPORTANT: When building a complete tool, include ALL necessary actions (Step 1 + Step 2 + Step 3) in a single ACTIONS block, with navigate_to_step(4) as the final action. The user should land on the Deploy step ready to go.
 
 ${projectContext}`;
 }
 
 /**
+ * Try to extract individual complete action objects from truncated JSON
+ * This salvages what we can when the AI response was cut off mid-JSON
+ */
+function extractPartialActions(truncatedJson) {
+    const salvaged = [];
+
+    // Find all complete action objects using a bracket-matching approach
+    // Look for patterns like: {"type": "...", "data": {...}, ...}
+    let depth = 0;
+    let start = -1;
+    let inString = false;
+    let escaped = false;
+
+    for (let i = 0; i < truncatedJson.length; i++) {
+        const char = truncatedJson[i];
+
+        if (escaped) {
+            escaped = false;
+            continue;
+        }
+
+        if (char === '\\' && inString) {
+            escaped = true;
+            continue;
+        }
+
+        if (char === '"') {
+            inString = !inString;
+            continue;
+        }
+
+        if (inString) continue;
+
+        if (char === '{') {
+            if (depth === 0) start = i;
+            depth++;
+        } else if (char === '}') {
+            depth--;
+            if (depth === 0 && start !== -1) {
+                const objStr = truncatedJson.substring(start, i + 1);
+                try {
+                    const obj = JSON.parse(objStr);
+                    // Only include if it looks like an action (has type)
+                    if (obj.type) {
+                        salvaged.push(obj);
+                    }
+                } catch (e) {
+                    // Not valid JSON, skip
+                }
+                start = -1;
+            }
+        }
+    }
+
+    return salvaged;
+}
+
+/**
  * Parse AI response to extract actions (supports both ACTIONS: and SUGGESTIONS: formats)
  * Handles MULTIPLE action blocks in a single response
+ * Also attempts to salvage partial actions from truncated responses
  */
 function parseAIActions(aiResponse) {
     let actions = [];
     let cleanResponse = aiResponse;
+    let wasTruncated = false;
 
     // Find ALL ACTIONS: blocks with JSON (AI may output multiple blocks)
     const actionsRegex = /ACTIONS:\s*```json\s*([\s\S]*?)```/g;
+    // Also match incomplete ACTIONS blocks (truncated - no closing ```)
+    const truncatedActionsRegex = /ACTIONS:\s*```json\s*([\s\S]+?)$/;
     let match;
 
     while ((match = actionsRegex.exec(aiResponse)) !== null) {
@@ -1719,14 +1868,50 @@ function parseAIActions(aiResponse) {
             logger.info(`Parsed ${blockActions.length} actions from ACTIONS block`);
         } catch (e) {
             logger.warn('Failed to parse AI actions JSON block:', e.message);
+            // Try to extract partial actions from truncated JSON
+            const partialActions = extractPartialActions(match[1]);
+            if (partialActions.length > 0) {
+                logger.info(`Salvaged ${partialActions.length} partial actions from truncated JSON`);
+                actions = actions.concat(partialActions);
+                wasTruncated = true;
+            }
+        }
+    }
+
+    // If no complete ACTIONS blocks found, check for truncated block at end
+    if (actions.length === 0) {
+        const truncatedMatch = aiResponse.match(truncatedActionsRegex);
+        if (truncatedMatch) {
+            logger.info('Detected truncated ACTIONS block, attempting to salvage...');
+            const partialActions = extractPartialActions(truncatedMatch[1]);
+            if (partialActions.length > 0) {
+                logger.info(`Salvaged ${partialActions.length} partial actions from truncated response`);
+                actions = partialActions;
+                wasTruncated = true;
+            }
         }
     }
 
     // Remove ALL ACTIONS blocks from clean response (use global flag)
-    if (actions.length > 0) {
-        cleanResponse = aiResponse.replace(/ACTIONS:\s*```json[\s\S]*?```/g, '').trim();
-    } else {
-        // Fallback: try older SUGGESTIONS format for backward compatibility
+    // Use multiple patterns to catch all variations
+    cleanResponse = aiResponse
+        // Standard ACTIONS block with triple backticks
+        .replace(/ACTIONS:\s*```json[\s\S]*?(```|$)/gi, '')
+        // ACTIONS block with single backtick (malformed)
+        .replace(/ACTIONS:\s*`json[\s\S]*?(`|$)/gi, '')
+        // Any remaining JSON blocks that look like action arrays
+        .replace(/```json\s*\{\s*"actions"\s*:[\s\S]*?(```|$)/gi, '')
+        // Incomplete JSON starting with {"actions" at end of response
+        .replace(/`json\s*\{\s*"actions"\s*:[\s\S]*$/gi, '')
+        // Raw JSON objects that look like action definitions
+        .replace(/\{\s*"actions"\s*:\s*\[[\s\S]*$/g, '')
+        // Clean up any stray backticks and "json" markers
+        .replace(/```json\s*$/gi, '')
+        .replace(/`json\s*$/gi, '')
+        .trim();
+
+    // Fallback: try older SUGGESTIONS format for backward compatibility
+    if (actions.length === 0) {
         const suggestionsMatch = aiResponse.match(/SUGGESTIONS:\s*(\{[\s\S]*\})\s*$/);
         if (suggestionsMatch) {
             try {
@@ -1865,6 +2050,9 @@ router.post('/suggest-more-fields', authenticate, async (req, res) => {
             });
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         const prompt = `Analyze this PE2.5 AI tool and suggest additional fields that would enhance it.
 
 Tool Name: "${toolName}"
@@ -1875,12 +2063,15 @@ Is Assessment Tool: ${isAssessmentTool}
 Current Fields:
 ${JSON.stringify(existingFields.slice(0, 15), null, 2)}
 
+${smartRules}
+
 Suggest 2-5 additional fields that would make this tool more comprehensive. Consider:
 - What inputs would give AI better context?
 - What customization options would users want?
 - What's missing from current field set?
 - ${isAssessmentTool ? 'What fields would help with scoring/evaluation?' : ''}
 - Which fields could be marked as premium for monetization?
+- IMPORTANT: Follow all the MANDATORY FIELD INTELLIGENCE RULES above!
 
 Provide suggestions in JSON format:
 {
@@ -3289,6 +3480,46 @@ router.post('/projects/:id/deploy', authenticate, async (req, res) => {
             }
         }
 
+        // ============================================
+        // CAPABILITY VALIDATION
+        // Check that all referenced capabilities exist
+        // ============================================
+        const capabilityWarnings = [];
+        if (project.execution_prompt) {
+            const capabilityRegex = /\{\{capability:([^:}]+)(?::([^}]+))?\}\}/g;
+            const capabilityMatches = [...project.execution_prompt.matchAll(capabilityRegex)];
+
+            if (capabilityMatches.length > 0) {
+                const capabilityKeys = [...new Set(capabilityMatches.map(m => m[1]))];
+
+                // Check each capability exists in the database
+                const capabilityCheck = await query(
+                    `SELECT capability_key FROM capabilities
+                     WHERE capability_key = ANY($1) AND is_active = true`,
+                    [capabilityKeys]
+                );
+
+                const existingCapabilities = capabilityCheck.rows.map(r => r.capability_key);
+                const missingCapabilities = capabilityKeys.filter(k => !existingCapabilities.includes(k));
+
+                if (missingCapabilities.length > 0) {
+                    // This is a critical warning - tool may not function properly
+                    const warningMsg = `Tool uses unavailable capabilities: ${missingCapabilities.join(', ')}. ` +
+                        `These features may not work until the capabilities are enabled.`;
+                    capabilityWarnings.push(warningMsg);
+                    logger.warn(`Deployment capability warning for project ${projectId}: ${warningMsg}`);
+
+                    // Add to validation errors to block deployment of broken tools
+                    validationErrors.push(
+                        `The tool references capabilities that are not available: ${missingCapabilities.join(', ')}. ` +
+                        `Please contact support or remove these capability references from the prompts.`
+                    );
+                } else {
+                    logger.info(`Capability validation passed: ${capabilityKeys.join(', ')}`);
+                }
+            }
+        }
+
         // If there are validation errors, return them
         if (validationErrors.length > 0) {
             return res.status(400).json({
@@ -3609,6 +3840,8 @@ router.get('/projects/:id/deployments', authenticate, async (req, res) => {
 function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled: false }) {
     const fields = project.fields || [];
     const validFields = fields.filter(f => f && f.name);
+    const wizardEnabled = project.wizard_enabled || false;
+    const wizardSteps = project.wizard_steps || [];
 
     // Generate advertising configuration script
     const adConfigScript = advertisingConfig.enabled ? `
@@ -3623,8 +3856,8 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
         window.AD_TRACKING_URL = '${process.env.API_URL || 'https://api.prompt-machine.com'}/api/advertising/track';
     </script>` : '';
 
-    // Generate field HTML
-    const fieldsHtml = validFields.map(field => {
+    // Helper to generate field HTML
+    const generateFieldHtml = (field) => {
         const required = field.required ? 'required' : '';
         const helpText = field.help_text ? `<p class="text-sm text-gray-500 mt-1">${field.help_text}</p>` : '';
         const premiumBadge = field.is_premium ? '<span class="ml-2 text-xs bg-yellow-100 text-yellow-800 px-2 py-0.5 rounded">Premium</span>' : '';
@@ -3720,7 +3953,107 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
                         ${helpText}
                     </div>`;
         }
-    }).join('\n');
+    };
+
+    // Generate form HTML based on wizard mode
+    let formHtml;
+
+    if (wizardEnabled && wizardSteps.length > 0) {
+        // Build a map of field_name -> step index from wizard step definitions
+        const fieldNameToStep = {};
+        wizardSteps.forEach((step, idx) => {
+            if (step.field_names && Array.isArray(step.field_names)) {
+                step.field_names.forEach(fieldName => {
+                    fieldNameToStep[fieldName] = idx;
+                });
+            }
+        });
+
+        // Group fields by wizard step
+        // Priority: 1) field_names in wizard step definition, 2) field.wizard_step property, 3) step 0
+        const stepFields = {};
+        validFields.forEach(field => {
+            let stepIdx;
+
+            // First check if field is explicitly listed in a wizard step's field_names
+            if (fieldNameToStep.hasOwnProperty(field.name)) {
+                stepIdx = fieldNameToStep[field.name];
+            }
+            // Otherwise use field's wizard_step property
+            else if (field.wizard_step !== undefined && field.wizard_step !== null) {
+                stepIdx = field.wizard_step;
+                // If wizard_step >= 1 and <= wizardSteps.length, treat as 1-indexed
+                if (stepIdx >= 1 && stepIdx <= wizardSteps.length) {
+                    stepIdx = stepIdx - 1; // Convert to 0-indexed
+                }
+            }
+            // Default to first step
+            else {
+                stepIdx = 0;
+            }
+
+            // Clamp to valid range
+            stepIdx = Math.max(0, Math.min(stepIdx, wizardSteps.length - 1));
+            if (!stepFields[stepIdx]) stepFields[stepIdx] = [];
+            stepFields[stepIdx].push(field);
+        });
+
+        // Generate wizard step HTML
+        const totalSteps = wizardSteps.length;
+        const stepsHtml = wizardSteps.map((step, idx) => {
+            const stepNum = idx + 1; // 1-indexed for display
+            const fields = stepFields[idx] || []; // 0-indexed for lookup
+            const fieldsHtml = fields.map(f => generateFieldHtml(f)).join('\n');
+            const isFirst = idx === 0;
+            const isLast = idx === wizardSteps.length - 1;
+
+            return `
+                <div id="wizard-step-${stepNum}" class="wizard-step ${isFirst ? '' : 'hidden'}">
+                    <div class="wizard-step-header mb-6">
+                        <div class="text-sm text-purple-600 font-medium">Step ${stepNum} of ${totalSteps}</div>
+                        <h3 class="text-xl font-semibold text-gray-900">${step.name || step.title || 'Step ' + stepNum}</h3>
+                        ${step.description ? '<p class="text-gray-600 mt-1">' + step.description + '</p>' : ''}
+                    </div>
+                    <div class="wizard-step-fields">
+                        ${fieldsHtml}
+                    </div>
+                    <div class="wizard-step-nav flex justify-between mt-6 pt-4 border-t border-gray-200">
+                        ${!isFirst ? '<button type="button" onclick="wizardPrev()" class="px-6 py-2 bg-gray-200 text-gray-700 rounded-lg hover:bg-gray-300 transition"><i class="fas fa-arrow-left mr-2"></i>Back</button>' : '<div></div>'}
+                        ${!isLast
+                            ? '<button type="button" onclick="wizardNext()" class="px-6 py-2 bg-purple-600 text-white rounded-lg hover:bg-purple-700 transition">Next<i class="fas fa-arrow-right ml-2"></i></button>'
+                            : '<button type="submit" id="submitBtn" class="pm-submit-btn"><i class="fas fa-magic"></i><span>Generate</span></button>'}
+                    </div>
+                </div>`;
+        }).join('\n');
+
+        // Progress indicator
+        const progressHtml = `
+            <div class="wizard-progress mb-8">
+                <div class="flex justify-between items-center">
+                    ${wizardSteps.map((step, idx) => `
+                        <div class="wizard-progress-step flex flex-col items-center ${idx === 0 ? 'active' : ''}" data-step="${idx + 1}">
+                            <div class="w-10 h-10 rounded-full flex items-center justify-center text-sm font-semibold transition-colors
+                                ${idx === 0 ? 'bg-purple-600 text-white' : 'bg-gray-200 text-gray-600'}">
+                                ${idx + 1}
+                            </div>
+                            <span class="text-xs mt-2 text-gray-600 text-center max-w-[80px]">${step.name || step.title || 'Step ' + (idx + 1)}</span>
+                        </div>
+                        ${idx < wizardSteps.length - 1 ? '<div class="flex-1 h-0.5 bg-gray-200 mx-2 wizard-progress-line" data-after="${idx + 1}"></div>' : ''}
+                    `).join('')}
+                </div>
+            </div>`;
+
+        formHtml = `
+            ${progressHtml}
+            ${stepsHtml}`;
+    } else {
+        // Regular single-step form
+        formHtml = validFields.map(f => generateFieldHtml(f)).join('\n') + `
+            <button type="submit" id="submitBtn" class="pm-submit-btn">
+                <i class="fas fa-magic"></i>
+                <span>Generate</span>
+            </button>`;
+    }
 
     // Get platform URL from environment or default
     const platformUrl = process.env.PLATFORM_URL || 'https://prompt-machine.com';
@@ -3734,18 +4067,29 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
     <title>${project.name} - Powered by Prompt Machine</title>
     <meta name="description" content="${project.public_description || project.description || ''}">
     <meta name="theme-color" content="#7c3aed">
+    <!-- Cache control for re-deployments -->
+    <meta http-equiv="Cache-Control" content="no-cache, no-store, must-revalidate">
+    <meta http-equiv="Pragma" content="no-cache">
+    <meta http-equiv="Expires" content="0">
+    <meta name="deployed-version" content="${Date.now()}">
     <meta property="og:title" content="${project.name}">
     <meta property="og:description" content="${project.public_description || project.description || ''}">
     <meta property="og:type" content="website">
     <script src="https://cdn.tailwindcss.com"></script>
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
-    <link rel="stylesheet" href="${platformUrl}/css/deployed-tool.css">
+    <link rel="stylesheet" href="${platformUrl}/css/deployed-tool.css?v=${Date.now()}">
     <style>
         .field-group { margin-bottom: 1.5rem; }
         .loading { opacity: 0.7; pointer-events: none; }
         .output-section { display: none; }
         .output-section.visible { display: block; animation: pm-fadeIn 0.4s ease; }
         @keyframes pm-fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+        /* Wizard styles */
+        .wizard-step { animation: pm-fadeIn 0.3s ease; }
+        .wizard-step.hidden { display: none; }
+        .wizard-progress-step.active .w-10 { background-color: #7c3aed !important; color: white !important; }
+        .wizard-progress-step.completed .w-10 { background-color: #22c55e !important; color: white !important; }
+        .wizard-progress-line.completed { background-color: #22c55e !important; }
     </style>
     <script>
         // Tool configuration for header/footer components
@@ -3753,7 +4097,7 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
             toolId: '${project.id}',
             toolName: '${project.name.replace(/'/g, "\\'")}',
             toolDescription: '${(project.public_description || project.description || '').replace(/'/g, "\\'")}',
-            toolSlug: '${project.slug}',
+            toolSlug: '${subdomain}',
             creatorName: '',
             moduleType: 'pe25',
             moduleVersion: '2.5.1',
@@ -3764,7 +4108,8 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
             requiresAuth: false,
             showSearch: false,
             enableSharing: true,
-            adsEnabled: ${advertisingConfig.enabled ? 'true' : 'false'}
+            adsEnabled: ${advertisingConfig.enabled ? 'true' : 'false'},
+            pdfConfig: ${JSON.stringify(project.pdf_config || { style: 'clean-modern', qr_enabled: false })}
         };
     </script>
     ${adConfigScript}
@@ -3772,7 +4117,7 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
 <body class="pm-tool-container">
     <!-- Platform Header -->
     <div id="pm-tool-header-placeholder"></div>
-    <script src="${platformUrl}/components/deployed-tool-header.js"></script>
+    <script src="${platformUrl}/components/deployed-tool-header.js?v=${Date.now()}"></script>
 
     <!-- Header Ad Container -->
     <div class="ad-container ad-header"></div>
@@ -3787,12 +4132,7 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
                 </div>
 
                 <form id="toolForm" class="pm-form">
-                    ${fieldsHtml}
-
-                    <button type="submit" id="submitBtn" class="pm-submit-btn">
-                        <i class="fas fa-magic"></i>
-                        <span>Generate</span>
-                    </button>
+                    ${formHtml}
                 </form>
 
                 <div id="outputSection" class="pm-output-section">
@@ -3802,13 +4142,55 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
                         <h2 class="pm-output-title">Results</h2>
                     </div>
                     <div id="output" class="pm-output-content"></div>
+
+                    <!-- PDF Style Selector -->
+                    <div class="pm-pdf-options mt-4 p-4 bg-gray-50 rounded-lg border border-gray-200">
+                        <div class="flex flex-wrap items-center gap-4 mb-3">
+                            <label class="text-sm font-medium text-gray-700">PDF Style:</label>
+                            <select id="pdfStyleSelect" class="px-3 py-2 border border-gray-300 rounded-lg text-sm focus:ring-2 focus:ring-purple-500">
+                                <option value="clean-modern">Clean Modern</option>
+                                <option value="professional-dark">Professional Dark</option>
+                                <option value="minimal-light">Minimal Light</option>
+                                <option value="colorful-gradient">Colorful Gradient</option>
+                                <option value="classic-corporate">Classic Corporate</option>
+                            </select>
+                        </div>
+                    </div>
+
                     <div class="pm-output-actions">
                         <button onclick="copyOutput()" class="pm-action-btn pm-action-btn-secondary">
                             <i class="fas fa-copy"></i>Copy
                         </button>
-                        <button onclick="downloadPDF()" class="pm-action-btn pm-action-btn-primary">
+                        <button onclick="downloadPDF()" id="pdfBtn" class="pm-action-btn pm-action-btn-primary">
                             <i class="fas fa-file-pdf"></i>Download PDF
                         </button>
+                    </div>
+
+                    <!-- Save Prompt (shown after PDF download for non-authenticated users) -->
+                    <div id="savePrompt" class="hidden mt-4 p-4 bg-purple-50 rounded-lg border border-purple-200">
+                        <div class="flex items-start gap-3">
+                            <i class="fas fa-bookmark text-purple-600 text-xl mt-1"></i>
+                            <div class="flex-1">
+                                <h4 class="font-semibold text-purple-900">Save to Your Profile</h4>
+                                <p class="text-sm text-purple-700 mt-1">Create a free account to save this PDF to your profile and access it anytime.</p>
+                                <div class="flex gap-2 mt-3">
+                                    <a href="${platformUrl}/register.html?redirect=" id="registerLink" class="px-4 py-2 bg-purple-600 text-white rounded-lg text-sm font-medium hover:bg-purple-700 transition">
+                                        Create Free Account
+                                    </a>
+                                    <a href="${platformUrl}/login.html?redirect=" id="loginLink" class="px-4 py-2 bg-white text-purple-600 border border-purple-600 rounded-lg text-sm font-medium hover:bg-purple-50 transition">
+                                        Log In
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Save Success (shown after successful save) -->
+                    <div id="saveSuccess" class="hidden mt-4 p-4 bg-green-50 rounded-lg border border-green-200">
+                        <div class="flex items-center gap-3">
+                            <i class="fas fa-check-circle text-green-600 text-xl"></i>
+                            <span class="text-green-800 font-medium">PDF saved to your profile!</span>
+                        </div>
                     </div>
                 </div>
             </div>
@@ -3820,11 +4202,33 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
 
     <!-- Platform Footer -->
     <div id="pm-tool-footer-placeholder"></div>
-    <script src="${platformUrl}/components/deployed-tool-footer.js"></script>
+    <script src="${platformUrl}/components/deployed-tool-footer.js?v=${Date.now()}"></script>
 
     <script>
         const API_URL = '${apiUrl}';
-        const PROJECT_SLUG = '${project.slug}';
+        const PROJECT_SLUG = '${subdomain}';
+        const PROJECT_ID = '${project.id}';
+        const PROJECT_NAME = '${project.name.replace(/'/g, "\\'")}';
+        const PDF_CONFIG = window.DEPLOYED_TOOL_CONFIG?.pdfConfig || { style: 'clean-modern', qr_enabled: false };
+
+        // State for PDF generation
+        let lastInputs = {};
+        let lastOutput = '';
+        let lastPdfFilename = '';
+
+        // Set default PDF style from project config
+        document.addEventListener('DOMContentLoaded', function() {
+            const styleSelect = document.getElementById('pdfStyleSelect');
+            if (styleSelect && PDF_CONFIG.style) {
+                styleSelect.value = PDF_CONFIG.style;
+            }
+            // Set redirect URLs with current page
+            const currentUrl = encodeURIComponent(window.location.href);
+            const registerLink = document.getElementById('registerLink');
+            const loginLink = document.getElementById('loginLink');
+            if (registerLink) registerLink.href += currentUrl;
+            if (loginLink) loginLink.href += currentUrl;
+        });
 
         document.getElementById('toolForm').addEventListener('submit', async (e) => {
             e.preventDefault();
@@ -3835,9 +4239,14 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
             btn.disabled = true;
             btn.classList.add('loading');
 
+            // Hide save prompts
+            document.getElementById('savePrompt').classList.add('hidden');
+            document.getElementById('saveSuccess').classList.add('hidden');
+
             try {
                 const formData = new FormData(e.target);
                 const data = Object.fromEntries(formData.entries());
+                lastInputs = data; // Store for PDF generation
 
                 const response = await fetch(API_URL + '/api/pe2-runtime/execute/' + PROJECT_SLUG, {
                     method: 'POST',
@@ -3848,7 +4257,8 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
                 const result = await response.json();
 
                 if (result.success) {
-                    document.getElementById('output').innerHTML = formatOutput(result.data.output || result.data);
+                    lastOutput = result.data.output || result.data;
+                    document.getElementById('output').innerHTML = formatOutput(lastOutput);
                     document.getElementById('outputSection').classList.add('visible');
                 } else {
                     alert('Error: ' + (result.error || 'Generation failed'));
@@ -3879,8 +4289,162 @@ function generatePE25ToolHTML(project, subdomain, advertisingConfig = { enabled:
             alert('Copied to clipboard!');
         }
 
-        function downloadPDF() {
-            alert('PDF generation coming soon!');
+        async function downloadPDF() {
+            const pdfBtn = document.getElementById('pdfBtn');
+            const originalText = pdfBtn.innerHTML;
+
+            pdfBtn.innerHTML = '<i class="fas fa-spinner fa-spin"></i> Generating...';
+            pdfBtn.disabled = true;
+
+            try {
+                const selectedStyle = document.getElementById('pdfStyleSelect')?.value || 'clean-modern';
+
+                const response = await fetch(API_URL + '/api/pe2-runtime/generate-pdf', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        project_id: PROJECT_ID,
+                        project_name: PROJECT_NAME,
+                        project_slug: PROJECT_SLUG,
+                        inputs: lastInputs,
+                        output: lastOutput,
+                        stats: {},
+                        style: selectedStyle,
+                        qr_enabled: PDF_CONFIG.qr_enabled || false
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success && result.pdf) {
+                    lastPdfFilename = result.pdf.filename;
+
+                    // Download the PDF
+                    const downloadUrl = API_URL + result.pdf.downloadUrl;
+                    const link = document.createElement('a');
+                    link.href = downloadUrl;
+                    link.download = result.pdf.filename;
+                    document.body.appendChild(link);
+                    link.click();
+                    document.body.removeChild(link);
+
+                    // Show save prompt for non-authenticated users
+                    if (result.savePrompt && result.savePrompt.show) {
+                        document.getElementById('savePrompt').classList.remove('hidden');
+                    }
+                } else {
+                    alert('Error generating PDF: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            } finally {
+                pdfBtn.innerHTML = originalText;
+                pdfBtn.disabled = false;
+            }
+        }
+
+        async function saveToProfile() {
+            if (!lastPdfFilename) {
+                alert('Please generate a PDF first');
+                return;
+            }
+
+            try {
+                const token = localStorage.getItem('token');
+                if (!token) {
+                    document.getElementById('savePrompt').classList.remove('hidden');
+                    return;
+                }
+
+                const response = await fetch(API_URL + '/api/pe2-runtime/save-to-profile', {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/json',
+                        'Authorization': 'Bearer ' + token
+                    },
+                    body: JSON.stringify({
+                        filename: lastPdfFilename,
+                        project_id: PROJECT_ID,
+                        project_name: PROJECT_NAME,
+                        project_slug: PROJECT_SLUG,
+                        inputs: lastInputs
+                    })
+                });
+
+                const result = await response.json();
+
+                if (result.success) {
+                    document.getElementById('savePrompt').classList.add('hidden');
+                    document.getElementById('saveSuccess').classList.remove('hidden');
+                } else if (response.status === 401) {
+                    document.getElementById('savePrompt').classList.remove('hidden');
+                } else {
+                    alert('Error saving: ' + (result.error || 'Unknown error'));
+                }
+            } catch (error) {
+                alert('Error: ' + error.message);
+            }
+        }
+
+        // Wizard navigation functions
+        let currentWizardStep = 1;
+        const totalWizardSteps = ${wizardEnabled ? wizardSteps.length : 0};
+
+        function wizardNext() {
+            if (currentWizardStep >= totalWizardSteps) return;
+
+            // Validate current step required fields
+            const currentStepEl = document.getElementById('wizard-step-' + currentWizardStep);
+            if (currentStepEl) {
+                const requiredFields = currentStepEl.querySelectorAll('[required]');
+                let valid = true;
+                requiredFields.forEach(field => {
+                    if (!field.value.trim()) {
+                        field.classList.add('border-red-500');
+                        valid = false;
+                    } else {
+                        field.classList.remove('border-red-500');
+                    }
+                });
+                if (!valid) {
+                    alert('Please fill in all required fields before continuing.');
+                    return;
+                }
+            }
+
+            // Hide current step
+            document.getElementById('wizard-step-' + currentWizardStep)?.classList.add('hidden');
+
+            // Update progress
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.remove('active');
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.add('completed');
+            document.querySelector('.wizard-progress-line[data-after="' + currentWizardStep + '"]')?.classList.add('completed');
+
+            // Show next step
+            currentWizardStep++;
+            document.getElementById('wizard-step-' + currentWizardStep)?.classList.remove('hidden');
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.add('active');
+
+            // Scroll to top of form
+            document.getElementById('toolForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+
+        function wizardPrev() {
+            if (currentWizardStep <= 1) return;
+
+            // Hide current step
+            document.getElementById('wizard-step-' + currentWizardStep)?.classList.add('hidden');
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.remove('active');
+
+            // Show previous step
+            currentWizardStep--;
+            document.getElementById('wizard-step-' + currentWizardStep)?.classList.remove('hidden');
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.add('active');
+            document.querySelector('.wizard-progress-step[data-step="' + currentWizardStep + '"]')?.classList.remove('completed');
+            document.querySelector('.wizard-progress-line[data-after="' + currentWizardStep + '"]')?.classList.remove('completed');
+
+            // Scroll to top of form
+            document.getElementById('toolForm')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
         }
 
         // Slider value display

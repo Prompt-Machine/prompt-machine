@@ -12,6 +12,7 @@ const Anthropic = require('@anthropic-ai/sdk');
 const pe2PdfService = require('../services/pe2PdfService');
 const modelRouter = require('../services/modelRouter');
 const directoryService = require('../services/directoryService');
+const { buildSmartRulesPrompt } = require('../services/aiSmartRules');
 
 // Initialize Anthropic client
 const anthropic = new Anthropic({
@@ -71,13 +72,25 @@ function parseAIJSON(text) {
     // Get the JSON string (handle both regex capture groups)
     let jsonString = jsonMatch[1] || jsonMatch[0];
 
-    // Clean up common issues in AI-generated JSON
+    // Clean up the JSON string while preserving valid escape sequences
+    // Step 1: Temporarily protect valid \n, \r, \t escapes in JSON strings
     jsonString = jsonString
-        .replace(/[\u0000-\u001F\u007F-\u009F]/g, '') // Remove control characters
-        .replace(/\\n/g, '\\\\n') // Escape literal \n
-        .replace(/\n/g, ' ') // Replace actual newlines with spaces
-        .replace(/\r/g, '') // Remove carriage returns
-        .replace(/\t/g, ' ') // Replace tabs with spaces
+        .replace(/\\n/g, '___NEWLINE___')
+        .replace(/\\r/g, '___RETURN___')
+        .replace(/\\t/g, '___TAB___');
+
+    // Step 2: Remove invalid control characters and actual newlines (which are invalid in JSON)
+    jsonString = jsonString
+        .replace(/[\u0000-\u001F\u007F-\u009F]/g, '')
+        .replace(/\n/g, ' ')
+        .replace(/\r/g, '')
+        .replace(/\t/g, ' ');
+
+    // Step 3: Restore the valid escape sequences
+    jsonString = jsonString
+        .replace(/___NEWLINE___/g, '\\n')
+        .replace(/___RETURN___/g, '\\r')
+        .replace(/___TAB___/g, '\\t')
         .trim();
 
     try {
@@ -365,10 +378,15 @@ router.post('/analyze', authenticate, async (req, res) => {
             });
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         const analysisPrompt = `You are an expert AI tool architect. Analyze this tool request and provide a comprehensive analysis.
 
 Tool Description: "${description}"
 Target Audience: ${targetAudience}
+
+${smartRules}
 
 Provide your analysis in JSON format with these sections:
 
@@ -460,6 +478,9 @@ Current Fields (${currentFields.length}):
 ${JSON.stringify(currentFields, null, 2)}`;
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         // Build conversation with context
         const systemMessage = `You are an expert AI tool builder assistant helping users create AI-powered tools.
 
@@ -471,6 +492,8 @@ Guidelines:
 - When suggesting changes, provide ACTIONABLE suggestions in a structured format
 - Explain your reasoning briefly
 - Be specific with field suggestions (include name, label, type, helpText)
+
+${smartRules}
 
 IMPORTANT: If you want to suggest actionable changes, end your response with a JSON block:
 
@@ -590,11 +613,18 @@ router.post('/suggest-field-type', authenticate, async (req, res) => {
             });
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         const prompt = `Analyze this field and suggest the optimal configuration.
 
 Field Name: "${fieldName}"
 Field Description: "${fieldDescription}"
 Tool Context: "${toolContext}"
+
+${smartRules}
+
+IMPORTANT: If this field name suggests a complex data type (like "address" or "name"), you should recommend splitting it into multiple fields and explain why in your reasoning.
 
 Provide your suggestion in JSON format:
 {
@@ -611,15 +641,12 @@ Provide your suggestion in JSON format:
     "maxLength": number
   },
   "choices": ["option1", "option2"] // if type is select/radio/checkbox,
-  "reasoning": "Brief explanation of why this configuration works best"
+  "reasoning": "Brief explanation of why this configuration works best",
+  "shouldSplit": true/false,
+  "splitInto": ["field1", "field2"] // if shouldSplit is true
 }
 
-Be smart about common patterns:
-- "email" → email type with validation
-- "age" → number with min/max
-- "country", "state", "category" → select with options
-- "description", "bio", "message" → textarea
-- "color", "theme" → appropriate types`;
+Be smart about common patterns and follow the MANDATORY FIELD INTELLIGENCE RULES above.`;
 
         const optimalModel = await getOptimalModel();
         const message = await anthropic.messages.create({
@@ -670,6 +697,9 @@ router.post('/suggest-more-fields', authenticate, async (req, res) => {
             });
         }
 
+        // Get smart rules for field intelligence
+        const smartRules = buildSmartRulesPrompt();
+
         const prompt = `Analyze this tool and suggest additional fields that would enhance it.
 
 Tool Name: "${toolName}"
@@ -679,10 +709,13 @@ Complexity Level: ${complexity}
 Current Fields:
 ${JSON.stringify(existingFields, null, 2)}
 
+${smartRules}
+
 Suggest 2-5 additional fields that would make this tool more useful and comprehensive. Consider:
 - What inputs would give AI better context?
 - What customization options would users want?
 - What's missing from current field set?
+- IMPORTANT: Follow all the MANDATORY FIELD INTELLIGENCE RULES above!
 
 Provide suggestions in JSON format:
 {
@@ -1739,12 +1772,14 @@ router.post('/projects/:id/test', authenticate, async (req, res) => {
             ]
         );
 
-        // Generate PDF if requested
+        // Generate PDF if requested - use styled PDF with marketing and QR code
         let pdfFile = null;
         if (generatePdf || project.enable_pdf_export) {
             try {
-                const pdfResult = await pe2PdfService.generateToolOutputPDF({
+                // Use styled PDF generator (same as PE 2.5) with marketing page and QR code
+                const pdfResult = await pe2PdfService.generateStyledPDF({
                     projectName: project.name,
+                    toolSlug: project.slug || '',
                     inputs,
                     output,
                     stats: {
@@ -1753,7 +1788,10 @@ router.post('/projects/:id/test', authenticate, async (req, res) => {
                         cost_incurred: costIncurred
                     },
                     userId: req.user.id,
-                    projectId: projectId
+                    projectId: projectId,
+                    style: req.body.pdfStyle || 'clean-modern',  // Default to clean-modern style
+                    qrEnabled: req.body.pdfQrEnabled !== false,  // QR code enabled by default
+                    saveToFiles: req.body.pdfSaveToFiles || false
                 });
 
                 // Note: We're NOT saving to generated_files table because it references projects table (UUID)
@@ -1764,13 +1802,17 @@ router.post('/projects/:id/test', authenticate, async (req, res) => {
                     filename: pdfResult.filename,
                     fileSize: pdfResult.fileSize,
                     downloadUrl: `/api/storage/download-pe2-pdf/${pdfResult.filename}?userId=${req.user.id}`,
-                    mimeType: pdfResult.mimeType
+                    mimeType: pdfResult.mimeType,
+                    style: pdfResult.style,
+                    qrEnabled: pdfResult.qrEnabled
                 };
 
-                logger.info('PDF generated for PE2 test', {
+                logger.info('Styled PDF generated for PE2 test', {
                     userId: req.user.id,
                     projectId,
-                    filename: pdfResult.filename
+                    filename: pdfResult.filename,
+                    style: pdfResult.style,
+                    qrEnabled: pdfResult.qrEnabled
                 });
 
             } catch (pdfError) {

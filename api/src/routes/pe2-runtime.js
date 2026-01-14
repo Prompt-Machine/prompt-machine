@@ -212,11 +212,12 @@ router.post('/execute/:slug', async (req, res) => {
 
         logger.info(`PE2 Runtime: Executing tool by slug: ${slug}`);
 
-        // First, try to find PE2.5 project by slug
+        // First, try to find PE2.5 project by deployment subdomain or project slug
         let projectData = null;
         let isPE25 = false;
 
-        // Try to find by slug first, then by ID if slug is numeric
+        // Try to find by deployment subdomain first (most common for deployed tools),
+        // then by project slug, then by ID if slug is numeric
         const isNumeric = /^\d+$/.test(slug);
         const pe25Result = await query(`
             SELECT p.*,
@@ -232,7 +233,8 @@ router.post('/execute/:slug', async (req, res) => {
                    ) FILTER (WHERE f.id IS NOT NULL) as fields
             FROM pe25_projects p
             LEFT JOIN pe25_fields f ON f.project_id = p.id
-            WHERE p.slug = $1 ${isNumeric ? 'OR p.id = $2' : ''}
+            LEFT JOIN pe25_deployments d ON d.project_id = p.id AND d.is_active = true
+            WHERE d.subdomain = $1 OR p.slug = $1 ${isNumeric ? 'OR p.id = $2' : ''}
             GROUP BY p.id
         `, isNumeric ? [slug, parseInt(slug)] : [slug]);
 
@@ -306,6 +308,25 @@ router.post('/execute/:slug', async (req, res) => {
             executionPrompt = executionPrompt.replace(placeholder, value || '');
         }
 
+        // Process Handlebars-style conditionals: {{#if field == "value"}}...{{else}}...{{/if}}
+        // Supports: ==, !=, and simple existence checks
+        const ifRegex = /\{\{#if\s+(\w+)\s*(==|!=)?\s*"?([^"}]*)"?\s*\}\}([\s\S]*?)(?:\{\{else\}\}([\s\S]*?))?\{\{\/if\}\}/g;
+        executionPrompt = executionPrompt.replace(ifRegex, (match, field, operator, compareValue, ifBlock, elseBlock = '') => {
+            const inputValue = inputs[field] || '';
+            let condition = false;
+
+            if (!operator) {
+                // Simple existence check: {{#if field}}
+                condition = !!inputValue && inputValue !== 'false' && inputValue !== '0';
+            } else if (operator === '==') {
+                condition = inputValue === compareValue;
+            } else if (operator === '!=') {
+                condition = inputValue !== compareValue;
+            }
+
+            return condition ? ifBlock.trim() : elseBlock.trim();
+        });
+
         // Execute capability placeholders if present
         // Format: {{capability:category.action:param_source}}
         // Example: {{capability:dns.lookup.mx:domain_name}} uses inputs.domain_name as domain
@@ -332,9 +353,17 @@ router.post('/execute/:slug', async (req, res) => {
                                 params[paramName.trim()] = inputs[inputField.trim()] || '';
                             });
                         } else {
-                            // Simple: assume it's the domain/primary param
-                            const primaryParam = capabilityKey.includes('dns') ? 'domain'
-                                : capabilityKey.includes('smtp') ? 'server' : 'input';
+                            // Simple: assume it's the domain/primary param based on capability type
+                            let primaryParam;
+                            if (capabilityKey.includes('dns')) {
+                                primaryParam = 'domain';
+                            } else if (capabilityKey.includes('smtp')) {
+                                primaryParam = 'server';
+                            } else if (capabilityKey.includes('web.')) {
+                                primaryParam = 'url';
+                            } else {
+                                primaryParam = 'input';
+                            }
                             params[primaryParam] = inputs[paramSource] || paramSource;
                         }
                     } else {
@@ -347,6 +376,10 @@ router.post('/execute/:slug', async (req, res) => {
                         }
                         if (inputs.port || inputs.smtp_port) {
                             params.port = parseInt(inputs.port || inputs.smtp_port);
+                        }
+                        // Infer URL for web capabilities
+                        if (inputs.url || inputs.website_url || inputs.page_url) {
+                            params.url = inputs.url || inputs.website_url || inputs.page_url;
                         }
                     }
 
@@ -742,8 +775,68 @@ router.post('/execute', async (req, res) => {
 });
 
 /**
+ * GET /api/pe2-runtime/pdf-styles
+ * Get available PDF style templates
+ */
+router.get('/pdf-styles', async (req, res) => {
+    try {
+        // Get styles from service (includes static definitions)
+        const styles = pe2PdfService.getAvailableStyles();
+
+        // Also try to get from database for any custom styles
+        try {
+            const dbStyles = await query(`
+                SELECT id, name, description, preview_image_url, config, display_order
+                FROM pdf_style_templates
+                WHERE is_active = true
+                ORDER BY display_order
+            `);
+
+            // Merge database styles with static styles (DB takes precedence)
+            if (dbStyles.rows.length > 0) {
+                const styleMap = new Map(styles.map(s => [s.id, s]));
+                dbStyles.rows.forEach(row => {
+                    styleMap.set(row.id, {
+                        id: row.id,
+                        name: row.name,
+                        description: row.description,
+                        previewUrl: row.preview_image_url,
+                        config: row.config,
+                        displayOrder: row.display_order
+                    });
+                });
+
+                res.json({
+                    success: true,
+                    styles: Array.from(styleMap.values()).sort((a, b) =>
+                        (a.displayOrder || 0) - (b.displayOrder || 0)
+                    )
+                });
+                return;
+            }
+        } catch (dbError) {
+            // Database not available, use static styles
+            logger.warn('Could not fetch PDF styles from database:', dbError.message);
+        }
+
+        res.json({
+            success: true,
+            styles
+        });
+
+    } catch (error) {
+        logger.error('Get PDF styles error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Failed to get PDF styles',
+            message: error.message
+        });
+    }
+});
+
+/**
  * POST /api/pe2-runtime/generate-pdf
- * Generate PDF from PE2 tool result
+ * Generate PDF from PE2 tool result with optional styling and QR code
  */
 router.post('/generate-pdf', async (req, res) => {
     try {
@@ -755,7 +848,9 @@ router.post('/generate-pdf', async (req, res) => {
             output,
             stats,
             generated_image_path,
-            save_to_files = false
+            save_to_files = false,
+            style = 'clean-modern',
+            qr_enabled = false
         } = req.body;
 
         // Validate input
@@ -769,9 +864,10 @@ router.post('/generate-pdf', async (req, res) => {
 
         // Get user ID if authenticated
         const userId = req.user?.id || req.session?.userId;
+        const isAuthenticated = !!userId;
 
-        // Generate PDF
-        const pdfInfo = await pe2PdfService.generateToolOutputPDF({
+        // Generate styled PDF using new method
+        const pdfInfo = await pe2PdfService.generateStyledPDF({
             projectId: project_id,
             projectName: project_name,
             toolSlug: project_slug || '',
@@ -780,16 +876,21 @@ router.post('/generate-pdf', async (req, res) => {
             stats: stats || {},
             userId: userId || crypto.randomUUID(), // Use random UUID for anonymous users
             generatedImage: generated_image_path,
-            saveToFiles: save_to_files && !!userId // Only save if user is authenticated
+            saveToFiles: save_to_files && isAuthenticated, // Only save if user is authenticated
+            style: style,
+            qrEnabled: qr_enabled
         });
 
-        logger.info('PE2 PDF generated via API', {
+        logger.info('PE2 styled PDF generated via API', {
             projectId: project_id,
             userId,
+            style,
+            qrEnabled: qr_enabled,
             savedToFiles: pdfInfo.savedToFiles
         });
 
-        res.json({
+        // Build response
+        const response = {
             success: true,
             pdf: {
                 filename: pdfInfo.filename,
@@ -797,15 +898,137 @@ router.post('/generate-pdf', async (req, res) => {
                 downloadUrl: `/api/pe2-runtime/download-temp/${pdfInfo.filename}`,
                 savedToFiles: pdfInfo.savedToFiles,
                 savedFileId: pdfInfo.savedFileId,
-                shareUrl: pdfInfo.shareUrl
+                shareUrl: pdfInfo.shareUrl,
+                style: style,
+                qrEnabled: qr_enabled
             }
-        });
+        };
+
+        // Add save prompt for non-authenticated users
+        if (!isAuthenticated) {
+            response.savePrompt = {
+                show: true,
+                title: 'Save to Your Profile',
+                message: 'Create a free account to save this PDF to your profile and access it anytime.',
+                loginUrl: '/login.html?redirect=' + encodeURIComponent(`/public/tool.html?slug=${project_slug}`),
+                registerUrl: '/register.html?redirect=' + encodeURIComponent(`/public/tool.html?slug=${project_slug}`)
+            };
+        }
+
+        res.json(response);
 
     } catch (error) {
         logger.error('PE2 PDF generation error:', error);
         res.status(500).json({
             success: false,
             error: 'PDF generation failed',
+            message: error.message
+        });
+    }
+});
+
+/**
+ * POST /api/pe2-runtime/save-to-profile
+ * Save a temporary PDF to user's profile (requires authentication)
+ */
+router.post('/save-to-profile', async (req, res) => {
+    try {
+        const {
+            filename,
+            project_id,
+            project_name,
+            project_slug,
+            inputs,
+            metadata
+        } = req.body;
+
+        // Validate input
+        if (!filename || !project_id || !project_name) {
+            return res.status(400).json({
+                success: false,
+                error: 'Missing required fields',
+                message: 'filename, project_id, and project_name are required'
+            });
+        }
+
+        // Require authentication
+        const userId = req.user?.id || req.session?.userId;
+        if (!userId) {
+            return res.status(401).json({
+                success: false,
+                error: 'Authentication required',
+                message: 'You must be logged in to save files to your profile',
+                loginUrl: '/login.html',
+                registerUrl: '/register.html'
+            });
+        }
+
+        // Validate filename (prevent directory traversal)
+        if (filename.includes('..') || filename.includes('/')) {
+            return res.status(400).json({
+                success: false,
+                error: 'Invalid filename'
+            });
+        }
+
+        // Find the temporary file
+        const storageDir = process.env.FILE_STORAGE_DIR || '/opt/prompt-machine/user-files';
+        const glob = require('glob');
+        const pattern = path.join(storageDir, 'generated', '**', filename);
+        const files = glob.sync(pattern);
+
+        if (files.length === 0) {
+            return res.status(404).json({
+                success: false,
+                error: 'File not found',
+                message: 'The temporary file has expired or does not exist. Please regenerate the PDF.'
+            });
+        }
+
+        const tempFilePath = files[0];
+
+        // Save to user's permanent files
+        const savedFile = await pe2FileStorageService.saveToUserFiles({
+            userId,
+            projectId: project_id,
+            projectName: project_name,
+            fileType: 'pdf',
+            fileData: tempFilePath,
+            filename: filename,
+            metadata: {
+                ...metadata,
+                originalSlug: project_slug,
+                savedFromTemp: true,
+                savedAt: new Date().toISOString()
+            },
+            inputs: inputs || {}
+        });
+
+        logger.info('PE2 PDF saved to user profile', {
+            userId,
+            projectId: project_id,
+            fileId: savedFile.id,
+            filename
+        });
+
+        res.json({
+            success: true,
+            message: 'PDF saved to your profile successfully!',
+            file: {
+                id: savedFile.id,
+                filename: savedFile.filename,
+                fileSize: savedFile.fileSize,
+                downloadUrl: savedFile.downloadUrl,
+                shareUrl: savedFile.shareUrl,
+                createdAt: savedFile.createdAt
+            }
+        });
+
+    } catch (error) {
+        logger.error('Save to profile error:', error);
+        res.status(500).json({
+            success: false,
+            error: 'Save failed',
             message: error.message
         });
     }
